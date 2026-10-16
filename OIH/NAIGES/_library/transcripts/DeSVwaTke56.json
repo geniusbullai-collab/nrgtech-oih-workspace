@@ -1,0 +1,34 @@
+{
+ "file": "/Users/roozbeh/NRGTech Website-Code-Claude/OIH/NAIGES/_library/media/instagram/DeSVwaTke56.mp4",
+ "language": "en",
+ "language_probability": 0.908,
+ "duration_s": 68.2,
+ "segments": [
+  {
+   "start": 0.72,
+   "end": 14.8,
+   "text": "Thanksgiving is a little reminder to slow down and appreciate the people who make life special."
+  },
+  {
+   "start": 23.53,
+   "end": 30.95,
+   "text": "Behind every card, every little box, and every sweet treat, there is one single message."
+  },
+  {
+   "start": 31.61,
+   "end": 32.27,
+   "text": "Thank you."
+  },
+  {
+   "start": 32.27,
+   "end": 61.15,
+   "text": "To my wonderful clients and friends, thank you for your trust, your kindness, and for letting me be a small part of your journey."
+  },
+  {
+   "start": 61.15,
+   "end": 62.97,
+   "text": "Happy Thanksgiving!"
+  }
+ ],
+ "wall_s": 28.0
+}

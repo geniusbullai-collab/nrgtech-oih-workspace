@@ -1,0 +1,14 @@
+# secrets / local-only config
+.claude/settings.local.json
+.cf_credentials
+*.env
+# caches and build junk
+.venv/
+venv/
+__pycache__/
+*.pyc
+.wrangler/
+node_modules/
+.DS_Store
+# scratch used while building the transcript bundle
+_claude-backup/_work/

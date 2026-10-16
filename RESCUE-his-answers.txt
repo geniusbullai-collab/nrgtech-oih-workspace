@@ -1,0 +1,20 @@
+STEP 1 — SAVE HIS ANSWERS (do this before anything else)
+
+Easiest, no typing: on his open page, press "< Back" a few times to reach the
+review/summary step (going Back does NOT reload the page — his answers survive),
+and take screenshots of each step.
+
+Complete version: have him open the browser console
+  Chrome/Edge:  F12  (or Cmd+Option+J on Mac)   ->  "Console" tab
+  Safari:       Cmd+Option+C
+If the console says "allow pasting", type:  allow pasting   then Enter.
+Paste the ONE line below, press Enter. A white box appears over the page with
+every answer he gave, already selected — Cmd+C / Ctrl+C to copy it, or screenshot it.
+
+var o=[];document.querySelectorAll('input,select,textarea').forEach(function(e){var k=e.id||e.name||e.placeholder||'';var v=e.type==='checkbox'?(e.checked?'yes':''):e.value;if(v&&k&&e.type!=='hidden')o.push(k+': '+v)});document.querySelectorAll('.selected').forEach(function(e){var t=(e.innerText||'').trim();if(t&&t.length<60)o.push('chosen: '+t)});var d=document.createElement('div');d.style.cssText='position:fixed;inset:5%;z-index:999999;background:#fff;border:3px solid #1d1d1f;border-radius:12px;padding:16px;overflow:auto';d.innerHTML='<h3 style="font:600 16px sans-serif;margin:0 0 8px">Your answers - copy or screenshot</h3>';var t=document.createElement('textarea');t.style.cssText='width:100%;height:70%;font:13px monospace';t.value=o.join('\n');d.appendChild(t);document.body.appendChild(d);t.select();
+
+(It only reads the page. It changes nothing and submits nothing.)
+
+STEP 2 — THEN RETRY THE SUBMIT ONCE
+Roozbeh's side is recording the server logs live right now, so the retry will
+capture the exact error. Retrying is safe: his answers stay in the page either way.

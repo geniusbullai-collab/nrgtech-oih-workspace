@@ -1,0 +1,34 @@
+# Pouya Davoudi — agent website (NRGTech build)
+# Local dev:   npx wrangler dev           (uses a local D1 + the SimplyRETS public demo feed)
+# Production:  deployed to Pouya's own Cloudflare account (see ../DEPLOYMENT_PLAN.md, Phase 6)
+name = "pouya-site"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pouya-site"
+database_id = "00000000-0000-0000-0000-000000000000" # replaced with the real id on his account
+migrations_dir = "migrations"
+
+# Static files (headshot, icons). Served directly; anything not found here goes to the Worker.
+[assets]
+directory = "./public"
+
+# Photos uploaded in /admin (listing photos). KV needs no card on file, unlike R2.
+[[kv_namespaces]]
+binding = "MEDIA"
+id = "00000000000000000000000000000000" # replaced with the real id on the production account
+
+[vars]
+# "1" = SimplyRETS public demo feed (Houston sample data). Set to "0" once his PropTx feed is approved
+# and SIMPLYRETS_KEY / SIMPLYRETS_SECRET secrets are set. NEVER use OIH's credentials here.
+MLS_DEMO = "1"
+SITE_URL = "http://localhost:8787"
+SITE_MODE = "draft"   # deploy.sh sets "review" online; change to "live" at launch (SITE_MODE in the env file)
+
+# Secrets (set with `wrangler secret put`, or in .dev.vars for local dev; never commit values):
+#   ADMIN_PASSWORD         password for /admin
+#   RESEND_API_KEY         lead + testimonial notification emails;  MAIL_FROM  e.g. "Pouya Davoudi <hello@pouyarealtor.ca>"
+#   GOOGLE_PLACES_API_KEY  live Google reviews (Places API (New)); optional GOOGLE_PLACE_ID
+#   TURNSTILE_SITEKEY / TURNSTILE_SECRET   spam check on forms (optional)

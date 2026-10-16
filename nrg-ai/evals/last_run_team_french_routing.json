@@ -1,0 +1,44 @@
+{
+ "session": "4a917628a6304621b1b505db2250941d",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! Good to know you're leading a growing team, that's a segment we spend a lot of time with since the needs are pretty different from a solo agent's.\n\nTo start, can I get your name and the best email to reach you at?"
+  },
+  {
+   "role": "user",
+   "content": "Bonjour, je suis Marc Tremblay, marc@example.com. On est une équipe de 5 agents à Ottawa-Gatineau."
+  },
+  {
+   "role": "assistant",
+   "content": "Merci Marc, ravi de faire votre connaissance. Une équipe de 5 agents à Ottawa-Gatineau, c'est un marché intéressant, souvent assez bilingue d'ailleurs.\n\nAvez-vous un site web actuellement? Si oui, quelle est son adresse?"
+  },
+  {
+   "role": "user",
+   "content": "On utilise Follow Up Boss mais les leads ne sont pas bien distribués entre les agents et personne ne fait le suivi."
+  },
+  {
+   "role": "assistant",
+   "content": "C'est un problème très courant chez les équipes qui grandissent: le CRM existe, mais la distribution et le suivi automatique n'ont jamais été vraiment construits pour la taille actuelle de l'équipe. Est-ce que vous avez un site web séparé de Follow Up Boss, et si oui, quelle est son adresse pour que je puisse y jeter un oeil?"
+  },
+  {
+   "role": "user",
+   "content": "Est-ce que vous travaillez avec la chambre immobilière d'Ottawa (OREB) et le DDF de l'ACI?"
+  },
+  {
+   "role": "assistant",
+   "content": "Oui, on travaille avec le DDF de l'ACI comme fondation technique standard sur nos sites, et on a déjà de l'expérience avec des chambres ontariennes. Pour OREB spécifiquement, les conditions d'entente IDX, les délais d'approbation et les frais varient d'une chambre à l'autre, donc on confirmera les détails précis avec votre chambre une fois le projet lancé.\n\nÀ noter aussi: l'autorisation du flux DDF doit venir de vous via votre compte CREA RealtorLink, on configure l'intégration technique mais on ne peut pas l'autoriser à votre place. Est-ce que votre équipe a déjà un site web séparé de Follow Up Boss, ou est-ce que le CRM est votre seule présence numérique en ce moment?"
+  },
+  {
+   "role": "user",
+   "content": "On veut aussi un site bilingue. C'est possible?"
+  },
+  {
+   "role": "assistant",
+   "content": "Oui, c'est possible, et vu votre marché Ottawa-Gatineau, ça a beaucoup de sens. Deux options: un site pleinement bilingue avec contenu parallèle en français et en anglais, ou un site principalement anglophone avec du contenu français ajouté. Lequel correspond le mieux à votre réalité?"
+  }
+ ],
+ "open_questions": [
+  "Conditions et frais exacts de l'entente IDX avec OREB pour cette équipe"
+ ]
+}

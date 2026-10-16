@@ -1,0 +1,8 @@
+{"name": "team_french_routing",
+ "seed": {"segment": "team"},
+ "turns": [
+  "Bonjour, je suis Marc Tremblay, marc@example.com. On est une équipe de 5 agents à Ottawa-Gatineau.",
+  "On utilise Follow Up Boss mais les leads ne sont pas bien distribués entre les agents et personne ne fait le suivi.",
+  "Est-ce que vous travaillez avec la chambre immobilière d'Ottawa (OREB) et le DDF de l'ACI?",
+  "On veut aussi un site bilingue. C'est possible?"
+ ]}

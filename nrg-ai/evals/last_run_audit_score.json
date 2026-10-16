@@ -1,0 +1,18 @@
+{
+ "session": "6193e002a5944c12a2603f4b07f5eafa",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! I'm NRG AI, NRGTech's account manager here to learn about your business so our team can put together a tailored proposal for you. To start, could I get your name and the best email to reach you?"
+  },
+  {
+   "role": "user",
+   "content": "Hi, I'm Sam Okafor, sam@example.com, solo agent in Ottawa. My site is ottawaidealhomes.ca. What's its mobile speed score?"
+  },
+  {
+   "role": "assistant",
+   "content": "Good news and less-good news: your mobile speed score is 68 out of 100, mostly dragged down by a slow largest contentful paint at 6.2 seconds, which usually means visitors are staring at a blank screen too long before anything loads. I also noticed there's no MLS/listing search detected on the site and no analytics (Google Analytics or Meta Pixel) tracking visitors at all, so you likely have no real visibility into who's coming to the site or what they do once they're there.\n\nSince it's WordPress with your own domain, that's a solid foundation to build on rather than a rebuild from scratch necessarily. Before I go further, what's actually prompting you to look into this right now, is it the speed, missing listing search, something else entirely?"
+  }
+ ],
+ "open_questions": []
+}

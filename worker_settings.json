@@ -1,0 +1,114 @@
+{
+  "result": {
+    "placement": {},
+    "compatibility_date": "2024-09-23",
+    "compatibility_flags": [],
+    "usage_model": "standard",
+    "tags": [],
+    "tail_consumers": [],
+    "logpush": false,
+    "annotations": {
+      "workers/triggered_by": "upload"
+    },
+    "bindings": [
+      {
+        "name": "ANTHROPIC_API_KEY",
+        "type": "secret_text"
+      },
+      {
+        "name": "BLOG_KV",
+        "namespace_id": "bdd4f000d31e434d9c31dd839ef6c441",
+        "type": "kv_namespace"
+      },
+      {
+        "name": "CALENDLY_TOKEN",
+        "type": "secret_text"
+      },
+      {
+        "name": "CF_ACCOUNT_ID",
+        "type": "secret_text"
+      },
+      {
+        "name": "CF_API_TOKEN",
+        "type": "secret_text"
+      },
+      {
+        "name": "CF_BROWSER_RENDERING_TOKEN",
+        "type": "secret_text"
+      },
+      {
+        "name": "FUB_API_KEY",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_ADS_CLIENT_ID",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_ADS_CLIENT_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_ADS_DEVELOPER_TOKEN",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_ADS_REFRESH_TOKEN",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_BUSINESS_CLIENT_ID",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_BUSINESS_CLIENT_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_BUSINESS_REFRESH_TOKEN",
+        "type": "secret_text"
+      },
+      {
+        "name": "GOOGLE_MAPS_API_KEY",
+        "type": "secret_text"
+      },
+      {
+        "name": "MAILCHIMP_API_KEY",
+        "type": "secret_text"
+      },
+      {
+        "database_id": "92fd3f53-5457-47d3-9ae7-713587e4d577",
+        "id": "92fd3f53-5457-47d3-9ae7-713587e4d577",
+        "name": "OIH_DB",
+        "type": "d1"
+      },
+      {
+        "name": "RESEND_API_KEY",
+        "type": "secret_text"
+      },
+      {
+        "name": "RESEND_INBOUND_WEBHOOK_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "SIMPLYRETS_API_KEY",
+        "type": "secret_text"
+      },
+      {
+        "name": "SIMPLYRETS_API_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "WP_OAUTH_CLIENT_ID",
+        "type": "secret_text"
+      },
+      {
+        "name": "WP_OAUTH_CLIENT_SECRET",
+        "type": "secret_text"
+      }
+    ]
+  },
+  "success": true,
+  "errors": [],
+  "messages": []
+}

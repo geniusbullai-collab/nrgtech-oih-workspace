@@ -1,0 +1,4 @@
+media/
+.venv/
+*.m4a
+*.mp4

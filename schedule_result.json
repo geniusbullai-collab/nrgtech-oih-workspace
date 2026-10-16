@@ -1,0 +1,14 @@
+{
+  "result": {
+    "schedules": [
+      {
+        "cron": "*/5 * * * *",
+        "created_on": "2026-09-08T14:35:42.183486Z",
+        "modified_on": "2026-09-08T14:35:42.183486Z"
+      }
+    ]
+  },
+  "success": true,
+  "errors": [],
+  "messages": []
+}

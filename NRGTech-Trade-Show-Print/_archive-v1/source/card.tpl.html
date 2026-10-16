@@ -1,0 +1,67 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>NRGTech business card 3.5x2 (+0.125in bleed)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Each page = trim 3.5in x 2in + 0.125in bleed. Page 1 = FRONT (black), page 2 = BACK (white, writable). Safe area: 0.2in inside trim. */
+@page { size: 3.75in 2.25in; margin: 0 }
+html,body{width:3.75in;background:#fff}
+.sheet{position:relative;width:3.75in;height:2.25in;overflow:hidden;page-break-after:always;break-after:page}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+.trim{position:absolute;left:.125in;top:.125in;width:3.5in;height:2in}
+
+/* FRONT */
+.front{background:
+  radial-gradient(circle at 12% 8%, rgba(79,167,184,.34), rgba(0,0,0,0) 48%),
+  radial-gradient(circle at 96% 100%, rgba(124,140,224,.26), rgba(0,0,0,0) 50%), #000}
+.front .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) .006in,transparent .007in);background-size:.12in .12in}
+.front .net{position:absolute;inset:0}
+.front .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2in}
+.front .tag{font-family:var(--mono);font-weight:500;font-size:6pt;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;text-align:center}
+
+/* BACK */
+.back{background:#fff;color:#0a0a0c}
+.back .bar{position:absolute;left:0;top:0;right:0;height:.19in;background:linear-gradient(90deg,#4fa7b8,#7c8ce0)}
+.back .l{position:absolute;left:.28in;top:.3in;bottom:.26in;width:1.95in;display:flex;flex-direction:column}
+.back .tagline{margin-top:.07in;font-family:var(--mono);font-weight:500;font-size:5.6pt;letter-spacing:.13em;color:#6e6e73;text-transform:uppercase;line-height:1.35}
+.back .svc{margin-top:.15in;font-size:6.6pt;line-height:1.45;color:#3a3a3f;font-weight:500}
+.back .contact{margin-top:auto;display:flex;flex-direction:column;gap:.035in}
+.back .contact b{font-size:9pt;font-weight:800;letter-spacing:-.01em}
+.back .contact span{font-size:7.4pt;color:#3a3a3f;font-weight:500}
+.back .contact i{font-style:normal;font-size:6.6pt;color:#6e6e73;font-weight:500}
+.back .r{position:absolute;right:.26in;top:.34in;width:1.1in;display:flex;flex-direction:column;align-items:center}
+.back .r svg{width:1.02in;height:1.02in}
+.back .r .cap{margin-top:.07in;font-family:var(--mono);font-weight:600;font-size:5.4pt;letter-spacing:.11em;color:#0a0a0c;text-align:center;line-height:1.35}
+</style></head>
+<body>
+
+<!-- FRONT -->
+<div class="sheet front">
+  <div class="dots"></div>
+  <div class="net"><svg viewBox="0 0 375 225" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="width:3.75in;height:2.25in">
+    <g stroke-width=".5" stroke-opacity=".35">
+      <line x1="300" y1="14" x2="350" y2="44" stroke="#4fa7b8"/><line x1="350" y1="44" x2="334" y2="96" stroke="#7c8ce0"/><line x1="300" y1="14" x2="334" y2="96" stroke="#4fa7b8"/>
+      <line x1="22" y1="150" x2="56" y2="196" stroke="#7c8ce0"/><line x1="56" y1="196" x2="104" y2="176" stroke="#4fa7b8"/><line x1="22" y1="150" x2="104" y2="176" stroke="#4fa7b8"/>
+    </g>
+    <g fill-opacity=".7"><circle cx="300" cy="14" r="2.2" fill="#4fa7b8"/><circle cx="350" cy="44" r="2.2" fill="#7c8ce0"/><circle cx="334" cy="96" r="2.2" fill="#4fa7b8"/>
+      <circle cx="22" cy="150" r="2.2" fill="#7c8ce0"/><circle cx="56" cy="196" r="2.2" fill="#4fa7b8"/><circle cx="104" cy="176" r="2.2" fill="#7c8ce0"/></g>
+  </svg></div>
+  <div class="trim"><div class="center">
+    %%LOCKUP:0.36%%
+    <div class="tag">Real Estate's Digital Foundation</div>
+  </div></div>
+</div>
+
+<!-- BACK -->
+<div class="sheet back">
+  <div class="bar"></div>
+  <div class="trim">
+    <div class="l">
+      %%LOCKUP:0.2%%
+      <div class="tagline">Real Estate's<br>Digital Foundation</div>
+      <div class="svc">Website · CRM · MLS/DDF<br>Marketing · AI Tools</div>
+      <div class="contact"><b>nrgtech.ca</b><span>info@nrgtech.ca</span><i>Ontario, Canada</i></div>
+    </div>
+    <div class="r">%%QR%%<div class="cap">SCAN TO TRY<br>NRG AI</div></div>
+  </div>
+</div>
+</body></html>

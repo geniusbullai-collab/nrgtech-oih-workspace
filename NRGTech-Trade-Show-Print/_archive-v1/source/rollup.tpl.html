@@ -1,0 +1,78 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>NRGTech roll-up banner 33x81 (+0.25in bleed)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Page = trim 33in x 81in + 0.25in bleed on every side */
+@page { size: 33.5in 81.5in; margin: 0 }
+html,body{width:33.5in;height:81.5in;overflow:hidden}
+.art{position:relative;width:33.5in;height:81.5in;overflow:hidden}
+.bg{position:absolute;inset:0}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.075) 0.05in,transparent 0.052in);background-size:0.55in 0.55in}
+.net{position:absolute;left:0;top:0;width:33.5in;height:81.5in;opacity:.9}
+/* Trim box: everything below is positioned from the finished (trimmed) edge */
+.trim{position:absolute;left:.25in;top:.25in;width:33in;height:81in}
+.abs{position:absolute;left:2.5in;width:28in}
+
+.logo{top:5.0in}
+.eyebrow{top:10.6in;display:flex;align-items:center;gap:.5in;font-weight:700;font-size:46pt;letter-spacing:.17em;text-transform:uppercase;color:var(--teal)}
+.eyebrow:before{content:"";width:2.4in;height:.09in;background:var(--teal)}
+.headline{top:12.0in;font-weight:800;font-size:272pt;line-height:.97;letter-spacing:-.04em;white-space:nowrap}
+.headline div{color:var(--text)}
+.headline .last{color:var(--teal)}
+.sub{top:27.9in;font-weight:500;font-size:70pt;line-height:1.14;color:var(--text2);letter-spacing:-.015em;width:26in}
+.sub b{color:var(--text);font-weight:700}
+
+.hub{top:33.3in;height:16.8in}
+.hub svg{width:28in;height:auto}
+
+.panel{top:51.8in;height:12.6in;display:flex;border:.06in solid rgba(79,167,184,.55);border-radius:.9in;background:linear-gradient(135deg,rgba(79,167,184,.13),rgba(17,17,19,.92) 55%);overflow:hidden}
+.panel .l{flex:1;padding:0 1.1in 0 1.4in;display:flex;flex-direction:column;justify-content:center}
+.panel .k{font-family:var(--mono);font-weight:600;font-size:40pt;letter-spacing:.16em;color:var(--teal)}
+.panel h2{margin-top:.4in;font-weight:800;font-size:96pt;line-height:1.04;letter-spacing:-.03em}
+.panel ul{list-style:none;margin-top:.6in;display:flex;flex-direction:column;gap:.3in}
+.panel li{font-size:46pt;color:var(--text2);font-weight:500;display:flex;gap:.3in;align-items:baseline;line-height:1.15}
+.panel li:before{content:"";flex:none;width:.34in;height:.34in;border-radius:50%;background:var(--teal);transform:translateY(-.03in)}
+.panel .r{width:10.4in;display:flex;align-items:center;justify-content:center;padding:.9in .9in .9in 0}
+.qrcard{background:#fff;border-radius:.7in;padding:.85in .85in .6in;width:100%;display:flex;flex-direction:column;align-items:center}
+.qrcard svg{width:7.3in;height:7.3in}
+.qrcard .cap{margin-top:.5in;font-family:var(--mono);font-weight:600;font-size:30pt;letter-spacing:.14em;color:#0a0a0c;white-space:nowrap}
+
+.footer{top:66.0in;display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:62pt;letter-spacing:-.01em}
+.footer .mail{color:var(--text2);font-weight:500}
+.tag{top:69.3in;font-family:var(--mono);font-weight:500;font-size:28pt;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+</style></head>
+<body>
+<div class="art">
+  <div class="bg aurora-dark"></div>
+  <div class="dots"></div>
+  <div class="net">%%NETFIX:rollup:335:815:1.9:0.45%%</div>
+
+  <div class="trim">
+    <div class="abs logo">%%LOCKUP:2.3%%</div>
+
+    <div class="abs eyebrow">Real Estate's Digital Foundation</div>
+    <div class="abs headline">
+      <div>Your website.</div><div>Your CRM.</div><div>Your marketing.</div><div class="last">One team.</div>
+    </div>
+    <div class="abs sub"><b>Powered by AI.</b> Built exclusively for Canadian real estate agents, teams, and brokerages.</div>
+
+    <div class="abs hub">%%HUB%%</div>
+
+    <div class="abs panel">
+      <div class="l">
+        <div class="k">MEET NRG AI</div>
+        <h2>Tell it about<br>your business.<br><span class="teal">Get a tailored plan.</span></h2>
+        <ul>
+          <li>A 2-minute AI assessment</li>
+          <li>Our team follows up within 24 hours</li>
+          <li>Then see it live in a demo call</li>
+        </ul>
+      </div>
+      <div class="r"><div class="qrcard">%%QR%%<div class="cap">SCAN TO START</div></div></div>
+    </div>
+
+    <div class="abs footer"><span>nrgtech.ca</span><span class="mail">info@nrgtech.ca</span></div>
+    <div class="abs tag">Website · CRM · MLS/DDF · Marketing · AI</div>
+  </div>
+</div>
+</body></html>

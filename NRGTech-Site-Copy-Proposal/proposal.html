@@ -1,0 +1,326 @@
+<title>After The Lead Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f7f8; --surface:#ffffff; --ink:#0f1b20; --muted:#55666d; --line:#d8e1e4;
+  --accent:#1f7587; --accent-soft:#e2f0f3; --indigo:#4c58b8;
+  --now:#eef1f3; --new:#e6f3f5;
+  --ready:#17663f; --ready-bg:#dff2e6; --ok:#84570a; --ok-bg:#fbeecb; --hold:#973832; --hold-bg:#f8e2e0;
+  --sans:'Inter',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#06090b; --surface:#0f1417; --ink:#f0f3f4; --muted:#9aa8ae; --line:rgba(255,255,255,.12);
+    --accent:#4fa7b8; --accent-soft:rgba(79,167,184,.13); --indigo:#8d9aee;
+    --now:#12191c; --new:rgba(79,167,184,.10);
+    --ready:#72d99a; --ready-bg:rgba(90,200,120,.14); --ok:#f0b95c; --ok-bg:rgba(240,180,90,.14); --hold:#ee9490; --hold-bg:rgba(224,90,90,.15);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#06090b; --surface:#0f1417; --ink:#f0f3f4; --muted:#9aa8ae; --line:rgba(255,255,255,.12);
+  --accent:#4fa7b8; --accent-soft:rgba(79,167,184,.13); --indigo:#8d9aee;
+  --now:#12191c; --new:rgba(79,167,184,.10);
+  --ready:#72d99a; --ready-bg:rgba(90,200,120,.14); --ok:#f0b95c; --ok-bg:rgba(240,180,90,.14); --hold:#ee9490; --hold-bg:rgba(224,90,90,.15);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased;padding-inline:20px;padding-block:0 72px}
+h1,h2,h3,h4{text-wrap:balance;margin:0}
+p{margin:0}
+a{color:var(--accent)}
+.wrap{max-width:940px;margin:0 auto}
+.mono{font-family:var(--mono)}
+
+/* masthead */
+.mast{padding-block:44px 8px}
+.flag{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:600;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--hold);background:var(--hold-bg);border-radius:999px;padding:6px 14px}
+.flag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+h1{font-size:clamp(30px,5.4vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:20px;max-width:720px}
+.lede{margin-top:16px;font-size:17px;color:var(--muted);max-width:660px}
+.lede b{color:var(--ink);font-weight:600}
+
+.counts{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.count{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.count b{font-size:28px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.count span{font-size:13px;color:var(--muted)}
+.count.ready b{color:var(--ready)} .count.ok b{color:var(--ok)} .count.hold b{color:var(--hold)}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;margin-inline:-20px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-top:28px}
+.nav .in{max-width:940px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+.nav .sep{width:1px;height:18px;background:var(--line);margin-inline:4px;flex:none}
+
+/* generic sections */
+section{margin-top:56px}
+.sh{margin-bottom:22px}
+.sh h2{font-size:clamp(22px,3.4vw,30px);font-weight:700;letter-spacing:-.02em}
+.sh p{color:var(--muted);margin-top:6px;max-width:640px}
+
+/* how to respond */
+.how{margin-top:32px;padding:22px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.how h2{font-size:17px;font-weight:700}
+.how p{color:var(--muted);margin-top:8px}
+.how code{font-family:var(--mono);font-size:13px;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:6px}
+.how ol{margin:12px 0 0;padding-left:20px;color:var(--muted)}
+.how li{margin-top:4px}
+
+/* table */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th{font-family:var(--mono);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:11px 16px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:none}
+td.num{font-family:var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;width:64px}
+
+/* pills */
+.pill{display:inline-block;font-family:var(--mono);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.ready{background:var(--ready-bg);color:var(--ready)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.hold{background:var(--hold-bg);color:var(--hold)}
+
+/* decisions */
+.decs{display:grid;gap:14px}
+.dec{padding:22px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.dec header,.chg header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cid{font-family:var(--mono);font-weight:600;font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:3px 9px;flex:none}
+.dec h3{font-size:18px;font-weight:700;letter-spacing:-.015em}
+.dec>p{margin-top:10px;color:var(--muted)}
+.dec ul{margin:12px 0 0;padding-left:20px}
+.dec li{margin-top:5px}
+.rec{margin-top:14px!important;padding-top:14px;border-top:1px dashed var(--line);color:var(--ink)!important;font-weight:500}
+.rows{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+
+/* filter */
+.filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:56px}
+.filter span{font-size:13px;color:var(--muted);margin-right:4px}
+.filter button{font:inherit;font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.filter button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-theme="dark"] .filter button[aria-pressed="true"]{color:#04161a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .filter button[aria-pressed="true"]{color:#04161a}}
+
+/* change blocks */
+.chg{margin-top:16px;padding:20px 22px 22px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.chg h3{font-size:15.5px;font-weight:650;letter-spacing:-.01em;flex:1 1 260px;min-width:0}
+.why{margin-top:10px;color:var(--muted);font-size:14.5px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.ba>div{border-radius:12px;padding:14px 16px}
+.ba h4{font-family:var(--mono);font-weight:600;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.ba p+p{margin-top:8px}
+.now{background:var(--now);color:var(--muted)}
+.now h4{color:var(--muted)}
+.new{background:var(--new);color:var(--ink);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.new h4{color:var(--accent)}
+.ba p{font-size:14.5px;line-height:1.55}
+@media (max-width:700px){.ba{grid-template-columns:1fr}}
+
+.foot{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;max-width:660px}
+.foot b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <span class="flag" style="color:var(--ready);background:var(--ready-bg)"><i></i>Approved and deployed · 2026-09-21</span>
+    <h1>Turning the RealtyNinja comparison into site copy</h1>
+    <p class="lede">I read all 76 rows of the spreadsheet, including the <b>15 flagged action items</b> (5 high, 10 medium), and checked them against what nrgtech.ca says today. Below is every proposed edit with the current wording beside the new wording. <b>Approved in full and deployed on 2026-09-21</b>, with rental listings added under MLS integration. The site stays unpriced (D3 = A); no offer (D4).</p>
+    <div class="counts">
+      <div class="count ready"><b>27</b><span>Ready: true today, wording only</span></div>
+      <div class="count ok"><b>2</b><span>Need your OK</span></div>
+      <div class="count hold"><b>2</b><span>Held back</span></div>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Sections"><div class="in">
+    <a href="#decisions">Decisions</a><a href="#coverage">Coverage</a><span class="sep"></span>
+    <a href="#home">Homepage</a><a href="#solutions">Solutions</a><a href="#solo">Solo</a><a href="#teams">Teams</a><a href="#brokerages">Brokerages</a><a href="#hold">Held back</a>
+  </div></nav>
+
+  <div class="how">
+    <h2>How to approve</h2>
+    <p>Every change has an ID. Reply with the IDs, for example: <code>Approve all Ready. Skip H5. D3 = A + C. Hold A2.</code></p>
+    <ol>
+      <li><b>Ready</b> changes only restate things the service catalog and live flow already make true.</li>
+      <li><b>Needs your OK</b> changes depend on a fact only you can confirm.</li>
+      <li>Once you approve, I make the edits, check desktop and phone, deploy, and confirm each one live.</li>
+    </ol>
+  </div>
+
+  <section id="decisions">
+    <div class="sh"><h2>Five decisions only you can make</h2><p>These aren't copy problems. Each one turns on a business fact or an earlier choice of yours, so I haven't drafted around them.</p></div>
+    <div class="decs"><article class="dec" id="D1"><header><span class="cid">D1</span><h3>What proof can we truthfully add before the show?</h3></header>
+<p>The sheet calls track record RealtyNinja&#x27;s biggest trust advantage. We have one live case study, and S5 uses it well. Anything more has to be real. Useful, if true and you&#x27;re comfortable publishing it:</p><ul><li>A client name/logo or a short testimonial, with that client&#x27;s written permission</li><li>The year NRGTech started serving clients, or how many live client sites there are</li><li>A second, smaller case study (even a before/after on one feature)</li></ul><p class="rec">Recommended: ship S5 now, and only add what you can stand behind. I won&#x27;t invent numbers, quotes, or logos. <span class="rows">Sheet row 6</span></p></article><article class="dec" id="D2"><header><span class="cid">D2</span><h3>Do you want to commit to a support response time?</h3></header>
+<p>H3 removes &#x27;TBD&#x27; with no promise. A specific standard reads stronger, but only if you&#x27;ll keep it.</p><ul><li>No number: &#x27;included with every package&#x27; (H3 as written)</li><li>A standard you choose, e.g. &#x27;replies within one business day&#x27;</li></ul><p class="rec">Recommended: H3 as written for the show; add a number once you&#x27;ve decided what the team can honour. <span class="rows">Sheet row 57</span></p></article><article class="dec" id="D3"><header><span class="cid">D3</span><h3>Prices and a &#x27;starting at&#x27; figure</h3></header>
+<p>The sheet&#x27;s pricing rows are its strongest HIGH items, but they cut against your decision to keep the public site unpriced. For context (internal): the entry package, Solo Starter, is currently $3,600 setup + $100/month, with third-party fees at cost. RealtyNinja&#x27;s figures ($89/month, $899+ one-time design) are from the sheet and I haven&#x27;t verified them; they also cover a narrower scope.</p><ul><li>A. Stay unpriced. Lean on &#x27;no markup&#x27;, fixed scope, and plan-within-24-hours (what this proposal does)</li><li>B. Publish one &#x27;from&#x27; price for the entry package on /packages</li><li>C. Keep the site unpriced, and give booth visitors a printed price sheet or a show-only offer</li></ul><p class="rec">Recommended: A on the site plus C at the booth. It keeps your decision, and price-shoppers get an answer where you can qualify them face to face. <span class="rows">Sheet rows 62, 63, 64</span></p></article><article class="dec" id="D4"><header><span class="cid">D4</span><h3>A show-only or new-agent offer?</h3></header>
+<p>RealtyNinja publishes referral and new-agent discounts. This is a business decision, not a copy one, so I&#x27;ve drafted nothing.</p><ul><li>No offer</li><li>An offer you define (I can add it to the booth print and a simple page)</li></ul><p class="rec">Your call. If yes, tell me the terms and end date. <span class="rows">Sheet row 66</span></p></article><article class="dec" id="D5"><header><span class="cid">D5</span><h3>Which listing features can we promise clients?</h3></header>
+<p>From our own work: the Ottawa Ideal Homes build has VOW-gated features, sold data, a mortgage calculator, area search, and neighbourhood/community pages. I found no evidence of a packaged rentals product, buildings search, or listing enhancements. Please tell me which you&#x27;re happy to say we build for clients.</p><ul><li>VOW-gated registration and sold search (where the board permits)</li><li>Mortgage calculator</li><li>AI-powered Ottawa neighbourhood insight</li><li>Rentals · Buildings search · Listing enhancements</li></ul><p class="rec">Recommended: approve the first three in A2 wording (&#x27;can be built in&#x27;). Leave the fourth out until it exists. <span class="rows">Sheet rows 11–17</span></p></article></div>
+  </section>
+
+  <section id="coverage">
+    <div class="sh"><h2>All 15 flagged rows, and where each one lands</h2><p>Nothing flagged in the spreadsheet is skipped. Some rows are handled by a copy change, some by a decision above, and three are held.</p></div>
+    <div class="tw"><table>
+      <thead><tr><th>Row</th><th>Item</th><th>Sheet priority</th><th>Handled by</th></tr></thead>
+      <tbody><tr><td class="num">6</td><td>Track record</td><td><span class="pill hold pri">HIGH</span></td><td>S5 + D1</td></tr><tr><td class="num">57</td><td>Support (&#x27;TBD&#x27;)</td><td><span class="pill hold pri">HIGH</span></td><td>H3 + D2</td></tr><tr><td class="num">60</td><td>Free trial</td><td><span class="pill hold pri">HIGH</span></td><td>H2, S6, A9, T4, B4</td></tr><tr><td class="num">62</td><td>Pricing transparency</td><td><span class="pill hold pri">HIGH</span></td><td>D3</td></tr><tr><td class="num">63</td><td>Entry price</td><td><span class="pill hold pri">HIGH</span></td><td>D3</td></tr><tr><td class="num">11</td><td>VOW</td><td><span class="pill ok pri">MEDIUM</span></td><td>A2 + D5</td></tr><tr><td class="num">12</td><td>Sold listings</td><td><span class="pill ok pri">MEDIUM</span></td><td>A2 + D5</td></tr><tr><td class="num">13</td><td>Rental listings</td><td><span class="pill ok pri">MEDIUM</span></td><td>X1 (hold)</td></tr><tr><td class="num">14</td><td>Buildings search</td><td><span class="pill ok pri">MEDIUM</span></td><td>X1 (hold)</td></tr><tr><td class="num">15</td><td>Neighbourhood info</td><td><span class="pill ok pri">MEDIUM</span></td><td>A2 + D5</td></tr><tr><td class="num">16</td><td>Mortgage calculator</td><td><span class="pill ok pri">MEDIUM</span></td><td>A2 + D5</td></tr><tr><td class="num">17</td><td>Listing enhancements</td><td><span class="pill ok pri">MEDIUM</span></td><td>X1 (hold)</td></tr><tr><td class="num">45</td><td>Listing-specific ads</td><td><span class="pill ok pri">MEDIUM</span></td><td>S4</td></tr><tr><td class="num">58</td><td>Setup</td><td><span class="pill ok pri">MEDIUM</span></td><td>A7</td></tr><tr><td class="num">66</td><td>Discounts</td><td><span class="pill ok pri">MEDIUM</span></td><td>D4 / X2</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <div class="filter" role="group" aria-label="Filter changes">
+    <span>Show changes:</span>
+    <button type="button" id="f-all" aria-pressed="true" data-f="all">All</button>
+    <button type="button" id="f-ready" aria-pressed="false" data-f="ready">Ready</button>
+    <button type="button" id="f-ok" aria-pressed="false" data-f="ok">Needs your OK</button>
+    <button type="button" id="f-hold" aria-pressed="false" data-f="hold">Hold</button>
+  </div>
+
+  <section id="home"><div class="sh"><h2>Homepage</h2><p>Only what earns a place on the front door: the after-the-lead message, the free-start answer, and two fixes.</p></div><article class="chg" data-status="ready" id="H1">
+  <header><span class="cid">H1</span><h3>Homepage · hero paragraph</h3><span class="pill ready">Ready</span></header>
+  <p class="why">The sheet&#x27;s core line: sell the business system, not the website. The H1 already says it; the paragraph under it doesn&#x27;t. <span class="rows">Sheet rows 3, 4, 72</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>NRGTech builds and runs the digital backbone for Canadian real estate professionals — website, MLS/DDF integration, CRM, and marketing, all under one accountable team built specifically for this industry, not retrofitted from a generic template.</p></div><div class="new"><h4>Proposed</h4><p>We don&#x27;t just build your website — we build what happens after the lead arrives. CRM follow-up, marketing, ads, and reporting, run by one accountable team built specifically for Canadian real estate, with AI in every layer.</p></div></div>
+</article><article class="chg" data-status="ready" id="H2">
+  <header><span class="cid">H2</span><h3>Homepage · under the NRG AI box (new line)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Answers the &#x27;unlimited free trial&#x27; gap honestly. We don&#x27;t offer a trial, but the flow as built already means nothing is paid until the plan is confirmed. <span class="rows">Sheet row 60</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(nothing under the assessment box)</p></div><div class="new"><h4>Proposed</h4><p>Free 2-minute assessment · Tailored plan within 24 hours · Live demo call · You pay nothing until you&#x27;ve seen your plan and confirmed it.</p></div></div>
+</article><article class="chg" data-status="ready" id="H3">
+  <header><span class="cid">H3</span><h3>Homepage and /platform · Ongoing Support list</h3><span class="pill ready">Ready</span></header>
+  <p class="why">&#x27;TBD&#x27; is visible on the live site today (two places). Removing it needs no commitment; a response-time promise is decision D2. <span class="rows">Sheet row 57</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Technical Support (response-time tiers TBD)</p></div><div class="new"><h4>Proposed</h4><p>Technical Support — included with every package</p></div></div>
+</article><article class="chg" data-status="ready" id="H4">
+  <header><span class="cid">H4</span><h3>Homepage · &#x27;NRGTech&#x27; comparison card (new 6th bullet)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">The sheet says to say &#x27;no markup&#x27; out loud. Already true in the catalog: GoHighLevel, the MLS board feed, and ad spend are billed at cost. <span class="rows">Sheet row 67</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(five bullets; none mention third-party costs)</p></div><div class="new"><h4>Proposed</h4><p>No Markup On Third-Party Costs — GoHighLevel, your MLS board feed, and ad spend are passed through at cost.</p></div></div>
+</article><article class="chg" data-status="ready" id="H5">
+  <header><span class="cid">H5</span><h3>Homepage · scrolling value pills</h3><span class="pill ready">Ready</span></header>
+  <p class="why">&#x27;Straightforward Pricing&#x27; promises pricing we deliberately don&#x27;t publish. &#x27;No markup&#x27; is the trust point we can prove. <span class="rows">Sheet rows 62, 67</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Straightforward Pricing. No Surprises.</p></div><div class="new"><h4>Proposed</h4><p>No Markup. No Surprises.</p></div></div>
+</article><article class="chg" data-status="ready" id="H6">
+  <header><span class="cid">H6</span><h3>Homepage · new section after the hero (reuses the existing 5-step layout)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Row 72 calls this NRGTech&#x27;s most important distinction: Leads → CRM → nurture → marketing → ads → reporting. Shown once, high up, without naming anyone. <span class="rows">Sheet rows 4, 23–28, 39–44, 51–53, 72</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(no such section)</p></div><div class="new"><h4>Proposed</h4><p>AFTER THE LEAD ARRIVES</p><p>Many real estate website platforms stop at lead capture. We start there.</p><p>1 Lead arrives — website, landing page, or ad, with CASL-compliant consent captured.</p><p>2 Routed — the CRM assigns it to the right agent; team inbox and call tracking log every touch.</p><p>3 Followed up — automated email and SMS sequences, so follow-up actually happens.</p><p>4 Marketed to — content, social, Google and Meta ads, and retargeting keep you in front of them.</p><p>5 Measured — attribution, monthly reporting, and ROI by channel show what&#x27;s working.</p></div></div>
+</article></section>
+  <section id="solutions"><div class="sh"><h2>Solutions overview</h2><p>The main home for the sheet&#x27;s wording: sharper tiles, a differentiators grid, and one proof card.</p></div><article class="chg" data-status="ready" id="S1">
+  <header><span class="cid">S1</span><h3>Solutions · Solo Agents tile</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Swaps a pricing-flavoured promise for two provable ones: follow-up that happens, and no markup. <span class="rows">Sheet rows 23, 67</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>You don&#x27;t have time to manage six different tools. Solo agents need a website and CRM that work quietly in the background — transparent, predictable monthly cost, no surprises.</p></div><div class="new"><h4>Proposed</h4><p>You don&#x27;t have time to manage six different tools. Solo agents need a website and CRM that work quietly in the background — follow-up that actually happens, and third-party costs passed through at cost, no markup.</p></div></div>
+</article><article class="chg" data-status="ready" id="S2">
+  <header><span class="cid">S2</span><h3>Solutions · Growing Teams tile (adds one sentence)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Team inbox and call tracking are the sheet&#x27;s &#x27;strong differentiators&#x27; and aren&#x27;t mentioned here. <span class="rows">Sheet rows 22, 24, 25</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>…so every agent looks and works like part of the same business.</p></div><div class="new"><h4>Proposed</h4><p>…so every agent looks and works like part of the same business. A shared inbox, call tracking, and lead routing make sure every lead is answered by the right person.</p></div></div>
+</article><article class="chg" data-status="ready" id="S3">
+  <header><span class="cid">S3</span><h3>Solutions · Brokerages tile</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Row 70: sell systems, compliance, reporting. <span class="rows">Sheet rows 50, 70</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Brokerages need multi-agent architecture with compliance built in from day one, so agents can move fast without the back office losing control.</p></div><div class="new"><h4>Proposed</h4><p>Brokerages need systems, not just websites: multi-agent architecture, CASL and PIPEDA compliance built in from day one, and reporting that rolls up to the back office — so agents move fast without the brokerage losing control.</p></div></div>
+</article><article class="chg" data-status="ready" id="S4">
+  <header><span class="cid">S4</span><h3>Solutions · new &#x27;What sets NRGTech apart&#x27; grid (8 tiles, above the final call-to-action)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Puts the sheet&#x27;s suggested wording where it will be read: eight short tiles, each a claim already in the service catalog. No competitor is named. <span class="rows">Sheet rows 18, 19, 23–28, 32–35, 37, 39–47, 51–53</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(no such section)</p></div><div class="new"><h4>Proposed</h4><p>Follow-up, not just capture — Automated email and SMS sequences keep leads warm. A lead alert alone doesn&#x27;t close a deal.</p><p>Every call and message in one place — A shared team inbox and call tracking log every conversation.</p><p>One connected workflow — Showing scheduling, e-signature, and payments connect to your CRM.</p><p>Found where buyers now ask — GEO, an AI concierge, AI lead qualification, and custom AI workflows built around how you work.</p><p>Done-for-you marketing — Blog content, social media management, Google and Meta ads, retargeting, and listing ads that feed straight into CRM follow-up.</p><p>Business intelligence, not website stats — Conversion and funnel tracking, call attribution, monthly reporting, and ROI by channel.</p><p>A brand partner, not just a web team — Logo, identity, guidelines, and print collateral.</p><p>Landing pages that convert, microsites for campaigns — Built for a listing, a development, a builder, or a team push.</p></div></div>
+</article><article class="chg" data-status="ok" id="S5">
+  <header><span class="cid">S5</span><h3>Solutions · new &#x27;In production today&#x27; proof card</h3><span class="pill ok">Needs your OK</span></header>
+  <p class="why">The sheet&#x27;s biggest trust gap. This uses only what&#x27;s true today (one live case study and the founder story). More proof needs real facts from you — see D1. <span class="rows">Sheet row 6</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(no proof on this page)</p></div><div class="new"><h4>Proposed</h4><p>IN PRODUCTION TODAY</p><p>Ottawa Ideal Homes runs an AI home-valuation assistant, a custom CRM and admin hub, MLS and commercial data integration, and a 60+ article resource library — all built by NRGTech.</p><p>Built by a working Ottawa real estate agent, first for her own practice, then opened to other agents, teams, and brokerages.</p></div></div>
+</article><article class="chg" data-status="ready" id="S6">
+  <header><span class="cid">S6</span><h3>Solutions · closing call-to-action (adds one line)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Repeats the &#x27;start free&#x27; answer where the visitor decides. <span class="rows">Sheet row 60</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Tell NRG AI about your business and we&#x27;ll figure it out together.</p></div><div class="new"><h4>Proposed</h4><p>Tell NRG AI about your business and we&#x27;ll figure it out together. A free 2-minute assessment, a tailored plan within 24 hours, and a live demo — you pay nothing until you&#x27;ve seen your plan and confirmed it.</p></div></div>
+</article></section>
+  <section id="solo"><div class="sh"><h2>Solutions · Solo Agents</h2><p>Rewrites the five features and adds a sixth. Keeps the structure, changes the claims.</p></div><article class="chg" data-status="ready" id="A1">
+  <header><span class="cid">A1</span><h3>Solo Agents page · &#x27;A Website That Works While You Don&#x27;t&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Row 9: don&#x27;t compete only on MLS/IDX. Lead with custom-vs-template and landing pages as campaigns. <span class="rows">Sheet rows 8, 9, 10, 18</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>A custom-built site with IDX/MLS-powered listing search, hosted and maintained continuously — not a template you have to babysit.</p></div><div class="new"><h4>Proposed</h4><p>A custom-built site with MLS/CREA DDF and IDX-powered listing search, plus landing pages built as conversion campaigns, hosted and maintained continuously — not a template you have to babysit.</p></div></div>
+</article><article class="chg" data-status="ok" id="A2">
+  <header><span class="cid">A2</span><h3>Solo Agents page · same feature, one added sentence</h3><span class="pill ok">Needs your OK</span></header>
+  <p class="why">Says what we CAN build for the sheet&#x27;s medium-priority feature gaps, without claiming a packaged product. Needs your OK on which are safe to name (decision D5). <span class="rows">Sheet rows 11, 12, 15, 16</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(not mentioned)</p></div><div class="new"><h4>Proposed</h4><p>Sold-listing search (where your MLS board permits), a mortgage calculator, and AI-powered neighbourhood insight can be built in.</p></div></div>
+</article><article class="chg" data-status="ready" id="A3">
+  <header><span class="cid">A3</span><h3>Solo Agents page · &#x27;A CRM That Remembers For You&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Row 23: emphasize follow-up, not capture. <span class="rows">Sheet rows 21, 23</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>GoHighLevel set up with pipeline stages built for real estate, plus automated nurture sequences so a lead never goes cold from a missed follow-up.</p></div><div class="new"><h4>Proposed</h4><p>GoHighLevel set up with pipeline stages built for real estate, plus email and SMS nurture sequences, so follow-up actually happens — not just an alert in your inbox.</p></div></div>
+</article><article class="chg" data-status="ready" id="A4">
+  <header><span class="cid">A4</span><h3>Solo Agents page · &#x27;Found Where Buyers And AI Actually Look&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Google Business Profile is a service advantage the sheet says isn&#x27;t listed by the competitor. <span class="rows">Sheet rows 32, 33</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>A technical SEO baseline plus GEO, so you show up when someone asks an AI assistant to recommend an agent, not just on page one of Google.</p></div><div class="new"><h4>Proposed</h4><p>A technical SEO baseline, Google Business Profile, and GEO, so you show up when someone asks an AI assistant to recommend an agent, not just on page one of Google.</p></div></div>
+</article><article class="chg" data-status="ready" id="A5">
+  <header><span class="cid">A5</span><h3>Solo Agents page · &#x27;Room To Grow&#x27; becomes &#x27;Marketing That Runs For You&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">&#x27;Done-for-you content vs. a blank blog&#x27; and &#x27;ongoing management vs. one-off listing ads&#x27;. <span class="rows">Sheet rows 39–46</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Add digital advertising, content marketing, or an AI lead-qualification bot later, on the same system, without switching providers.</p></div><div class="new"><h4>Proposed</h4><p>Done-for-you blog content, social media management, and Google and Meta ads with retargeting — added when you&#x27;re ready, on the same system, without switching providers.</p></div></div>
+</article><article class="chg" data-status="ready" id="A6">
+  <header><span class="cid">A6</span><h3>Solo Agents page · new 6th feature &#x27;Know What&#x27;s Working&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">&#x27;Business intelligence vs. website stats&#x27; and &#x27;ROI by channel: excellent selling point&#x27;. <span class="rows">Sheet rows 51–53</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(no reporting feature)</p></div><div class="new"><h4>Proposed</h4><p>Monthly reporting and ROI by channel, so you can see which marketing actually brings in clients.</p></div></div>
+</article><article class="chg" data-status="ready" id="A7">
+  <header><span class="cid">A7</span><h3>Solo Agents page · process step 3 (adds migration)</h3><span class="pill ready">Ready</span></header>
+  <p class="why">We can&#x27;t say &#x27;free setup&#x27;, but &#x27;we set it up and move you over&#x27; is true and lowers friction. <span class="rows">Sheet rows 58, 59</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Your website, CRM, and integrations get built and connected as one working system.</p></div><div class="new"><h4>Proposed</h4><p>We set up your website, CRM, and integrations as one working system, and move over your existing site content.</p></div></div>
+</article><article class="chg" data-status="ready" id="A8">
+  <header><span class="cid">A8</span><h3>Solo Agents page · first stat tile</h3><span class="pill ready">Ready</span></header>
+  <p class="why">&#x27;1 Flat Monthly Cost&#x27; is imprecise (packages have a setup fee plus a monthly amount). &#x27;No markup&#x27; is provable. <span class="rows">Sheet row 67</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>1 · Flat Monthly Cost</p></div><div class="new"><h4>Proposed</h4><p>0% · Markup On Third-Party Costs</p></div></div>
+</article><article class="chg" data-status="ready" id="A9">
+  <header><span class="cid">A9</span><h3>Solo Agents page · closing call-to-action</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Same &#x27;start free&#x27; answer at the decision point. <span class="rows">Sheet row 60</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Tell NRG AI about your business — we&#x27;ll show you exactly what&#x27;s included.</p></div><div class="new"><h4>Proposed</h4><p>Tell NRG AI about your business — you&#x27;ll see exactly what&#x27;s included, and a live demo, before you pay anything.</p></div></div>
+</article></section>
+  <section id="teams"><div class="sh"><h2>Solutions · Growing Teams</h2><p>Brings team inbox, call tracking, microsites, and attribution to the surface.</p></div><article class="chg" data-status="ready" id="T1">
+  <header><span class="cid">T1</span><h3>Growing Teams page · &#x27;One CRM, Every Lead Routed Correctly&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Team inbox and call tracking are &#x27;strong differentiators&#x27;. <span class="rows">Sheet rows 22, 24, 25</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>A shared GoHighLevel instance with rules-based lead assignment, so leads go to the right agent automatically — not whoever checks email first.</p></div><div class="new"><h4>Proposed</h4><p>A shared GoHighLevel instance with rules-based lead assignment, a shared team inbox, and call tracking — so leads go to the right agent automatically and every conversation is logged.</p></div></div>
+</article><article class="chg" data-status="ready" id="T2">
+  <header><span class="cid">T2</span><h3>Growing Teams page · new feature &#x27;Microsites For Every Campaign&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Row 19: opportunity for builders, developments, teams, campaigns. <span class="rows">Sheet rows 18, 19</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>(not mentioned)</p></div><div class="new"><h4>Proposed</h4><p>Dedicated microsites and landing pages for a listing, a development, or a team campaign — built as conversion campaigns, not just pages.</p></div></div>
+</article><article class="chg" data-status="ready" id="T3">
+  <header><span class="cid">T3</span><h3>Growing Teams page · &#x27;Visibility Team Leads Actually Use&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Attribution and ROI by channel are the reporting differentiators. <span class="rows">Sheet rows 51–53</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Dashboards showing lead source, response time, and conversion by agent — not a spreadsheet someone updates manually.</p></div><div class="new"><h4>Proposed</h4><p>Dashboards showing lead source, response time, and conversion by agent, plus call attribution and ROI by channel — not a spreadsheet someone updates manually.</p></div></div>
+</article><article class="chg" data-status="ready" id="T4">
+  <header><span class="cid">T4</span><h3>Growing Teams page · closing call-to-action</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Same &#x27;start free&#x27; answer. <span class="rows">Sheet row 60</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Tell NRG AI where things are breaking down — we&#x27;ll map it to the right systems.</p></div><div class="new"><h4>Proposed</h4><p>Tell NRG AI where things are breaking down — we&#x27;ll map it to the right systems, and you&#x27;ll see a live demo before you pay anything.</p></div></div>
+</article></section>
+  <section id="brokerages"><div class="sh"><h2>Solutions · Brokerages</h2><p>Already close to the sheet&#x27;s &#x27;systems, compliance, reporting&#x27;. Small sharpenings only.</p></div><article class="chg" data-status="ready" id="B1">
+  <header><span class="cid">B1</span><h3>Brokerages page · &#x27;Brokerage-Wide Compliance, Built In&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">PIPEDA is &#x27;not positioned&#x27; by the competitor: an advantage with brokerages. <span class="rows">Sheet rows 49, 50</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>CASL-compliant lead capture and PIPEDA-aware data handling enforced the same way across every agent, not left to individual discretion.</p></div><div class="new"><h4>Proposed</h4><p>CASL-compliant lead capture and PIPEDA-aware data handling built in and enforced the same way across every agent — a risk the back office no longer has to police.</p></div></div>
+</article><article class="chg" data-status="ready" id="B2">
+  <header><span class="cid">B2</span><h3>Brokerages page · &#x27;Back-Office Reporting That Rolls Up&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Row 70: sell systems, compliance, reporting. <span class="rows">Sheet rows 51–53</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Dashboards showing performance by agent, office, or the whole brokerage — without manually collecting numbers every month.</p></div><div class="new"><h4>Proposed</h4><p>Dashboards and ROI by channel, by agent, office, or the whole brokerage — without manually collecting numbers every month.</p></div></div>
+</article><article class="chg" data-status="ready" id="B3">
+  <header><span class="cid">B3</span><h3>Brokerages page · &#x27;Integrations At Brokerage Scale&#x27;</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Custom APIs are &#x27;an advantage for sophisticated brokerages&#x27;. <span class="rows">Sheet rows 27–29</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>MLS/DDF feeds, e-signature, and payment processing that work the same whether you&#x27;re onboarding one agent or fifty.</p></div><div class="new"><h4>Proposed</h4><p>MLS/DDF feeds, e-signature, payment processing, and custom API integrations that work the same whether you&#x27;re onboarding one agent or fifty.</p></div></div>
+</article><article class="chg" data-status="ready" id="B4">
+  <header><span class="cid">B4</span><h3>Brokerages page · closing call-to-action</h3><span class="pill ready">Ready</span></header>
+  <p class="why">Same &#x27;start free&#x27; answer. <span class="rows">Sheet row 60</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Tell NRG AI about your brokerage — we&#x27;ll map it to the right systems.</p></div><div class="new"><h4>Proposed</h4><p>Tell NRG AI about your brokerage — we&#x27;ll map it to the right systems, and you&#x27;ll see a live demo before you pay anything.</p></div></div>
+</article></section>
+  <section id="hold"><div class="sh"><h2>Held back on purpose</h2><p>Not changing these until you decide.</p></div><article class="chg" data-status="hold" id="X1">
+  <header><span class="cid">X1</span><h3>Rental listings, buildings search, listing enhancements (packaged features)</h3><span class="pill hold">Hold</span></header>
+  <p class="why">No evidence in our own work that these are packaged offerings today: I found no rentals or buildings-search product, and the sheet itself says &#x27;custom development&#x27;. Publishing them would promise something we may not deliver. <span class="rows">Sheet rows 13, 14, 17</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>Not on the site.</p></div><div class="new"><h4>Proposed</h4><p>No change until you confirm they&#x27;re real (D5).</p></div></div>
+</article><article class="chg" data-status="hold" id="X2">
+  <header><span class="cid">X2</span><h3>Any &#x27;starting at&#x27; price, show-only discount, or prices anywhere</h3><span class="pill hold">Hold</span></header>
+  <p class="why">Conflicts with your earlier decision to remove all public prices. Nothing here changes until you choose (D3, D4). <span class="rows">Sheet rows 62–66</span></p>
+  <div class="ba"><div class="now"><h4>Now</h4><p>No prices anywhere on the public site.</p></div><div class="new"><h4>Proposed</h4><p>No change.</p></div></div>
+</article></section>
+
+  <div class="foot">
+    <p><b>Guardrails I kept.</b> The competitor is never named on the public site, and no comparison is drawn beyond generic statements. No prices, stats, testimonials, or client names were invented. RealtyNinja's details come from your spreadsheet, which I haven't independently verified.</p>
+    <p style="margin-top:12px"><b>One more thing I noticed.</b> The Teams and Brokerages pages carry the absolutes "100% Consistent Branding" and "100% Brokerage-Wide Compliance." I haven't touched them, but you may want them softened, since they're the kind of claim a competitor or a regulator could challenge.</p>
+    <p style="margin-top:12px"><b>Same wording can go to print.</b> The banner and brochure I just designed could carry "what happens after the lead arrives" too. Say the word and I'll update them after this is approved.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filter button'), items=document.querySelectorAll('.chg');
+  function apply(f){
+    btns.forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-f')===f ? 'true':'false'); });
+    items.forEach(function(a){ a.hidden = !(f==='all' || a.getAttribute('data-status')===f); });
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ apply(b.getAttribute('data-f')); }); });
+})();
+</script>

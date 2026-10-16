@@ -1,0 +1,232 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>NRGTech tri-fold brochure 8.5x14 (+0.125in bleed)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Each page = trim 14in x 8.5in + 0.125in bleed on every side.  Page 1 = OUTSIDE, page 2 = INSIDE.
+   Fold layout (C-fold): the inward-folding flap is 4.5625in; the other two panels are 4.71875in.
+   OUTSIDE (left→right):  [Inside-flap 4.5625] [Back cover 4.71875] [Front cover 4.71875]
+   INSIDE  (left→right):  [Panel 1 4.71875]    [Panel 2 4.71875]   [Panel 3 (flap) 4.5625]            */
+@page { size: 14.25in 8.75in; margin: 0 }
+html,body{width:14.25in;background:#000}
+.sheet{position:relative;width:14.25in;height:8.75in;overflow:hidden;page-break-after:always;break-after:page}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+.sheet .bg{position:absolute;inset:0}
+.out .bg{background:
+  radial-gradient(circle at 92% 12%, rgba(79,167,184,.30), rgba(0,0,0,0) 34%),
+  radial-gradient(circle at 60% 100%, rgba(124,140,224,.18), rgba(0,0,0,0) 36%),
+  radial-gradient(circle at 8% 90%, rgba(79,167,184,.14), rgba(0,0,0,0) 34%), #000}
+.in .bg{background:
+  radial-gradient(circle at 6% 6%, rgba(79,167,184,.22), rgba(0,0,0,0) 32%),
+  radial-gradient(circle at 96% 96%, rgba(124,140,224,.20), rgba(0,0,0,0) 36%),
+  radial-gradient(circle at 50% 0%, rgba(79,167,184,.08), rgba(0,0,0,0) 40%), #000}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) .008in,transparent .009in);background-size:.16in .16in}
+.trim{position:absolute;left:.125in;top:.125in;width:14in;height:8.5in}
+.p{position:absolute;top:0;height:8.5in;padding:.5in .42in .45in .42in;display:flex;flex-direction:column}
+
+.eyebrow{display:flex;align-items:center;gap:.09in;font-weight:700;font-size:6.6pt;letter-spacing:.17em;text-transform:uppercase;color:var(--teal)}
+.eyebrow:before{content:"";width:.24in;height:.014in;background:var(--teal)}
+h1,h2,h3{font-weight:800;letter-spacing:-.03em}
+h2{font-size:22.5pt;line-height:1.08;margin-top:.14in;text-wrap:balance}
+p{font-size:9pt;line-height:1.5;color:var(--text2)}
+.k{font-family:var(--mono);font-weight:600;font-size:6.4pt;letter-spacing:.16em;text-transform:uppercase;color:var(--indigo)}
+.card{background:var(--surface);border:.012in solid var(--line);border-radius:.13in;padding:.15in .17in}
+.push{margin-top:auto !important}
+
+/* ---- OUTSIDE ---- */
+.o-flap{left:0;width:4.5625in}
+.o-back{left:4.5625in;width:4.71875in}
+.o-front{left:9.28125in;width:4.71875in}
+
+/* front cover */
+.front .headline{margin-top:.22in;font-weight:800;font-size:36pt;line-height:1.0;letter-spacing:-.04em;white-space:nowrap}
+.front .headline .last{color:var(--teal)}
+.front .lede{margin-top:.22in;font-size:10pt;line-height:1.45;color:var(--text2);max-width:3.8in}
+.front .lede b{color:var(--text);font-weight:700}
+.front .hub{margin:0 auto;width:3.9in}
+.front .hub svg{width:3.9in;height:auto}
+.front .url{font-family:var(--mono);font-weight:500;font-size:7.4pt;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+
+/* back cover */
+.back h2{font-size:24pt}
+.back .body{margin-top:.18in;font-size:9.6pt}
+.qr-wrap{margin-top:.3in;display:flex;flex-direction:column;align-items:center}
+.qrcard{background:#fff;border-radius:.16in;padding:.2in .2in .13in;display:flex;flex-direction:column;align-items:center}
+.qrcard svg{width:1.95in;height:1.95in}
+.qrcard .cap{margin-top:.1in;font-family:var(--mono);font-weight:600;font-size:6.2pt;letter-spacing:.14em;color:#0a0a0c}
+.qr-wrap .u{margin-top:.13in;font-weight:700;font-size:10.5pt}
+.contact{margin-top:.3in;border-top:.012in solid var(--line);padding-top:.18in;display:flex;flex-direction:column;gap:.075in}
+.contact div{display:flex;gap:.12in;font-size:9.2pt;color:var(--text2)}
+.contact .l{font-family:var(--mono);font-weight:500;font-size:6.4pt;letter-spacing:.14em;color:var(--muted);width:.62in;padding-top:.02in}
+.contact b{color:var(--text);font-weight:600}
+
+/* inside flap (outside-left): why us */
+.why .item{display:flex;gap:.14in;margin-top:.26in}
+.why .n{font-family:var(--mono);font-weight:600;font-size:8pt;color:var(--teal);padding-top:.02in;flex:none}
+.why .item h3{font-size:11.4pt;letter-spacing:-.015em}
+.why .item p{margin-top:.05in;font-size:8.9pt}
+.story{margin-top:.34in;border-left:.03in solid var(--teal);padding:.02in 0 .02in .17in}
+.story p{font-size:9.4pt;color:var(--text);line-height:1.55}
+.story .by{margin-top:.1in;font-family:var(--mono);font-weight:500;font-size:6.6pt;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+
+/* outside flap: after the lead arrives */
+.vsteps{margin-top:.2in;position:relative}
+.vsteps:before{content:"";position:absolute;left:.17in;top:.2in;bottom:.45in;width:.014in;background:linear-gradient(var(--teal),var(--indigo));opacity:.55}
+.vs{display:flex;gap:.17in;margin-top:.2in;position:relative}
+.vs:first-child{margin-top:0}
+.vs .n{flex:none;width:.34in;height:.34in;border-radius:50%;border:.014in solid var(--teal);background:#05090b;color:var(--text);font-family:var(--mono);font-weight:600;font-size:6.6pt;display:flex;align-items:center;justify-content:center}
+.vs:nth-child(even) .n{border-color:var(--indigo)}
+.vs h3{font-size:10.8pt;letter-spacing:-.015em;padding-top:.02in}
+.vs p{margin-top:.03in;font-size:8.6pt;line-height:1.42}
+.callout{margin-top:auto;border-left:.03in solid var(--teal);padding:.02in 0 .02in .17in}
+.callout p{font-size:9pt;color:var(--text);line-height:1.5}
+
+/* ---- INSIDE ---- */
+.i1{left:0;width:4.71875in}
+.i2{left:4.71875in;width:4.71875in}
+.i3{left:9.4375in;width:4.5625in}
+.cluster{margin-top:.22in}
+.cluster .k{margin-bottom:.07in}
+.svc{padding:.072in 0;border-bottom:.008in solid var(--line-soft)}
+.svc:last-child{border-bottom:none}
+.svc h4{font-size:9.2pt;font-weight:700;letter-spacing:-.01em}
+.svc p{font-size:8.2pt;line-height:1.35;color:var(--muted)}
+
+.ai-card{display:flex;gap:.15in;margin-top:.17in}
+.ai-card .ic{flex:none;width:.4in;height:.4in;border-radius:.09in;background:var(--accent-soft,rgba(79,167,184,.14));display:flex;align-items:center;justify-content:center}
+.ai-card .ic svg{width:.21in;height:.21in}
+.ai-card h3{font-size:11.6pt;letter-spacing:-.015em}
+.ai-card p{margin-top:.03in;font-size:8.5pt;line-height:1.4}
+.proof{margin-top:auto}
+.proof p{font-size:8.3pt;line-height:1.4}
+.proof p b{color:var(--text)}
+
+.seg{margin-top:.11in;display:flex;gap:.12in}
+.seg .card{flex:1;padding:.11in .14in}
+.seg h3{font-size:9.6pt;letter-spacing:-.015em}
+.seg p{font-size:7.8pt;line-height:1.4;margin-top:.025in}
+.step{display:flex;gap:.14in;margin-top:.22in}
+.step .n{flex:none;width:.3in;height:.3in;border-radius:50%;border:.012in solid var(--teal);color:var(--teal);font-family:var(--mono);font-weight:600;font-size:7pt;display:flex;align-items:center;justify-content:center}
+.step h3{font-size:10.6pt;letter-spacing:-.015em}
+.step p{margin-top:.03in;font-size:8.7pt}
+.cta{margin-top:auto !important;background:var(--teal);color:#04161a;border-radius:.5in;padding:.14in .2in;text-align:center;font-weight:700;font-size:9.6pt;letter-spacing:-.005em}
+.cta small{display:block;font-family:var(--mono);font-weight:500;font-size:6.6pt;letter-spacing:.1em;margin-top:.02in;color:#08343c}
+</style></head>
+<body>
+
+<!-- ============ PAGE 1 — OUTSIDE ============ -->
+<div class="sheet out">
+  <div class="bg"></div><div class="dots"></div>
+  <div class="trim">
+
+    <!-- INSIDE FLAP (seen first when the cover opens): after the lead arrives -->
+    <div class="p o-flap">
+      <div class="eyebrow">After the lead arrives</div>
+      <h2 style="font-size:20.5pt">Many real estate website platforms stop at lead capture. We start there.</h2>
+      <div class="vsteps">
+        <div class="vs"><div class="n">01</div><div><h3>Lead arrives</h3><p>Website, landing page, or ad, with CASL-compliant consent captured.</p></div></div>
+        <div class="vs"><div class="n">02</div><div><h3>Routed</h3><p>The CRM assigns it to the right agent; team inbox and call tracking log every touch.</p></div></div>
+        <div class="vs"><div class="n">03</div><div><h3>Followed up</h3><p>Automated email and SMS sequences, so follow-up actually happens.</p></div></div>
+        <div class="vs"><div class="n">04</div><div><h3>Marketed to</h3><p>Content, social, Google and Meta ads, and retargeting keep you in front of them.</p></div></div>
+        <div class="vs"><div class="n">05</div><div><h3>Measured</h3><p>Attribution, monthly reporting, and ROI by channel show what's working.</p></div></div>
+      </div>
+      <div class="callout push">
+        <div class="k" style="margin-bottom:.06in">No markup</div>
+        <p>GoHighLevel, your MLS board feed, and ad spend are passed through at cost.</p>
+      </div>
+    </div>
+
+    <!-- BACK COVER -->
+    <div class="p o-back back">
+      <div class="eyebrow">Let's talk</div>
+      <h2>Let's build your digital foundation.</h2>
+      <p class="body">Tell NRG AI about your business. It's a free two-minute assessment. Our team reviews it and follows up within 24 hours with a plan built around you. You pay nothing until you've seen your plan and a live demo, and confirmed it.</p>
+      <div class="qr-wrap">
+        <div class="qrcard"><svg class="" viewBox="0 0 29 29" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><path stroke="#0a0a0c" stroke-width="1" fill="none" d="M0 0.5h7m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-29 1h1m5 0h1m2 0h2m1 0h4m1 0h1m1 0h1m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m2 0h4m2 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m4 0h1m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m3 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m1 0h2m4 0h1m3 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-20 1h1m2 0h2m5 0h1m-19 1h7m1 0h1m1 0h2m5 0h1m4 0h2m3 0h1m-29 1h4m4 0h4m2 0h3m4 0h2m1 0h1m3 0h1m-29 1h1m2 0h2m1 0h3m3 0h1m1 0h3m4 0h3m1 0h1m-21 1h1m3 0h8m1 0h1m2 0h4m2 0h1m-26 1h2m1 0h4m7 0h2m2 0h2m1 0h1m2 0h3m-25 1h2m1 0h2m2 0h1m1 0h1m1 0h8m1 0h2m1 0h2m-27 1h3m1 0h2m1 0h2m1 0h3m2 0h1m4 0h2m-24 1h5m2 0h2m1 0h1m1 0h1m2 0h1m1 0h4m3 0h2m2 0h1m-24 1h2m1 0h2m1 0h2m2 0h2m2 0h1m5 0h3m-28 1h3m1 0h2m1 0h1m2 0h1m1 0h2m1 0h1m2 0h1m2 0h8m-29 1h1m1 0h2m2 0h6m1 0h4m3 0h1m1 0h1m2 0h2m-27 1h1m1 0h1m1 0h1m2 0h4m2 0h3m6 0h1m1 0h2m-26 1h1m3 0h1m1 0h1m7 0h2m1 0h1m1 0h6m1 0h3m-21 1h2m1 0h4m3 0h1m1 0h1m3 0h2m1 0h2m-29 1h7m1 0h4m3 0h1m2 0h3m1 0h1m1 0h1m-25 1h1m5 0h1m1 0h2m3 0h3m3 0h2m3 0h2m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h3m4 0h1m1 0h7m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m3 0h3m2 0h3m1 0h1m1 0h2m-27 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m3 0h8m1 0h2m-28 1h1m5 0h1m1 0h1m5 0h1m1 0h1m3 0h2m2 0h2m1 0h1m-28 1h7m2 0h1m1 0h1m2 0h1m2 0h1m1 0h1m4 0h3"/></svg><div class="cap">SCAN FOR A FREE ASSESSMENT</div></div>
+        <div class="u">nrgtech.ca/nrg-ai</div>
+      </div>
+      <div class="contact push">
+        <div><span class="l">WEB</span><b>nrgtech.ca</b></div>
+        <div><span class="l">EMAIL</span><b>info@nrgtech.ca</b></div>
+        <div><span class="l">BASED IN</span><b>Ontario, Canada</b></div>
+      </div>
+      <div style="margin-top:.28in"><div class="" style="display:flex;align-items:center;gap:0.109in;height:0.260in"><svg class="" style="height:0.260in;width:auto" viewBox="11 9 44.5 48" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg><img class="wordmark" src="assets/wordmark-teal-hires.png" style="height:0.260in"></div></div>
+    </div>
+
+    <!-- FRONT COVER -->
+    <div class="p o-front front">
+      <div class="" style="display:flex;align-items:center;gap:0.168in;height:0.400in"><svg class="" style="height:0.400in;width:auto" viewBox="11 9 44.5 48" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg><img class="wordmark" src="assets/wordmark-teal-hires.png" style="height:0.400in"></div>
+      <div class="eyebrow" style="margin-top:.62in">Real Estate's Digital Foundation</div>
+      <div class="headline"><div>Your website.</div><div>Your CRM.</div><div>Your marketing.</div><div class="last">One team.</div></div>
+      <p class="lede"><b>We don't just build your website — we build what happens after the lead arrives.</b> One accountable team, built for Canadian real estate, with AI in every layer.</p>
+      <div class="hub push"><svg class="" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fa7b8"/><stop offset="1" stop-color="#7c8ce0"/></linearGradient></defs><ellipse cx="500" cy="300" rx="285" ry="180" fill="none" stroke="#4fa7b8" stroke-opacity="0.1" stroke-width="1.5"/><ellipse cx="500" cy="300" rx="225" ry="142" fill="none" stroke="#4fa7b8" stroke-opacity="0.18" stroke-width="1.5"/><line x1="500.0" y1="95.0" x2="804.8" y2="197.5" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="2"/><line x1="804.8" y1="197.5" x2="804.8" y2="402.5" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="2"/><line x1="804.8" y1="402.5" x2="500.0" y2="505.0" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="2"/><line x1="500.0" y1="505.0" x2="195.2" y2="402.5" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="2"/><line x1="195.2" y1="402.5" x2="195.2" y2="197.5" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="2"/><line x1="195.2" y1="197.5" x2="500.0" y2="95.0" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="2"/><line x1="500" y1="300" x2="500.0" y2="95.0" stroke="url(#hg)" stroke-opacity=".75" stroke-width="3"/><line x1="500" y1="300" x2="804.8" y2="197.5" stroke="url(#hg)" stroke-opacity=".75" stroke-width="3"/><line x1="500" y1="300" x2="804.8" y2="402.5" stroke="url(#hg)" stroke-opacity=".75" stroke-width="3"/><line x1="500" y1="300" x2="500.0" y2="505.0" stroke="url(#hg)" stroke-opacity=".75" stroke-width="3"/><line x1="500" y1="300" x2="195.2" y2="402.5" stroke="url(#hg)" stroke-opacity=".75" stroke-width="3"/><line x1="500" y1="300" x2="195.2" y2="197.5" stroke="url(#hg)" stroke-opacity=".75" stroke-width="3"/><circle cx="500.0" cy="95.0" r="36" fill="#4fa7b8" fill-opacity=".14"/><circle cx="500.0" cy="95.0" r="17" fill="#4fa7b8" stroke="#000" stroke-width="4"/><circle cx="804.8" cy="197.5" r="36" fill="#7c8ce0" fill-opacity=".14"/><circle cx="804.8" cy="197.5" r="17" fill="#7c8ce0" stroke="#000" stroke-width="4"/><circle cx="804.8" cy="402.5" r="36" fill="#4fa7b8" fill-opacity=".14"/><circle cx="804.8" cy="402.5" r="17" fill="#4fa7b8" stroke="#000" stroke-width="4"/><circle cx="500.0" cy="505.0" r="36" fill="#7c8ce0" fill-opacity=".14"/><circle cx="500.0" cy="505.0" r="17" fill="#7c8ce0" stroke="#000" stroke-width="4"/><circle cx="195.2" cy="402.5" r="36" fill="#4fa7b8" fill-opacity=".14"/><circle cx="195.2" cy="402.5" r="17" fill="#4fa7b8" stroke="#000" stroke-width="4"/><circle cx="195.2" cy="197.5" r="36" fill="#7c8ce0" fill-opacity=".14"/><circle cx="195.2" cy="197.5" r="17" fill="#7c8ce0" stroke="#000" stroke-width="4"/><circle cx="500" cy="300" r="96" fill="#0a0a0c" stroke="url(#hg)" stroke-width="3.5"/><g transform="translate(500 300) scale(3.05) translate(-33.25 -33)"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></g></svg></div>
+      <div class="url" style="margin-top:.32in">nrgtech.ca</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ PAGE 2 — INSIDE ============ -->
+<div class="sheet in">
+  <div class="bg"></div><div class="dots"></div>
+  <div class="trim">
+
+    <!-- PANEL 1: THE PLATFORM -->
+    <div class="p i1">
+      <div class="eyebrow">The platform</div>
+      <h2>Everything your digital presence needs.</h2>
+      <div class="cluster"><div class="k">Digital foundation</div>
+        <div class="svc"><h4>Website Design &amp; Development</h4><p>Your site, IDX search, and landing pages.</p></div>
+        <div class="svc"><h4>CRM Build &amp; Automation</h4><p>Every lead captured, routed, and followed up.</p></div>
+        <div class="svc"><h4>MLS / IDX / DDF Integrations</h4><p>Live listings (sale and rental) and data, synced from day one.</p></div>
+      </div>
+      <div class="cluster"><div class="k">Growth engine</div>
+        <div class="svc"><h4>SEO, GEO &amp; Technical Optimization</h4><p>Found on Google, and cited by AI search.</p></div>
+        <div class="svc"><h4>Content &amp; Marketing</h4><p>Blog, social, and email content, on a schedule.</p></div>
+        <div class="svc"><h4>Digital Advertising</h4><p>Targeted Google and Meta campaigns.</p></div>
+        <div class="svc"><h4>Branding &amp; Creative</h4><p>A professional identity to build on.</p></div>
+        <div class="svc"><h4>Analytics &amp; Reporting</h4><p>Know exactly where your leads come from.</p></div>
+      </div>
+      <div class="cluster"><div class="k">Intelligence &amp; trust</div>
+        <div class="svc"><h4>AI Tools for Real Estate</h4><p>AI concierges and assistants, around the clock.</p></div>
+        <div class="svc"><h4>Compliance &amp; Data Handling</h4><p>CASL and PIPEDA built in, not bolted on.</p></div>
+        <div class="svc"><h4>Ongoing Support &amp; Maintenance</h4><p>Hosting, security, updates, and technical support included with every package.</p></div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: AI -->
+    <div class="p i2">
+      <div class="eyebrow">AI-powered by design</div>
+      <h2>AI isn't a feature we sell. It's how we build.</h2>
+      <div class="ai-card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4fa7b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></div>
+        <div><h3>NRG AI</h3><p>A conversational concierge that turns a website visitor into a qualified, tailored proposal in minutes. No forms, no friction. It's live on nrgtech.ca right now.</p></div></div>
+      <div class="ai-card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#7c8ce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></div>
+        <div><h3>HAI: Home Intelligence</h3><p>An AI market-intelligence agent that produces a comparative market analysis and home valuation from live MLS and commercial data.</p></div></div>
+      <div class="ai-card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4fa7b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
+        <div><h3>Self-learning valuation engine</h3><p>Reviews its own accuracy every night against real outcomes and recalibrates itself. Continuous improvement most real estate tech never gets.</p></div></div>
+      <div class="ai-card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#7c8ce0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <div><h3>AI-assisted operations</h3><p>Inside the CRM, AI drafts replies and summarizes inquiries so your team responds faster. AI working behind the scenes, not just customer-facing.</p></div></div>
+      <div class="ai-card"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#4fa7b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+        <div><h3>Found where buyers now ask</h3><p>GEO makes you show up when someone asks an AI assistant to recommend an agent, not just on page one of Google.</p></div></div>
+      <div class="proof card push">
+        <div class="k" style="margin-bottom:.05in">In production today</div>
+        <p><b>Ottawa Ideal Homes</b> runs an AI home-valuation assistant, a custom CRM and admin hub, MLS and commercial data integration, and a 60+ article resource library, all built by NRGTech. Built by a working Ottawa real estate agent, first for her own practice, then opened to other agents, teams, and brokerages.</p>
+      </div>
+    </div>
+
+    <!-- PANEL 3: EVERY STAGE + HOW IT WORKS (flap) -->
+    <div class="p i3">
+      <div class="eyebrow">Built for every stage</div>
+      <h2 style="font-size:20pt">One platform, three ways to work with it.</h2>
+      <div class="card" style="margin-top:.15in;padding:.13in .16in"><h3 style="font-size:10.2pt">Solo agents</h3><p style="font-size:8.5pt;line-height:1.42;margin-top:.03in">A website and CRM that work quietly in the background, with follow-up that actually happens and third-party costs at cost, no markup.</p></div>
+      <div class="card" style="margin-top:.11in;padding:.13in .16in"><h3 style="font-size:10.2pt">Growing teams</h3><p style="font-size:8.5pt;line-height:1.42;margin-top:.03in">One CRM, one brand, every agent aligned, with a shared inbox, call tracking, and lead routing.</p></div>
+      <div class="card" style="margin-top:.11in;padding:.13in .16in"><h3 style="font-size:10.2pt">Brokerages</h3><p style="font-size:8.5pt;line-height:1.42;margin-top:.03in">Systems, not just websites: multi-agent architecture, CASL and PIPEDA compliance, and reporting that rolls up.</p></div>
+      <div class="eyebrow" style="margin-top:.42in">How it works</div>
+      <div class="step"><div class="n">01</div><div><h3>Tell NRG AI about your business</h3><p>A free 2-minute assessment, no forms.</p></div></div>
+      <div class="step"><div class="n">02</div><div><h3>Get a tailored plan</h3><p>Our team follows up within 24 hours. Every plan is built from your assessment.</p></div></div>
+      <div class="step"><div class="n">03</div><div><h3>See it live</h3><p>A demo call walks you through it. You pay nothing until you've confirmed your plan.</p></div></div>
+      <div class="cta">Start your free assessment<small>nrgtech.ca/nrg-ai</small></div>
+    </div>
+
+  </div>
+</div>
+</body></html>

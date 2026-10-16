@@ -1,0 +1,18 @@
+{
+ "session": "3ce60f227fcf427dbcbc7acf46523895",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, thanks for stopping by the brokerage solutions page! To get started, could I get your name and best email so I can tie this assessment to you?"
+  },
+  {
+   "role": "user",
+   "content": "Hi, I'm Lena Kowalski, lena@example.com, broker of record at a 40-agent brokerage in Barrie."
+  },
+  {
+   "role": "assistant",
+   "content": "Great to meet you, Lena. A 40-agent brokerage in Barrie is a solid size to plan around, so let's get into what's going on today: do you have an existing brokerage website and CRM setup already, or is this more of a from-scratch situation?"
+  }
+ ],
+ "open_questions": []
+}

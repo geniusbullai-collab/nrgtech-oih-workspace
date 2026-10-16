@@ -1,0 +1,104 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>NRGTech roll-up banner 23.7x81.34 (Vistaprint upload size, bleed included)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Page = Vistaprint upload size 23.7in x 81.34in (bleed included). Safe area used: 1.7in sides, 2in top, nothing below 75in (stand hides the bottom). */
+@page { size: 23.7in 81.34in; margin: 0 }
+html,body{width:23.7in;height:81.34in;overflow:hidden}
+.art{position:relative;width:23.7in;height:81.34in;overflow:hidden}
+.bg{position:absolute;inset:0}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.075) 0.05in,transparent 0.052in);background-size:0.55in 0.55in}
+.net{position:absolute;left:0;top:0;width:23.7in;height:81.34in;opacity:.9}
+/* Trim box: everything below is positioned from the finished (trimmed) edge */
+.trim{position:absolute;left:0;top:0;width:23.7in;height:81.34in}
+.abs{position:absolute;left:1.9in;width:19.9in}
+
+.logo{top:3.4in}
+.eyebrow{top:8.0in;display:flex;align-items:center;gap:.4in;font-weight:700;font-size:34pt;letter-spacing:.15em;text-transform:uppercase;color:var(--teal)}
+.eyebrow:before{content:"";width:1.6in;height:.08in;background:var(--teal)}
+.headline{top:9.5in;font-weight:800;font-size:184pt;line-height:.97;letter-spacing:-.04em;white-space:nowrap}
+.headline div{color:var(--text)}
+.headline .last{color:var(--teal)}
+.sub{top:20.8in;font-weight:700;font-size:60pt;line-height:1.16;color:var(--text);letter-spacing:-.02em}
+.sub2{top:25.2in;font-weight:500;font-size:48pt;line-height:1.22;color:var(--text2);letter-spacing:-.01em}
+
+.flow-k{top:29.8in;font-family:var(--mono);font-weight:600;font-size:36pt;letter-spacing:.15em;color:var(--teal);text-transform:uppercase}
+.flow-h{top:31.0in;font-weight:800;font-size:56pt;line-height:1.1;letter-spacing:-.03em}
+.flow{top:35.0in;display:flex;flex-direction:column;gap:.55in}
+.flow:before{content:"";position:absolute;left:1in;top:1in;bottom:1in;width:.09in;background:linear-gradient(180deg,var(--teal),var(--indigo));opacity:.75}
+.flow .st{display:grid;grid-template-columns:2.1in 1fr;column-gap:.9in;position:relative}
+.flow .st .n{grid-row:1/3;align-self:center}
+.flow .st h3{align-self:end}.flow .st p{align-self:start}
+.flow .n{flex:none;width:2.1in;height:2.1in;border-radius:50%;background:#0a0a0c;border:.1in solid var(--teal);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:42pt;color:var(--text)}
+.flow .st:nth-child(even) .n{border-color:var(--indigo)}
+.flow h3{font-weight:800;font-size:56pt;letter-spacing:-.02em;line-height:1.1}
+.flow p{margin-top:.1in;font-size:38pt;line-height:1.22;color:var(--text2);font-weight:500}
+.trust{top:49.7in;display:grid;grid-template-columns:repeat(3,1fr);gap:.4in}
+.trust div{border:.05in solid rgba(255,255,255,.16);border-radius:.5in;padding:.55in .3in;font-size:34pt;line-height:1.2;color:var(--text2);text-align:center;font-weight:500;background:rgba(255,255,255,.03)}
+.trust b{color:var(--text);font-weight:800}
+
+.panel{top:54.4in;height:14.4in;display:flex;border:.06in solid rgba(79,167,184,.55);border-radius:.8in;background:linear-gradient(135deg,rgba(79,167,184,.13),rgba(17,17,19,.92) 55%);overflow:hidden}
+.panel .l{flex:1;padding:0 .5in 0 1in;display:flex;flex-direction:column;justify-content:center}
+.panel .k{font-family:var(--mono);font-weight:600;font-size:34pt;letter-spacing:.15em;color:var(--teal)}
+.panel h2{margin-top:.35in;font-weight:800;font-size:66pt;line-height:1.05;letter-spacing:-.03em;white-space:nowrap}
+.panel ul{list-style:none;margin-top:.55in;display:flex;flex-direction:column;gap:.28in}
+.panel li{font-size:37pt;color:var(--text2);font-weight:500;display:flex;gap:.25in;align-items:baseline;line-height:1.18}
+.panel li:before{content:"";flex:none;width:.26in;height:.26in;border-radius:50%;background:var(--teal);transform:translateY(-.02in)}
+.panel .r{width:7.9in;display:flex;align-items:center;justify-content:center;padding:.8in .8in .8in 0}
+.qrcard{background:#fff;border-radius:.6in;padding:.6in .55in .5in;width:100%;display:flex;flex-direction:column;align-items:center}
+.qrcard svg{width:5.6in;height:5.6in}
+.qrcard .cap{margin-top:.4in;font-family:var(--mono);font-weight:600;font-size:24pt;letter-spacing:.13em;color:#0a0a0c;white-space:nowrap}
+
+.footer{top:70.3in;display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:54pt;letter-spacing:-.01em}
+.footer .mail{color:var(--text2);font-weight:500}
+.tag{top:73.3in;font-family:var(--mono);font-weight:500;font-size:24pt;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+</style></head>
+<body>
+<div class="art">
+  <div class="bg aurora-dark"></div>
+  <div class="dots"></div>
+  <div class="net">%%NETFIX:rollup23:237:813.4:1.5:0.4%%</div>
+
+  <div class="trim">
+    <div class="abs logo">%%LOCKUP:2.0%%</div>
+
+    <div class="abs eyebrow">Real Estate's Digital Foundation</div>
+    <div class="abs headline">
+      <div>Your website.</div><div>Your CRM.</div><div>Your marketing.</div><div class="last">One team.</div>
+    </div>
+    <div class="abs sub">We don't just build your website — we build what happens after the lead arrives.</div>
+    <div class="abs sub2">One accountable team, built for Canadian real estate, with AI in every layer.</div>
+
+    <div class="abs flow-k">After the lead arrives</div>
+    <div class="abs flow-h">Many real estate website platforms<br>stop at lead capture. We start there.</div>
+    <div class="abs flow">
+      <div class="st"><div class="n">01</div><h3>Lead arrives</h3><p>Website, landing page, or ad, with consent captured.</p></div>
+      <div class="st"><div class="n">02</div><h3>Routed</h3><p>The CRM assigns it to the right agent.</p></div>
+      <div class="st"><div class="n">03</div><h3>Followed up</h3><p>Email and SMS sequences, so follow-up happens.</p></div>
+      <div class="st"><div class="n">04</div><h3>Marketed to</h3><p>Content, social, ads, and retargeting.</p></div>
+      <div class="st"><div class="n">05</div><h3>Measured</h3><p>Attribution, reporting, and ROI by channel.</p></div>
+    </div>
+    <div class="abs trust">
+      <div><b>No markup</b> on third-party costs</div>
+      <div><b>Free</b> 2-minute AI assessment</div>
+      <div><b>In production:</b> Ottawa Ideal Homes</div>
+    </div>
+
+    <div class="abs panel">
+      <div class="l">
+        <div class="k">MEET NRG AI</div>
+        <h2>Tell it about<br>your business.<br><span class="teal">Get a tailored plan.</span></h2>
+        <ul>
+          <li>A free 2-minute AI assessment</li>
+          <li>A tailored plan within 24 hours</li>
+          <li>A live demo before you pay anything</li>
+        </ul>
+      </div>
+      <div class="r"><div class="qrcard">%%QR%%<div class="cap">SCAN TO START</div></div></div>
+    </div>
+
+    <div class="abs footer"><span>nrgtech.ca</span><span class="mail">info@nrgtech.ca</span></div>
+    <div class="abs tag">Website · CRM · MLS/DDF · Marketing · AI</div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,42 @@
+{
+ "session": "b0a5aea44eee456a961865d581abad9c",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! I'm NRG AI, NRGTech's account manager, here to learn about your business so we can put together a tailored proposal for you.\n\nTo start, can I get your name and the best email to reach you?"
+  },
+  {
+   "role": "user",
+   "content": "Pouya Davoudi"
+  },
+  {
+   "role": "assistant",
+   "content": "Nice to meet you, Pouya. What's the best email to reach you at?"
+  },
+  {
+   "role": "user",
+   "content": "pouya@example.com"
+  },
+  {
+   "role": "assistant",
+   "content": "Thanks, Pouya. Now tell me a bit about your business — are you a solo agent, part of a growing team, or with a brokerage?"
+  },
+  {
+   "role": "user",
+   "content": "Montréal"
+  },
+  {
+   "role": "assistant",
+   "content": "Got it, Montréal — good to know your market. So, are you working solo, as part of a growing team, or with a brokerage?"
+  },
+  {
+   "role": "user",
+   "content": "Solo agent"
+  },
+  {
+   "role": "assistant",
+   "content": "Great, solo agent in Montreal. What's your business or brand name, and do you have a current website address I can take a look at?"
+  }
+ ],
+ "open_questions": []
+}

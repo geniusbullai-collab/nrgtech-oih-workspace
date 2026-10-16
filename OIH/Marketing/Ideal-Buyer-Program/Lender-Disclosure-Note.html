@@ -1,0 +1,165 @@
+<title>Closing Credit Lender Note</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: same 760px reading column as the proposal, white page, hairline rules, one off-black accent; placeholders the broker must fill are outlined in the warn colour so nothing can be published by accident. */
+:root{
+  --bg:#FFFFFF; --bg-alt:#F5F5F7; --fg:#1D1D1F; --fg-2:#6E6E73; --line:#D2D2D7; --accent:#1D1D1F; --accent-fg:#FFFFFF;
+  --ok:#1D7A3E; --warn:#9A6A00; --warn-bg:#FFF6DF; --tint:#EDEDF0;
+  --font:Inter,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--bg-alt:#1D1D1F;--fg:#F5F5F7;--fg-2:#A1A1A6;--line:#3A3A3C;--accent:#F5F5F7;--accent-fg:#1D1D1F;--ok:#4CC27A;--warn:#E0B65A;--warn-bg:#2A2410;--tint:#2C2C2E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--bg-alt:#1D1D1F;--fg:#F5F5F7;--fg-2:#A1A1A6;--line:#3A3A3C;--accent:#F5F5F7;--accent-fg:#1D1D1F;--ok:#4CC27A;--warn:#E0B65A;--warn-bg:#2A2410;--tint:#2C2C2E;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.55;margin:0;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding-inline:20px;padding-block:0}
+.band{background:var(--bg-alt)}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:.01em}
+.brand img{width:22px;height:24px;object-fit:contain}
+.brand img.inv{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand img.std{display:none}:root:not([data-theme="light"]) .brand img.inv{display:block}}
+:root[data-theme="dark"] .brand img.std{display:none}:root[data-theme="dark"] .brand img.inv{display:block}
+.meta{font-size:13px;color:var(--fg-2);text-align:right}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2);margin:0 0 12px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(22px,4vw,30px);line-height:1.15;font-weight:600;letter-spacing:-.012em;margin:0 0 14px;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;font-weight:600;margin:28px 0 10px;text-wrap:balance}
+p{margin:0 0 14px;max-width:62ch}
+.lede{font-size:20px;line-height:1.4;color:var(--fg-2);max-width:56ch}
+section{padding-block:44px}
+section.hero{padding-block:56px 40px}
+.small{font-size:14px;color:var(--fg-2)}
+ul,ol{margin:0 0 14px;padding-left:22px;max-width:62ch}
+li{margin-bottom:6px}
+li::marker{color:var(--fg-2)}
+a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+a:hover{color:var(--fg-2)}
+strong{font-weight:600}
+/* Draft notice: sits under the header on every document so it is impossible to mistake for a live page. */
+.notice{background:var(--warn-bg);border-bottom:1px solid var(--line)}
+.notice .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding-block:12px;font-size:14px;color:var(--fg)}
+.notice b{font-weight:600}
+.notice .ph{margin:0}
+/* Placeholder the broker fills. Outlined, never just coloured, so it survives greyscale printing. */
+.ph{display:inline;background:var(--warn-bg);color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:0 6px;font-weight:600;font-size:.94em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.blank{display:inline-block;min-width:11ch;border-bottom:1px solid var(--fg);vertical-align:baseline;line-height:1;padding:0 4px;color:var(--fg-2);font-size:.9em}
+.blank.w{min-width:22ch}.blank.xl{min-width:36ch}
+.terms{display:grid;grid-template-columns:180px 1fr;gap:0;border-top:1px solid var(--line);margin-top:18px}
+.terms dt{font-weight:600;font-size:15px;padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+.terms dd{margin:0;font-size:15px;padding:14px 0;border-bottom:1px solid var(--line);min-width:0}
+.terms dd p{font-size:15px;margin-bottom:8px}
+.terms dd p:last-child{margin-bottom:0}
+@media (max-width:620px){.terms{grid-template-columns:1fr}.terms dt{padding-bottom:2px;border-bottom:0}.terms dd{padding-top:2px}}
+.faq{border-top:1px solid var(--line);margin-top:18px}
+.faq div{padding:16px 0;border-bottom:1px solid var(--line)}
+.faq h4{margin:0 0 6px;font-size:17px;font-weight:600;line-height:1.35}
+.faq p{font-size:15px;margin:0;color:var(--fg-2)}
+/* Contract clauses: hanging numbers, tight leading. */
+.clauses{counter-reset:cl;list-style:none;padding:0;margin:18px 0 0;max-width:none}
+.clauses>li{counter-increment:cl;display:grid;grid-template-columns:40px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line);margin:0;font-size:15.5px;line-height:1.5}
+.clauses>li::before{content:counter(cl) ".";font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg)}
+.clauses>li:last-child{border-bottom:1px solid var(--line)}
+.clauses>li>div{min-width:0}
+.clauses h4{margin:0 0 6px;font-size:15.5px;font-weight:600}
+.clauses p{font-size:15.5px;margin-bottom:8px;max-width:none}
+.clauses ol{list-style:lower-alpha;padding-left:24px;margin:4px 0 6px;max-width:none}
+.clauses ol li{margin-bottom:4px;font-size:15.5px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0}
+.opt .k{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin-bottom:4px}
+.box{width:14px;height:14px;border:1.5px solid var(--fg);border-radius:3px;display:inline-block;vertical-align:-2px;margin-right:8px}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px}
+.sig>div{min-width:0;font-size:14px;color:var(--fg-2)}
+.sig .line{border-bottom:1px solid var(--fg);height:38px;margin-bottom:6px}
+.sig b{color:var(--fg);font-weight:600}
+@media (max-width:620px){.sig{grid-template-columns:1fr}}
+.kv{border-top:1px solid var(--line);margin:18px 0 10px}
+.kv div{display:grid;grid-template-columns:200px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv div span:first-child{font-weight:600}
+.kv div span{min-width:0}
+@media (max-width:620px){.kv div{grid-template-columns:1fr;gap:2px}}
+.fill{list-style:none;padding:0;margin:14px 0 0;max-width:none}
+.fill li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);margin:0;font-size:15px}
+.fill li:last-child{border-bottom:1px solid var(--line)}
+.fill .box{margin-top:4px;margin-right:0}
+.fill small{display:block;color:var(--fg-2);font-size:14px;margin-top:2px}
+footer{border-top:1px solid var(--line);padding-block:28px 44px;font-size:13px;color:var(--fg-2)}
+footer p{max-width:none}
+</style>
+
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><img class="std" src="data:image/png;base64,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" alt=""><img class="inv" src="data:image/png;base64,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" alt="">Ottawa Ideal Homes</div>
+    <div class="meta">Lender disclosure note · Draft v2<br>One page, handed to the buyer at signing · 15 October 2026</div>
+  </div>
+</header>
+<div class="notice"><div class="wrap">
+  <span><b>Draft v1 for brokerage review.</b> Not published. General guidance, not legal advice; for review by Royal LePage Team Realty or its lawyer before use.</span>
+  <span><span class="ph">Outlined text</span> marks a decision the Broker of Record makes.</span>
+</div></div>
+
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">For the buyer's lender or mortgage broker</p>
+    <h1>Disclosure of a closing credit paid by the buyer's agent.</h1>
+    <p class="lede">Please read this with the mortgage application. Our client will receive a closing credit from their real estate representative after closing, and we want you to know about it before the commitment is finalized.</p>
+    <div class="kv">
+      <div><span>Buyer(s)</span><span><span class="blank xl">&nbsp;</span></span></div>
+      <div><span>Property</span><span><span class="blank xl">&nbsp;</span></span></div>
+      <div><span>Purchase price</span><span>$<span class="blank">&nbsp;</span> as stated in the agreement of purchase and sale</span></div>
+      <div><span>Closing date</span><span><span class="blank">&nbsp;</span></span></div>
+      <div><span>Date of this note</span><span><span class="blank">&nbsp;</span></span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">What you need to know</p>
+    <dl class="terms">
+      <dt>What it is</dt>
+      <dd><p>Under the Ideal Buyer Program, the buyer receives a flat Closing Credit of <strong>$2,000.00 CAD</strong> <span class="ph">[or the amount in the signed schedule]</span>. It is agreed in writing in a schedule to the buyer's exclusive Buyer Representation Agreement with Royal LePage Team Realty, Brokerage, signed before the offer was submitted and approved by the brokerage's Broker of Record.</p></dd>
+      <dt>Who pays it</dt>
+      <dd><p>Narges Shahsavarani, <span class="ph">[Registered title]</span>, personally, from her share of the commission on this purchase. It is not paid by the seller and not paid by the brokerage. The purchase price is not adjusted for it.</p></dd>
+      <dt>When</dt>
+      <dd><p>Within 30 days after closing, once Ms. Shahsavarani has received her commission from the brokerage, by cheque or e-transfer to the buyer. <span class="ph">[Optional, if the brokerage allows it: or to the buyer's lawyer in trust, to be applied on closing.]</span> It is not available to the buyer before closing and is not part of the deposit or the down payment.</p></dd>
+      <dt>Effect on the price</dt>
+      <dd><p>The purchase price in the agreement of purchase and sale is unchanged, and the credit is not a term of that agreement. The credit is not a reduction of the purchase price unless your institution's policy treats it as one. If it does, please let the buyer and their mortgage broker know so the application can be adjusted, and note that the credit is conditional on your permitting it: if you do not, it will not be paid and the purchase proceeds without it.</p></dd>
+      <dt>Conditions</dt>
+      <dd><p>Payable only if the purchase closes, the brokerage receives its full buyer-side commission at or above the program minimum, and you permit the credit. The buyer has been told to disclose it to you, which is the purpose of this note.</p></dd>
+      <dt>Verification</dt>
+      <dd><p>Ms. Shahsavarani will confirm the credit and its terms on request, and the brokerage holds a copy of the signed schedule in its trade file. Brokerage contact: <span class="ph">[Broker of Record name]</span>, Broker of Record, Royal LePage Team Realty, Brokerage, <span class="ph">[Office phone]</span>, <span class="ph">[Office email]</span>. Program terms: ottawaidealhomes.ca/buyers/terms.</p></dd>
+    </dl>
+
+    <div class="sig">
+      <div><div class="line"></div><b>Buyer</b><br>I confirm I have given this note to my lender or mortgage broker.<br>Name: <span class="blank w">&nbsp;</span><br>Date: <span class="blank">&nbsp;</span></div>
+      <div><div class="line"></div><b>Narges Shahsavarani</b>, <span class="ph">[Registered title]</span><br>Royal LePage Team Realty, Brokerage<br>narges@ottawaidealhomes.ca<br>Date: <span class="blank">&nbsp;</span></div>
+    </div>
+    <p class="small" style="margin-top:22px">This note is provided for disclosure. It is not a direction to pay, not a change to the agreement of purchase and sale, and not financial or legal advice. Royal LePage Team Realty, Brokerage, independently owned and operated.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <p class="eyebrow">Before this note is used</p>
+    <h2>Placeholders the broker fills in.</h2>
+    <ul class="fill">
+      <li><span class="box"></span><div>Narges's registered title<small>"Who pays it" row and signature block</small></div></li>
+      <li><span class="box"></span><div>Whether the lawyer-in-trust alternative is allowed<small>"When" row. Delete the optional sentence if not</small></div></li>
+      <li><span class="box"></span><div>Broker of Record name, office phone and email for lender verification<small>"Verification" row</small></div></li>
+      <li><span class="box"></span><div>Whether the brokerage wants its own letterhead and a brokerage signature on this note<small>Some lenders will only accept a brokerage-signed letter</small></div></li>
+    </ul>
+    <p class="small">Fits one page at letter size once the draft banner and this checklist are removed.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Prepared by NRGTech for Narges Shahsavarani and the Broker of Record, Royal LePage Team Realty, Brokerage. This document is general guidance, not legal advice. It should be reviewed by the brokerage or its lawyer before it is signed, published or handed to a client. Royal LePage is a trademark of Bridgemarq Real Estate Services; each office is independently owned and operated.</p>
+  </div>
+</footer>
+

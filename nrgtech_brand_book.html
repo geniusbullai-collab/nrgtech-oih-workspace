@@ -1,0 +1,602 @@
+<title>NRGTech Brand Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000000;
+    --bg-raised:#0a0a0c;
+    --surface:#111113;
+    --surface-2:#17171a;
+    --border:rgba(255,255,255,.08);
+    --border-strong:rgba(255,255,255,.16);
+    --text:#f5f5f7;
+    --text-secondary:#c4c4c8;
+    --text-muted:#a1a1a6;
+    --accent:#4fa7b8;
+    --accent-hover:#63bccb;
+    --accent-soft:rgba(79,167,184,.14);
+    --accent-2:#7c8ce0;
+    --accent-2-soft:rgba(124,140,224,.12);
+    --radius-pill:980px;
+    --radius-lg:22px;
+    --radius-md:14px;
+    --font-sans:'Inter',-apple-system,'system-ui','Segoe UI',sans-serif;
+    --font-mono:'IBM Plex Mono','SFMono-Regular',Menlo,monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{background:var(--bg);}
+  body{
+    margin:0;
+    font-family:var(--font-sans);
+    color:var(--text);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{font-family:var(--font-sans);text-wrap:balance;margin:0;}
+  p{margin:0;}
+  a{color:var(--accent);}
+  code,.mono{font-family:var(--font-mono);}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:0 28px;}
+  .section{padding:88px 0;border-top:1px solid var(--border);}
+  .section:first-of-type{border-top:none;}
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);margin:0 0 14px 0;
+  }
+  .section-title{font-size:clamp(26px,3.4vw,38px);font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:var(--text);}
+  .section-lede{font-size:17px;line-height:1.7;color:var(--text-secondary);max-width:640px;margin-top:16px;}
+  .grid{display:grid;gap:20px;}
+  .g2{grid-template-columns:repeat(2,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  @media (max-width:760px){ .g2,.g3,.g4{grid-template-columns:1fr;} }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;
+    padding:120px 0 96px 0;
+    background:var(--bg);
+  }
+  .hero::before{
+    content:"";position:absolute;inset:-20%;
+    background:
+      radial-gradient(560px 420px at 14% 8%, var(--accent-2-soft), transparent 60%),
+      radial-gradient(620px 480px at 86% 30%, var(--accent-soft), transparent 62%);
+    animation:auroraDrift 22s ease-in-out infinite alternate;
+    pointer-events:none;
+  }
+  @keyframes auroraDrift{
+    0%{transform:translate(0,0) scale(1);}
+    100%{transform:translate(-2%,3%) scale(1.06);}
+  }
+  @media (prefers-reduced-motion:reduce){ .hero::before, .mesh-node{animation:none !important;} }
+  .hero-inner{position:relative;z-index:1;}
+  .hero-mark{display:flex;align-items:center;gap:14px;margin-bottom:56px;}
+  .hero-mark .wordmark{font-family:var(--font-mono);font-weight:600;font-size:15px;letter-spacing:.08em;color:var(--text);text-transform:uppercase;}
+  .hero-mark .wordmark span{color:var(--text-muted);}
+  .hero h1{font-size:clamp(38px,6vw,64px);font-weight:800;letter-spacing:-0.03em;line-height:1.05;max-width:820px;}
+  .hero h1 em{font-style:normal;color:var(--accent);}
+  .hero .tagline{font-family:var(--font-mono);font-size:14px;color:var(--text-muted);letter-spacing:.04em;margin-top:22px;}
+  .hero .desc{font-size:17px;line-height:1.7;color:var(--text-secondary);max-width:600px;margin-top:22px;}
+  .verified-badge{
+    display:inline-flex;align-items:center;gap:8px;margin-top:36px;
+    padding:8px 16px;border-radius:var(--radius-pill);
+    background:var(--surface);border:1px solid var(--border-strong);
+    font-family:var(--font-mono);font-size:12px;color:var(--text-muted);
+  }
+  .verified-badge .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+
+  /* ---------- Mesh logo (exact live markup) ---------- */
+  .mesh-logo-svg{width:100%;height:100%;display:block;}
+  .mesh-node{animation:meshPulse 2.4s ease-in-out infinite;}
+  @keyframes meshPulse{
+    0%,100%{opacity:1;}
+    50%{opacity:.55;}
+  }
+
+  /* ---------- Color swatches ---------- */
+  .swatch{border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--border);background:var(--surface);}
+  .swatch-fill{height:84px;}
+  .swatch-meta{padding:14px 16px;}
+  .swatch-name{font-size:13px;font-weight:600;color:var(--text);}
+  .swatch-val{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);margin-top:4px;}
+  .swatch-role{font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.5;}
+
+  /* ---------- Type specimen ---------- */
+  .type-row{padding:22px 0;border-top:1px solid var(--border);display:flex;align-items:baseline;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+  .type-row:first-child{border-top:none;}
+  .type-sample{color:var(--text);}
+  .type-label{font-family:var(--font-mono);font-size:12px;color:var(--text-muted);white-space:nowrap;}
+  .mono-demo{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);
+    padding:24px;font-family:var(--font-mono);
+  }
+  .mono-demo .big{font-size:40px;font-weight:600;color:var(--accent);letter-spacing:-0.01em;}
+  .mono-demo .lbl{font-size:12px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-top:6px;}
+
+  /* ---------- Logo usage ---------- */
+  .logo-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    min-height:180px;
+  }
+  .logo-card.on-white{background:#ffffff;}
+  .logo-lockup{display:flex;align-items:center;gap:12px;}
+  .logo-lockup .icon{width:38px;height:38px;}
+  .logo-lockup .word{font-family:var(--font-mono);font-weight:600;font-size:17px;letter-spacing:.03em;color:var(--text);}
+  .logo-card.on-white .logo-lockup .word{color:#0a0a0c;}
+  .dont-badge{
+    position:absolute;top:14px;right:14px;font-family:var(--font-mono);font-size:11px;font-weight:600;
+    color:#ff8a8a;background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.35);
+    padding:4px 9px;border-radius:var(--radius-pill);
+  }
+  .logo-card-wrap{position:relative;}
+
+  /* ---------- Shape tokens ---------- */
+  .shape-demo{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .shape-box{background:var(--accent-soft);border:1px solid var(--border-strong);}
+  .shape-pill{width:140px;height:44px;border-radius:var(--radius-pill);}
+  .shape-lg{width:120px;height:80px;border-radius:var(--radius-lg);}
+  .shape-md{width:100px;height:64px;border-radius:var(--radius-md);}
+
+  /* ---------- Voice list ---------- */
+  .voice-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;}
+  .voice-list li{padding:18px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:150px 1fr;gap:20px;}
+  .voice-list li:first-child{border-top:none;}
+  .voice-tag{font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-2);}
+  .voice-body{font-size:15px;line-height:1.7;color:var(--text-secondary);}
+  @media (max-width:600px){ .voice-list li{grid-template-columns:1fr;gap:6px;} }
+
+  .pill-tag{
+    display:inline-flex;align-items:center;padding:6px 14px;border-radius:var(--radius-pill);
+    background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-secondary);
+  }
+  .tag-row{display:flex;flex-wrap:wrap;gap:8px;}
+
+  /* ---------- Social: avatar previews ---------- */
+  .avatar-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:28px;}
+  .avatar-item{display:flex;flex-direction:column;align-items:center;gap:10px;}
+  .avatar-circle{
+    border-radius:50%;background:var(--bg);border:1px solid var(--border-strong);
+    display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  }
+  .avatar-circle::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(circle at 34% 30%, var(--accent-2-soft), transparent 60%),
+               radial-gradient(circle at 68% 68%, var(--accent-soft), transparent 62%);
+  }
+  .avatar-circle .mesh-logo-svg{position:relative;z-index:1;}
+  .avatar-label{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);text-align:center;}
+  .avatar-label b{color:var(--text-secondary);display:block;font-size:12px;margin-bottom:2px;}
+
+  /* ---------- Social: banner mockup ---------- */
+  .banner-mock{
+    position:relative;width:100%;aspect-ratio:1128/191;border-radius:var(--radius-md);overflow:hidden;
+    border:1px solid var(--border-strong);background:var(--bg-raised);
+  }
+  .banner-mock::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(480px 300px at 8% 20%, var(--accent-2-soft), transparent 60%),
+               radial-gradient(520px 320px at 92% 80%, var(--accent-soft), transparent 62%);
+  }
+  .banner-content{position:relative;z-index:1;height:100%;display:flex;align-items:center;gap:16px;padding:0 clamp(16px,4vw,40px);}
+  .banner-content .icon{width:clamp(28px,4vw,44px);height:clamp(28px,4vw,44px);flex:none;}
+  .banner-content .word{font-family:var(--font-mono);font-weight:600;font-size:clamp(13px,2vw,20px);letter-spacing:.04em;color:var(--text);}
+  .banner-content .tag{font-size:clamp(9px,1.3vw,13px);color:var(--text-muted);margin-top:4px;}
+
+  /* ---------- Social: post templates ---------- */
+  .post-card{
+    aspect-ratio:1/1;border-radius:var(--radius-lg);overflow:hidden;position:relative;
+    background:var(--bg-raised);border:1px solid var(--border);
+    display:flex;flex-direction:column;justify-content:space-between;padding:26px;
+  }
+  .post-card .eyebrow-sm{font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);}
+  .post-card h4{font-size:22px;font-weight:700;line-height:1.25;letter-spacing:-0.01em;color:var(--text);margin-top:10px;}
+  .post-card .foot{display:flex;align-items:center;justify-content:space-between;}
+  .post-card .cta{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+  .post-card .mark{width:22px;height:22px;}
+  .post-1::before{content:"";position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:var(--accent-soft);filter:blur(10px);}
+  .post-2 .stat{font-family:var(--font-mono);font-weight:700;font-size:56px;color:var(--accent);letter-spacing:-0.02em;line-height:1;}
+  .post-2 .stat-lbl{font-size:13px;color:var(--text-secondary);margin-top:10px;line-height:1.5;}
+  .post-2{background:
+      linear-gradient(var(--border) 1px, transparent 1px) 0 0/100% 24px,
+      var(--bg-raised);}
+  .post-3 .tip-num{font-family:var(--font-mono);font-size:13px;color:var(--accent-2);font-weight:600;}
+  .post-3 ol{list-style:none;margin:14px 0 0 0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .post-3 li{font-size:13px;color:var(--text-secondary);line-height:1.5;display:flex;gap:10px;}
+  .post-3 li .n{font-family:var(--font-mono);color:var(--accent-2);font-weight:600;flex:none;}
+
+  .placeholder{color:var(--text-muted);font-style:normal;}
+
+  /* ---------- Table ---------- */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-md);}
+  table{width:100%;border-collapse:collapse;min-width:560px;}
+  th,td{text-align:left;padding:13px 16px;font-size:13.5px;border-top:1px solid var(--border);}
+  th{font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);border-top:none;background:var(--surface);}
+  td{color:var(--text-secondary);}
+  tr td:first-child{color:var(--text);font-weight:500;}
+  td .mono{color:var(--text-muted);}
+
+  /* ---------- Do / Don't ---------- */
+  .dd-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media (max-width:600px){ .dd-grid{grid-template-columns:1fr;} }
+  .dd-card{border-radius:var(--radius-lg);padding:22px;border:1px solid var(--border);}
+  .dd-card.do{background:rgba(79,167,184,.06);border-color:rgba(79,167,184,.25);}
+  .dd-card.dont{background:rgba(255,90,90,.05);border-color:rgba(255,90,90,.22);}
+  .dd-head{font-family:var(--font-mono);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px;}
+  .dd-card.do .dd-head{color:var(--accent);}
+  .dd-card.dont .dd-head{color:#ff8a8a;}
+  .dd-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;}
+  .dd-card li{font-size:13.5px;line-height:1.55;color:var(--text-secondary);}
+
+  footer.book-footer{padding:56px 0 80px 0;border-top:1px solid var(--border);}
+  .footer-grid{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-end;}
+  .footer-grid .l{font-size:13px;color:var(--text-muted);line-height:1.7;}
+  .footer-grid .l b{color:var(--text-secondary);}
+</style>
+
+<div class="hero">
+  <div class="wrap hero-inner">
+    <div class="hero-mark">
+      <svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:30px;height:30px" aria-hidden="true">
+        <line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"></line>
+        <line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"></line>
+        <line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"></line>
+        <circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8" style="animation-delay:0s"></circle>
+        <circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"></circle>
+        <circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"></circle>
+      </svg>
+      <div class="wordmark">NRGTECH <span>/ Brand Book</span></div>
+    </div>
+    <h1>The visual and verbal identity of <em>Real Estate's Digital Foundation.</em></h1>
+    <p class="tagline">Official tagline &mdash; used verbatim across the site, footer, and metadata</p>
+    <p class="desc">This book documents the brand system as it actually ships on nrgtech.ca today &mdash; colors, type, logo, motifs, voice &mdash; plus a new social media kit built to extend that same system to Instagram, LinkedIn, Facebook, and X.</p>
+    <div class="verified-badge"><span class="dot"></span> Colors &amp; type verified live against nrgtech.ca &middot; September 2026</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- POSITIONING -->
+  <section class="section">
+    <div class="eyebrow">Positioning</div>
+    <h2 class="section-title">Who NRGTech is, in one sentence</h2>
+    <p class="section-lede">NRGTech is a Canadian digital services company built exclusively for real estate professionals &mdash; websites, MLS/CREA&nbsp;DDF/IDX integration, CASL-compliant CRM, and marketing automation, delivered by one accountable team instead of five disconnected vendors.</p>
+    <div class="grid g3" style="margin-top:40px;">
+      <div>
+        <div class="voice-tag" style="margin-bottom:10px;">Positioned between</div>
+        <p class="voice-body">Generic web agencies with no real-estate compliance depth, and enterprise platforms (BoldTrail, BoomTown, Lofty) built for a different scale of budget.</p>
+      </div>
+      <div>
+        <div class="voice-tag" style="margin-bottom:10px;">Built for</div>
+        <p class="voice-body">Solo agents, growing teams (2&ndash;8 agents), brokerages, and &mdash; longer-term &mdash; franchise networks.</p>
+      </div>
+      <div>
+        <div class="voice-tag" style="margin-bottom:10px;">Founded by</div>
+        <p class="voice-body">Narges Shahsavarani &middot; info@nrgtech.ca &middot; Ontario, Canada</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLOR -->
+  <section class="section">
+    <div class="eyebrow">01 &mdash; Color</div>
+    <h2 class="section-title">A dark system built to feel like software, not a brochure</h2>
+    <p class="section-lede">Pure black grounds every surface; teal and indigo carry all emphasis. No other accent colors are used anywhere on the live site.</p>
+
+    <div class="grid g4" style="margin-top:40px;">
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#000000;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Background</div><div class="swatch-val">--bg &nbsp;#000000</div><div class="swatch-role">Page background, pure black.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#0a0a0c;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Background, raised</div><div class="swatch-val">--bg-raised &nbsp;#0a0a0c</div><div class="swatch-role">Inputs, sidebars, banner mockups.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#111113;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Surface</div><div class="swatch-val">--surface &nbsp;#111113</div><div class="swatch-role">Cards, panels.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#17171a;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Surface, secondary</div><div class="swatch-val">--surface-2 &nbsp;#17171a</div><div class="swatch-role">Elevated surface on top of a card.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#4fa7b8;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Accent &mdash; Teal</div><div class="swatch-val">--accent &nbsp;#4fa7b8</div><div class="swatch-role">Primary: links, primary buttons, active states, logo nodes.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#63bccb;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Accent, hover</div><div class="swatch-val">--accent-hover &nbsp;#63bccb</div><div class="swatch-role">Hover state for the teal accent only.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#7c8ce0;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Accent &mdash; Indigo</div><div class="swatch-val">--accent-2 &nbsp;#7c8ce0</div><div class="swatch-role">Secondary: graphic variety, second logo node.</div></div>
+      </div>
+      <div class="swatch">
+        <div class="swatch-fill" style="background:#f5f5f7;"></div>
+        <div class="swatch-meta"><div class="swatch-name">Text, primary</div><div class="swatch-val">--text &nbsp;#f5f5f7</div><div class="swatch-role">Headlines and primary copy.</div></div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:20px;">
+      <div class="swatch"><div class="swatch-fill" style="background:#c4c4c8;"></div><div class="swatch-meta"><div class="swatch-name">Text, secondary</div><div class="swatch-val">--text-secondary &nbsp;#c4c4c8</div><div class="swatch-role">Body copy.</div></div></div>
+      <div class="swatch"><div class="swatch-fill" style="background:#a1a1a6;"></div><div class="swatch-meta"><div class="swatch-name">Text, muted</div><div class="swatch-val">--text-muted &nbsp;#a1a1a6</div><div class="swatch-role">Captions, meta, placeholders.</div></div></div>
+      <div class="swatch"><div class="swatch-fill" style="background:var(--surface);border-bottom:1px solid var(--border-strong);"></div><div class="swatch-meta"><div class="swatch-name">Borders</div><div class="swatch-val">rgba(255,255,255,.08 / .16)</div><div class="swatch-role">Hairline dividers / visible card &amp; input borders.</div></div></div>
+    </div>
+  </section>
+
+  <!-- TYPE -->
+  <section class="section">
+    <div class="eyebrow">02 &mdash; Typography</div>
+    <h2 class="section-title">Inter for language. IBM Plex Mono for numbers.</h2>
+    <p class="section-lede">Every word a visitor reads is Inter. The moment a number, price, label, or data point appears, it switches to Plex Mono &mdash; the tell that this is a technical, data-driven company.</p>
+
+    <div style="margin-top:36px;">
+      <div class="type-row"><div class="type-sample" style="font-family:var(--font-sans);font-weight:800;font-size:44px;letter-spacing:-0.02em;">Inter 800</div><div class="type-label">Hero headlines</div></div>
+      <div class="type-row"><div class="type-sample" style="font-family:var(--font-sans);font-weight:700;font-size:32px;letter-spacing:-0.02em;">Inter 700</div><div class="type-label">Section titles</div></div>
+      <div class="type-row"><div class="type-sample" style="font-family:var(--font-sans);font-weight:600;font-size:24px;">Inter 600</div><div class="type-label">Subheads, card titles</div></div>
+      <div class="type-row"><div class="type-sample" style="font-family:var(--font-sans);font-weight:500;font-size:18px;">Inter 500</div><div class="type-label">Buttons, emphasis</div></div>
+      <div class="type-row"><div class="type-sample" style="font-family:var(--font-sans);font-weight:400;font-size:17px;color:var(--text-secondary);">Inter 400 &mdash; body copy at 16&ndash;17px, 1.6&ndash;1.7 line-height</div><div class="type-label">Paragraphs</div></div>
+    </div>
+
+    <div class="mono-demo" style="margin-top:28px;">
+      <div class="big">$4,200<span style="color:var(--text-muted)">/mo</span> &middot; 07:24 &middot; 92%</div>
+      <div class="lbl">IBM Plex Mono 500/600 &mdash; prices, counters, timestamps, eyebrow labels</div>
+    </div>
+
+    <p style="margin-top:24px;font-size:13px;color:var(--text-muted);">Loaded via Google Fonts: <code class="mono" style="color:var(--text-secondary)">family=Inter:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@500;600</code>. Montserrat and Felina are retired &mdash; do not use them anywhere on nrgtech.ca or its social accounts.</p>
+  </section>
+
+  <!-- LOGO -->
+  <section class="section">
+    <div class="eyebrow">03 &mdash; Logo</div>
+    <h2 class="section-title">A three-node mesh &mdash; connection, made literal</h2>
+    <p class="section-lede">Three connected nodes in teal and indigo, echoing the idea of one connected platform replacing five disconnected vendors. Nodes pulse gently in motion contexts (site header, this page); render static for print or single-frame social crops.</p>
+
+    <div class="grid g3" style="margin-top:36px;">
+      <div class="logo-card">
+        <svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:64px;height:64px" aria-hidden="true">
+          <line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"></line>
+          <line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"></line>
+          <line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"></line>
+          <circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8" style="animation-delay:0s"></circle>
+          <circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"></circle>
+          <circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"></circle>
+        </svg>
+        <span class="type-label">Icon mark &mdash; on black</span>
+      </div>
+      <div class="logo-card">
+        <div class="logo-lockup">
+          <svg class="mesh-logo-svg icon" viewBox="0 0 64 64" aria-hidden="true">
+            <line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"></line>
+            <line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"></line>
+            <line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"></line>
+            <circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8" style="animation-delay:0s"></circle>
+            <circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"></circle>
+            <circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"></circle>
+          </svg>
+          <span class="word">NRGTECH</span>
+        </div>
+        <span class="type-label">Full lockup &mdash; on black</span>
+      </div>
+      <div class="logo-card on-white">
+        <div class="logo-lockup">
+          <svg class="mesh-logo-svg icon" viewBox="0 0 64 64" aria-hidden="true">
+            <line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"></line>
+            <line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"></line>
+            <line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"></line>
+            <circle cx="18" cy="16" r="6" fill="#4fa7b8"></circle>
+            <circle cx="48" cy="22" r="6.5" fill="#7c8ce0"></circle>
+            <circle cx="28" cy="50" r="6" fill="#4fa7b8"></circle>
+          </svg>
+          <span class="word">NRGTECH</span>
+        </div>
+        <span class="type-label" style="color:#6e6e73;">Full lockup &mdash; on white (static, no pulse)</span>
+      </div>
+    </div>
+
+    <div class="dd-grid" style="margin-top:32px;">
+      <div class="dd-card do">
+        <div class="dd-head">Do</div>
+        <ul>
+          <li>Keep the icon on a solid dark ground (#000000 or #0a0a0c) whenever possible.</li>
+          <li>Preserve clearspace equal to one node&rsquo;s diameter on every side.</li>
+          <li>Use the icon alone as an avatar; use the full lockup wherever there&rsquo;s room to spell out the name.</li>
+        </ul>
+      </div>
+      <div class="dd-card dont">
+        <div class="dd-head">Don&rsquo;t</div>
+        <ul>
+          <li>Recolor the nodes outside teal/indigo, or place the mark on a busy photo.</li>
+          <li>Stretch, rotate, or add a drop shadow/outline to the mark.</li>
+          <li>Pair the wordmark with any typeface other than Plex Mono.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHAPE + MOTIFS -->
+  <section class="section">
+    <div class="eyebrow">04 &mdash; Shape &amp; motion</div>
+    <h2 class="section-title">Soft everywhere it matters, sharp nowhere</h2>
+    <div class="grid g3" style="margin-top:36px;">
+      <div class="shape-demo"><div class="shape-box shape-pill"></div><span class="type-label">--radius-pill &nbsp;980px &mdash; buttons, tags, badges</span></div>
+      <div class="shape-demo"><div class="shape-box shape-lg"></div><span class="type-label">--radius-lg &nbsp;22px &mdash; cards, panels</span></div>
+      <div class="shape-demo"><div class="shape-box shape-md"></div><span class="type-label">--radius-md &nbsp;14px &mdash; inputs, small cards</span></div>
+    </div>
+
+    <p class="section-lede" style="margin-top:48px;">Two recurring motifs carry atmosphere across the site: an <strong style="color:var(--text)">aurora glow</strong> (soft teal/indigo radial gradients, slow drift) behind hero and header sections &mdash; visible above, in this page&rsquo;s own hero &mdash; and an animated <strong style="color:var(--text)">mesh network</strong> of connected nodes on the homepage, a literal enlargement of the logo itself. Reuse both directly in social banners and video outros rather than inventing new background treatments.</p>
+  </section>
+
+  <!-- VOICE -->
+  <section class="section">
+    <div class="eyebrow">05 &mdash; Voice &amp; messaging</div>
+    <h2 class="section-title">Confident, plain-spoken, no hype</h2>
+    <p class="section-lede">The same rules that govern the website apply everywhere NRGTech speaks &mdash; including social captions.</p>
+
+    <ul class="voice-list" style="margin-top:36px;">
+      <li><div class="voice-tag">Tone</div><div class="voice-body">Confident and plain-spoken. No hype, no jargon, no vague superlatives ("game-changing," "revolutionary"). Say the specific thing, not the feeling about the thing.</div></li>
+      <li><div class="voice-tag">Address</div><div class="voice-body">Second person, direct &mdash; "your website," "your CRM," not "our clients' websites."</div></li>
+      <li><div class="voice-tag">Proof</div><div class="voice-body">Real outcomes only. No fabricated testimonials, reviews, or case-study numbers &mdash; ever, on any channel. If a stat isn&rsquo;t verified, it doesn&rsquo;t get posted.</div></li>
+      <li><div class="voice-tag">Structure</div><div class="voice-body">One call-to-action per post or section &mdash; never stack two competing asks in the same piece of content.</div></li>
+      <li><div class="voice-tag">Standard CTA</div><div class="voice-body">&ldquo;Book a Discovery Call&rdquo; is the brand&rsquo;s documented standard CTA. The live site currently buttons this as &ldquo;Get Started&rdquo; &mdash; worth reconciling the two, but either phrase is on-voice.</div></li>
+    </ul>
+  </section>
+
+  <!-- SOCIAL KIT -->
+  <section class="section">
+    <div class="eyebrow">06 &mdash; Social media kit</div>
+    <h2 class="section-title">Extending the same system to social</h2>
+    <p class="section-lede">nrgtech.ca does not currently link any social accounts &mdash; this kit is written to launch them on-brand from day one, not to match an existing feed.</p>
+
+    <h3 style="font-size:19px;font-weight:600;margin-top:56px;">Profile picture</h3>
+    <p class="section-lede" style="margin-top:10px;">Icon mark only, centered, on a pure black circle &mdash; never the full wordmark, which becomes illegible at avatar size.</p>
+    <div class="avatar-row" style="margin-top:28px;">
+      <div class="avatar-item">
+        <div class="avatar-circle" style="width:110px;height:110px;"><svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:56px;height:56px"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8"/><circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"/><circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"/></svg></div>
+        <div class="avatar-label"><b>LinkedIn</b>400&times;400</div>
+      </div>
+      <div class="avatar-item">
+        <div class="avatar-circle" style="width:90px;height:90px;"><svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:46px;height:46px"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8"/><circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"/><circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"/></svg></div>
+        <div class="avatar-label"><b>Instagram</b>320&times;320</div>
+      </div>
+      <div class="avatar-item">
+        <div class="avatar-circle" style="width:70px;height:70px;"><svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:36px;height:36px"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8"/><circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"/><circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"/></svg></div>
+        <div class="avatar-label"><b>Facebook</b>170&times;170</div>
+      </div>
+      <div class="avatar-item">
+        <div class="avatar-circle" style="width:90px;height:90px;"><svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:46px;height:46px"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8"/><circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"/><circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"/></svg></div>
+        <div class="avatar-label"><b>X</b>400&times;400</div>
+      </div>
+      <div class="avatar-item">
+        <div class="avatar-circle" style="width:110px;height:110px;"><svg class="mesh-logo-svg" viewBox="0 0 64 64" style="width:56px;height:56px"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8"/><circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"/><circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"/></svg></div>
+        <div class="avatar-label"><b>YouTube</b>800&times;800</div>
+      </div>
+    </div>
+
+    <h3 style="font-size:19px;font-weight:600;margin-top:56px;">Cover / banner</h3>
+    <p class="section-lede" style="margin-top:10px;">Full lockup, left-aligned, on the aurora + black ground &mdash; the same background treatment as this book&rsquo;s own hero.</p>
+    <div class="banner-mock" style="margin-top:24px;">
+      <div class="banner-content">
+        <svg class="mesh-logo-svg icon" viewBox="0 0 64 64"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle class="mesh-node" cx="18" cy="16" r="6" fill="#4fa7b8"/><circle class="mesh-node" cx="48" cy="22" r="6.5" fill="#7c8ce0" style="animation-delay:.3s"/><circle class="mesh-node" cx="28" cy="50" r="6" fill="#4fa7b8" style="animation-delay:.6s"/></svg>
+        <div>
+          <div class="word">NRGTECH</div>
+          <div class="tag">Real Estate&rsquo;s Digital Foundation</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tbl-wrap" style="margin-top:20px;">
+      <table>
+        <thead><tr><th>Platform</th><th>Asset</th><th>Size</th></tr></thead>
+        <tbody>
+          <tr><td>LinkedIn (company page)</td><td>Cover banner</td><td class="mono">1128 &times; 191</td></tr>
+          <tr><td>Facebook (page)</td><td>Cover photo</td><td class="mono">820 &times; 312</td></tr>
+          <tr><td>X</td><td>Header</td><td class="mono">1500 &times; 500</td></tr>
+          <tr><td>YouTube</td><td>Banner (safe area)</td><td class="mono">2560 &times; 1440 (1546 &times; 423)</td></tr>
+          <tr><td>All platforms</td><td>Square feed post</td><td class="mono">1080 &times; 1080</td></tr>
+          <tr><td>Instagram / TikTok</td><td>Story / Reel</td><td class="mono">1080 &times; 1920</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="font-size:19px;font-weight:600;margin-top:56px;">Post templates</h3>
+    <p class="section-lede" style="margin-top:10px;">Three reusable frames covering the content pillars below. Bracketed copy is a placeholder &mdash; replace with real content before publishing; never post a stat or quote that isn&rsquo;t verified.</p>
+
+    <div class="grid g3" style="margin-top:28px;">
+      <div class="post-card post-1">
+        <div>
+          <div class="eyebrow-sm">Feature spotlight</div>
+          <h4>SEO &amp; GEO built for how buyers ask AI for a Realtor now.</h4>
+        </div>
+        <div class="foot">
+          <span class="cta">[Book a Discovery Call &rarr;]</span>
+          <svg class="mesh-logo-svg mark" viewBox="0 0 64 64"><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg>
+        </div>
+      </div>
+      <div class="post-card post-2">
+        <div>
+          <div class="eyebrow-sm">Stat callout</div>
+        </div>
+        <div>
+          <div class="stat">[XX%]</div>
+          <div class="stat-lbl">[Metric &mdash; insert real, verified data before publishing]</div>
+        </div>
+        <div class="foot">
+          <span class="cta">nrgtech.ca</span>
+          <svg class="mesh-logo-svg mark" viewBox="0 0 64 64"><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg>
+        </div>
+      </div>
+      <div class="post-card post-3">
+        <div>
+          <div class="eyebrow-sm">Educational tip</div>
+          <h4 style="font-size:19px;">3 things your MLS feed should be doing</h4>
+        </div>
+        <ol>
+          <li><span class="n">01</span><span class="placeholder">[Tip one &mdash; one line]</span></li>
+          <li><span class="n">02</span><span class="placeholder">[Tip two &mdash; one line]</span></li>
+          <li><span class="n">03</span><span class="placeholder">[Tip three &mdash; one line]</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <h3 style="font-size:19px;font-weight:600;margin-top:56px;">Content pillars</h3>
+    <p class="section-lede" style="margin-top:10px;">Directly from the site&rsquo;s own service and audience structure &mdash; not a separate social strategy invented on top of it.</p>
+    <div class="tag-row" style="margin-top:20px;">
+      <span class="pill-tag">Website &amp; Hosting</span>
+      <span class="pill-tag">Landing Pages</span>
+      <span class="pill-tag">SEO &amp; GEO</span>
+      <span class="pill-tag">MLS / DDF Integrations</span>
+      <span class="pill-tag">CRM</span>
+      <span class="pill-tag">Marketing Automation</span>
+      <span class="pill-tag">Content Marketing</span>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:16px;">Audience framing, for tagging/targeting: <span style="color:var(--text-secondary)">Solo Agents &middot; Growing Teams &middot; Brokerages</span>.</p>
+
+    <h3 style="font-size:19px;font-weight:600;margin-top:40px;">Suggested hashtags</h3>
+    <div class="tag-row" style="margin-top:16px;">
+      <span class="pill-tag mono">#RealEstateTech</span>
+      <span class="pill-tag mono">#CanadianRealEstate</span>
+      <span class="pill-tag mono">#RealtorMarketing</span>
+      <span class="pill-tag mono">#MLSIntegration</span>
+      <span class="pill-tag mono">#RealEstateCRM</span>
+      <span class="pill-tag mono">#OntarioRealtors</span>
+      <span class="pill-tag mono">#NRGTech</span>
+    </div>
+
+    <div class="dd-grid" style="margin-top:44px;">
+      <div class="dd-card do">
+        <div class="dd-head">Do</div>
+        <ul>
+          <li>Keep every post grounded in one of the seven services above &mdash; if it doesn&rsquo;t map to a pillar, question why it&rsquo;s being posted.</li>
+          <li>Use Plex Mono for any number, price, or percentage that appears in a graphic.</li>
+          <li>Reuse the aurora + mesh background across banners and video outros for a consistent feed.</li>
+        </ul>
+      </div>
+      <div class="dd-card dont">
+        <div class="dd-head">Don&rsquo;t</div>
+        <ul>
+          <li>Publish a stat, review, or "client result" that hasn&rsquo;t been verified &mdash; matches the site&rsquo;s no-fabrication rule exactly.</li>
+          <li>Introduce a second accent color, gradient style, or font for "variety."</li>
+          <li>Use stock photography of generic "AI robots" or handshake clich&eacute;s &mdash; the mesh motif already is the visual language.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="book-footer">
+    <div class="footer-grid">
+      <div class="l">
+        <b>NRGTech</b> &middot; info@nrgtech.ca &middot; Ontario, Canada<br>
+        Sources: live nrgtech.ca CSS/DOM (verified September 2026) + the NRGTech Business Plan (positioning, voice, audience).
+      </div>
+      <div class="l" style="text-align:right;">No social accounts are linked from nrgtech.ca yet &mdash;<br>this kit is meant to launch them on-brand.</div>
+    </div>
+  </footer>
+
+</div>

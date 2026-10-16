@@ -1,0 +1,197 @@
+<title>After The Lead Proposal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f7f8; --surface:#ffffff; --ink:#0f1b20; --muted:#55666d; --line:#d8e1e4;
+  --accent:#1f7587; --accent-soft:#e2f0f3; --indigo:#4c58b8;
+  --now:#eef1f3; --new:#e6f3f5;
+  --ready:#17663f; --ready-bg:#dff2e6; --ok:#84570a; --ok-bg:#fbeecb; --hold:#973832; --hold-bg:#f8e2e0;
+  --sans:'Inter',-apple-system,'Segoe UI',Helvetica,Arial,sans-serif; --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#06090b; --surface:#0f1417; --ink:#f0f3f4; --muted:#9aa8ae; --line:rgba(255,255,255,.12);
+    --accent:#4fa7b8; --accent-soft:rgba(79,167,184,.13); --indigo:#8d9aee;
+    --now:#12191c; --new:rgba(79,167,184,.10);
+    --ready:#72d99a; --ready-bg:rgba(90,200,120,.14); --ok:#f0b95c; --ok-bg:rgba(240,180,90,.14); --hold:#ee9490; --hold-bg:rgba(224,90,90,.15);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#06090b; --surface:#0f1417; --ink:#f0f3f4; --muted:#9aa8ae; --line:rgba(255,255,255,.12);
+  --accent:#4fa7b8; --accent-soft:rgba(79,167,184,.13); --indigo:#8d9aee;
+  --now:#12191c; --new:rgba(79,167,184,.10);
+  --ready:#72d99a; --ready-bg:rgba(90,200,120,.14); --ok:#f0b95c; --ok-bg:rgba(240,180,90,.14); --hold:#ee9490; --hold-bg:rgba(224,90,90,.15);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.6;-webkit-font-smoothing:antialiased;padding-inline:20px;padding-block:0 72px}
+h1,h2,h3,h4{text-wrap:balance;margin:0}
+p{margin:0}
+a{color:var(--accent)}
+.wrap{max-width:940px;margin:0 auto}
+.mono{font-family:var(--mono)}
+
+/* masthead */
+.mast{padding-block:44px 8px}
+.flag{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-weight:600;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--hold);background:var(--hold-bg);border-radius:999px;padding:6px 14px}
+.flag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+h1{font-size:clamp(30px,5.4vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-top:20px;max-width:720px}
+.lede{margin-top:16px;font-size:17px;color:var(--muted);max-width:660px}
+.lede b{color:var(--ink);font-weight:600}
+
+.counts{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.count{display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.count b{font-size:28px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.count span{font-size:13px;color:var(--muted)}
+.count.ready b{color:var(--ready)} .count.ok b{color:var(--ok)} .count.hold b{color:var(--hold)}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;margin-inline:-20px;padding:10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);margin-top:28px}
+.nav .in{max-width:940px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:13px;font-weight:500;padding:6px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--accent-soft);color:var(--accent);outline:none}
+.nav .sep{width:1px;height:18px;background:var(--line);margin-inline:4px;flex:none}
+
+/* generic sections */
+section{margin-top:56px}
+.sh{margin-bottom:22px}
+.sh h2{font-size:clamp(22px,3.4vw,30px);font-weight:700;letter-spacing:-.02em}
+.sh p{color:var(--muted);margin-top:6px;max-width:640px}
+
+/* how to respond */
+.how{margin-top:32px;padding:22px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.how h2{font-size:17px;font-weight:700}
+.how p{color:var(--muted);margin-top:8px}
+.how code{font-family:var(--mono);font-size:13px;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:6px}
+.how ol{margin:12px 0 0;padding-left:20px;color:var(--muted)}
+.how li{margin-top:4px}
+
+/* table */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+th{font-family:var(--mono);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 16px;border-bottom:1px solid var(--line)}
+td{padding:11px 16px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:none}
+td.num{font-family:var(--mono);color:var(--muted);font-variant-numeric:tabular-nums;width:64px}
+
+/* pills */
+.pill{display:inline-block;font-family:var(--mono);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.ready{background:var(--ready-bg);color:var(--ready)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.hold{background:var(--hold-bg);color:var(--hold)}
+
+/* decisions */
+.decs{display:grid;gap:14px}
+.dec{padding:22px 24px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.dec header,.chg header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cid{font-family:var(--mono);font-weight:600;font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:3px 9px;flex:none}
+.dec h3{font-size:18px;font-weight:700;letter-spacing:-.015em}
+.dec>p{margin-top:10px;color:var(--muted)}
+.dec ul{margin:12px 0 0;padding-left:20px}
+.dec li{margin-top:5px}
+.rec{margin-top:14px!important;padding-top:14px;border-top:1px dashed var(--line);color:var(--ink)!important;font-weight:500}
+.rows{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+
+/* filter */
+.filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:56px}
+.filter span{font-size:13px;color:var(--muted);margin-right:4px}
+.filter button{font:inherit;font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 16px;cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.filter button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root[data-theme="dark"] .filter button[aria-pressed="true"]{color:#04161a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .filter button[aria-pressed="true"]{color:#04161a}}
+
+/* change blocks */
+.chg{margin-top:16px;padding:20px 22px 22px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.chg h3{font-size:15.5px;font-weight:650;letter-spacing:-.01em;flex:1 1 260px;min-width:0}
+.why{margin-top:10px;color:var(--muted);font-size:14.5px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.ba>div{border-radius:12px;padding:14px 16px}
+.ba h4{font-family:var(--mono);font-weight:600;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.ba p+p{margin-top:8px}
+.now{background:var(--now);color:var(--muted)}
+.now h4{color:var(--muted)}
+.new{background:var(--new);color:var(--ink);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent)}
+.new h4{color:var(--accent)}
+.ba p{font-size:14.5px;line-height:1.55}
+@media (max-width:700px){.ba{grid-template-columns:1fr}}
+
+.foot{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;max-width:660px}
+.foot b{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header class="mast">
+    <span class="flag" style="color:var(--ready);background:var(--ready-bg)"><i></i>Approved and deployed · 2026-09-21</span>
+    <h1>Turning the RealtyNinja comparison into site copy</h1>
+    <p class="lede">I read all 76 rows of the spreadsheet, including the <b>15 flagged action items</b> (5 high, 10 medium), and checked them against what nrgtech.ca says today. Below is every proposed edit with the current wording beside the new wording. <b>Approved in full and deployed on 2026-09-21</b>, with rental listings added under MLS integration. The site stays unpriced (D3 = A); no offer (D4).</p>
+    <div class="counts">
+      <div class="count ready"><b>%%N_READY%%</b><span>Ready: true today, wording only</span></div>
+      <div class="count ok"><b>%%N_OK%%</b><span>Need your OK</span></div>
+      <div class="count hold"><b>%%N_HOLD%%</b><span>Held back</span></div>
+    </div>
+  </header>
+
+  <nav class="nav" aria-label="Sections"><div class="in">
+    <a href="#decisions">Decisions</a><a href="#coverage">Coverage</a><span class="sep"></span>
+    <a href="#home">Homepage</a><a href="#solutions">Solutions</a><a href="#solo">Solo</a><a href="#teams">Teams</a><a href="#brokerages">Brokerages</a><a href="#hold">Held back</a>
+  </div></nav>
+
+  <div class="how">
+    <h2>How to approve</h2>
+    <p>Every change has an ID. Reply with the IDs, for example: <code>Approve all Ready. Skip H5. D3 = A + C. Hold A2.</code></p>
+    <ol>
+      <li><b>Ready</b> changes only restate things the service catalog and live flow already make true.</li>
+      <li><b>Needs your OK</b> changes depend on a fact only you can confirm.</li>
+      <li>Once you approve, I make the edits, check desktop and phone, deploy, and confirm each one live.</li>
+    </ol>
+  </div>
+
+  <section id="decisions">
+    <div class="sh"><h2>Five decisions only you can make</h2><p>These aren't copy problems. Each one turns on a business fact or an earlier choice of yours, so I haven't drafted around them.</p></div>
+    <div class="decs">%%DECISIONS%%</div>
+  </section>
+
+  <section id="coverage">
+    <div class="sh"><h2>All 15 flagged rows, and where each one lands</h2><p>Nothing flagged in the spreadsheet is skipped. Some rows are handled by a copy change, some by a decision above, and three are held.</p></div>
+    <div class="tw"><table>
+      <thead><tr><th>Row</th><th>Item</th><th>Sheet priority</th><th>Handled by</th></tr></thead>
+      <tbody>%%ROWS%%</tbody>
+    </table></div>
+  </section>
+
+  <div class="filter" role="group" aria-label="Filter changes">
+    <span>Show changes:</span>
+    <button type="button" id="f-all" aria-pressed="true" data-f="all">All</button>
+    <button type="button" id="f-ready" aria-pressed="false" data-f="ready">Ready</button>
+    <button type="button" id="f-ok" aria-pressed="false" data-f="ok">Needs your OK</button>
+    <button type="button" id="f-hold" aria-pressed="false" data-f="hold">Hold</button>
+  </div>
+
+  %%HOME%%
+  %%OVERVIEW%%
+  %%SOLO%%
+  %%TEAMS%%
+  %%BROK%%
+  %%HOLD%%
+
+  <div class="foot">
+    <p><b>Guardrails I kept.</b> The competitor is never named on the public site, and no comparison is drawn beyond generic statements. No prices, stats, testimonials, or client names were invented. RealtyNinja's details come from your spreadsheet, which I haven't independently verified.</p>
+    <p style="margin-top:12px"><b>One more thing I noticed.</b> The Teams and Brokerages pages carry the absolutes "100% Consistent Branding" and "100% Brokerage-Wide Compliance." I haven't touched them, but you may want them softened, since they're the kind of claim a competitor or a regulator could challenge.</p>
+    <p style="margin-top:12px"><b>Same wording can go to print.</b> The banner and brochure I just designed could carry "what happens after the lead arrives" too. Say the word and I'll update them after this is approved.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filter button'), items=document.querySelectorAll('.chg');
+  function apply(f){
+    btns.forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-f')===f ? 'true':'false'); });
+    items.forEach(function(a){ a.hidden = !(f==='all' || a.getAttribute('data-status')===f); });
+  }
+  btns.forEach(function(b){ b.addEventListener('click', function(){ apply(b.getAttribute('data-f')); }); });
+})();
+</script>

@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "admin-mobile-preview",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_checks/preview"
+      ],
+      "port": 8765
+    },
+    {
+      "name": "pouya-site",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/npx",
+      "runtimeArgs": ["wrangler", "dev", "--config", "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Client-Projects/Pouya-Davoudi/site/wrangler.toml", "--port", "8787", "--ip", "127.0.0.1"],
+      "port": 8787
+    }
+  ]
+}

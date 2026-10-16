@@ -1,0 +1,24 @@
+{
+ "file": "/Users/roozbeh/NRGTech Website-Code-Claude/OIH/NAIGES/_library/media/3q-oiV-UJdQ.webm",
+ "language": "fa",
+ "language_probability": 0.978,
+ "duration_s": 80.0,
+ "segments": [
+  {
+   "start": 59.73,
+   "end": 64.53,
+   "text": "اون رو برنده بشیم که یکی از تابترین جایزه های رویال پشت هست."
+  },
+  {
+   "start": 64.95,
+   "end": 67.99,
+   "text": "مرسی از شما. ممنونم که ما رو ساپورت کردیم."
+  },
+  {
+   "start": 68.39,
+   "end": 70.41,
+   "text": "هستیم با شما سال 20-25."
+  }
+ ],
+ "wall_s": 20.4
+}

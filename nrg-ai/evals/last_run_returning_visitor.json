@@ -1,0 +1,26 @@
+{
+ "session": "2089ed858eea417c8601be2dbe866913",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! I'm NRG AI, NRGTech's AI account manager, here to learn about your business so we can put together a tailored proposal for you. To start, could I get your name and the best email to reach you?"
+  },
+  {
+   "role": "user",
+   "content": "Hi again, it's Roozbeh, roab81@me.com. I chatted with you a while back about Ottawa Ideal Homes."
+  },
+  {
+   "role": "assistant",
+   "content": "Good to have you back, Roozbeh — I've got your earlier inquiry on file for Ottawa Ideal Homes, covering a website redesign with a custom CRM to replace Follow Up Boss, full site integration, MPAC data, and a full-service marketing package (SEO/GEO, social, content). What's changed or what would you like to add since we last talked?"
+  },
+  {
+   "role": "user",
+   "content": "Since then I added a CRM but the website still has no listing search. Can we pick up from there?"
+  },
+  {
+   "role": "assistant",
+   "content": "Good to know — so the CRM piece is now handled on your end, and the open gap is listing search on the website. Quick question first: which CRM did you end up going with, and is it something we'd need to integrate the new site with, or is that already connected?"
+  }
+ ],
+ "open_questions": []
+}

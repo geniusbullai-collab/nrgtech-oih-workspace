@@ -1,0 +1,102 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>NRGTech roll-up banner 33x81 (+0.25in bleed)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Page = trim 33in x 81in + 0.25in bleed on every side */
+@page { size: 33.5in 81.5in; margin: 0 }
+html,body{width:33.5in;height:81.5in;overflow:hidden}
+.art{position:relative;width:33.5in;height:81.5in;overflow:hidden}
+.bg{position:absolute;inset:0}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.075) 0.05in,transparent 0.052in);background-size:0.55in 0.55in}
+.net{position:absolute;left:0;top:0;width:33.5in;height:81.5in;opacity:.9}
+/* Trim box: everything below is positioned from the finished (trimmed) edge */
+.trim{position:absolute;left:.25in;top:.25in;width:33in;height:81in}
+.abs{position:absolute;left:2.5in;width:28in}
+
+.logo{top:5.0in}
+.eyebrow{top:10.6in;display:flex;align-items:center;gap:.5in;font-weight:700;font-size:46pt;letter-spacing:.17em;text-transform:uppercase;color:var(--teal)}
+.eyebrow:before{content:"";width:2.4in;height:.09in;background:var(--teal)}
+.headline{top:12.0in;font-weight:800;font-size:272pt;line-height:.97;letter-spacing:-.04em;white-space:nowrap}
+.headline div{color:var(--text)}
+.headline .last{color:var(--teal)}
+.sub{top:27.7in;font-weight:700;font-size:70pt;line-height:1.14;color:var(--text);letter-spacing:-.02em;width:27in}
+.sub2{top:31.2in;font-weight:500;font-size:58pt;line-height:1.2;color:var(--text2);letter-spacing:-.01em;width:26in}
+
+.flow-k{top:34.3in;font-family:var(--mono);font-weight:600;font-size:42pt;letter-spacing:.17em;color:var(--teal);text-transform:uppercase}
+.flow-h{top:35.4in;font-weight:800;font-size:66pt;line-height:1.08;letter-spacing:-.03em;width:28in}
+.flow{top:39.6in;display:grid;grid-template-columns:repeat(5,1fr)}
+.flow:before{content:"";position:absolute;left:2.8in;right:2.8in;top:1.2in;height:.1in;background:linear-gradient(90deg,var(--teal),var(--indigo));opacity:.75}
+.flow .st{text-align:center;padding:0 .22in;position:relative}
+.flow .n{width:2.5in;height:2.5in;border-radius:50%;margin:0 auto;background:#0a0a0c;border:.11in solid var(--teal);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:52pt;color:var(--text)}
+.flow .st:nth-child(even) .n{border-color:var(--indigo)}
+.flow h3{margin-top:.5in;font-weight:800;font-size:50pt;letter-spacing:-.02em;line-height:1.1}
+.flow p{margin-top:.24in;font-size:36pt;line-height:1.28;color:var(--text2);font-weight:500}
+.trust{top:47.8in;display:grid;grid-template-columns:repeat(3,1fr);gap:.5in}
+.trust div{border:.05in solid rgba(255,255,255,.16);border-radius:.6in;padding:.6in .4in;font-size:38pt;line-height:1.2;color:var(--text2);text-align:center;font-weight:500;background:rgba(255,255,255,.03)}
+.trust b{color:var(--text);font-weight:800}
+
+.panel{top:52.2in;height:12.3in;display:flex;border:.06in solid rgba(79,167,184,.55);border-radius:.9in;background:linear-gradient(135deg,rgba(79,167,184,.13),rgba(17,17,19,.92) 55%);overflow:hidden}
+.panel .l{flex:1;padding:0 1.1in 0 1.4in;display:flex;flex-direction:column;justify-content:center}
+.panel .k{font-family:var(--mono);font-weight:600;font-size:40pt;letter-spacing:.16em;color:var(--teal)}
+.panel h2{margin-top:.4in;font-weight:800;font-size:96pt;line-height:1.04;letter-spacing:-.03em}
+.panel ul{list-style:none;margin-top:.6in;display:flex;flex-direction:column;gap:.3in}
+.panel li{font-size:46pt;color:var(--text2);font-weight:500;display:flex;gap:.3in;align-items:baseline;line-height:1.15}
+.panel li:before{content:"";flex:none;width:.34in;height:.34in;border-radius:50%;background:var(--teal);transform:translateY(-.03in)}
+.panel .r{width:10.4in;display:flex;align-items:center;justify-content:center;padding:.9in .9in .9in 0}
+.qrcard{background:#fff;border-radius:.7in;padding:.85in .85in .6in;width:100%;display:flex;flex-direction:column;align-items:center}
+.qrcard svg{width:7.3in;height:7.3in}
+.qrcard .cap{margin-top:.5in;font-family:var(--mono);font-weight:600;font-size:30pt;letter-spacing:.14em;color:#0a0a0c;white-space:nowrap}
+
+.footer{top:66.1in;display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:62pt;letter-spacing:-.01em}
+.footer .mail{color:var(--text2);font-weight:500}
+.tag{top:69.3in;font-family:var(--mono);font-weight:500;font-size:28pt;letter-spacing:.2em;color:var(--muted);text-transform:uppercase}
+</style></head>
+<body>
+<div class="art">
+  <div class="bg aurora-dark"></div>
+  <div class="dots"></div>
+  <div class="net"><svg viewBox="0 0 335.0 815.0" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><line x1="300" y1="20" x2="326" y2="58" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="300" y1="20" x2="304" y2="104" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="326" y1="58" x2="300" y2="20" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="326" y1="58" x2="304" y2="104" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="304" y1="104" x2="324" y2="146" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="304" y1="104" x2="326" y2="58" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="324" y1="146" x2="312" y2="182" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="324" y1="146" x2="304" y2="104" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="312" y1="182" x2="324" y2="146" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="312" y1="182" x2="331" y2="220" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="331" y1="220" x2="318" y2="256" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="331" y1="220" x2="312" y2="182" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="318" y1="256" x2="331" y2="220" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="318" y1="256" x2="312" y2="182" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="30" y1="705" x2="92" y2="748" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="30" y1="705" x2="46" y2="796" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="92" y1="748" x2="142" y2="781" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="92" y1="748" x2="46" y2="796" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="46" y1="796" x2="92" y2="748" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="46" y1="796" x2="30" y2="705" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="142" y1="781" x2="92" y2="748" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="142" y1="781" x2="200" y2="730" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="216" y1="806" x2="276" y2="760" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="216" y1="806" x2="200" y2="730" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="276" y1="760" x2="306" y2="716" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="276" y1="760" x2="322" y2="802" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="322" y1="802" x2="276" y2="760" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="322" y1="802" x2="306" y2="716" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="306" y1="716" x2="276" y2="760" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="306" y1="716" x2="322" y2="802" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.45"/><line x1="200" y1="730" x2="142" y2="781" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><line x1="200" y1="730" x2="216" y2="806" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.45"/><circle cx="300" cy="20" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="326" cy="58" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="304" cy="104" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="324" cy="146" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="312" cy="182" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="331" cy="220" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="318" cy="256" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="30" cy="705" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="92" cy="748" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="46" cy="796" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="142" cy="781" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="216" cy="806" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="276" cy="760" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="322" cy="802" r="1.9" fill="#7c8ce0" fill-opacity=".6"/><circle cx="306" cy="716" r="1.9" fill="#4fa7b8" fill-opacity=".6"/><circle cx="200" cy="730" r="1.9" fill="#7c8ce0" fill-opacity=".6"/></svg></div>
+
+  <div class="trim">
+    <div class="abs logo"><div class="" style="display:flex;align-items:center;gap:0.966in;height:2.300in"><svg class="" style="height:2.300in;width:auto" viewBox="11 9 44.5 48" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg><img class="wordmark" src="assets/wordmark-teal-hires.png" style="height:2.300in"></div></div>
+
+    <div class="abs eyebrow">Real Estate's Digital Foundation</div>
+    <div class="abs headline">
+      <div>Your website.</div><div>Your CRM.</div><div>Your marketing.</div><div class="last">One team.</div>
+    </div>
+    <div class="abs sub">We don't just build your website — we build what happens after the lead arrives.</div>
+    <div class="abs sub2">One accountable team, built for Canadian real estate, with AI in every layer.</div>
+
+    <div class="abs flow-k">After the lead arrives</div>
+    <div class="abs flow-h">Many real estate website platforms<br>stop at lead capture. We start there.</div>
+    <div class="abs flow">
+      <div class="st"><div class="n">01</div><h3>Lead arrives</h3><p>Website, landing page, or ad, with consent captured.</p></div>
+      <div class="st"><div class="n">02</div><h3>Routed</h3><p>The CRM assigns it to the right agent.</p></div>
+      <div class="st"><div class="n">03</div><h3>Followed up</h3><p>Email and SMS sequences, so follow-up happens.</p></div>
+      <div class="st"><div class="n">04</div><h3>Marketed to</h3><p>Content, social, ads, and retargeting.</p></div>
+      <div class="st"><div class="n">05</div><h3>Measured</h3><p>Attribution, reporting, and ROI by channel.</p></div>
+    </div>
+    <div class="abs trust">
+      <div><b>No markup</b> on third-party costs</div>
+      <div><b>Free</b> 2-minute AI assessment</div>
+      <div><b>In production:</b> Ottawa Ideal Homes</div>
+    </div>
+
+    <div class="abs panel">
+      <div class="l">
+        <div class="k">MEET NRG AI</div>
+        <h2>Tell it about<br>your business.<br><span class="teal">Get a tailored plan.</span></h2>
+        <ul>
+          <li>A free 2-minute AI assessment</li>
+          <li>A tailored plan within 24 hours</li>
+          <li>A live demo before you pay anything</li>
+        </ul>
+      </div>
+      <div class="r"><div class="qrcard"><svg class="" viewBox="0 0 29 29" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><path stroke="#0a0a0c" stroke-width="1" fill="none" d="M0 0.5h7m1 0h4m2 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-29 1h1m5 0h1m2 0h2m1 0h4m1 0h1m1 0h1m2 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m2 0h4m2 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m4 0h1m1 0h1m1 0h1m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m3 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m1 0h2m4 0h1m3 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-20 1h1m2 0h2m5 0h1m-19 1h7m1 0h1m1 0h2m5 0h1m4 0h2m3 0h1m-29 1h4m4 0h4m2 0h3m4 0h2m1 0h1m3 0h1m-29 1h1m2 0h2m1 0h3m3 0h1m1 0h3m4 0h3m1 0h1m-21 1h1m3 0h8m1 0h1m2 0h4m2 0h1m-26 1h2m1 0h4m7 0h2m2 0h2m1 0h1m2 0h3m-25 1h2m1 0h2m2 0h1m1 0h1m1 0h8m1 0h2m1 0h2m-27 1h3m1 0h2m1 0h2m1 0h3m2 0h1m4 0h2m-24 1h5m2 0h2m1 0h1m1 0h1m2 0h1m1 0h4m3 0h2m2 0h1m-24 1h2m1 0h2m1 0h2m2 0h2m2 0h1m5 0h3m-28 1h3m1 0h2m1 0h1m2 0h1m1 0h2m1 0h1m2 0h1m2 0h8m-29 1h1m1 0h2m2 0h6m1 0h4m3 0h1m1 0h1m2 0h2m-27 1h1m1 0h1m1 0h1m2 0h4m2 0h3m6 0h1m1 0h2m-26 1h1m3 0h1m1 0h1m7 0h2m1 0h1m1 0h6m1 0h3m-21 1h2m1 0h4m3 0h1m1 0h1m3 0h2m1 0h2m-29 1h7m1 0h4m3 0h1m2 0h3m1 0h1m1 0h1m-25 1h1m5 0h1m1 0h2m3 0h3m3 0h2m3 0h2m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h3m4 0h1m1 0h7m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h3m3 0h3m2 0h3m1 0h1m1 0h2m-27 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m3 0h8m1 0h2m-28 1h1m5 0h1m1 0h1m5 0h1m1 0h1m3 0h2m2 0h2m1 0h1m-28 1h7m2 0h1m1 0h1m2 0h1m2 0h1m1 0h1m4 0h3"/></svg><div class="cap">SCAN TO START</div></div></div>
+    </div>
+
+    <div class="abs footer"><span>nrgtech.ca</span><span class="mail">info@nrgtech.ca</span></div>
+    <div class="abs tag">Website · CRM · MLS/DDF · Marketing · AI</div>
+  </div>
+</div>
+</body></html>

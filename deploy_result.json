@@ -1,0 +1,27 @@
+{
+  "result": {
+    "created_on": "2026-08-05T16:04:31.21167Z",
+    "modified_on": "2026-10-16T13:46:30.795967Z",
+    "id": "oih-ai-search",
+    "tag": "2bb4450d15ed4a1486b90fad6b51ff48",
+    "entry_point": "worker.js",
+    "tags": [],
+    "deployment_id": "dea9d409752e407b9e1a672d8d296590",
+    "tail_consumers": null,
+    "logpush": false,
+    "has_assets": false,
+    "has_modules": true,
+    "etag": "f231bc2e0ccafde8de770c8fccd005ba3eb2cbe6906bf42320b6ede917ace99f",
+    "handlers": [
+      "fetch",
+      "scheduled"
+    ],
+    "last_deployed_from": "api",
+    "compatibility_date": "2024-09-23",
+    "usage_model": "standard",
+    "startup_time_ms": 2
+  },
+  "success": true,
+  "errors": [],
+  "messages": []
+}

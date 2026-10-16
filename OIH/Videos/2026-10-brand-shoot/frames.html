@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>video frames</title>
+<style>body{margin:0;background:#111;color:#ddd;font:13px -apple-system,sans-serif}.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px}.grid canvas{width:100%;background:#000;display:block}.lbl{padding:6px 8px}</style>
+<div class="lbl" id="lbl"></div><div class="grid" id="grid"></div>
+<script>
+const q = new URLSearchParams(location.search); const name = q.get("v"); const n = parseInt(q.get("n") || "6", 10);
+(async () => {
+  const v = document.createElement("video"); v.src = "_src/" + name + ".mp4"; v.muted = true; v.preload = "auto";
+  await new Promise((r) => v.addEventListener("loadedmetadata", r, { once: true }));
+  document.getElementById("lbl").textContent = name + " — " + v.duration.toFixed(2) + "s " + v.videoWidth + "x" + v.videoHeight;
+  for (let i = 0; i < n; i++) {
+    const t = (i / (n - 1)) * Math.max(0, v.duration - 0.05);
+    await new Promise((r) => { v.addEventListener("seeked", r, { once: true }); v.currentTime = t; });
+    const c = document.createElement("canvas"); c.width = 960; c.height = 540; const g = c.getContext("2d"); g.drawImage(v, 0, 0, 960, 540);
+    g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, 0, 90, 28); g.fillStyle = "#fff"; g.font = "18px sans-serif"; g.fillText(t.toFixed(2) + "s", 8, 20);
+    document.getElementById("grid").appendChild(c);
+  }
+  document.title = "done";
+})();
+</script>

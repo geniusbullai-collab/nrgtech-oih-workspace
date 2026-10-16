@@ -1,0 +1,26 @@
+{
+ "session": "caea9371e969446c954c5b24c310d6e7",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! I'm NRG AI, NRGTech's AI account manager, and I'd love to learn a bit about you and your real estate business so our team can put together the right proposal for you. To start, could you tell me your name and the best email to reach you?"
+  },
+  {
+   "role": "user",
+   "content": "Hi, I'm Priya Nair, priya@example.com, solo agent in Kanata."
+  },
+  {
+   "role": "assistant",
+   "content": "Nice to meet you, Priya! Kanata is a great market. Do you currently have a website and/or CRM set up, or are you starting from scratch?"
+  },
+  {
+   "role": "user",
+   "content": "Honestly I'd rather just book a quick call with a real person. Can I do that?"
+  },
+  {
+   "role": "assistant",
+   "content": "The booking link should appear just below this message — go ahead and grab a time that works for you. Even so, if you've got a couple of minutes now, it'd really help the team prepare if I ask just a couple quick things: do you currently have a website or CRM at all right now, or are you starting from scratch?"
+  }
+ ],
+ "open_questions": []
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>NRGTech RRI show flyer 5.5x8.5 (+0.125in bleed)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* Page = trim 5.5in x 8.5in + 0.125in bleed on every side. Page 1 = FRONT, page 2 = BACK. */
+@page { size: 5.75in 8.75in; margin: 0 }
+html,body{width:5.75in;background:#000}
+.sheet{position:relative;width:5.75in;height:8.75in;overflow:hidden;page-break-after:always;break-after:page}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+.trim{position:absolute;left:.125in;top:.125in;width:5.5in;height:8.5in}
+.abs{position:absolute;left:.4in;width:4.7in}
+.net{position:absolute;left:0;top:0;width:5.75in;height:8.75in;opacity:.85}
+.net svg{width:100%;height:100%}
+
+/* ---------- shared ---------- */
+.eyebrow{font-family:var(--mono);font-weight:600;font-size:9.5pt;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+.pricecard{border:1px solid rgba(79,167,184,.4);border-radius:.22in;background:linear-gradient(160deg,rgba(79,167,184,.12),rgba(17,17,19,.94) 60%);padding:.24in .28in .26in}
+.pricecard .k{font-family:var(--mono);font-weight:600;font-size:8.5pt;letter-spacing:.14em;color:var(--teal);text-transform:uppercase}
+.priceline{display:flex;justify-content:space-between;align-items:baseline;margin-top:.14in;padding-top:.14in;border-top:1px solid rgba(255,255,255,.1)}
+.priceline:first-of-type{border-top:none;margin-top:.16in;padding-top:0}
+.priceline .svc{font-size:11pt;font-weight:700;color:var(--text);letter-spacing:-.01em;max-width:2.5in}
+.priceline .amt{font-family:var(--mono);font-weight:600;font-size:13pt;color:var(--teal-hi);white-space:nowrap}
+.priceline .amt sub{font-family:var(--sans);font-weight:500;font-size:7.5pt;color:var(--muted);vertical-align:baseline}
+
+/* ---------- front ---------- */
+.f-logo{top:.36in}
+.f-eyebrow{top:1.42in}
+.f-h1{top:1.68in;font-weight:800;font-size:29pt;line-height:1.07;letter-spacing:-.03em;color:var(--text)}
+.f-h1 .grad{color:var(--teal-hi)}
+.f-sub{top:3.02in;font-weight:500;font-size:10.5pt;line-height:1.48;color:var(--text2)}
+.f-bul{top:4.10in;display:flex;flex-direction:column;gap:.16in}
+.f-bul .it{display:flex;gap:.14in;align-items:flex-start;font-size:10pt;line-height:1.4;color:var(--text2);font-weight:500}
+.f-bul .it b{color:var(--text)}
+.f-bul .it:before{content:"";flex:none;width:.16in;height:.16in;margin-top:.03in;border-radius:50%;background:var(--teal)}
+.f-bul .it:nth-child(2):before{background:var(--indigo)}
+.f-bul .it:nth-child(3):before{background:var(--teal)}
+.f-price{top:5.62in}
+.f-note{top:7.46in;font-size:8pt;line-height:1.5;color:var(--muted)}
+.f-flip{top:8.06in;display:flex;align-items:center;justify-content:center;gap:.1in;font-family:var(--mono);font-weight:600;font-size:8.5pt;letter-spacing:.1em;color:var(--teal);text-transform:uppercase}
+.f-flip svg{width:.16in;height:.16in}
+
+/* ---------- back ---------- */
+.b-logo{top:.36in}
+.b-offer{top:1.1in;text-align:center;border:1.5px solid var(--teal);border-radius:.3in;padding:.32in .3in .3in;background:radial-gradient(circle at 50% 0%,rgba(79,167,184,.16),rgba(0,0,0,0) 70%)}
+.b-offer .k{font-family:var(--mono);font-weight:600;font-size:9pt;letter-spacing:.18em;color:var(--teal);text-transform:uppercase}
+.b-offer h2{margin-top:.1in;font-weight:800;font-size:26pt;letter-spacing:-.02em;color:var(--text);line-height:1.05}
+.b-offer .code{display:inline-block;margin-top:.2in;padding:.1in .34in;border-radius:.5in;background:var(--teal);color:#04141a;font-family:var(--mono);font-weight:700;font-size:15pt;letter-spacing:.1em}
+.b-offer .sub{margin-top:.16in;font-size:8.5pt;color:var(--muted);line-height:1.5}
+.b-qr{top:3.55in;display:flex;flex-direction:column;align-items:center}
+.b-qr svg{width:1.55in;height:1.55in;background:#fff;border-radius:.16in;padding:.14in}
+.b-qr .cap{margin-top:.14in;font-family:var(--mono);font-weight:600;font-size:8.5pt;letter-spacing:.1em;color:var(--text2);text-transform:uppercase;text-align:center}
+.b-proof{top:5.78in;padding:.26in .28in;border-radius:.22in;background:var(--surface);border:1px solid var(--line)}
+.b-proof p{font-size:9.5pt;line-height:1.55;color:var(--text2)}
+.b-proof .who{margin-top:.12in;font-size:9pt;font-weight:700;color:var(--text)}
+.b-proof .who span{font-weight:500;color:var(--muted)}
+.b-footer{top:7.42in;text-align:center}
+.b-footer .site{font-weight:700;font-size:11pt;color:var(--text);letter-spacing:-.01em}
+.b-footer .meta{margin-top:.06in;font-size:8.5pt;color:var(--muted)}
+.b-fine{top:8.04in;font-size:6.6pt;line-height:1.45;color:var(--muted);text-align:center}
+</style></head>
+<body>
+
+<!-- FRONT -->
+<div class="sheet">
+  <div class="aurora-dark" style="position:absolute;inset:0"></div>
+  <div class="net"><svg viewBox="0 0 187.5 287.5" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><line x1="28" y1="20" x2="60" y2="55" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="28" y1="20" x2="100" y2="30" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="60" y1="55" x2="100" y2="30" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="60" y1="55" x2="28" y2="20" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="100" y1="30" x2="60" y2="55" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="100" y1="30" x2="140" y2="60" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="140" y1="60" x2="130" y2="100" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="140" y1="60" x2="175" y2="25" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="175" y1="25" x2="140" y2="60" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="175" y1="25" x2="100" y2="30" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="35" y1="105" x2="80" y2="130" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="35" y1="105" x2="60" y2="55" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="80" y1="130" x2="35" y2="105" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="80" y1="130" x2="130" y2="100" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="130" y1="100" x2="140" y2="60" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="130" y1="100" x2="80" y2="130" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><circle cx="28" cy="20" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="60" cy="55" r="1.6" fill="#7c8ce0" fill-opacity=".6"/><circle cx="100" cy="30" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="140" cy="60" r="1.6" fill="#7c8ce0" fill-opacity=".6"/><circle cx="175" cy="25" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="35" cy="105" r="1.6" fill="#7c8ce0" fill-opacity=".6"/><circle cx="80" cy="130" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="130" cy="100" r="1.6" fill="#7c8ce0" fill-opacity=".6"/></svg></div>
+  <div class="trim">
+    <div class="abs f-logo"><div class="" style="display:flex;align-items:center;gap:0.143in;height:0.340in"><svg class="" style="height:0.340in;width:auto" viewBox="11 9 44.5 48" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg><img class="wordmark" src="assets/wordmark-teal-hires.png" style="height:0.340in"></div></div>
+    <div class="abs f-eyebrow eyebrow">Ask ChatGPT. Then read this.</div>
+    <div class="abs f-h1">Ask ChatGPT who the best agent in your city is.<br><span class="grad">Is it you?</span></div>
+    <div class="abs f-sub">Most agent websites stop at lead capture &mdash; and most don&rsquo;t show up when buyers ask AI instead of Google. NRGTech builds the website, CRM, marketing and AI that put you in both places.</div>
+    <div class="abs f-bul">
+      <div class="it"><div><b>Website + MLS/DDF search</b> &mdash; sale and rental listings, built for you.</div></div>
+      <div class="it"><div><b>CRM with automatic follow-up</b> &mdash; email and SMS, so no lead goes cold.</div></div>
+      <div class="it"><div><b>AI visibility (GEO)</b> &mdash; found on Google, and cited by AI search.</div></div>
+    </div>
+    <div class="abs f-price pricecard">
+      <div class="k">Starting from</div>
+      <div class="priceline"><div class="svc">Website + CRM</div><div class="amt">$99<sub>/mo</sub></div></div>
+      <div class="priceline"><div class="svc">AI Visibility (GEO)</div><div class="amt">$199<sub>/mo</sub></div></div>
+    </div>
+    <div class="abs f-note">Real estate&rsquo;s digital foundation: website, CRM, marketing and AI, run by one accountable Canadian team &mdash; not six vendors who don&rsquo;t talk to each other.</div>
+    <div class="abs f-flip"><span>A show-only offer on the back</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+  </div>
+</div>
+
+<!-- BACK -->
+<div class="sheet">
+  <div class="aurora-dark" style="position:absolute;inset:0"></div>
+  <div class="net"><svg viewBox="0 0 187.5 287.5" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><line x1="30" y1="30" x2="70" y2="15" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="30" y1="30" x2="45" y2="110" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="70" y1="15" x2="30" y2="30" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="70" y1="15" x2="120" y2="45" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="120" y1="45" x2="160" y2="20" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="120" y1="45" x2="70" y2="15" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="160" y1="20" x2="120" y2="45" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="160" y1="20" x2="70" y2="15" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="45" y1="110" x2="90" y2="135" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="45" y1="110" x2="30" y2="30" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="90" y1="135" x2="45" y2="110" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="90" y1="135" x2="150" y2="115" stroke="#7c8ce0" stroke-opacity=".28" stroke-width="0.4"/><line x1="150" y1="115" x2="90" y2="135" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><line x1="150" y1="115" x2="120" y2="45" stroke="#4fa7b8" stroke-opacity=".28" stroke-width="0.4"/><circle cx="30" cy="30" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="70" cy="15" r="1.6" fill="#7c8ce0" fill-opacity=".6"/><circle cx="120" cy="45" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="160" cy="20" r="1.6" fill="#7c8ce0" fill-opacity=".6"/><circle cx="45" cy="110" r="1.6" fill="#4fa7b8" fill-opacity=".6"/><circle cx="90" cy="135" r="1.6" fill="#7c8ce0" fill-opacity=".6"/><circle cx="150" cy="115" r="1.6" fill="#4fa7b8" fill-opacity=".6"/></svg></div>
+  <div class="trim">
+    <div class="abs b-logo"><div class="" style="display:flex;align-items:center;gap:0.101in;height:0.240in"><svg class="" style="height:0.240in;width:auto" viewBox="11 9 44.5 48" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg><img class="wordmark" src="assets/wordmark-teal-hires.png" style="height:0.240in"></div></div>
+    <div class="abs b-offer">
+      <div class="k">Show-only offer</div>
+      <h2>15% off<br>your setup</h2>
+      <div class="code">RRI15</div>
+      <div class="sub">Mention this code within 30 days to lock it in.<br>Applies to any NRGTech package.</div>
+    </div>
+    <div class="abs b-qr"><svg class="" viewBox="0 0 41 41" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><path stroke="#0a0a0c" stroke-width="1" fill="none" d="M0 0.5h7m1 0h1m2 0h2m1 0h4m1 0h1m1 0h1m2 0h1m4 0h2m3 0h7m-41 1h1m5 0h1m1 0h1m2 0h3m1 0h5m1 0h1m3 0h2m3 0h1m3 0h1m5 0h1m-41 1h1m1 0h3m1 0h1m4 0h1m2 0h1m2 0h3m3 0h1m1 0h1m4 0h2m2 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m2 0h1m5 0h4m2 0h4m5 0h1m3 0h1m1 0h3m1 0h1m-41 1h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m4 0h2m3 0h6m1 0h1m1 0h3m1 0h1m-41 1h1m5 0h1m3 0h2m1 0h1m1 0h2m2 0h1m3 0h1m1 0h1m2 0h2m4 0h1m5 0h1m-41 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-31 1h5m1 0h2m2 0h3m3 0h1m1 0h1m1 0h1m-30 1h1m4 0h3m1 0h1m1 0h4m2 0h1m1 0h1m4 0h2m2 0h1m3 0h1m5 0h2m-41 1h1m1 0h3m2 0h4m2 0h4m1 0h4m1 0h2m1 0h2m3 0h1m1 0h1m2 0h1m2 0h1m-40 1h1m2 0h2m1 0h1m3 0h2m3 0h1m2 0h6m1 0h1m1 0h4m1 0h1m1 0h3m-36 1h1m1 0h1m3 0h2m1 0h2m3 0h3m2 0h1m1 0h1m5 0h1m1 0h3m2 0h1m1 0h1m1 0h2m-37 1h1m1 0h1m2 0h1m3 0h1m2 0h1m3 0h1m1 0h1m1 0h2m1 0h1m4 0h1m1 0h2m-35 1h1m1 0h2m2 0h1m1 0h2m5 0h3m2 0h2m3 0h1m2 0h2m2 0h6m1 0h1m-41 1h2m2 0h5m1 0h9m1 0h1m1 0h4m1 0h2m1 0h1m2 0h1m1 0h2m1 0h1m-37 1h1m5 0h2m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m1 0h1m2 0h3m1 0h1m1 0h2m-39 1h2m1 0h1m2 0h2m6 0h3m1 0h2m1 0h1m1 0h7m2 0h2m1 0h1m1 0h2m-39 1h4m4 0h1m1 0h2m2 0h3m3 0h4m3 0h11m2 0h1m-38 1h1m1 0h2m2 0h1m1 0h1m3 0h1m3 0h1m1 0h3m1 0h3m3 0h7m2 0h1m-40 1h1m2 0h1m3 0h2m3 0h1m1 0h1m2 0h1m1 0h2m1 0h2m1 0h5m2 0h1m2 0h2m1 0h2m-41 1h1m3 0h3m7 0h2m4 0h1m7 0h1m3 0h1m4 0h2m1 0h1m-40 1h2m2 0h1m2 0h2m2 0h6m2 0h1m2 0h3m1 0h2m1 0h2m3 0h4m-39 1h3m3 0h1m1 0h1m1 0h2m1 0h6m8 0h4m1 0h1m1 0h1m2 0h2m-38 1h1m2 0h2m3 0h1m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h4m1 0h2m-37 1h2m1 0h5m1 0h1m1 0h1m4 0h1m3 0h1m1 0h3m1 0h1m1 0h1m3 0h4m1 0h1m1 0h2m-41 1h4m1 0h1m10 0h4m2 0h2m3 0h5m2 0h4m2 0h1m-38 1h4m2 0h1m3 0h1m2 0h1m1 0h2m1 0h1m3 0h1m1 0h1m1 0h1m2 0h4m-35 1h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m4 0h1m1 0h3m1 0h2m1 0h1m-41 1h1m1 0h1m1 0h5m1 0h2m3 0h2m4 0h2m3 0h2m1 0h1m1 0h2m4 0h4m-41 1h1m2 0h2m6 0h4m1 0h1m2 0h3m2 0h2m2 0h5m1 0h1m1 0h1m3 0h1m-41 1h2m2 0h1m1 0h2m2 0h3m2 0h2m2 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h1m1 0h1m3 0h1m1 0h2m-41 1h1m8 0h3m1 0h1m2 0h1m3 0h1m1 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h4m1 0h1m-40 1h1m2 0h2m1 0h1m1 0h1m3 0h1m2 0h1m5 0h1m3 0h1m3 0h1m2 0h5m1 0h1m-31 1h2m6 0h1m1 0h1m3 0h2m1 0h4m2 0h2m3 0h1m1 0h1m-39 1h7m1 0h3m1 0h1m1 0h4m1 0h4m2 0h3m2 0h3m1 0h1m1 0h1m1 0h2m-40 1h1m5 0h1m3 0h2m6 0h1m1 0h1m1 0h1m2 0h1m2 0h1m2 0h2m3 0h2m1 0h1m-40 1h1m1 0h3m1 0h1m2 0h3m2 0h1m1 0h3m1 0h2m3 0h1m1 0h11m1 0h2m-41 1h1m1 0h3m1 0h1m2 0h2m4 0h2m1 0h4m1 0h3m1 0h2m2 0h2m2 0h1m1 0h2m-39 1h1m1 0h3m1 0h1m3 0h1m1 0h1m1 0h6m5 0h5m1 0h7m-38 1h1m5 0h1m1 0h2m1 0h1m2 0h2m1 0h2m2 0h2m1 0h1m1 0h1m4 0h1m4 0h3m1 0h1m-41 1h7m4 0h2m5 0h2m3 0h4m1 0h2m5 0h2m1 0h1"/></svg><div class="cap">Scan for your free<br>AI assessment</div></div>
+    <div class="abs b-proof">
+      <p>&ldquo;I built this platform for my own real estate practice in Ottawa &mdash; because nothing on the market was built for how Canadian real estate actually works. Then I opened it up to other agents, teams and brokerages.&rdquo;</p>
+      <div class="who">Narges Shahsavarani <span>&middot; Founder, NRGTech &middot; Ottawa Realtor</span></div>
+    </div>
+    <div class="abs b-footer">
+      <div class="site">nrgtech.ca</div>
+      <div class="meta">info@nrgtech.ca &nbsp;&middot;&nbsp; Ontario, Canada</div>
+    </div>
+    <div class="abs b-fine">Starting prices shown are for the services listed; your final plan depends on a short assessment of your business and isn&rsquo;t a quote. Setup discount is for new clients who mention code RRI15 within 30 days of this event and isn&rsquo;t combinable with other offers.</div>
+  </div>
+</div>
+
+</body></html>
