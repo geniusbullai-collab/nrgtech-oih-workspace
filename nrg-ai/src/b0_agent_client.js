@@ -403,10 +403,16 @@ function agentAppClient() {
   }
 
   /* ---------- more ---------- */
-  var CONNECTIONS = [
-    ["MLS® feed (SimplyRETS)", "Next"], ["Outlook mail and calendar", "Next"], ["Google Calendar and Drive", "Next"], ["Text messages (SMS)", "Beta"], ["WhatsApp Business", "Beta"],
-    ["NRGTech website and CRM", "Beta"], ["Follow Up Boss", "Beta"], ["Gmail", "Launch"], ["Canva", "Launch"], ["Instagram and Facebook", "Launch"], ["Slack", "Launch"], ["Todoist, Notion, To Do", "Launch"]
-  ];
+  /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
+  var LATER_CONNECTIONS = [["NRGTech website and CRM", "beta"], ["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
+  function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
+  function connectionRow(c) {
+    var on = c.status === "connected", err = c.status === "error";
+    var right = on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { render(); }); } }, "Disconnect")
+      : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
+    var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.status === "disconnected" ? "Disconnected" : null;
+    return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
+  }
   function renderMore(view) {
     var u = state.user;
     view.appendChild(installBanner(true));
@@ -418,12 +424,17 @@ function agentAppClient() {
       h("div", { class: "field" }, [h("label", { for: "pName" }, "Name"), name]),
       h("div", { class: "field" }, [h("label", { for: "pBrk" }, "Brokerage"), brk]),
       h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
-      h("div", { class: "sub" }, u.email)
+      h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
     ]));
     view.appendChild(h("h2", { class: "sec" }, "Connections"));
-    view.appendChild(h("div", { class: "list" }, CONNECTIONS.map(function(c) {
-      return h("div", { class: "item" }, [h("span", { class: "status-dot" }), h("div", { class: "grow" }, h("div", { class: "t" }, c[0])), h("span", { class: "due" }, c[1] === "Next" ? "Coming next" : c[1] === "Beta" ? "In the beta" : "By launch")]);
-    })));
+    var connList = h("div", { class: "list" }, LATER_CONNECTIONS.map(function(c) {
+      return h("div", { class: "item" }, [h("span", { class: "status-dot" }), h("div", { class: "grow" }, h("div", { class: "t" }, c[0])), h("span", { class: "due" }, stageText(c[1]))]);
+    }));
+    view.appendChild(connList);
+    api("/api/connections").then(function(d) {
+      if (!d.ok || !connList.isConnected) return;
+      d.connections.slice().reverse().forEach(function(c) { connList.insertBefore(connectionRow(c), connList.firstChild); });
+    });
     view.appendChild(h("h2", { class: "sec" }, "Autopilot"));
     view.appendChild(h("div", { class: "card" }, [
       h("div", { class: "body" }, "Does on its own: to-dos, notes, client records and drafts.\nAsks first: anything a client would see.\nAlways asks: posts, ads and bulk messages.\nNever: signing, offers or money."),

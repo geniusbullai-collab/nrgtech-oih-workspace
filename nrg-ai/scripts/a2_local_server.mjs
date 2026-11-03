@@ -35,7 +35,7 @@ async function app() {
 // Sandbox Stripe key for local checkout tests: read from the credentials file, never printed. Only rk_test_/sk_test_ keys are accepted.
 const LOCAL_STRIPE = (() => { try { const m = fs.readFileSync(path.join(os.homedir(), ".config/nrgtech/credentials.env"), "utf8").match(/^STRIPE_ADMIN_KEY=((rk|sk)_test_[A-Za-z0-9]+)$/m); return m ? m[1] : undefined; } catch (e) { return undefined; } })();
 const PORT = parseInt(process.argv[2] || "8790", 10), HOST = process.argv[3] || "nrgtech.ca";
-const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only" };
+const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
 http.createServer(async (req, res) => {
   try {
     const chunks = [];

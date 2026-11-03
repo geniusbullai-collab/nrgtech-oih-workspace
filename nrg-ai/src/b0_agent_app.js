@@ -16,6 +16,20 @@ const AG_CHAT_CONFIGS = {
 const AG_LIVE_CONFIG = "haiku55";
 /* Hard requests (long drafts, market write-ups, negotiation, analysis) and the "Try a better answer" retry run on this config instead. */
 const AG_ESCALATE_CONFIG = "sonnet55";
+/* Phase 1 step 1 (2026-11-03): tenants and connections. A tenant is one agent, team or brokerage; every user belongs to exactly one.
+   Each tenant brings its own MLS® feed, CRM, phone number and (per user) mailbox as rows in ag_connections. Credentials are sealed
+   with AES-GCM under the AG_TOKEN_KEY Worker secret. Ottawa Ideal Homes is tenant 1, configured as data (AG_SEED_TENANTS), not as code. */
+const AG_CONNECTION_KINDS = [
+  { kind: "simplyrets", label: "MLS® feed (SimplyRETS)", scope: "tenant", stage: "next" },
+  { kind: "microsoft", label: "Outlook mail and calendar", scope: "user", stage: "next" },
+  { kind: "google", label: "Google Calendar and Drive", scope: "user", stage: "next" },
+  { kind: "fub", label: "Follow Up Boss", scope: "tenant", stage: "beta" },
+  { kind: "twilio", label: "Text messages (SMS)", scope: "tenant", stage: "beta" },
+  { kind: "whatsapp", label: "WhatsApp Business", scope: "tenant", stage: "beta" }
+];
+const AG_SEED_TENANTS = [
+  { id: 1, slug: "ottawa-ideal-homes", name: "Ottawa Ideal Homes", segment: "solo", owner_email: "narges@ottawaidealhomes.ca" }
+];
 const AG_HARD_RE = /\b(cma|comparative market|market (analysis|update|report|overview|conditions)|negotiat\w*|offer strategy|counter[- ]?offer|listing presentation|buyer presentation|newsletter|blog post|letter|proposal|analy[sz]e|compar(e|ison)|summari[sz]e|strategy|script|talking points|objection)\b/i;
 const AG_BETTER_TEXT = "Please give me a better, more complete answer to my previous message. Do not redo anything the app notes say you already did; improve the wording or add what was missing.";
 const AG_USD_CAD = 1.37;
@@ -48,11 +62,25 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, client_id INTEGER, text TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS ag_memory (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS ag_events (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, type TEXT NOT NULL, detail TEXT, created_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS ag_tenants (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE, name TEXT NOT NULL, segment TEXT NOT NULL DEFAULT 'solo', owner_user_id INTEGER, settings_json TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS ag_connections (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER, kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'not_connected', account TEXT, scopes TEXT, cred_enc TEXT, meta_json TEXT, connected_at TEXT, last_sync_at TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ag_connections_key ON ag_connections (tenant_id, kind, COALESCE(user_id, 0))",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
   ];
   for (let i = 0; i < stmts.length; i++) await env.DB.prepare(stmts[i]).run();
+  /* migrations: columns added after Phase 0 (checked by name, so this is safe to run on every isolate start) */
+  const cols = (((await env.DB.prepare("PRAGMA table_info(ag_users)").all()).results) || []).map(function(c) { return c.name; });
+  if (cols.indexOf("tenant_id") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN tenant_id INTEGER").run();
+  if (cols.indexOf("role") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN role TEXT").run();
+  /* seeded tenants (Ottawa Ideal Homes = 1): fixed ids, owner linked by email whenever the user row exists */
+  for (let i = 0; i < AG_SEED_TENANTS.length; i++) {
+    const t = AG_SEED_TENANTS[i], now = agNow();
+    await env.DB.prepare("INSERT OR IGNORE INTO ag_tenants (id, slug, name, segment, settings_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?)").bind(t.id, t.slug, t.name, t.segment, "{}", now, now).run();
+    await env.DB.prepare("UPDATE ag_users SET tenant_id = ?, role = 'owner' WHERE email = ? AND tenant_id IS NULL").bind(t.id, t.owner_email).run();
+    await env.DB.prepare("UPDATE ag_tenants SET owner_user_id = (SELECT id FROM ag_users WHERE email = ?) WHERE id = ? AND owner_user_id IS NULL").bind(t.owner_email, t.id).run();
+  }
   agTablesReady = true;
 }
 
@@ -135,8 +163,9 @@ async function agAuthVerify(request, env) {
   const token = agRandomHex(32);
   await env.DB.prepare("INSERT INTO ag_sessions (token_hash, user_id, created_at, expires_at, user_agent) VALUES (?,?,?,?,?)")
     .bind(await agSha256(token), user.id, agNow(), new Date(Date.now() + 90 * 86400 * 1000).toISOString(), agClip(request.headers.get("user-agent"), 200)).run();
-  await agLog(env, user.id, "signed_in", "");
-  return agJson({ ok: true, user: agPublicUser(user) }, 200, { "set-cookie": "ag_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + (90 * 86400) });
+  const tenant = await agTenantFor(env, user);
+  await agLog(env, user.id, "signed_in", "tenant " + tenant.id);
+  return agJson({ ok: true, user: agPublicUser(user, tenant) }, 200, { "set-cookie": "ag_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + (90 * 86400) });
 }
 
 async function agSessionUser(request, env) {
@@ -144,9 +173,148 @@ async function agSessionUser(request, env) {
   if (!m) return null;
   const s = await env.DB.prepare("SELECT s.expires_at, u.* FROM ag_sessions s JOIN ag_users u ON u.id = s.user_id WHERE s.token_hash = ?").bind(await agSha256(m[1])).first();
   if (!s || s.expires_at < agNow()) return null;
+  if (!s.tenant_id) await agTenantFor(env, s); /* users from before Phase 1 get their tenant on first request */
   return s;
 }
-function agPublicUser(u) { return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "" }; }
+function agPublicUser(u, tenant) {
+  return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "",
+    tenant: tenant ? { id: tenant.id, name: tenant.name, segment: tenant.segment, role: u.role || "member" } : null };
+}
+
+/* ---------- tenants ---------- */
+/* Returns the user's tenant, creating one when they have none: a seeded tenant when their email owns one, otherwise a tenant of their own. */
+async function agTenantFor(env, user) {
+  if (user.tenant_id) {
+    const t = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(user.tenant_id).first();
+    if (t) return t;
+  }
+  const now = agNow();
+  const seed = AG_SEED_TENANTS.filter(function(s) { return s.owner_email === user.email; })[0];
+  let id;
+  if (seed) {
+    id = seed.id;
+    await env.DB.prepare("UPDATE ag_tenants SET owner_user_id = ?, updated_at = ? WHERE id = ? AND owner_user_id IS NULL").bind(user.id, now, id).run();
+  } else {
+    const r = await env.DB.prepare("INSERT INTO ag_tenants (slug, name, segment, owner_user_id, settings_json, created_at, updated_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(null, agClip(user.name, 120) || user.email, user.segment || "solo", user.id, "{}", now, now).run();
+    id = r.meta.last_row_id;
+  }
+  await env.DB.prepare("UPDATE ag_users SET tenant_id = ?, role = 'owner' WHERE id = ?").bind(id, user.id).run();
+  user.tenant_id = id; user.role = "owner";
+  return await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(id).first();
+}
+
+/* ---------- sealed credentials: AES-GCM under the AG_TOKEN_KEY secret (64 hex chars = raw key; anything else is hashed to one) ---------- */
+let agKeyCache = null;
+async function agTokenKey(env) {
+  const src = String(env.AG_TOKEN_KEY || "").trim();
+  if (!src) return null;
+  if (agKeyCache && agKeyCache.src === src) return agKeyCache.key;
+  const raw = /^[0-9a-f]{64}$/i.test(src) ? Uint8Array.from(src.match(/../g), function(h) { return parseInt(h, 16); }) : new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(src)));
+  const key = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  agKeyCache = { src: src, key: key };
+  return key;
+}
+function agB64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); }
+function agUnB64(s) { return Uint8Array.from(atob(s), function(c) { return c.charCodeAt(0); }); }
+/* aad ties the sealed value to its row (tenant + kind + user), so a blob copied to another row will not open */
+async function agSeal(env, obj, aad) {
+  const key = await agTokenKey(env);
+  if (!key) throw new Error("AG_TOKEN_KEY is not set");
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(aad || "") }, key, new TextEncoder().encode(JSON.stringify(obj))));
+  return "v1." + agB64(iv) + "." + agB64(ct);
+}
+async function agOpen(env, sealed, aad) {
+  const key = await agTokenKey(env);
+  if (!key) throw new Error("AG_TOKEN_KEY is not set");
+  const p = String(sealed || "").split(".");
+  if (p.length !== 3 || p[0] !== "v1") throw new Error("Unreadable sealed value");
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: agUnB64(p[1]), additionalData: new TextEncoder().encode(aad || "") }, key, agUnB64(p[2]));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+/* ---------- connections (per tenant; mailbox kinds are per user inside the tenant) ---------- */
+function agKindDef(kind) { return AG_CONNECTION_KINDS.filter(function(k) { return k.kind === kind; })[0] || null; }
+function agConnAad(tenantId, kind, userId) { return "ag_connections:" + tenantId + ":" + kind + ":" + (userId || 0); }
+function agConnOwner(def, user) { return def.scope === "user" ? user.id : null; }
+async function agConnectionRow(env, tenantId, kind, userId) {
+  return await env.DB.prepare("SELECT * FROM ag_connections WHERE tenant_id = ? AND kind = ? AND COALESCE(user_id, 0) = ?").bind(tenantId, kind, userId || 0).first();
+}
+function agConnectionPublic(def, row) {
+  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? row.account : null,
+    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null };
+}
+/* Every kind the model knows, with this user's view of its status (tenant-wide rows plus their own mailbox rows). */
+async function agConnectionList(env, tenant, user) {
+  const rows = ((await env.DB.prepare("SELECT * FROM ag_connections WHERE tenant_id = ? AND (user_id IS NULL OR user_id = ?)").bind(tenant.id, user.id).all()).results) || [];
+  return AG_CONNECTION_KINDS.map(function(def) {
+    const row = rows.filter(function(r) { return r.kind === def.kind && (r.user_id || 0) === (agConnOwner(def, user) || 0); })[0] || null;
+    return agConnectionPublic(def, row);
+  });
+}
+/* Store (or replace) a connection's credentials. data = { credentials: object, account, scopes, meta, status } */
+async function agConnectionSave(env, tenant, user, kind, data) {
+  const def = agKindDef(kind);
+  if (!def) throw new Error("Unknown connection kind " + kind);
+  const owner = agConnOwner(def, user), now = agNow();
+  const sealed = data.credentials ? await agSeal(env, data.credentials, agConnAad(tenant.id, kind, owner)) : null;
+  const existing = await agConnectionRow(env, tenant.id, kind, owner);
+  const status = data.status || "connected", account = agClip(data.account, 200) || null, scopes = agClip(data.scopes, 1000) || null, meta = data.meta ? JSON.stringify(data.meta) : null;
+  if (existing) {
+    await env.DB.prepare("UPDATE ag_connections SET status = ?, account = ?, scopes = ?, cred_enc = ?, meta_json = ?, connected_at = ?, error = NULL, updated_at = ? WHERE id = ?")
+      .bind(status, account, scopes, sealed, meta, now, now, existing.id).run();
+    return existing.id;
+  }
+  const r = await env.DB.prepare("INSERT INTO ag_connections (tenant_id, user_id, kind, status, account, scopes, cred_enc, meta_json, connected_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(tenant.id, owner, kind, status, account, scopes, sealed, meta, now, now, now).run();
+  return r.meta.last_row_id;
+}
+/* The connection with its credentials opened, or null when it is not connected. Callers refresh tokens and write back with agConnectionSave. */
+async function agConnectionGet(env, tenant, user, kind) {
+  const def = agKindDef(kind);
+  if (!def) return null;
+  const row = await agConnectionRow(env, tenant.id, kind, agConnOwner(def, user));
+  if (!row || row.status !== "connected" || !row.cred_enc) return null;
+  let credentials = null, meta = null;
+  try { credentials = await agOpen(env, row.cred_enc, agConnAad(tenant.id, kind, row.user_id)); } catch (e) { await agConnectionError(env, row.id, "Stored credentials could not be read; reconnect."); return null; }
+  try { meta = row.meta_json ? JSON.parse(row.meta_json) : null; } catch (e) { meta = null; }
+  return { id: row.id, kind: kind, account: row.account, scopes: row.scopes, credentials: credentials, meta: meta, connected_at: row.connected_at, last_sync_at: row.last_sync_at };
+}
+async function agConnectionError(env, id, message) {
+  await env.DB.prepare("UPDATE ag_connections SET status = 'error', error = ?, updated_at = ? WHERE id = ?").bind(agClip(message, 300), agNow(), id).run();
+}
+async function agConnectionTouch(env, id) {
+  await env.DB.prepare("UPDATE ag_connections SET last_sync_at = ?, updated_at = ? WHERE id = ?").bind(agNow(), agNow(), id).run();
+}
+async function agConnectionDisconnect(env, tenant, user, kind) {
+  const def = agKindDef(kind);
+  if (!def) return false;
+  const row = await agConnectionRow(env, tenant.id, kind, agConnOwner(def, user));
+  if (!row) return false;
+  await env.DB.prepare("UPDATE ag_connections SET status = 'disconnected', cred_enc = NULL, error = NULL, updated_at = ? WHERE id = ?").bind(agNow(), row.id).run();
+  await agLog(env, user.id, "connection_disconnected", kind);
+  return true;
+}
+/* GET /api/connections, POST /api/connections/<kind>/disconnect, and the test account's seal/unseal self-test (run live by the journey test). */
+async function agConnectionsApi(request, env, user, path) {
+  const tenant = await agTenantFor(env, user);
+  if (path === "/api/connections") return agJson({ ok: true, encryption: !!env.AG_TOKEN_KEY, tenant: { id: tenant.id, name: tenant.name, segment: tenant.segment, role: user.role || "member" }, connections: await agConnectionList(env, tenant, user) });
+  const m = path.match(/^\/api\/connections\/([a-z]+)\/(disconnect|selftest)$/);
+  if (!m || request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  if (m[2] === "disconnect") return agJson({ ok: await agConnectionDisconnect(env, tenant, user, m[1]) });
+  if (user.email !== "journey-test@nrgtech.ca") return agJson({ ok: false, error: "Not found." }, 404);
+  const probe = { token: agRandomHex(16), at: agNow() };
+  try {
+    await agConnectionSave(env, tenant, user, m[1], { credentials: probe, account: "selftest", scopes: "none" });
+    const back = await agConnectionGet(env, tenant, user, m[1]);
+    const ok = !!(back && back.credentials && back.credentials.token === probe.token);
+    const list = await agConnectionList(env, tenant, user);
+    await agConnectionDisconnect(env, tenant, user, m[1]);
+    await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = ? AND account = 'selftest'").bind(tenant.id, m[1]).run();
+    return agJson({ ok: ok, roundtrip: ok, listed: list.filter(function(c) { return c.kind === m[1]; })[0] || null });
+  } catch (e) { return agJson({ ok: false, error: String(e && e.message || e) }, 500); }
+}
 
 /* ---------- Canadian calculators (deterministic; the AI explains, never computes these itself) ---------- */
 function agBrackets(price, brackets) {
@@ -520,7 +688,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/auth/start" && request.method === "POST") return agAuthStart(request, env);
   if (path === "/api/auth/verify" && request.method === "POST") return agAuthVerify(request, env);
   const user = await agSessionUser(request, env);
-  if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user) }) : agJson({ ok: false, signed_in: false }, 401);
+  if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user, await agTenantFor(env, user)) }) : agJson({ ok: false, signed_in: false }, 401);
   if (!user) return agJson({ ok: false, error: "Please sign in again.", signed_in: false }, 401);
   if (path === "/api/auth/logout" && request.method === "POST") {
     const m = /(?:^|;\s*)ag_session=([a-f0-9]{64})/.exec(request.headers.get("cookie") || "");
@@ -528,6 +696,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     return agJson({ ok: true }, 200, { "set-cookie": "ag_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" });
   }
   ctx && ctx.waitUntil && ctx.waitUntil(env.DB.prepare("UPDATE ag_users SET last_seen_at = ? WHERE id = ?").bind(agNow(), user.id).run().catch(function() {}));
+  if (path.indexOf("/api/connections") === 0) return agConnectionsApi(request, env, user, path);
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user);

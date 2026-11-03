@@ -1,5 +1,9 @@
 [
  {
+  "name": "AG_TOKEN_KEY",
+  "type": "secret_text"
+ },
+ {
   "name": "ANTHROPIC_API_KEY",
   "type": "secret_text"
  },

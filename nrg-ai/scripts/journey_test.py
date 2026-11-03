@@ -256,9 +256,20 @@ def agent_app():
     cookie = "ag_session=" + ck.group(1)
     t = call("GET", "/api/today", cookie=cookie).json()
     if not t.get("ok"): raise AssertionError("today failed: %s" % t)
+    # Phase 1 step 1: every user has a tenant, OIH is tenant 1, connections list + sealed-credential round trip work live
+    me = call("GET", "/api/me", cookie=cookie).json()
+    if not (me.get("ok") and (me.get("user") or {}).get("tenant", {}).get("id")): raise AssertionError("no tenant on /api/me: %s" % me)
+    oih = q("SELECT id, name, owner_user_id FROM ag_tenants WHERE id = 1")
+    if not oih or oih[0]["name"] != "Ottawa Ideal Homes": raise AssertionError("tenant 1 is not Ottawa Ideal Homes: %s" % oih)
+    cx = call("GET", "/api/connections", cookie=cookie).json()
+    kinds = sorted(c["kind"] for c in cx.get("connections", []))
+    if not cx.get("ok") or kinds != ["fub", "google", "microsoft", "simplyrets", "twilio", "whatsapp"]: raise AssertionError("connections list: %s" % cx)
+    if not cx.get("encryption"): raise AssertionError("AG_TOKEN_KEY is not set on the Worker")
+    st = call("POST", "/api/connections/simplyrets/selftest", {}, cookie).json()
+    if not st.get("roundtrip") or (st.get("listed") or {}).get("status") != "connected": raise AssertionError("sealed-credential self-test failed: %s" % st)
     call("POST", "/api/auth/logout", {}, cookie)
     if call("GET", "/api/me", cookie=cookie).status != 401: raise AssertionError("session survived logout")
-    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, logout"
+    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, logout" % me["user"]["tenant"]["id"]
 step("NRG Agent app: sign-in and Today", agent_app)
 def no_exceptions():
     rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])

@@ -14,7 +14,7 @@ Owner: Roozbeh (info@nrgtech.ca). First customer and test bed: Narges, Ottawa Id
 - **Deploy:** ONLY `zsh nrg-ai/scripts/deploy_worker.sh` (syntax → route lint → ESLint → rollback snapshot → upload →
   binding-count check → live self-tests → 39-step journey test → auto-rollback). **Claude cannot run it** (the auto-mode
   classifier blocks it as a production deploy): hand Roozbeh the command, he pastes the output. Before a deploy that
-  follows a secret change, refresh `src/bindings.live.json` from the settings API (13 bindings now); the gate compares
+  follows a secret change, refresh `src/bindings.live.json` with `zsh scripts/fetch_bindings.sh` (14 bindings since 2026-11-03 20:15 UTC, AG_TOKEN_KEY added); the gate compares
   counts. Never run `scripts/fetch_worker.sh` while local changes exist: it overwrites worker.js.
 - **Chat model (switched 2026-11-03):** `AG_LIVE_CONFIG = "haiku55"` (Claude Haiku 5.5, medium effort, caching on,
   $0.00026/turn measured). `AG_ESCALATE_CONFIG = "sonnet55"` (low effort, cached) for requests matching `AG_HARD_RE`
@@ -34,7 +34,7 @@ Owner: Roozbeh (info@nrgtech.ca). First customer and test bed: Narges, Ottawa Id
 - **D1 tables:** ag_users, ag_login_codes, ag_sessions, ag_messages, ag_tasks, ag_clients, ag_notes, ag_memory, ag_events
   (`agEnsureTables`). Database `2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7`, queryable with the deploy token
   (`scripts/env.sh` → `cf`, D1 query endpoint).
-- **Worker secrets (13 bindings):** ANTHROPIC_API_KEY, RESEND_API_KEY, STRIPE_*, CALENDLY_EVENT_URL, PAGESPEED_API_KEY,
+- **Worker secrets (14 bindings):** AG_TOKEN_KEY (sealed connection credentials, 2026-11-03), ANTHROPIC_API_KEY, RESEND_API_KEY, STRIPE_*, CALENDLY_EVENT_URL, PAGESPEED_API_KEY,
   **MS_CLIENT_ID, MS_CLIENT_SECRET, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET** (added 2026-11-03, not yet read
   by any code). Secrets are set by Roozbeh with `zsh scripts/set_secret.sh NAME @ENVVAR` from
   `~/.config/nrgtech/credentials.env` (Claude is blocked from secret writes; give him the command).
@@ -99,6 +99,13 @@ Rule from the owner: **info@nrgtech.ca is THE account for everything NRG Agent**
 
 For each step: build in the module, patch, gates, hand the deploy to the owner, test live with `agent_chat_probe.py`
 and on Narges's phone, record cost from the meter, update `project_nrgtech_offer_2027.md`.
+
+## 4b. Progress log
+
+- **Step 1 (tenant + connections model): LIVE 2026-11-03 (39/39, AG_TOKEN_KEY set, 14 bindings; OIH = tenant 1 verified in D1).** See `project_nrgtech_offer_2027.md`
+  (section "Phase 1 step 1") for the schema, helpers (`agConnectionSave/Get/…`), API routes and the owner's pre-deploy steps
+  (new secret `AG_TOKEN_KEY`, then `scripts/fetch_bindings.sh`, then `deploy_worker.sh`). The journey gate now fails without
+  `AG_TOKEN_KEY`. Steps 3–6 store credentials ONLY through `agConnectionSave` and read them ONLY through `agConnectionGet`.
 
 ## 5. Pointers
 
