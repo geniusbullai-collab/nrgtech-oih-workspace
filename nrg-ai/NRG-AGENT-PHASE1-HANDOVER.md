@@ -1,0 +1,114 @@
+# NRG Agent — Phase 1 handover (written 2026-11-03 for the "NRG Agent deployment" chat)
+
+Read this first, then the memory files it points to. Everything here was true at 2026-11-03 19:30 UTC.
+Owner: Roozbeh (info@nrgtech.ca). First customer and test bed: Narges, Ottawa Ideal Homes (OIH).
+
+## 1. What is live today
+
+- **App:** https://app.nrgtech.ca, Phase 0 (chat with tools, Today, Clients, More, PWA). Served by the same Cloudflare
+  Worker as nrgtech.ca (`nrgtech-site`, account NRGTech `628e448fe90763cb8231f80473b61353`), hostname-routed.
+- **Source of truth:** `nrg-ai/src/worker.js`, built from modules by re-runnable patch scripts:
+  `src/b0_agent_app.js` + `src/b0_agent_client.js` → `scripts/patch_b0_agent.py` (block `/* B0_AGENT_START */…END */`,
+  after the A5 block). Admin tabs: `src/a5_admin.js` → `scripts/patch_a5_admin.py`. Edit the module, run its patch
+  script, then the gates. Never edit worker.js by hand inside a block.
+- **Deploy:** ONLY `zsh nrg-ai/scripts/deploy_worker.sh` (syntax → route lint → ESLint → rollback snapshot → upload →
+  binding-count check → live self-tests → 39-step journey test → auto-rollback). **Claude cannot run it** (the auto-mode
+  classifier blocks it as a production deploy): hand Roozbeh the command, he pastes the output. Before a deploy that
+  follows a secret change, refresh `src/bindings.live.json` from the settings API (13 bindings now); the gate compares
+  counts. Never run `scripts/fetch_worker.sh` while local changes exist: it overwrites worker.js.
+- **Chat model (switched 2026-11-03):** `AG_LIVE_CONFIG = "haiku55"` (Claude Haiku 5.5, medium effort, caching on,
+  $0.00026/turn measured). `AG_ESCALATE_CONFIG = "sonnet55"` (low effort, cached) for requests matching `AG_HARD_RE`
+  (long drafts, market write-ups, negotiation, analysis…) or > 600 chars, and for the "Try a better answer" retry
+  (`POST /api/chat {better:true}`). Routed turns get an app note pinning them to the request. Each turn logs an
+  `ag_events` row of type `chat_usage` (tokens, cost_usd, config, routed). Report:
+  `NRGTech-Offer-Proposal/nrg-agent-cost-report.html` (artifact https://claude.ai/artifact/Q9a3HPAfdmejkCVBYCZPKm).
+  Cost model and transcripts: `nrg-ai/evals/agent-cost-2026-11-03/`.
+- **Admin:** nrgtech.ca/admin → Customers has "NRG Agent usage this month" per agent; `agCostAlert` emails info@ once per
+  agent per month past CA$10 (`AG_ALERT_CAD`). Waitlist tab controls the beta gate (status `invited`).
+- **Beta gate:** `AG_ALWAYS_ALLOWED` = info@nrgtech.ca, narges@ottawaidealhomes.ca, journey-test@nrgtech.ca; anyone else
+  needs waitlist status invited/converted.
+- **Tests and tools:** `scripts/agent_chat_probe.py [--config=sonnet5|sonnet55|haiku55|haiku55low] "msg" … ` runs a live
+  scripted chat as journey-test@ and wipes its data (`!better` sends the retry). `scripts/agent_eval_convo.txt` = the
+  10-turn benchmark. `scripts/journey_test.py` = the 39-step gate (step "NRG Agent app: sign-in and Today").
+  Local: launch config `nrg-agent-local` (port 8791, node:sqlite stand-in for D1, no bindings, so chat can't run locally).
+- **D1 tables:** ag_users, ag_login_codes, ag_sessions, ag_messages, ag_tasks, ag_clients, ag_notes, ag_memory, ag_events
+  (`agEnsureTables`). Database `2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7`, queryable with the deploy token
+  (`scripts/env.sh` → `cf`, D1 query endpoint).
+- **Worker secrets (13 bindings):** ANTHROPIC_API_KEY, RESEND_API_KEY, STRIPE_*, CALENDLY_EVENT_URL, PAGESPEED_API_KEY,
+  **MS_CLIENT_ID, MS_CLIENT_SECRET, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET** (added 2026-11-03, not yet read
+  by any code). Secrets are set by Roozbeh with `zsh scripts/set_secret.sh NAME @ENVVAR` from
+  `~/.config/nrgtech/credentials.env` (Claude is blocked from secret writes; give him the command).
+- **Git:** repo at the working folder root, main, commit 683e9c5 (2026-11-03) holds nrg-ai + NRGTech-Offer-Proposal.
+  No remote yet. Never commit `.claude/settings.local.json`.
+
+## 2. Owner setup status (guide page https://claude.ai/artifact/D3JYTGf14WgBwMxbpKMKhw)
+
+| Item | Status | Facts the build needs |
+|---|---|---|
+| Microsoft Entra app "NRG Agent" | DONE | Owned by **app.nrgtech@outlook.com** (personal MSA with a free Azure directory; move to an NRGTech directory before public launch; secret renews Nov 2028). Multitenant + personal accounts. Redirect `https://app.nrgtech.ca/api/connect/microsoft/callback`. Delegated Graph: offline_access, User.Read, Mail.ReadWrite, Mail.Send, Calendars.ReadWrite, Contacts.Read. Authority `common`. |
+| Google Cloud project "NRG Agent" | DONE | Owned by info@nrgtech.ca (a Google account). Calendar, Drive, Gmail, People APIs on. Consent screen External, **Testing** (7-day token expiry until review). Test users: info@nrgtech.ca, roozbehabbasi.b@gmail.com, nshahsavarani@gmail.com (Narges). Web client redirect `https://app.nrgtech.ca/api/connect/google/callback`. Gmail restricted scopes: avoid in v1 (needs review + CASA). |
+| Twilio | PAUSED at number purchase | Full-access account (info@nrgtech.ca), US$20 balance + auto-recharge. Buying the 613 number requires ID verification (Narges's licence). Reminder task fires 2026-11-04 10:00 EST. When done he saves TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_NUMBER (+1613…) in credentials.env and says "Twilio done". Leave the number unconfigured until the inbox exists. |
+| Meta business verification | IN REVIEW (submitted 2026-11-03) | Unlocks a WhatsApp Business account; number, display name and templates come after, with Claude. Owner says "Meta verified". |
+| Stripe / Cloudflare | DONE | Workers Paid confirmed (cron triggers now allowed). Live Stripe. |
+
+Rule from the owner: **info@nrgtech.ca is THE account for everything NRG Agent** going forward.
+
+## 3. Decisions and rules that bind Phase 1
+
+- OIH is the **first tenant of the real product**, not a special case. Build per-tenant connections (each agent or
+  brokerage with its own feed, mailbox, CRM keys) and configure OIH as the first row. **Do not port OIH's single-tenant
+  code** from the OIH site Worker.
+- **Follow Up Boss stays OIH's system of record** during the beta: import and read first; write notes/tasks back only
+  after a few weeks of proven use. Narges's FUB account `royallepage436`; FUB has no standard birthday field (custom
+  fields only). OIH's admin panel, HAI and client portal keep running; NRG Agent runs alongside, nothing moves wholesale.
+- **Autopilot asks first**, except the first reply to a new web lead after 9 pm. Never send anything client-facing
+  without the agent's tap. Standing OIH rule: Narges approves every client send.
+- Model policy: Haiku 5.5 default for chat AND background jobs (per-job model map), Sonnet 5.5 only for the routed hard
+  jobs. Re-run `agent_chat_probe.py` after any prompt or input-size change; keep history capped at 24 messages;
+  summarise long tool results before they enter the conversation (Haiku's price jumps past 100K-token prompts).
+- Wording: NRG Agent "learns your business", never "trains its model". MLS® with the ®. Canadian spelling, CAD.
+- The app's email/sign-in address for Narges is narges@ottawaidealhomes.ca (already allowed in).
+
+## 4. Phase 1 build order (OIH uses each piece as it lands)
+
+1. **Tenant + connections model.** `ag_tenants` (id, name, segment, owner_user_id) and `ag_connections` (tenant_id,
+   kind: microsoft|google|simplyrets|fub|twilio|whatsapp, status, encrypted token/credential JSON, scopes, connected_at,
+   last_sync_at, error). Encrypt stored tokens with a Worker secret `AG_TOKEN_KEY` (owner sets it; AES-GCM via WebCrypto).
+   Link ag_users to a tenant; OIH = tenant 1 with Narges as owner.
+2. **Push notifications + cron.** VAPID key pair (owner sets `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`), `ag_push_subscriptions`,
+   subscribe from the PWA (service worker push handler already exists in `b0_agent_client.js`), a `scheduled()` handler
+   in the Worker (the site Worker has NO cron yet; add the trigger with the Workers schedules API using the deploy token,
+   and keep the OIH-style guard so a failing job can't crash requests), to-do reminders at due time, **7:30 morning
+   brief** (Haiku; overdue/today/follow-ups; push + in-app), evening wrap later. Mind the KV write-limit lesson from OIH
+   (`project_kv_write_limit_incident`): cron state goes in D1, not KV.
+3. **Outlook through the Entra app.** Routes `/api/connect/microsoft` (auth URL, state in D1) and
+   `/api/connect/microsoft/callback` (code → tokens, store encrypted), refresh on use, "Connections" in More tab with
+   connect/disconnect. First features: inbox triage of new mail (Haiku: who, what, urgency, suggested next step → cards +
+   to-dos), reply drafts (agent taps Send; Mail.Send is granted), calendar read for Today. Narges connects her own
+   mailbox by signing in; this replaces nothing in OIH's existing Graph app-permission sync.
+4. **MLS per tenant (SimplyRETS).** OIH's existing SimplyRETS credentials become tenant 1's feed (owner supplies them
+   into credentials.env; they live in the OIH site Worker's secrets today). Tools: `search_listings` (area/beds/price,
+   RESO fields; `listingId` is the MLS® number to show, `mlsId` is internal), listing alerts matched to each client's
+   saved criteria (cron, Haiku), link-outs to the OIH site listing pages. Reuse the OIH area/subtype lessons from memory
+   (`project_near_search_areas`, `project_mls_number_display`), not the code.
+5. **Follow Up Boss import (read-only).** `GET /v1/people` with `fields=allFields` → ag_clients with consent mapping
+   (CASL: express only when FUB shows it), tags, stage, last activity; incremental sync by `updated`. Show "from FUB" on
+   cards. Write-back (notes, tasks) is a later, separate decision.
+6. **Then:** Google Calendar (same pattern as Microsoft, Testing-mode tokens expire weekly), Twilio SMS once the 613
+   number exists (webhook → inbox; CASL express consent before any marketing text), WhatsApp after Meta clears.
+
+For each step: build in the module, patch, gates, hand the deploy to the owner, test live with `agent_chat_probe.py`
+and on Narges's phone, record cost from the meter, update `project_nrgtech_offer_2027.md`.
+
+## 5. Pointers
+
+- Memory (shared by every chat in this folder): `project_nrgtech_offer_2027.md` (the long NRG Agent log, newest at the
+  bottom), `project_nrgtech_chat_group_layout.md`, OIH facts in `project_admin_crm_panel.md` (FUB, Calendly, D1
+  `oih-admin-db`), `project_m365_mailbox_sync.md` (how OIH reads Narges's mailbox today), `project_commercial_mls_integration.md`
+  and `project_near_search_areas.md` (SimplyRETS behaviour), `project_oih_crm_features_2026_10.md` (FUB custom fields).
+- Proposal the owner approved: https://claude.ai/artifact/Sex6PMnixGYvBXwYMn1wET (connections table with honest
+  Beta/Launch/Later status, autopilot ladder, roadmap weeks 1–3 foundations, 4–10 founding beta with Narges first).
+- Setup guide page for the owner: https://claude.ai/artifact/D3JYTGf14WgBwMxbpKMKhw. Chat merge handover from
+  2026-10-29 with all older open items: `_claude-backup/chat-merges/2026-10-29-nrgtech/HANDOVER.md`.
+- Owner working style: sample first, approve, then build; one thing at a time; he runs deploys and secret writes; step-
+  by-step instructions for anything in a console; never paste keys in chat.
