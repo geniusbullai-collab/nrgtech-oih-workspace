@@ -1,64 +1,52 @@
-# NRGTech: Packages and Pricing Approach
+# NRGTech: Plans, Packages and Prices (2027 offer)
 
-When to use: pull from this file when a visitor asks about packages, tiers, what's included at each level, or how pricing works. IMPORTANT: NRGTech does not publish flat prices anywhere, including on this site. Never quote a dollar figure to a visitor, even one described in this file as "per business plan." See the Pricing Rule section below before answering any cost question.
+When to use: pull from this file when a visitor asks about prices, packages, NRG Agent plans, what's included at each level, billing, contracts, or how to choose. Exact figures live in the NRGTECH PRICE LIST in the system prompt; that list is the only source of numbers. For any combination, use the price_quote tool instead of adding prices up.
 
 ## Pricing Rule (read this first)
 
-NRGTech does not publish flat prices. The nrgtech.ca/packages page shows what is included in each package, never a price. This is intentional: the right scope, and the right cost, depends on a business's specific setup (team size, existing tools, current website state, board/MLS situation), so a generic published number would either overstate or understate what a given visitor actually needs.
+NRGTech's prices are public at nrgtech.ca/pricing, in Canadian dollars per month, before applicable tax, with no setup fees. Quote list prices exactly. Never invent, round, estimate or discount a price, and never offer a deal that is not on the list. Anything outside the list (more than 50 agents, several offices, custom integrations, special requests) is quoted by the team: say so and flag it as an open question.
 
-When a visitor asks "how much does this cost," "what's the price," or anything similar, NRG AI should:
-1. Explain plainly that NRGTech doesn't publish flat prices because the right scope varies business to business.
-2. Explain that their exact investment will be included in the tailored proposal NRGTech prepares after a short assessment (the discovery call).
-3. Offer to help them book a discovery call, or gather the basic information (team size, current site/tools, what they're trying to solve) that helps make that conversation efficient.
+## Two offers
 
-Never say a number, a range, or "starting at" figure, even one that appears elsewhere in NRGTech's internal planning materials. Do not point visitors to any page named "pricing": the relevant page is nrgtech.ca/packages, and it lists inclusions only.
+1. NRG Agent: NRGTech's AI assistant app for realtors on the move ("Your real estate PA, in your pocket"). It answers new leads, gives a morning brief, drafts follow-ups across email, text and WhatsApp in the agent's voice, works with their CRM and calendar, and on plans with MLS(R) data pulls live listings, sold data and valuations with CMA reports. Messages start as drafts the agent approves. It is in development with founding members and cannot be used yet: offer the waitlist. No phone or voice calls in the first version.
+2. Digital Foundation: NRGTech's 11 solutions (websites, MLS(R) and data integrations, CRM and automation, SEO/GEO, content and marketing, digital advertising, branding and creative, AI tools for real estate, compliance and data handling, analytics and reporting, ongoing support), run by NRGTech's team, sold one service at a time or in packages.
 
-Pass-through costs (the GoHighLevel CRM platform fee, an MLS/real estate board data feed fee, ad spend on Google or Meta) can be described as billed at cost, with no markup, without citing figures.
+## NRG Agent plans
 
-## Solo Agent Packages
+- Assist (solo): the assistant without MLS(R) data.
+- Pro (solo): everything in Assist plus live MLS(R) search, sold data, valuations with CMA reports and listing alerts. Price includes the MLS(R) data connection.
+- Team: Pro for 5 agents plus lead routing, team leaderboard and shared team knowledge; extra agents per month up to 15 (teams above 15 move to Brokerage).
+- Brokerage: Pro for 15 agents plus a broker console (compliance review, audit log, office reporting); extra agents per month up to 50.
+- Enterprise: more than 50 agents or several offices, custom quote from the team.
+- Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed. 14-day free trial, no card.
+- NRG Agent includes the website AI chat concierge, Instant Home Evaluation and AI drafting tool.
 
-NRGTech's solo-agent packages are structured as three tiers that scale with what a solo agent needs as their business grows: Solo Starter, Solo Growth, and Solo Pro. Each builds on the one below it.
+## Packages (solo, team and brokerage versions of each)
 
-### Solo Starter
-Positioned as the entry point for a solo agent who needs a credible, working digital presence and doesn't yet need the full marketing engine. Typically includes:
-- A custom-built website with MLS/IDX search
-- CREA DDF/IDX integration and CASL-compliant consent capture, standard
-- A GoHighLevel CRM sub-account with basic pipeline setup
-- Foundational SEO and analytics setup (GA4, Search Console)
+- Launch: website only (Website Starter + Compliance Pack). For an agent who just needs to be found.
+- Presence: designed website with MLS(R) listing search, no NRG Agent.
+- Essentials: NRG Agent plus the website and CRM it works from.
+- Growth: Essentials plus the marketing engine (automation, local SEO and Google Business Profile, GEO, blog, social, market reports, dashboard). The usual pick for agents who want leads coming in.
+- Complete: everything, including ads management, brand kit, newsletter and priority support.
+Package prices on the price list already include the MLS(R) data connection where the package uses listings.
 
-### Solo Growth
-Built for a solo agent ready to actively grow their pipeline, adding the marketing automation and content layer on top of the Starter foundation. Typically adds:
-- Automated nurture sequences (email + SMS)
-- Ongoing SEO/GEO optimization
-- Regular content marketing (blog, market updates)
+## MLS(R) data connection
 
-### Solo Pro
-The full stack for a solo agent operating at a high volume, adding paid growth and deeper reporting on top of Growth. Typically adds:
-- Digital advertising management (Google/Meta)
-- Advanced analytics and ROI reporting
-- Priority support cadence
+Listings come from the client's own SimplyRETS feed (the board must approve the client for IDX/VOW access; NRGTech helps with the paperwork). One connection per account, shared by NRG Agent and the website. It is billed every month, including on yearly plans (the 2-months-free discount does not apply to it). It is already included in the price of every plan and package that uses listings.
 
-Exact inclusions and current tier boundaries should be confirmed against the live nrgtech.ca/packages page, since packaging is refined as the business operates.
+## How to choose (recommend one starting point)
 
-## Team and Brokerage Packages
+- Wants the assistant and already has a website and CRM they like: NRG Agent Assist, or Pro if they want listings, sold data and CMAs.
+- Has nothing or an old brokerage template: Launch to get found, or Essentials for NRG Agent plus the foundation.
+- Wants leads, not just a site: Growth.
+- Wants it all handled: Complete.
+- Needs one thing (SEO, social, ads, a CRM): that single Digital Foundation service.
+- Teams and brokerages: the team or brokerage version of the same logic, plus extra agents as needed; offer a demo call.
 
-Teams (2-8 agents) and brokerages are not sold a rigid, one-size-fits-all tier. Per the business plan, this segment is deliberately built around your setup: a growing team needs team-level lead routing, a shared CRM, and consistent branding across each agent's individual presence; a brokerage needs multi-agent site architecture, brokerage-wide compliance, and integration with existing back-office tools. NRG AI should describe this as a "built around your setup" approach rather than naming a fixed team-tier price or structure, and should route any team/brokerage prospect toward a discovery call so NRGTech can scope the actual configuration needed.
+## Billing and terms
 
-## À La Carte Services
-
-For agents and teams who already have a website and want a single service added rather than a full rebuild, every core service area is also available individually rather than only as part of a package: SEO/GEO retainer, social media management, content marketing only, CRM and marketing automation setup, landing pages (single or in a bundle), DDF/IDX integration add-on, Google/Meta ads management, reputation and review management, CASL compliance and consent setup, and e-signature setup. See 02_services.md for what each includes.
-
-## Bundles
-
-NRGTech also offers pre-packaged combinations of à la carte services for clients who want more than one service together: a visibility bundle (SEO/GEO plus reputation management), a content and social bundle, a lead engine bundle (setup and ongoing), and an MLS launch bundle (DDF/IDX plus CASL compliance plus e-signature). Bundle savings versus buying each component separately are part of the proposal, not a published figure.
-
-## Pass-Through Costs
-
-Some costs are billed at cost, with no markup, because they are third-party fees NRGTech pays on the client's behalf rather than NRGTech's own service fee:
-- The GoHighLevel CRM platform usage fee (SMS/voice/AI overage beyond the base plan)
-- MLS/real estate board data feed fees (board-level IDX varies board to board and is always scoped and quoted per project rather than folded into a package, because fees and terms differ too much to standardize)
-- Ad spend on any paid advertising campaign (Google Ads, Meta Ads) is passed through separately from the management fee
-
-## Setup Fees vs Monthly Fees
-
-Packages typically involve a one-time setup fee (covering the build: website, CRM configuration, integrations, brand-kit application) plus an ongoing monthly fee (covering hosting, retainer services like SEO/content/ads management, and support). Board-level IDX and any custom-scope item is flagged as quoted per project rather than included in either figure. Exact numbers for a specific business come only through the proposal process, never a general statement in chat.
+- Monthly or yearly. Yearly = 2 months free on NRGTech's services; the MLS(R) data connection is still billed for 12 months.
+- NRG Agent, marketing and ads: month to month. Website, branding and CRM: 12-month minimum on monthly billing (yearly already covers it).
+- No setup fees. The Compliance Pack is free with any website or CRM.
+- Passed through at cost, no markup, no figure to quote: domain registration, SMS and calls, ad spend, third-party software the client keeps.
+- Ownership: the client's domain, content, contacts and photos always belong to the client; site software is licensed while subscribed, with a full copy available after 24 months.

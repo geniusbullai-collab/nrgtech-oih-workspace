@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Track B Phase 0: the NRG Agent app on app.nrgtech.ca (src/b0_agent_app.js + src/b0_agent_client.js + icons).
+Re-runnable: the B0 block is replaced on every run; the host hook is added once."""
+import os, base64
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+W = os.path.join(ROOT, "src", "worker.js")
+src = open(W, encoding="utf-8").read()
+code = open(os.path.join(ROOT, "src", "b0_agent_app.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_agent_client.js"), encoding="utf-8").read().rstrip()
+icons = "".join('const AG_ICON_%s_B64 = "%s";\n' % (n, base64.b64encode(open(os.path.join(ROOT, "src", "assets", "icon-%s.png" % n), "rb").read()).decode()) for n in ("512", "192", "180"))
+START, END = "/* B0_AGENT_START */", "/* B0_AGENT_END */"
+block = START + "\n" + code + "\n" + icons + END + "\n"
+if START in src:
+    src = src[:src.index(START)] + block + src[src.index(END) + len(END) + 1:]
+    print("B0 block refreshed")
+else:
+    anchor = "/* A5_ADMIN_END */\n"
+    assert src.count(anchor) == 1
+    src = src.replace(anchor, anchor + block, 1)
+    print("B0 block inserted")
+HOOK = "    if (url.hostname === AG_HOST) return routeNrgAgentApp(request, env, ctx, url); /* B0: the NRG Agent app */\n"
+if HOOK not in src:
+    anchor = "    const a2Response = await routeA2Site(request, env, ctx, url);\n"
+    assert src.count(anchor) == 1
+    src = src.replace(anchor, HOOK + anchor, 1)
+    print("app host hook added")
+open(W, "w", encoding="utf-8").write(src)

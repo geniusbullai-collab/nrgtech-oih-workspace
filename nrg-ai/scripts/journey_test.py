@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""End-to-end client-journey test on the hidden fixture inquiry (#NRGTECH_JOURNEY_PROPOSAL_ID).
+Walks: initial proposal -> client saves sections -> admin page -> demo booked/done -> final proposal ->
+client confirms (paid path reaches Stripe, zero path auto-settles) -> NDA -> sign -> intake form -> submit.
+Every /api/* reply must be JSON, every page must render with parseable inline scripts, and no
+request_exception may be logged. Sends no email, makes no AI call. Resets the fixture before and after.
+Usage: journey_test.py [--keep] (keep = leave final state for inspection)"""
+import json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error, datetime, uuid
+
+def load_creds():
+    p = os.path.expanduser("~/.config/nrgtech/credentials.env"); out = {}
+    for line in open(p):
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1); out[k.strip()] = v.strip()
+    return out
+C = load_creds()
+ACCT, TOK = C["CF_ACCOUNT_ID"], C["CF_API_TOKEN"]
+PID = int(C["NRGTECH_JOURNEY_PROPOSAL_ID"]); CS = C["NRGTECH_JOURNEY_CLIENT_SESSION"]; AS = C["NRGTECH_JOURNEY_ADMIN_SESSION"]
+DB = "2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7"; BASE = "https://nrgtech.ca"
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/128.0 Safari/537.36 nrg-journey-test"
+results = []; started = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
+
+def q(sql, params=None):
+    req = urllib.request.Request("https://api.cloudflare.com/client/v4/accounts/%s/d1/database/%s/query" % (ACCT, DB),
+        data=json.dumps({"sql": sql, "params": params or []}).encode(), headers={"Authorization": "Bearer " + TOK, "content-type": "application/json"})
+    try: d = json.load(urllib.request.urlopen(req, timeout=60))
+    except urllib.error.HTTPError as e:
+        try: d = json.loads(e.read().decode())
+        except Exception: raise RuntimeError("D1 HTTP %d" % e.code)
+    if not d.get("success"): raise RuntimeError("D1: %s" % d.get("errors"))
+    return d["result"][0]["results"]
+
+def reset():
+    for t in ["client_selections", "nda_documents", "intake_forms", "intake_form_files", "intake_form_versions"]:
+        try: q("DELETE FROM %s WHERE proposal_id = ?" % t, [PID])
+        except RuntimeError as e:
+            if "no such table" not in str(e): raise
+    q("DELETE FROM project_events WHERE proposal_id = ?", [PID])
+    q("DELETE FROM proposal_versions WHERE proposal_id = ? AND version_number > 1", [PID])
+    q("UPDATE proposals SET project_stage = 'sent', proposal_phase = 'initial', final_sent_at = NULL WHERE id = ?", [PID])
+    q("INSERT INTO proposal_status (proposal_id, status, updated_at) VALUES (?,?,?) ON CONFLICT(proposal_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at", [PID, "lost", started])
+
+class Resp:
+    def __init__(self, status, body, headers): self.status, self.body, self.headers = status, body, headers
+    def json(self): return json.loads(self.body)
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+OPENER = urllib.request.build_opener(NoRedirect)
+
+def http(method, path, cookie, body=None, ctype="application/json", raw=None):
+    headers = {"User-Agent": UA, "Origin": BASE, "Referer": BASE + "/portal", "Cookie": cookie}
+    data = None
+    if raw is not None: data = raw; headers["content-type"] = ctype
+    elif body is not None: data = json.dumps(body).encode(); headers["content-type"] = ctype
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
+    try:
+        r = OPENER.open(req, timeout=90); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+    except urllib.error.HTTPError as e:
+        return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+
+def scripts_ok(html):
+    bad = []
+    for i, s in enumerate(re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, re.S)):
+        st = s.strip()
+        if not st or st[0] in "[{": continue
+        tf = tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8"); tf.write(s); tf.close()
+        jxa = "ObjC.import('Foundation'); var src = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(%s, 4, null)); try{ eval('(function(){ '+src+' })'); 'OK' }catch(e){ 'ERR: '+e }" % json.dumps(tf.name)
+        out = subprocess.run(["osascript", "-l", "JavaScript", "-e", jxa], capture_output=True, text=True).stdout.strip()
+        os.unlink(tf.name)
+        if out != "OK": bad.append("script %d: %s" % (i, out))
+    return bad
+
+def step(name, fn):
+    try:
+        detail = fn(); results.append((True, name, detail or ""))
+        print("  PASS  " + name + (("  (" + detail + ")") if detail else ""))
+    except Exception as e:
+        results.append((False, name, str(e))); print("  FAIL  " + name + "  -> " + str(e)[:300])
+
+def expect_json(r, want_ok=True, status=None):
+    if "application/json" not in (r.headers.get("Content-Type") or r.headers.get("content-type") or ""):
+        raise AssertionError("not JSON (HTTP %d): %s" % (r.status, r.body[:160]))
+    d = r.json()
+    if status is not None and r.status != status: raise AssertionError("HTTP %d, want %d: %s" % (r.status, status, d))
+    if want_ok is not None and bool(d.get("ok")) != want_ok: raise AssertionError("ok=%s, want %s: %s" % (d.get("ok"), want_ok, d))
+    return d
+
+def expect_page(r, must=(), mustnot=()):
+    if r.status != 200: raise AssertionError("HTTP %d: %s" % (r.status, r.body[:160]))
+    for m in must:
+        if m not in r.body: raise AssertionError("missing %r" % m)
+    for m in mustnot:
+        if m in r.body: raise AssertionError("unexpected %r" % m)
+    bad = scripts_ok(r.body)
+    if bad: raise AssertionError("broken inline script: " + "; ".join(bad)[:300])
+    return "%d KB" % (len(r.body) // 1024)
+
+def stage(): return q("SELECT project_stage, proposal_phase FROM proposals WHERE id = ?", [PID])[0]
+
+CL = "nrg_client_session=" + CS; AD = "nrg_admin_session=" + AS
+print("Journey test on inquiry #%d" % PID)
+reset()
+# ---------- initial phase, client ----------
+step("client portal renders (initial proposal)", lambda: expect_page(http("GET", "/portal", CL), must=["Initial proposal", 'id="portalSelSave"'], mustnot=['id="portalConfirmBtn"']))
+step("client saves section selections", lambda: str(expect_json(http("POST", "/api/portal/selections", CL, {"selected": [0, 1], "note": "journey test"}))["selected"]))
+step("client confirm before final is refused gracefully (JSON 400)", lambda: expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0]}), want_ok=False, status=400)["error"][:50])
+def offer_catalog():
+    import urllib.parse
+    q = urllib.parse.quote(json.dumps({"segment": "team", "packageId": "team-growth", "extraSeats": 3}))
+    d = expect_json(http("GET", "/api/admin/offer?quote=" + q, AD), want_ok=True)
+    if d.get("monthlyTotal") != 752.97 or d.get("seats") != 8: raise AssertionError("unexpected quote %s" % d)
+    a = expect_json(http("GET", "/api/admin/offer?quote=" + urllib.parse.quote(json.dumps({"segment": "solo", "agent": True, "agentTier": "assist"})), AD), want_ok=True)
+    if a.get("monthlyTotal") != 49.99: raise AssertionError("Assist should be 49.99 with no MLS line, got %s" % a.get("monthlyTotal"))
+    pr = expect_json(http("GET", "/api/admin/offer?quote=" + urllib.parse.quote(json.dumps({"segment": "solo", "agent": True})), AD), want_ok=True)
+    if pr.get("monthlyTotal") != 128.99: raise AssertionError("Pro should be 128.99, got %s" % pr.get("monthlyTotal"))
+    full = json.loads(http("GET", "/api/admin/offer", AD).body)
+    if full["offer"]["agent"]["solo"]["monthly"] != 49.99: raise AssertionError("solo agent price drifted")
+    return "team-growth+3 seats 752.97; Assist 49.99; Pro 128.99"
+step("2027 offer catalog and quote engine", offer_catalog)
+def self_serve_checkout():
+    import urllib.parse
+    qd = expect_json(http("GET", "/api/checkout/quote?seg=solo&bill=monthly&service=web_pro&service=comp&service=idx", ""), want_ok=True)
+    if qd.get("total") != "$158.98": raise AssertionError("basket quote drifted: %s" % qd)
+    no = expect_json(http("POST", "/api/checkout/subscribe", "", {"segment": "solo", "packageId": "solo-growth", "email": "journey-test@nrgtech.ca"}), want_ok=False, status=400)
+    r = http("POST", "/checkout", "", raw=urllib.parse.urlencode({"segment": "solo", "package": "solo-launch", "billing": "monthly", "email": "journey-test@nrgtech.ca"}).encode(), ctype="application/x-www-form-urlencoded")
+    loc = r.headers.get("Location") or r.headers.get("location") or ""
+    if r.status != 303 or not loc.startswith("https://checkout.stripe.com/"): raise AssertionError("checkout HTTP %d -> %s %s" % (r.status, loc[:60], r.body[:120]))
+    expect_page(http("GET", "/pricing?tab=services", ""), must=['action="/checkout"', 'class="a2-cart"'])
+    return "basket $158.98; NRG Agent package refused; Launch -> Stripe (%s)" % ("sandbox" if "cs_test_" in loc else "LIVE")
+step("self-serve subscription checkout (Stripe session, no charge)", self_serve_checkout)
+step("unauthenticated portal API returns JSON 401", lambda: expect_json(http("POST", "/api/portal/selections", "x=y", {"selected": [0]}), want_ok=False, status=401) and "ok")
+# ---------- admin ----------
+step("admin inquiry page renders with 'Finalize as Final Proposal'", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Finalized as initial proposal", "Finalize as Final Proposal", "selections"]))
+step("admin marks demo booked", lambda: expect_json(http("POST", "/api/admin/proposals/%d/meeting-status" % PID, AD, {"status": "booked"})) and "ok")
+step("admin marks demo done", lambda: expect_json(http("POST", "/api/admin/proposals/%d/meeting-status" % PID, AD, {"status": "done"})) and stage()["project_stage"])
+def promote():
+    pj = q("SELECT proposal_json FROM proposals WHERE id = ?", [PID])[0]["proposal_json"]
+    q("INSERT INTO proposal_versions (proposal_id, version_number, proposal_json, revision_notes, created_at) VALUES (?,?,?,?,?)", [PID, 2, pj, "Finalize QA pass (final proposal): journey test", started])
+    q("UPDATE proposals SET proposal_phase = 'final' WHERE id = ?", [PID]); return "phase final (simulated finalize, no AI call)"
+step("proposal promoted to final", promote)
+step("admin page shows final state", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Finalized as final proposal"]))
+def portal_2027():
+    row = q("SELECT proposal_json, project_stage, proposal_phase FROM proposals WHERE id = ?", [PID])[0]
+    orig = row["proposal_json"]
+    last_event = (q("SELECT COALESCE(MAX(id), 0) AS m FROM project_events WHERE proposal_id = ?", [PID]) or [{"m": 0}])[0]["m"]
+    try:
+        p = json.loads(orig); cp = p["client_proposal"]; sol = cp["recommended_solution"]
+        if len(sol) < 3: raise AssertionError("fixture proposal needs 3+ sections, has %d" % len(sol))
+        for i, ids in enumerate([["solo-presence"], ["lseo"], ["solo-pro"]]):
+            sol[i]["catalog_service_ids"] = ids; sol[i]["selectable"] = True
+            for k in ("price_override", "requires", "locked_when_only", "required"): sol[i].pop(k, None)
+        p["pricing_model"] = "2027"; cp["pricing_model"] = "2027"; cp["pricing_segment"] = "solo"
+        q("UPDATE proposals SET proposal_json = ?, project_stage = 'meeting_done', proposal_phase = 'final' WHERE id = ?", [json.dumps(p), PID])
+        q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
+        expect_page(http("GET", "/portal", CL), must=["Your monthly subscription is calculated", 'id="portalConfirmBtn"'])
+        expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["2027 pricing", "$197.99/mo"])
+        expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 1, 2]}))
+        st = stage()["project_stage"]
+        if st != "client_confirmed": raise AssertionError("stage %s, want client_confirmed (2027 must not auto-settle)" % st)
+        expect_page(http("GET", "/portal", CL), must=["Start Your Subscription", "$197.99/mo", "starts when NRG Agent launches"])
+        d = expect_json(http("POST", "/api/portal/checkout", CL))
+        if not str(d.get("url", "")).startswith("https://checkout.stripe.com"): raise AssertionError("expected a Stripe subscription checkout URL, got %s" % d)
+        return "confirm -> $197.99/mo subscription checkout (Presence + Local SEO + MLS; NRG Agent Pro waits for launch)"
+    finally:
+        q("UPDATE proposals SET proposal_json = ?, project_stage = ?, proposal_phase = ? WHERE id = ?", [orig, row["project_stage"], row["proposal_phase"], PID])
+        q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
+        q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
+step("2027 proposal: portal confirm opens a subscription checkout (no deposit)", portal_2027)
+step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent Waitlist", "founding solo seats"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed"]))
+step("legacy inquiry shows its pricing model", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Pricing model: legacy"]))
+# ---------- final phase, client ----------
+step("client portal renders (final proposal + Confirm)", lambda: expect_page(http("GET", "/portal", CL), must=["Final proposal", 'id="portalConfirmBtn"']))
+step("paid path: confirm with a paid section", lambda: expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 2]})) and stage()["project_stage"])
+def paid_checkout():
+    d = expect_json(http("POST", "/api/portal/checkout", CL))
+    if not str(d.get("url", "")).startswith("https://checkout.stripe.com"): raise AssertionError("expected a Stripe checkout URL, got %s" % d.get("url"))
+    return "Stripe checkout session created (unpaid, expires on its own)"
+step("paid path: checkout reaches Stripe", paid_checkout)
+def back_to_confirm():
+    q("UPDATE proposals SET project_stage = 'meeting_done' WHERE id = ?", [PID]); q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID]); return "reset to meeting_done"
+step("reset for zero-downpayment path", back_to_confirm)
+def zero_confirm():
+    expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 1]}))
+    st = stage()["project_stage"]
+    if st != "paid": raise AssertionError("stage %s, want paid (auto-settled)" % st)
+    return "auto-settled to paid"
+step("zero path: confirming free sections settles with no payment", zero_confirm)
+step("zero path: Continue button endpoint answers OK", lambda: expect_json(http("POST", "/api/portal/checkout", CL)).get("url"))
+step("client portal renders confirmed state", lambda: expect_page(http("GET", "/portal", CL), must=["Confirmed"]))
+# ---------- NDA + intake ----------
+step("admin generates NDA", lambda: expect_json(http("POST", "/api/admin/proposals/%d/generate-nda" % PID, AD)) and "ok")
+step("client NDA page renders", lambda: expect_page(http("GET", "/portal/nda", CL)))
+step("client signs NDA", lambda: expect_json(http("POST", "/api/portal/nda/sign", CL, {"signedName": "Journey Test"})) and stage()["project_stage"])
+step("admin generates intake form", lambda: expect_json(http("POST", "/api/admin/proposals/%d/generate-intake-form" % PID, AD)) and "ok")
+def draft_hidden():
+    r = http("GET", "/portal/intake", CL)
+    if r.status not in (302, 303): raise AssertionError("draft intake reachable by client (HTTP %d)" % r.status)
+    page = http("GET", "/portal", CL)
+    if "Fill Out Form" in page.body: raise AssertionError("portal shows the draft intake form")
+    return "client is redirected; portal shows no form"
+step("draft intake form is hidden from the client", draft_hidden)
+step("admin intake preview renders", lambda: expect_page(http("GET", "/admin/proposals/%d/intake-preview" % PID, AD), must=["Preview for NRGTech", "disabled in preview", "Draft"]))
+step("admin page shows draft intake with Confirm & Send and Revise", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Confirm &amp; Send to Client", "Revise With NRG AI", "intakeModalOverlay"]))
+step("intake revise refuses empty instructions (JSON 400)", lambda: expect_json(http("POST", "/api/admin/proposals/%d/intake-revise" % PID, AD, {}), want_ok=False, status=400)["error"][:40])
+step("intake chat refuses empty history (JSON 400)", lambda: expect_json(http("POST", "/api/admin/proposals/%d/intake-chat" % PID, AD, {"history": []}), want_ok=None, status=400) and "ok")
+def send_intake():
+    d = expect_json(http("POST", "/api/admin/proposals/%d/intake-send" % PID, AD, {"notify": False}))
+    if d.get("emailed"): raise AssertionError("emailed although notify=false")
+    return "sent, no email"
+step("admin confirms and sends intake form (email off)", send_intake)
+step("admin page shows intake as sent", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Sent to the client"]))
+step("client portal shows the intake form card", lambda: expect_page(http("GET", "/portal", CL), must=["Fill Out Form"]))
+step("client intake page renders", lambda: expect_page(http("GET", "/portal/intake", CL)))
+def intake_submit():
+    fj = json.loads(q("SELECT form_json FROM intake_forms WHERE proposal_id = ?", [PID])[0]["form_json"])
+    b = "----nrgjourney" + uuid.uuid4().hex; parts = []
+    for sec in fj.get("sections", []):
+        for f in sec.get("fields", []):
+            if f.get("type") == "file": continue
+            val = (f.get("options") or ["test"])[0] if f.get("type") in ("select", "radio") else "journey test"
+            parts.append("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (b, f["key"], val))
+    raw = ("".join(parts) + "--%s--\r\n" % b).encode()
+    r = http("POST", "/portal/intake/submit", CL, raw=raw, ctype="multipart/form-data; boundary=" + b)
+    if r.status not in (302, 303): raise AssertionError("HTTP %d: %s" % (r.status, r.body[:160]))
+    st = stage()["project_stage"]
+    if st != "form_submitted": raise AssertionError("stage %s, want form_submitted" % st)
+    return "stage form_submitted"
+step("client submits intake form", intake_submit)
+step("client portal renders after intake", lambda: expect_page(http("GET", "/portal", CL), must=["Submitted"]))
+step("admin inquiry page renders at the end", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD)))
+def agent_app():
+    import hashlib, urllib.request
+    A = "https://app.nrgtech.ca"
+    def call(method, path, body=None, cookie=""):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(A + path, data=data, method=method, headers={"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie})
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    home = call("GET", "/")
+    if home.status != 200 or "NRG Agent" not in home.body: raise AssertionError("app home HTTP %d" % home.status)
+    js = call("GET", "/app.js")
+    bad = scripts_ok("<script>" + js.body + "</script>") + scripts_ok("<script>" + call("GET", "/sw.js").body + "</script>")
+    if bad: raise AssertionError("app script broken: " + "; ".join(bad)[:200])
+    if call("GET", "/api/me").status != 401: raise AssertionError("/api/me should be 401 when signed out")
+    gate = call("POST", "/api/auth/start", {"email": "not-invited-journey@example.com"})
+    if gate.status != 403 or not gate.json().get("waitlist"): raise AssertionError("beta gate open: HTTP %d %s" % (gate.status, gate.body[:120]))
+    em = "journey-test@nrgtech.ca"; code = "135790"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    t = call("GET", "/api/today", cookie=cookie).json()
+    if not t.get("ok"): raise AssertionError("today failed: %s" % t)
+    call("POST", "/api/auth/logout", {}, cookie)
+    if call("GET", "/api/me", cookie=cookie).status != 401: raise AssertionError("session survived logout")
+    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, logout"
+step("NRG Agent app: sign-in and Today", agent_app)
+def no_exceptions():
+    rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])
+    if rows: raise AssertionError("%d request_exception logged: %s" % (len(rows), rows[0]["meta"][:200]))
+    return "none"
+step("no server exceptions logged during the run", no_exceptions)
+
+if "--keep" not in sys.argv: reset()
+fails = [r for r in results if not r[0]]
+print("JOURNEY TEST: %s (%d/%d passed)" % ("PASS" if not fails else "FAIL", len(results) - len(fails), len(results)))
+sys.exit(1 if fails else 0)

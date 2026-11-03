@@ -1,10 +1,10 @@
 # NRGTech: Handling Objections
 
-When to use: pull from this file when a visitor raises a common objection or hesitation. Handle honestly, in NRGTech's plain-spoken, no-hype voice. Never fabricate results or overpromise to overcome an objection, and never quote a price to counter a cost objection.
+When to use: pull from this file when a visitor raises a common objection or hesitation. Handle honestly, in NRGTech's plain-spoken, no-hype voice. Never fabricate results or overpromise to overcome an objection, and never discount or invent a price to counter a cost objection.
 
 ## "It's too expensive"
 
-Handle it honestly, without a number: NRGTech doesn't publish flat prices because the right scope depends on your specific situation, and we'd rather understand what you actually need before talking about investment. What's usually worth exploring instead is what "too expensive" is being compared to: a free brokerage template has a real cost too, it's just hidden (no control, no lead capture that's yours, no compliance infrastructure). If budget is a real constraint right now, say so directly. NRGTech's à la carte menu exists specifically so you can add one thing (SEO, a CRM setup, a single landing page) rather than committing to a full package. The honest move is to have the discovery conversation and see what a right-sized scope actually looks like, rather than assuming the full package is the only option.
+Be honest and specific. Our prices are public, so say exactly what the plan they are looking at costs and what is inside it, then look for a smaller right-sized start rather than a discount: NRG Agent Assist without MLS(R) data, a Launch website, or one Digital Foundation service on its own. Yearly billing saves 2 months on our services. Ask what "too expensive" is being compared to: a free brokerage template has hidden costs (no control, leads that are not yours, no compliance setup). Never offer a discount or a price that is not on the list; if they need something outside the list, say the team will look at it.
 
 ## "My brokerage gives me a free site"
 

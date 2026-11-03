@@ -1,0 +1,374 @@
+<title>NRGTech Offer Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column for argument, full-width tables and plan cards for numbers. NRGTech brand kit (teal/indigo, Inter + IBM Plex Mono). */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #13131a; --muted: #5d6170; --line: #dfe2e8;
+  --teal: #1f7d90; --teal-soft: #e3f1f4; --indigo: #5361c4; --indigo-soft: #ebedfa; --warn: #9a5b00; --warn-soft: #fbf1e1;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0c10; --surface: #14161c; --ink: #eef0f4; --muted: #9ba1ae; --line: #262a33;
+  --teal: #5fb8c9; --teal-soft: #12282d; --indigo: #8d98e6; --indigo-soft: #1a1d33; --warn: #f0b45a; --warn-soft: #2a2114; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0c10; --surface: #14161c; --ink: #eef0f4; --muted: #9ba1ae; --line: #262a33;
+  --teal: #5fb8c9; --teal-soft: #12282d; --indigo: #8d98e6; --indigo-soft: #1a1d33; --warn: #f0b45a; --warn-soft: #2a2114; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.col { max-width: 720px; }
+header.top { padding-block: 40px 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.kicker, .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; letter-spacing: -.02em; margin: 10px 0 14px; text-wrap: balance; font-weight: 800; }
+h1 em { font-style: normal; color: var(--teal); }
+h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 10px; text-wrap: balance; }
+h3 { font-size: 18px; margin: 0 0 6px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 680px; margin: 0; }
+.meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin-top: 16px; }
+section { padding-block: 44px 8px; }
+section > .wrap > .label { display: flex; gap: 10px; align-items: baseline; margin-bottom: 6px; }
+p { margin: 0 0 14px; }
+.sub { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 18px; }
+.summary div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.summary b { display: block; font-size: 15px; margin-bottom: 4px; }
+.summary span { font-size: 14px; color: var(--muted); }
+.hub { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 18px 0 8px; overflow-x: auto; }
+.hub svg { width: 100%; min-width: 560px; height: auto; display: block; }
+.hub .ring { fill: none; stroke: var(--teal); stroke-opacity: .35; stroke-width: 1.5; }
+.hub .core { fill: var(--teal); }
+.hub .ct { fill: #ffffff; font: 800 21px var(--sans); }
+.hub .cs { fill: #ffffff; fill-opacity: .85; font: 500 13px var(--mono); letter-spacing: .06em; }
+.hub .spoke { stroke-width: 1.5; }
+.hub .spoke.hub-a { stroke: var(--teal); stroke-opacity: .45; } .hub .spoke.hub-b { stroke: var(--indigo); stroke-opacity: .45; }
+.hub .node { fill: var(--surface); stroke-width: 3; } .hub .node.hub-a { stroke: var(--teal); } .hub .node.hub-b { stroke: var(--indigo); }
+.hub .hl { fill: var(--ink); font: 700 15px var(--sans); } .hub .hs { fill: var(--muted); font: 400 12.5px var(--sans); }
+.pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 10px; }
+.pillars div { border-top: 3px solid var(--teal); padding-top: 12px; min-width: 0; }
+.pillars div:nth-child(even) { border-top-color: var(--indigo); }
+.pillars p { font-size: 14.5px; color: var(--muted); margin: 0; }
+.taglines { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.taglines li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.taglines li b { font-size: 16px; }
+.rec { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; background: var(--teal-soft); color: var(--teal); padding: 2px 8px; border-radius: 99px; margin-left: 8px; vertical-align: 2px; }
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin: 16px 0 6px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--bg); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 14px; }
+th.cat { width: 190px; font-size: 13.5px; color: var(--ink); background: var(--bg); border-right: 1px solid var(--line); }
+th.cat .n { display: block; font-family: var(--mono); color: var(--teal); font-size: 12px; margin-bottom: 2px; }
+.seg-head th { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 14px; color: var(--ink); }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.plan.featured { border: 2px solid var(--teal); }
+.plan h3 { font-size: 20px; margin: 4px 0 6px; }
+.plan .price { display: flex; align-items: baseline; gap: 4px; }
+.plan .amt { font-size: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.plan .per { color: var(--muted); font-size: 14px; }
+.plan .annual { font-family: var(--mono); font-size: 12px; color: var(--teal); }
+.plan .mlsline { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.plan p { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+.plan ul { margin: 0; padding-left: 18px; font-size: 13.5px; display: grid; gap: 4px; flex: 1; }
+.plan .value { font-family: var(--mono); font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.note { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; font-size: 14.5px; }
+.note b { color: var(--warn); }
+.twocol { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.twocol > div { min-width: 0; }
+ul.plain { padding-left: 20px; margin: 0 0 12px; display: grid; gap: 6px; }
+ol.decisions { padding-left: 22px; display: grid; gap: 10px; margin: 0; }
+ol.decisions li b { display: block; }
+.status { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.live { background: var(--teal-soft); color: var(--teal); }
+.status.build { background: var(--indigo-soft); color: var(--indigo); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.toc a { font-size: 13px; color: var(--teal); text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; background: var(--surface); }
+.toc a:hover, .toc a:focus-visible { border-color: var(--teal); outline: none; }
+@media (max-width: 520px) { th.cat { width: 120px; } h2 { font-size: 22px; } }
+</style>
+
+<style>
+.risk { border: 2px solid var(--warn); background: var(--warn-soft); border-radius: 14px; padding: 18px 20px; margin-top: 22px; }
+.risk h3 { color: var(--warn); margin-bottom: 8px; }
+.risk p, .risk li { font-size: 15px; }
+.arch { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+.arch .co { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; text-align: center; }
+.arch .co b { font-size: 18px; }
+.arch .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.arch .two > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.arch .two > div:first-child { border: 2px solid var(--teal); }
+.arch .two h3 { margin-bottom: 4px; }
+.navmock { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 14px; margin: 14px 0; }
+.navmock .logo { font-weight: 800; letter-spacing: .02em; margin-right: 8px; }
+.navmock .new { font-family: var(--mono); font-size: 10px; background: var(--teal-soft); color: var(--teal); padding: 1px 6px; border-radius: 99px; margin-left: 4px; vertical-align: 1px; }
+.navmock .cta { margin-left: auto; background: var(--teal); color: #fff; border-radius: 99px; padding: 6px 14px; font-weight: 600; font-size: 13px; }
+.copybox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 10px 0; }
+.copybox .k { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.copybox .v { font-size: 17px; font-weight: 600; margin-top: 4px; }
+.copybox .s { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="kicker">NRGTech · Plan revision 5 · NRG Agent and Digital Foundation</div>
+  <h1>Two offers, one company: <em>NRG Agent</em> and NRGTech's Digital Foundation.</h1>
+  <p class="lede">NRGTech becomes the company behind two things. NRG Agent is the product: an AI-driven personal assistant that runs a real estate agent's day from their phone. Digital Foundation is the 11 solutions NRGTech already builds. This revision restructures the offer, drafts NRG Agent pricing, and sets out how nrgtech.ca, its header and its messages change.</p>
+  <div class="meta">Revised 27 October 2026 (product named NRG Agent) · All prices CAD, before tax · NRG Agent pricing is a draft until the app's features and costs are final</div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#name">Name</a><a href="#structure">Structure</a><a href="#realtyai">NRG Agent</a><a href="#realtyai-pricing">NRG Agent pricing</a><a href="#foundation">Digital Foundation</a><a href="#plans">Packages</a><a href="#teams">Teams</a><a href="#brokerages">Brokerages</a><a href="#website">Website changes</a><a href="#messages">Messages</a><a href="#nrgai">NRG AI and admin</a><a href="#terms">Terms</a><a href="#build">Build plan</a><a href="#decisions">Decisions</a>
+  </nav>
+</header>
+
+<section id="name"><div class="wrap">
+  <div class="note" style="border-left-color:var(--teal); background:var(--teal-soft);"><b style="color:var(--teal);">Product name: NRG Agent.</b> Chosen on 27 October after "Realty AI" turned out to be an existing Canadian company with a similar assistant. NRG Agent ties the product to NRGTech and NRG AI, and nrgagent.ca, nrgagent.ai and getnrgagent.com were all free on 27 October. Register them in NRGTech's name now, and run a CIPO trademark search (classes 9, 35, 36 and 42) before the logo and launch materials.</div>
+</div></section>
+
+<section id="structure"><div class="wrap">
+  <div class="label"><span class="eyebrow">1 · Structure</span></div>
+  <h2>How the pieces fit</h2>
+  <div class="arch">
+    <div class="co"><b>NRGTech</b><div class="sub">The company. Real Estate's Digital Foundation. Makers of NRG Agent.</div></div>
+    <div class="two">
+      <div><h3>NRG Agent</h3><p class="sub">The product. An AI-driven personal assistant for real estate agents, teams and brokerages, used on the phone and connected to everything they already use. Monthly subscription. Its own website at nrgagent.ca later.</p></div>
+      <div><h3>Digital Foundation</h3><p class="sub">The services. The 11 solutions NRGTech designs, builds and runs: websites, CRM, MLS® integrations, SEO and GEO, content, ads, branding, AI tools, compliance, analytics and support. Each sold alone, in packages, or together with NRG Agent.</p></div>
+    </div>
+  </div>
+  <div class="col" style="margin-top:16px;">
+    <p>NRG Agent never requires Digital Foundation: an agent with an existing website and CRM simply connects them. Digital Foundation never requires NRG Agent either. The packages that combine them are where most of the value is, and where most revenue should come from.</p>
+    <p><b>NRG AI and NRG Agent.</b> NRG AI is NRGTech's planning assistant on nrgtech.ca: it talks to a visitor and recommends NRG Agent, Digital Foundation or both. NRG Agent is what the client buys. The names are close, which helps the family feel but can blur the two; a later option is to present the assessment itself as "talk to NRG Agent", since it is a live demo of the same kind of assistant.</p>
+  </div>
+</div></section>
+
+<section id="realtyai"><div class="wrap">
+  <div class="label"><span class="eyebrow">2 · The product</span></div>
+  <h2>NRG Agent: the real estate PA in your pocket</h2>
+  <div class="col"><p>NRG Agent works the agent's day on the move. It answers new leads in seconds, follows up, books showings, drafts replies on every channel, keeps the CRM current from what the agent says, and briefs them every morning. It knows Canadian and Ontario real estate, and it learns each agent's clients, listings and tone.</p></div>
+  <div class="hub"><svg viewBox="0 0 760 520" role="img" aria-label="NRG Agent at the centre, connected to the agent website, CRM, MLS feed, email, WhatsApp, text messages, calendar and other tools"><circle cx="380" cy="260" r="104" class="ring"/><line x1="380.0" y1="168.0" x2="380.0" y2="96.0" class="spoke hub-a"/><circle cx="380.0" cy="70.0" r="7" class="node hub-a"/><text x="380.0" y="52.0" text-anchor="middle" class="hl">Your website<tspan x="380.0" dy="17" class="hs">any platform</tspan></text><line x1="429.7" y1="182.6" x2="515.7" y2="122.0" class="spoke hub-b"/><circle cx="534.1" cy="100.2" r="7" class="node hub-b"/><text x="548.1" y="82.2" text-anchor="start" class="hl">Your CRM<tspan x="548.1" dy="17" class="hs">FUB, GHL, Lofty...</tspan></text><line x1="463.7" y1="221.8" x2="608.3" y2="191.9" class="spoke hub-a"/><circle cx="639.2" cy="181.1" r="7" class="node hub-a"/><text x="653.2" y="177.1" text-anchor="start" class="hl">MLS® feed<tspan x="653.2" dy="17" class="hs">listings + sold</tspan></text><line x1="471.1" y1="273.1" x2="628.4" y2="283.3" class="spoke hub-b"/><circle cx="662.1" cy="287.0" r="7" class="node hub-b"/><text x="676.1" y="283.0" text-anchor="start" class="hl">Email<tspan x="676.1" dy="17" class="hs">Gmail, Outlook</tspan></text><line x1="449.5" y1="320.2" x2="569.7" y2="367.4" class="spoke hub-a"/><circle cx="595.4" cy="384.4" r="7" class="node hub-a"/><text x="609.4" y="380.4" text-anchor="start" class="hl">WhatsApp<tspan x="609.4" dy="17" class="hs">Business</tspan></text><line x1="405.9" y1="348.3" x2="450.7" y2="417.4" class="spoke hub-b"/><circle cx="460.3" cy="442.3" r="7" class="node hub-b"/><text x="460.3" y="462.3" text-anchor="middle" class="hl">Text messages<tspan x="460.3" dy="17" class="hs">SMS</tspan></text><line x1="354.1" y1="348.3" x2="309.3" y2="417.4" class="spoke hub-a"/><circle cx="299.7" cy="442.3" r="7" class="node hub-a"/><text x="299.7" y="462.3" text-anchor="middle" class="hl">Calendar<tspan x="299.7" dy="17" class="hs">Google, Outlook</tspan></text><line x1="310.5" y1="320.2" x2="190.3" y2="367.4" class="spoke hub-b"/><circle cx="164.6" cy="384.4" r="7" class="node hub-b"/><text x="150.6" y="380.4" text-anchor="end" class="hl">Google Business<tspan x="150.6" dy="17" class="hs">reviews, posts</tspan></text><line x1="288.9" y1="273.1" x2="131.6" y2="283.3" class="spoke hub-a"/><circle cx="97.9" cy="287.0" r="7" class="node hub-a"/><text x="83.9" y="283.0" text-anchor="end" class="hl">Instagram<tspan x="83.9" dy="17" class="hs">&amp; Facebook</tspan></text><line x1="296.3" y1="221.8" x2="151.7" y2="191.9" class="spoke hub-b"/><circle cx="120.8" cy="181.1" r="7" class="node hub-b"/><text x="106.8" y="177.1" text-anchor="end" class="hl">Contacts<tspan x="106.8" dy="17" class="hs">sheets, phone</tspan></text><line x1="330.3" y1="182.6" x2="244.3" y2="122.0" class="spoke hub-a"/><circle cx="225.9" cy="100.2" r="7" class="node hub-a"/><text x="211.9" y="82.2" text-anchor="end" class="hl">Documents<tspan x="211.9" dy="17" class="hs">e-sign, forms</tspan></text><circle cx="380" cy="260" r="84" class="core"/><text x="380" y="258" text-anchor="middle" class="ct">NRG Agent</text><text x="380" y="282" text-anchor="middle" class="cs">your PA</text></svg></div>
+  <h3 style="margin-top:20px;">What it connects to, and what each connection needs</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Connection</th><th>What NRG Agent does with it</th><th>What it takes</th></tr></thead>
+    <tbody>
+      <tr><th>Agent's website</th><td>Chat on the site, lead capture, home-evaluation requests, all flowing into NRG Agent</td><td>A one-line embed on any platform; a WordPress plugin later</td></tr>
+      <tr><th>CRM</th><td>Reads and updates contacts, notes, tasks and pipeline</td><td>API connections to Follow Up Boss, GoHighLevel, BoldTrail and Lofty; spreadsheet import for the rest. NRGTech CRM for agents without one</td></tr>
+      <tr><th>MLS® feed</th><td>Live listings, sold data, valuations, new-listing alerts</td><td>The agent's own SimplyRETS feed with board approval, as on the OIH site</td></tr>
+      <tr><th>Email</th><td>Reads what the agent forwards, drafts and sends replies</td><td>Version 1 uses a personal forwarding address plus sending through Gmail or Outlook. Reading a whole Gmail inbox needs Google's security assessment, so it comes later</td></tr>
+      <tr><th>WhatsApp</th><td>Talks to clients and leads on WhatsApp, with the agent approving drafts</td><td>WhatsApp Business Platform through Meta: a business number for the agent and Meta's business verification. It cannot read the agent's personal WhatsApp chats</td></tr>
+      <tr><th>Text messages</th><td>Texts leads and clients, reminders and showing confirmations</td><td>A business texting number per agent (through a provider such as Twilio). iPhone iMessage has no access for apps, so personal iMessage threads stay out of reach</td></tr>
+      <tr><th>Calendar</th><td>Books showings and calls, avoids conflicts, sends reminders</td><td>Google or Microsoft calendar connection</td></tr>
+      <tr><th>Google Business Profile</th><td>Drafts review replies and posts</td><td>Google's Business Profile API approval, already granted for OIH</td></tr>
+      <tr><th>Instagram and Facebook</th><td>Answers messages, drafts posts</td><td>Meta business accounts and app review</td></tr>
+      <tr><th>Contacts and documents</th><td>Imports past clients; prepares and tracks documents for signature</td><td>Phone or spreadsheet import; DocuSign. OREA forms through WEBForms need checking with Dye &amp; Durham</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>Two things to say carefully.</b> NRG Agent does not read personal WhatsApp or iMessage conversations; no app can. It uses business numbers the agent gives to clients. And anything sent to a client is drafted for the agent's approval by default, which keeps the agent within RECO advertising rules.</div>
+</div></section>
+
+<section id="realtyai-pricing"><div class="wrap">
+  <div class="label"><span class="eyebrow">3 · Draft pricing</span></div>
+  <h2>NRG Agent pricing, draft</h2>
+  <div class="col"><p>These follow the prices agreed for the agent on 23 October, with one change: a lower <b>Assist</b> tier for agents who don't need MLS® data in NRG Agent yet. Expect adjustments once the app's features and running costs are measured.</p></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Plan</th><th>For</th><th class="num">NRG Agent</th><th class="num">MLS® data</th><th class="num">Monthly total</th><th class="num">Annual total</th><th>Seats</th></tr></thead>
+    <tbody>
+      <tr><th>Assist</th><td>Solo agent, without MLS® data</td><td class="num">$49.99</td><td class="num">none</td><td class="num">$49.99</td><td class="num">$499</td><td>1</td></tr>
+      <tr><th>Pro</th><td>Solo agent, full NRG Agent</td><td class="num">$49.99</td><td class="num">$79</td><td class="num">$128.99</td><td class="num">$1,447</td><td>1</td></tr>
+      <tr><th>Team</th><td>2 to 15 agents</td><td class="num">$179</td><td class="num">$79</td><td class="num">$258</td><td class="num">$2,738</td><td>5, +$24.99 each</td></tr>
+      <tr><th>Brokerage</th><td>Up to 50 agents</td><td class="num">$499</td><td class="num">$149</td><td class="num">$648</td><td class="num">$6,778</td><td>15, +$19.99 each</td></tr>
+      <tr><th>Enterprise</th><td>50+ agents, several offices</td><td class="num" colspan="4">Custom quote</td><td>from $14.99</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Included</th><th>Assist</th><th>Pro</th><th>Team</th><th>Brokerage</th></tr></thead>
+    <tbody>
+      <tr><td>Lead replies, follow-ups, morning brief, CRM updates, calendar</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Email, text messages and WhatsApp drafting</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Website chat and lead capture</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Live MLS® search, sold data, valuations with CMA reports, listing alerts</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Lead routing, team leaderboard, shared team knowledge</td><td></td><td></td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>Broker console: compliance review, audit log, office reporting</td><td></td><td></td><td></td><td>Yes</td></tr>
+    </tbody>
+  </table></div>
+  <div class="col">
+    <p><b>Billed at cost, on top:</b> WhatsApp conversation fees charged by Meta and text-message fees, both small per message. <b>Annual:</b> two months free on the NRG Agent fee; the MLS® data connection is billed all 12 months. <b>Trial:</b> 14 days free, no card. <b>Founding members:</b> the first 20 solo agents keep their price for life. <b>Voice:</b> not in the first version.</p>
+    <p>Estimated running cost of Pro is about $18 a month in AI and hosting, plus the data feed it already pays for. WhatsApp and texting add AI use, which the first 60 days of real use will measure.</p>
+  </div>
+</div></section>
+
+<section id="foundation"><div class="wrap">
+  <div class="label"><span class="eyebrow">4 · Services</span></div>
+  <h2>Digital Foundation: the 11 solutions</h2>
+  <div class="col"><p>Unchanged from the agreed plan. Each solution is a subscription with a fixed scope, sold alone or with NRG Agent. Solution 8, AI Tools for Real Estate, becomes the website-only AI tools for agents who don't take NRG Agent; anyone with NRG Agent gets them included. Prices shown are for a solo agent; teams pay 2× and brokerages 4× for a single solution.</p></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Solution</th><th>Plan and what's included</th><th class="num">Monthly</th><th class="num">Annual</th></tr></thead>
+    <tbody><tr><th rowspan=2 class=cat><span class=n>1</span>Website Design &amp; Development</th><td><b>Website Starter</b><div class=sub>5-page mobile-first site on NRGTech&#x27;s real estate framework, hosting, SSL, lead form with CASL consent, Google reviews block, basic SEO, 1 edit a month. Domain at cost.</div></td><td class=num>$19.99</td><td class=num>$199</td></tr><tr><td><b>Website Pro</b><div class=sub>Designed to your brand, blog, up to 5 community pages, testimonials, home-evaluation lead form, edits within 2 hours a month.</div></td><td class=num>$49.99</td><td class=num>$499</td></tr><tr><th rowspan=2 class=cat><span class=n>2</span>MLS/IDX/DDF &amp; Data Integrations</th><td><b>Listing Search (MLS® on your site)</b><div class=sub>MLS® listing search on your site, with sold data, through your own feed. Needs the MLS® data connection below.</div></td><td class=num>$29.99</td><td class=num>$299</td></tr><tr><td><b>Extra integration (e-sign, booking, payments, custom API)</b><div class=sub>Each extra connection: e-signature, showing booking, payments, or a custom API.</div></td><td class=num>$14.99</td><td class=num>$149</td></tr><tr><th rowspan=2 class=cat><span class=n>3</span>CRM Build &amp; Automation</th><td><b>NRGTech CRM</b><div class=sub>Contacts, pipeline, shared inbox, tasks and reminders, CASL consent records, import from spreadsheets and your old CRM.</div></td><td class=num>$29.99</td><td class=num>$299</td></tr><tr><td><b>Automation (nurture, alerts, sequences)</b><div class=sub>Email nurture sequences, new-listing alerts, birthday and home-anniversary touches. SMS at cost.</div></td><td class=num>$19.99</td><td class=num>$199</td></tr><tr><th rowspan=2 class=cat><span class=n>4</span>SEO, GEO &amp; Technical Optimization</th><td><b>Local SEO + Google Business Profile</b><div class=sub>Google Business Profile management (4 posts a month, review replies drafted), citations, monthly ranking report.</div></td><td class=num>$39.99</td><td class=num>$399</td></tr><tr><td><b>GEO: AI-answer visibility</b><div class=sub>Structured data, entity and area pages, a monthly check of how ChatGPT, Gemini and Perplexity answer about you.</div></td><td class=num>$29.99</td><td class=num>$299</td></tr><tr><th rowspan=6 class=cat><span class=n>5</span>Content &amp; Marketing</th><td><b>Blog, 4 posts/month</b><div class=sub>4 posts a month in your voice, AI-drafted and edited by our team, SEO-ready.</div></td><td class=num>$49.99</td><td class=num>$499</td></tr><tr><td><b>Social, 12 posts/month, 2 platforms</b><div class=sub>12 designed posts a month for 2 platforms, captions, scheduling.</div></td><td class=num>$59.99</td><td class=num>$599</td></tr><tr><td><b>Social, 20 posts/month, 3 platforms</b><div class=sub>20 designed posts a month for 3 platforms, captions, scheduling.</div></td><td class=num>$99.99</td><td class=num>$999</td></tr><tr><td><b>Email newsletter, monthly</b><div class=sub>One branded newsletter a month to your list, CASL-compliant.</div></td><td class=num>$24.99</td><td class=num>$249</td></tr><tr><td><b>Market reports + listing updates</b><div class=sub>Monthly area market report and new-listing updates for your clients.</div></td><td class=num>$19.99</td><td class=num>$199</td></tr><tr><td><b>Reels pack, 4 short videos/month</b><div class=sub>4 short vertical videos a month edited from your footage.</div></td><td class=num>$79.99</td><td class=num>$799</td></tr><tr><th rowspan=3 class=cat><span class=n>6</span>Digital Advertising</th><td><b>Ads management, 1 platform (Google or Meta)</b><div class=sub>Google or Meta campaigns, monthly creative refresh, up to $1,500 a month in spend managed. Ad spend at cost.</div></td><td class=num>$89.99</td><td class=num>$899</td></tr><tr><td><b>Second ad platform</b><div class=sub>Adds the other platform.</div></td><td class=num>$59.99</td><td class=num>$599</td></tr><tr><td><b>Listing Boost, per listing per month</b><div class=sub>A short paid campaign for one listing.</div></td><td class=num>$14.99</td><td class=num>$149</td></tr><tr><th rowspan=2 class=cat><span class=n>7</span>Branding &amp; Creative</th><td><b>Brand Kit</b><div class=sub>Logo, palette, fonts, social and print templates, 2 design requests a month.</div></td><td class=num>$19.99</td><td class=num>$199</td></tr><tr><td><b>Creative Studio, 6 design requests/month</b><div class=sub>6 design requests a month: flyers, listing presentations, signage.</div></td><td class=num>$39.99</td><td class=num>$399</td></tr><tr><th rowspan=3 class=cat><span class=n>8</span>AI Tools for Real Estate</th><td><b>Website AI chat concierge</b><div class=sub>24/7 chat on your site that answers buyers and sellers and captures leads. Included with NRG Agent.</div></td><td class=num>$19.99</td><td class=num>$199</td></tr><tr><td><b>Instant Home Evaluation on your site</b><div class=sub>The instant home evaluation tool on your site, with a CMA report for each lead. Included with NRG Agent.</div></td><td class=num>$24.99</td><td class=num>$249</td></tr><tr><td><b>AI content drafting tool</b><div class=sub>Listing descriptions, posts and emails drafted in your voice. Included with NRG Agent.</div></td><td class=num>$9.99</td><td class=num>$99</td></tr><tr><th rowspan=2 class=cat><span class=n>9</span>Compliance &amp; Data Handling</th><td><b>Compliance Pack (CASL, PIPEDA, policies)</b><div class=sub>Consent forms, unsubscribe handling, privacy policy and terms, consent records, PIPEDA data handling. Included free with every website and CRM plan.</div></td><td class=num>$9.99</td><td class=num>$99</td></tr><tr><td><b>Compliance audit + fix for existing systems</b><div class=sub>We review your current site, forms and lists and fix the gaps.</div></td><td class=num>$24.99</td><td class=num>$249</td></tr><tr><th rowspan=1 class=cat><span class=n>10</span>Analytics &amp; Reporting</th><td><b>Performance dashboard + monthly report</b><div class=sub>Live dashboard of traffic, leads, sources and ad results, plus a monthly report.</div></td><td class=num>$19.99</td><td class=num>$199</td></tr><tr><th rowspan=2 class=cat><span class=n>11</span>Ongoing Support &amp; Maintenance</th><td><b>Care Plan</b><div class=sub>Content and data updates within 1 hour a month, health checks, email support.</div></td><td class=num>$14.99</td><td class=num>$149</td></tr><tr><td><b>Priority Support</b><div class=sub>Same-day response, changes within 3 hours a month, quarterly strategy call.</div></td><td class=num>$29.99</td><td class=num>$299</td></tr></tbody>
+  </table></div>
+  <p class="sub"><b>MLS® data connection</b>, required for Listing Search and NRG Agent Pro and above: $79 a month (solo, team) or $149 (brokerage), one feed per client, shared by the website and NRG Agent. At cost, no markup: domain, SMS, WhatsApp fees, ad spend, and third-party software the client keeps.</p>
+</div></section>
+
+<section id="plans"><div class="wrap">
+  <div class="label"><span class="eyebrow">5 · Packages</span></div>
+  <h2>Solo agent packages</h2>
+  <div class="col"><p>Launch and Presence are Digital Foundation only. Essentials, Growth and Complete combine NRG Agent Pro with the foundation. The large number is what the client pays each month, including the MLS® data connection where the package has listings. Our service price stays within the $499 solo cap.</p></div>
+  <div class="plans"><article class="plan"><div class=plan-top><div class=eyebrow>Website only</div><h3>Launch</h3><div class=price><span class=amt>$19.99</span><span class=per>/month</span></div>
+<div class=annual>or $199/year, 2 months free on our services</div><p>A professional site for an agent who just needs to be found.</p></div><ul><li>Website Starter</li><li>Compliance Pack</li><li>Hosting and security</li></ul><div class=value>Separately $29.98/month · you save 33%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>Website + listings</div><h3>Presence</h3><div class=price><span class=amt>$158</span><span class=per>/month</span></div>
+<div class=annual>or $1,738/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>A full site with MLS® search, without NRG Agent.</p></div><ul><li>Website Pro</li><li>Listing Search (MLS®)</li><li>Compliance Pack</li><li>Care Plan</li></ul><div class=value>Separately $183.96/month · you save 14%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>NRG Agent + your foundation</div><h3>Essentials</h3><div class=price><span class=amt>$178</span><span class=per>/month</span></div>
+<div class=annual>or $1,938/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>NRG Agent plus the website and CRM it works from.</p></div><ul><li>NRG Agent Pro</li><li>Website Pro</li><li>Listing Search (MLS®)</li><li>NRGTech CRM</li><li>Compliance Pack</li><li>Care Plan</li></ul><div class=value>Separately $263.94/month · you save 33%</div></article><article class="plan featured"><div class=plan-top><div class=eyebrow>The agent + a marketing engine</div><h3>Growth</h3><div class=price><span class=amt>$328</span><span class=per>/month</span></div>
+<div class=annual>or $3,438/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>For agents who want leads coming in, not just a place to send them.</p></div><ul><li>Everything in Essentials</li><li>Automation</li><li>Local SEO + Google Business Profile</li><li>GEO: AI-answer visibility</li><li>Blog, 4 posts/month</li><li>Social, 12 posts/month</li><li>Market reports</li><li>Performance dashboard</li></ul><div class=value>Separately $503.87/month · you save 35%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>Everything, one subscription</div><h3>Complete</h3><div class=price><span class=amt>$578</span><span class=per>/month</span></div>
+<div class=annual>or $5,938/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>NRG Agent plus all 11 Digital Foundation solutions, run by our team.</p></div><ul><li>Everything in Growth</li><li>Ads management, 1 platform</li><li>Brand Kit</li><li>Monthly newsletter</li><li>Social upgraded to 20 posts, 3 platforms</li><li>Priority Support (replaces Care)</li></ul><div class=value>Separately $693.84/month · you save 17%</div></article></div>
+</div></section>
+
+<section id="teams"><div class="wrap">
+  <div class="label"><span class="eyebrow">6 · Teams</span></div>
+  <h2>Team packages, 2 to 15 agents</h2>
+  <div class="plans"><article class="plan"><div class=plan-top><div class=eyebrow>Team website</div><h3>Team Launch</h3><div class=price><span class=amt>$49.99</span><span class=per>/month</span></div>
+<div class=annual>or $499/year, 2 months free on our services</div><p>A team site with a profile page for every agent.</p></div><ul><li>Team website, up to 10 agent profiles</li><li>Compliance Pack</li><li>Hosting and security</li></ul><div class=value>Separately $59.96/month · you save 17%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>Website + listings, no AI</div><h3>Team Presence</h3><div class=price><span class=amt>$228</span><span class=per>/month</span></div>
+<div class=annual>or $2,438/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>A designed team site with MLS® search for every agent.</p></div><ul><li>Designed team website and agent pages</li><li>Listing Search (MLS®)</li><li>Compliance Pack</li><li>Care Plan</li></ul><div class=value>Separately $288.92/month · you save 21%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>NRG Agent Team + foundation</div><h3>Team Essentials</h3><div class=price><span class=amt>$378</span><span class=per>/month</span></div>
+<div class=annual>or $3,938/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>One assistant for the whole team that routes every lead.</p></div><ul><li>NRG Agent Team, 5 seats</li><li>Everything in Team Presence</li><li>Shared CRM with lead routing</li></ul><div class=value>Separately $527.90/month · you save 28%</div></article><article class="plan featured"><div class=plan-top><div class=eyebrow>Agent + team marketing engine</div><h3>Team Growth</h3><div class=price><span class=amt>$678</span><span class=per>/month</span></div>
+<div class=annual>or $6,938/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>Leads for the whole team, with a leaderboard to show who converts them.</p></div><ul><li>Everything in Team Essentials</li><li>Automation</li><li>Local SEO + Google Business Profile</li><li>GEO: AI-answer visibility</li><li>Blog, 4 posts/month</li><li>Social, 12 posts/month</li><li>Market reports</li><li>Team dashboard and leaderboard</li></ul><div class=value>Separately $1007.76/month · you save 33%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>Everything for the team</div><h3>Team Complete</h3><div class=price><span class=amt>$1,078</span><span class=per>/month</span></div>
+<div class=annual>or $10,938/year, 2 months free on our services</div><div class=mlsline>Includes $79/month MLS® data connection</div><p>NRG Agent Team plus all 11 solutions, run by our team.</p></div><ul><li>Everything in Team Growth</li><li>Ads management, 1 platform</li><li>Team brand system</li><li>Monthly newsletter</li><li>Social upgraded to 20 posts, 3 platforms</li><li>Priority Support</li></ul><div class=value>Separately $1387.70/month · you save 22%</div></article></div>
+</div></section>
+
+<section id="brokerages"><div class="wrap">
+  <div class="label"><span class="eyebrow">7 · Brokerages</span></div>
+  <h2>Brokerage packages, up to 50 agents</h2>
+  <div class="plans"><article class="plan"><div class=plan-top><div class=eyebrow>Office website</div><h3>Brokerage Launch</h3><div class=price><span class=amt>$99</span><span class=per>/month</span></div>
+<div class=annual>or $990/year, 2 months free on our services</div><p>An office site with a roster of every agent.</p></div><ul><li>Office website, up to 50 agent profiles</li><li>Compliance Pack</li><li>Hosting and security</li></ul><div class=value>Separately $119.92/month · you save 17%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>Site network, no AI</div><h3>Brokerage Presence</h3><div class=price><span class=amt>$498</span><span class=per>/month</span></div>
+<div class=annual>or $5,278/year, 2 months free on our services</div><div class=mlsline>Includes $149/month MLS® data connection</div><p>Office site plus a page for every agent, all with MLS® search.</p></div><ul><li>Designed office site and agent pages</li><li>Listing Search (MLS®)</li><li>Compliance Pack</li><li>Care Plan</li></ul><div class=value>Separately $568.84/month · you save 12%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>NRG Agent Brokerage + foundation</div><h3>Brokerage Essentials</h3><div class=price><span class=amt>$948</span><span class=per>/month</span></div>
+<div class=annual>or $9,778/year, 2 months free on our services</div><div class=mlsline>Includes $149/month MLS® data connection</div><p>Every agent gets NRG Agent; the broker gets oversight.</p></div><ul><li>NRG Agent Brokerage, 15 seats + broker console</li><li>Everything in Brokerage Presence</li><li>Centralized CRM, office-wide routing</li></ul><div class=value>Separately $1187.80/month · you save 20%</div></article><article class="plan featured"><div class=plan-top><div class=eyebrow>Agent + office marketing engine</div><h3>Brokerage Growth</h3><div class=price><span class=amt>$1,748</span><span class=per>/month</span></div>
+<div class=annual>or $17,778/year, 2 months free on our services</div><div class=mlsline>Includes $149/month MLS® data connection</div><p>Office-wide lead generation with production reporting.</p></div><ul><li>Everything in Brokerage Essentials</li><li>Automation</li><li>Multi-location local SEO</li><li>GEO: AI-answer visibility</li><li>Blog, 4 posts/month</li><li>Social, 12 posts/month</li><li>Market reports</li><li>Office and agent analytics</li></ul><div class=value>Separately $2147.52/month · you save 19%</div></article><article class="plan"><div class=plan-top><div class=eyebrow>Everything for the office</div><h3>Brokerage Complete</h3><div class=price><span class=amt>$2,648</span><span class=per>/month</span></div>
+<div class=annual>or $26,778/year, 2 months free on our services</div><div class=mlsline>Includes $149/month MLS® data connection</div><p>NRG Agent plus all 11 solutions, with a named account manager.</p></div><ul><li>Everything in Brokerage Growth</li><li>Ads on Google and Meta</li><li>Brokerage brand system</li><li>Monthly newsletter</li><li>Social upgraded to 20 posts, 3 platforms</li><li>Priority Support, named account manager</li></ul><div class=value>Separately $3147.36/month · you save 16%</div></article></div>
+</div></section>
+
+<section id="website"><div class="wrap">
+  <div class="label"><span class="eyebrow">8 · nrgtech.ca</span></div>
+  <h2>How the website changes</h2>
+  <div class="col"><p>Until nrgagent.ca exists, nrgtech.ca carries both offers. NRG Agent leads, because it is new and it is the reason to talk to us; Digital Foundation follows as "and we build everything around it".</p></div>
+  <h3 style="margin-top:16px;">Header</h3>
+  <div class="navmock" aria-label="Proposed header">
+    <span class="logo">NRGTECH</span><span>NRG Agent<span class="new">NEW</span></span><span>Digital Foundation ▾</span><span>Pricing</span><span>Teams &amp; Brokerages</span><span>Case Studies</span><span>About</span><span>Blog</span><span class="cta">Join the NRG Agent waitlist</span>
+  </div>
+  <div class="col">
+    <p>Today's header reads NRG AI, Platform, Solutions, Packages, Case Studies, About, Blog. The changes:</p>
+    <ul class="plain">
+      <li><b>NRG Agent</b> replaces "Platform" and "NRG AI" as the first item, linking to a new product page.</li>
+      <li><b>Digital Foundation</b> replaces "Solutions", with a dropdown of the 11 solutions.</li>
+      <li><b>Pricing</b> replaces "Packages". Prices become public, with a Solo / Team / Brokerage switch and a NRG Agent / Digital Foundation / Packages tab.</li>
+      <li><b>Teams &amp; Brokerages</b> gets one page with both segments, replacing the three Solutions sub-pages.</li>
+      <li>The button on the right becomes <b>Join the NRG Agent waitlist</b> before launch and <b>Start your free trial</b> after.</li>
+      <li>NRG AI moves out of the menu into the hero and page buttons as "Get your plan from NRG AI". On phones the same items sit in the drawer, with the button pinned at the bottom.</li>
+    </ul>
+  </div>
+  <h3 style="margin-top:20px;">Pages</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Page</th><th>Today</th><th>Becomes</th></tr></thead>
+    <tbody>
+      <tr><th>Home /</th><td>Platform and services, no prices</td><td>NRG Agent-led homepage (outline below)</td></tr>
+      <tr><th>/realtyai</th><td>Does not exist</td><td>Product page: what it does in a day, connections, plans, waitlist. Moves to nrgagent.ca later, with a redirect</td></tr>
+      <tr><th>/platform</th><td>Platform overview</td><td>Redirects to /realtyai</td></tr>
+      <tr><th>/solutions</th><td>Solutions overview</td><td>Becomes /digital-foundation: the 11 solutions, each with price and scope</td></tr>
+      <tr><th>/solutions/solo-agents, /growing-teams, /brokerages</th><td>Three audience pages</td><td>Solo content folds into the homepage; teams and brokerages merge into /teams-and-brokerages</td></tr>
+      <tr><th>/packages</th><td>Packages without prices</td><td>Becomes /pricing, with all prices; /packages redirects there</td></tr>
+      <tr><th>/nrg-ai</th><td>Assessment chat</td><td>Same address; NRG AI now recommends a plan with its price and offers the waitlist or trial</td></tr>
+      <tr><th>/case-studies, /about, /blog</th><td></td><td>Kept; About adds "NRGTech builds NRG Agent"; case studies (Pouya, Sonya) stay under Digital Foundation proof</td></tr>
+      <tr><th>/pitch</th><td>Investor-style deck</td><td>Updated to the two-offer story</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="margin-top:20px;">Homepage, top to bottom</h3>
+  <ol class="decisions col">
+    <li><b>Hero.</b> NRG Agent on a phone, the headline below, two buttons: Join the waitlist, and Get your plan from NRG AI.</li>
+    <li><b>A day with NRG Agent.</b> A short timeline: 7:00 morning brief, 9:12 new lead answered on WhatsApp, 11:30 showing booked, 14:05 CMA sent, 18:40 follow-ups drafted for approval.</li>
+    <li><b>Works with what you use.</b> The connection logos: website, CRM, MLS® feed, Gmail, Outlook, WhatsApp, text, calendar, Google Business, Instagram.</li>
+    <li><b>Canadian by design.</b> Ontario rules, CASL and PIPEDA, figures from verified calculators, drafts approved by the agent.</li>
+    <li><b>NRG Agent plans.</b> Assist, Pro, Team, Brokerage with prices.</li>
+    <li><b>Digital Foundation.</b> "Need the foundation too? We build it." The 11 solutions as a compact grid, linking to /digital-foundation.</li>
+    <li><b>Packages.</b> Solo, team, brokerage switch.</li>
+    <li><b>Proof.</b> Pouya and Sonya case studies and testimonials.</li>
+    <li><b>Final call to action.</b> Waitlist, or talk to NRG AI.</li>
+  </ol>
+  <h3 style="margin-top:20px;">Footer</h3>
+  <div class="col"><p>Four columns: <b>NRG Agent</b> (Overview, Plans, Waitlist), <b>Digital Foundation</b> (the 11 solutions), <b>Company</b> (About, Case Studies, Blog, Contact, Pitch), <b>Legal</b> (Privacy, Terms). A line under the logo: "NRG Agent is a product of NRGTech." Social icons stay.</p></div>
+</div></section>
+
+<section id="messages"><div class="wrap">
+  <div class="label"><span class="eyebrow">9 · Messages</span></div>
+  <h2>What we say, and where</h2>
+  <div class="copybox"><div class="k">Homepage headline</div><div class="v">Meet NRG Agent, your real estate assistant on the move.</div><div class="s">It answers your leads, books your showings, follows up and keeps your CRM current, right from your phone. Built in Canada by NRGTech and connected to your MLS® data, website, email and WhatsApp.</div></div>
+  <div class="copybox"><div class="k">NRG Agent tagline, options</div><div class="v">Your real estate PA, in your pocket.<span class="rec">Recommended</span></div><div class="s">Alternatives: "The AI assistant that works your real estate day." · "The AI agent behind your real estate business." (the agreed tagline, now better suited to NRG Agent than to NRGTech)</div></div>
+  <div class="copybox"><div class="k">NRGTech line</div><div class="v">Real Estate's Digital Foundation. Makers of NRG Agent.</div><div class="s">The original tagline fits again: the 11 solutions are the foundation, and NRG Agent is what we build on it.</div></div>
+  <div class="copybox"><div class="k">Elevator pitch, 20 seconds</div><div class="v">NRGTech builds NRG Agent, an AI assistant that runs a real estate agent's day from their phone, and the digital foundation around it: websites, CRM, MLS® search and marketing for Canadian agents, teams and brokerages.</div></div>
+  <div class="copybox"><div class="k">Digital Foundation section</div><div class="v">Need the foundation too? We build it.</div><div class="s">Websites, CRM, MLS® search, SEO, content and ads, built for Canadian real estate and ready for NRG Agent from day one.</div></div>
+  <div class="col" style="margin-top:14px;">
+    <p><b>Where else it changes:</b> the booth slide and roll-up lead with NRG Agent; social profiles add "Makers of NRG Agent"; the weekly social posts get a NRG Agent topic stream; email signatures add "NRG Agent waitlist" with the link; the Ottawa agents email campaign is rewritten around the waitlist before it is sent.</p>
+    <p><b>Rules that carry over:</b> say NRG Agent "learns your business", not that it trains its own model; never claim it reads personal WhatsApp or iMessage; show the MLS® data connection next to every price that includes it.</p>
+  </div>
+</div></section>
+
+<section id="nrgai"><div class="wrap">
+  <div class="label"><span class="eyebrow">10 · Sales flow</span></div>
+  <h2>NRG AI assessment and the admin panel</h2>
+  <div class="twocol">
+    <div><h3>NRG AI on nrgtech.ca</h3><ul class="plain">
+      <li>Introduces itself as NRGTech's planning assistant and asks what the visitor needs.</li>
+      <li>May now quote prices from the catalog, always including the MLS® data connection.</li>
+      <li>Ends with a recommendation: a NRG Agent plan, a Digital Foundation package, or both, with the monthly and annual total.</li>
+      <li>Before launch: joins the NRG Agent waitlist and books a demo. After launch: starts the 14-day trial or checkout.</li>
+      <li>Custom proposals remain for brokerages over 50 agents and unusual projects.</li>
+    </ul></div>
+    <div><h3>Admin panel</h3><ul class="plain">
+      <li><b>Inquiries</b> show the recommended plan and quote instead of a long proposal for most leads.</li>
+      <li>A new <b>Waitlist</b> tab: who signed up, segment, founding-member place.</li>
+      <li>A new <b>Customers</b> tab: plan, seats, MLS® feed status, billing status, monthly and annual revenue.</li>
+      <li>Proposals, the client portal, NDA and intake form stay for Digital Foundation builds.</li>
+      <li>MLS® feed onboarding is tracked per customer, because board approval takes one to three weeks.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="terms"><div class="wrap">
+  <div class="label"><span class="eyebrow">11 · Terms</span></div>
+  <h2>Terms, unchanged</h2>
+  <ul class="plain col">
+    <li>No setup fees. Annual billing gives two months free on our services; the MLS® data connection is billed 12 months.</li>
+    <li>NRG Agent and marketing solutions are month to month. Monthly website, branding and CRM plans have a 12-month minimum.</li>
+    <li>14-day NRG Agent trial without a card; founding-member price for the first 20 solo agents.</li>
+    <li>The client always owns their domain, content, contacts and photos; site software is licensed while subscribed, with a full copy available after 24 months.</li>
+  </ul>
+</div></section>
+
+<section id="build"><div class="wrap">
+  <div class="label"><span class="eyebrow">12 · Build plan</span></div>
+  <h2>From here to launch</h2>
+  <div class="tablebox"><table>
+    <thead><tr><th>Step</th><th>What gets built</th><th>Status or dependency</th></tr></thead>
+    <tbody>
+      <tr><th>A1 · Offer in the system</th><td>Catalog of packages, solutions, seats and the MLS® data connection, with a quote engine</td><td><span class="status live">Live</span> renamed to NRG Agent with this revision</td></tr>
+      <tr><th>A2 · nrgtech.ca</th><td>New header and footer, NRG Agent page, Digital Foundation, Pricing, Teams &amp; Brokerages, homepage, redirects, waitlist</td><td>Name decided; ready to start</td></tr>
+      <tr><th>A3 · NRG AI</th><td>Quotes prices, recommends a plan, waitlist and demo before launch</td><td>A1</td></tr>
+      <tr><th>A4 · Billing</th><td>Stripe subscriptions, annual and monthly, seats, trial, founding price, 12-month minimum</td><td>Your Stripe setup and test key</td></tr>
+      <tr><th>A5 · Admin</th><td>Waitlist and Customers tabs, quotes on inquiries, feed onboarding tracker</td><td>A3, A4</td></tr>
+      <tr><th>B1 · NRG Agent platform</th><td>Separate app for many agents, own sign-in and data per agent, roles for teams and brokerages, phone-first web app. Recommend hosting it at app.nrgagent.ca from day one so logins never move</td><td>Domains registered; Cloudflare paid plan</td></tr>
+      <tr><th>B2 · Knowledge and data</th><td>Ontario knowledge with verified calculators; MLS® search and valuations from the OIH system; one SimplyRETS feed per client</td><td>B1</td></tr>
+      <tr><th>B3 · The assistant</th><td>Chat with tools, memory, drafts for approval, morning brief, nightly self-checks</td><td>B1, B2</td></tr>
+      <tr><th>B4 · Connections</th><td>In this order: email, calendar, CRM, website chat, text messages, WhatsApp, Google Business, Instagram and Facebook</td><td>Google and Microsoft app review; Meta business verification for WhatsApp; a texting provider account</td></tr>
+      <tr><th>B5 · Launch</th><td>Founding members from the waitlist; end-to-end tests like today's client-journey test</td><td>All of the above</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="decisions"><div class="wrap">
+  <div class="label"><span class="eyebrow">13 · Decisions</span></div>
+  <h2>What I need from you</h2>
+  <ol class="decisions col">
+    <li><b>Trademark check</b> on NRG Agent (CIPO classes 9, 35, 36, 42) before the logo and launch materials.</li>
+    <li><b>The domains.</b> Register nrgagent.ca, nrgagent.ai and getnrgagent.com in NRGTech's name.</li>
+    <li><b>The Assist tier.</b> A $49.99 NRG Agent without MLS® data, as drafted, or Pro only.</li>
+    <li><b>The tagline</b> for the product: "Your real estate PA, in your pocket", or another.</li>
+    <li><b>NRG Agent's look.</b> Same NRGTech teal and indigo with its own logo, or a distinct identity ready for nrgagent.ca.</li>
+  </ol>
+  <div class="col" style="margin-top:18px;"><p>Your existing to-dos stand: the Cloudflare paid plan and the Stripe setup with a test key. With the name decided, A2 (the new header, footer and pages) can start now.</p></div>
+</div></section>
+</div>

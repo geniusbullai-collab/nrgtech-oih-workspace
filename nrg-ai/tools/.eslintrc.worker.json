@@ -1,0 +1,36 @@
+{
+ "root": true,
+ "parserOptions": {
+  "ecmaVersion": 2023,
+  "sourceType": "module"
+ },
+ "env": {
+  "es2022": true,
+  "worker": true,
+  "serviceworker": true
+ },
+ "globals": {
+  "HTMLRewriter": "readonly",
+  "DecompressionStream": "readonly",
+  "CompressionStream": "readonly",
+  "structuredClone": "readonly",
+  "AbortController": "readonly",
+  "AbortSignal": "readonly",
+  "Intl": "readonly"
+ },
+ "rules": {
+  "no-undef": "error",
+  "no-use-before-define": [
+   "error",
+   {
+    "functions": false,
+    "classes": false,
+    "variables": false
+   }
+  ],
+  "no-dupe-keys": "error",
+  "no-unreachable": "warn",
+  "no-const-assign": "error",
+  "no-redeclare": "error"
+ }
+}

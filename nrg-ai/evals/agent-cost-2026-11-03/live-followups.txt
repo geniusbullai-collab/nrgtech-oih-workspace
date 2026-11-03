@@ -1,0 +1,31 @@
+   [usage haiku55] in 6 out 458 cacheR 2986 cacheW 3487 rounds 2 tools save_client,add_note cost $0.00069 3.5s
+YOU: Met Priya Shah at the open house today. Buyer in Orleans, 600 to 700K, pre-approved with RBC. She agreed by email to get listing updates.
+AGENT (200): Priya is saved as a new buyer with her Orleans area, budget, RBC pre-approval and email consent for listing updates. The meeting is logged as a contact today.
+   [card client] Priya Shah
+   [card note] Met at the open house today. Buyer in Orleans, 600K to 700K,
+   [usage haiku55] in 6 out 132 cacheR 6126 cacheW 597 rounds 2 tools mortgage_estimate cost $0.00020 2.2s
+YOU: What would the monthly payment be on 750K with 10% down at 4.5%?
+AGENT (200): The estimate is on the card, including the stress-test figure; their lender confirms the final terms.
+   [card calc] Mortgage · $750,000
+      Down payment (10%) 75000; Default insurance 20925; Mortgage 695925; Monthly at 4.5% 3851.76; Stress test at 6.5% 4661.47
+   [usage haiku55] in 6 out 152 cacheR 6419 cacheW 500 rounds 2 tools land_transfer_tax cost $0.00020 1.8s
+YOU: Land transfer tax on 800K in Toronto, first-time buyer?
+AGENT (200): The breakdown is on the card, and their lawyer will confirm the final amount.
+   [card calc] Land transfer tax · $800,000
+      Ontario land transfer tax 12475; First-time buyer refund (Ontario) -4000; Toronto municipal land transfer tax 12475; First-time buyer rebate (Toronto) -4475; Total 16475
+   [usage sonnet55 routed=hard] in 6 out 608 cacheR 3420 cacheW 4327 rounds 2 tools land_transfer_tax,draft_message cost $0.01725 7.6s
+YOU: Write a short market update letter for my Orleans buyers about what fall conditions mean for them
+AGENT (200): The land transfer tax breakdown is now on the card, and the market update draft is ready to review. Only send it to buyers who have agreed to receive updates, in line with CASL.
+   [card calc] Land transfer tax · $800,000
+      Ontario land transfer tax 12475; First-time buyer refund (Ontario) -4000; Toronto municipal land transfer tax 12475; First-time buyer rebate (Toronto) -4475; Total 16475
+   [card draft] email
+      Hello,  Thank you for letting me keep you posted as you look for a home in Orleans. Here is a short note on what fall conditions can mean for buyers.  As the weather cools, there are often fewer new listings and fewer bu
+   [usage sonnet55 routed=better] in 6 out 602 cacheR 7057 cacheW 918 rounds 2 tools draft_message,add_task cost $0.00903 8.8s
+YOU: !better
+AGENT (200): The market update draft is on screen now. I also set a to-do to review it and send only to buyers who agreed to updates, as CASL requires.
+   [card draft] email
+      Hello,  I wanted to share a quick note on what fall conditions mean if you're buying in Orleans.  Fall is usually calmer than the spring rush. With fewer buyers competing, you often have more time to view homes, think th
+   [card task] Review and send Orleans market update to consenting buyers
+TODAY: Nothing due today. Tell me what's on your plate and I'll keep track of it. | tasks today 0 | upcoming 0
+TOTAL live: 5 turns, cost $0.0274 (avg $0.00548/turn), input 30, output 1952, cacheRead 26008, cacheWrite 9829, avg 4.8s/turn
+test account app data cleared

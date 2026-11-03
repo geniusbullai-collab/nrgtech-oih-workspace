@@ -94,7 +94,7 @@ rep("""function computeDownpaymentAmount(cp) {
 # ---------------- portal: routes ----------------
 rep("""      if (path === "/api/portal/confirm" && request.method === "POST") {""",
 """      if (path === "/api/portal/selections" && request.method === "POST") {
-        return handlePortalSaveSelections(request, env, session);
+        return handlePortalSaveSelections(request, env, clientSession);
       }
       if (path === "/api/portal/confirm" && request.method === "POST") {""")
 

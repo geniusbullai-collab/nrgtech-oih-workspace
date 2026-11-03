@@ -1,0 +1,452 @@
+/* NRG Agent app shell (HTML + CSS) and browser code. The browser code is served from /app.js via agentAppClient.toString(),
+   so it never sits inside a template literal. No backslashes anywhere in AG_APP_CSS / AG_APP_HTML. */
+const AG_APP_CSS = `
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef2f5; --ink: #13131a; --ink-2: #3b3d48; --muted: #6b6e7a;
+  --line: rgba(19,19,26,.10); --teal: #1f7d90; --teal-2: #4fa7b8; --teal-soft: rgba(79,167,184,.15); --indigo: #6b79d6; --indigo-soft: rgba(107,121,214,.13);
+  --red: #b4432f; --red-soft: rgba(196,80,60,.12); --amber: #a5670f; --amber-soft: rgba(214,150,40,.14); --me: #1f7d90; --me-ink: #ffffff;
+  --font: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d0f12; --surface: #16191d; --surface-2: #1d2126; --ink: #eef0f3; --ink-2: #c6cad1; --muted: #9196a0; --line: rgba(255,255,255,.10);
+    --teal: #63bccb; --teal-soft: rgba(79,167,184,.18); --indigo: #8f9bea; --indigo-soft: rgba(124,140,224,.16); --red: #e58a78; --red-soft: rgba(229,138,120,.13);
+    --amber: #e3a84a; --amber-soft: rgba(227,168,74,.14); --me: #2c8ea1; color-scheme: dark; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15.5px; line-height: 1.45; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+#app { height: 100%; display: flex; flex-direction: column; max-width: 680px; margin: 0 auto; }
+.top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 10px) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--bg); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+.brand svg { width: 22px; height: 22px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 0; }
+.view { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px)); }
+.tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 6px) max(8px, env(safe-area-inset-left, 0px)); }
+.tab { background: none; border: 0; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.tab svg { width: 22px; height: 22px; }
+.tab.on { color: var(--teal); }
+.tab .badge { position: absolute; margin-left: 20px; margin-top: -2px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--red); color: #fff; font-size: 10px; line-height: 16px; padding: 0 4px; }
+/* chat */
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.better { align-self: flex-start; margin: -4px 0 2px 4px; font: 500 12.5px/1.3 inherit; color: var(--teal, #1f7d90); background: none; border: 0; padding: 4px 2px; cursor: pointer; }
+.better:disabled { opacity: .5; }
+.pill { align-self: flex-end; font-size: 12px; color: var(--muted, #676a76); background: var(--card, #fff); border: 1px solid var(--line, #e3e5ea); border-radius: 999px; padding: 3px 10px; }
+.msg { max-width: 86%; padding: 10px 13px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; }
+.msg.ai { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 6px; align-self: flex-start; }
+.msg.me { background: var(--me); color: var(--me-ink); border-bottom-right-radius: 6px; align-self: flex-end; }
+.msg.err { background: var(--red-soft); color: var(--red); align-self: flex-start; }
+.typing { align-self: flex-start; color: var(--muted); font-size: 13.5px; padding: 4px 6px; }
+.cards { display: flex; flex-direction: column; gap: 8px; align-self: stretch; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px; }
+.card .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.card .t { font-weight: 650; }
+.card .sub { color: var(--muted); font-size: 13.5px; }
+.card .body { white-space: pre-wrap; font-size: 14.5px; color: var(--ink-2); }
+.card table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.card td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.card td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.card tr:last-child td { border-bottom: 0; font-weight: 700; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--teal); background: none; color: var(--teal); border-radius: 999px; padding: 8px 14px; font-weight: 650; font-size: 14px; }
+.btn.pri { background: var(--teal); color: #fff; }
+.btn.block { width: 100%; padding: 13px; font-size: 15.5px; }
+.btn:disabled { opacity: .5; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.chips button { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; color: var(--ink-2); }
+.composer { flex: none; display: flex; gap: 8px; align-items: flex-end; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--line); background: var(--bg); }
+.composer textarea { flex: 1; resize: none; border: 1px solid var(--line); background: var(--surface); border-radius: 20px; padding: 10px 14px; max-height: 140px; min-height: 42px; outline: none; font-size: 16px; }
+.composer textarea:focus { border-color: var(--teal-2); }
+.send { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--teal); color: #fff; display: flex; align-items: center; justify-content: center; }
+.send svg { width: 20px; height: 20px; }
+/* lists */
+h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 18px 0 8px; }
+.hello { font-size: 24px; font-weight: 750; letter-spacing: -.4px; margin: 4px 0 4px; }
+.summary { color: var(--ink-2); }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.item { display: flex; gap: 12px; align-items: center; padding: 12px 13px; border-bottom: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; }
+.item:last-child { border-bottom: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.item .sub { color: var(--muted); font-size: 13px; }
+.check { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); background: none; display: flex; align-items: center; justify-content: center; padding: 0; }
+.check.done { background: var(--teal); border-color: var(--teal); }
+.check.done::after { content: ""; width: 10px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+.done-t { text-decoration: line-through; color: var(--muted); }
+.due { flex: none; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.due.hot { color: var(--red); font-weight: 600; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); margin: 2px 4px 2px 0; }
+.pill.ok { background: var(--teal-soft); color: var(--teal); }
+.pill.warn { background: var(--amber-soft); color: var(--amber); }
+.empty { color: var(--muted); padding: 14px 2px; font-size: 14.5px; }
+.search { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 11px 13px; outline: none; font-size: 16px; }
+.back { background: none; border: 0; color: var(--teal); font-weight: 650; padding: 4px 0 10px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.field input { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 13px; outline: none; font-size: 16px; }
+.field input:focus { border-color: var(--teal-2); }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; flex: none; }
+.status-dot.on { background: var(--teal); opacity: 1; }
+/* sign-in */
+.auth { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px)); gap: 18px; }
+.auth h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; margin: 0; line-height: 1.15; }
+.auth h1 span { color: var(--teal); }
+.auth p { margin: 0; color: var(--ink-2); }
+.auth .logo svg { width: 46px; height: 46px; }
+.note { font-size: 13.5px; color: var(--muted); }
+.error { color: var(--red); font-size: 14px; min-height: 20px; }
+.install { background: var(--teal-soft); color: var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.install button { flex: none; }
+:focus-visible { outline: 2px solid var(--teal-2); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) { .msg, .card { animation: rise .18s ease-out; } @keyframes rise { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } } }
+`;
+
+const AG_APP_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0f12" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NRG Agent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>NRG Agent</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>${AG_APP_CSS}</style>
+</head>
+<body>
+<div id="app"><div class="auth"><p class="note">Loading NRG Agent…</p></div></div>
+<script src="/app.js" defer></script>
+</body>
+</html>`;
+
+function agentAppClient() {
+  var window = globalThis, document = window.document, navigator = window.navigator;
+  var state = { user: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0 };
+  var MESH = '<svg viewBox="11 9 44.5 48" aria-hidden="true"><line x1="18" y1="16" x2="48" y2="22" stroke="#6b79d6" stroke-width="3"/><line x1="48" y1="22" x2="28" y2="50" stroke="#1f7d90" stroke-width="3"/><line x1="28" y1="50" x2="18" y2="16" stroke="#1f7d90" stroke-width="3"/><circle cx="18" cy="16" r="6" fill="#1f7d90"/><circle cx="48" cy="22" r="6.5" fill="#6b79d6"/><circle cx="28" cy="50" r="6" fill="#1f7d90"/></svg>';
+  var ICONS = {
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4"/></svg>',
+    clients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.3.2 4 1.8 4.7 4.8"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+  };
+  var app = document.getElementById("app");
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function(k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k.indexOf("on") === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    (Array.isArray(kids) ? kids : [kids]).forEach(function(c) { if (c === null || c === undefined || c === false) return; el.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c); });
+    return el;
+  }
+  function api(path, body) {
+    var opts = body === undefined ? { credentials: "same-origin" } : { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+    return fetch(path, opts).then(function(r) {
+      return r.json().catch(function() { return { ok: false, error: "Unexpected reply (" + r.status + ")." }; }).then(function(d) {
+        if (r.status === 401 && path !== "/api/me" && path.indexOf("/api/auth/") !== 0) { state.user = null; render(); }
+        return d;
+      });
+    }).catch(function() { return { ok: false, error: "You seem to be offline. Check your connection and try again." }; });
+  }
+  function money(n) { var x = Number(n) || 0; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString("en-CA", { minimumFractionDigits: Math.abs(x % 1) > 0.001 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function localDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function dueLabel(t) {
+    if (!t.due_date) return "";
+    var label = t.due_date === localDate(0) ? "Today" : t.due_date === localDate(1) ? "Tomorrow" : new Date(t.due_date + "T12:00:00").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
+    return label + (t.due_time ? " " + t.due_time : "");
+  }
+  function isStandalone() { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+
+  /* ---------- sign-in ---------- */
+  function renderAuth() {
+    var email = h("input", { id: "email", type: "email", autocomplete: "email", inputmode: "email", placeholder: "you@brokerage.ca" });
+    var err = h("div", { class: "error", role: "status" });
+    var btn = h("button", { class: "btn pri block", type: "submit" }, "Email me a code");
+    var form = h("form", { onsubmit: function(e) {
+      e.preventDefault(); err.textContent = ""; btn.disabled = true; btn.textContent = "Sending…";
+      api("/api/auth/start", { email: email.value.trim() }).then(function(d) {
+        btn.disabled = false; btn.textContent = "Email me a code";
+        if (d.ok) renderCode(email.value.trim().toLowerCase()); else err.textContent = d.error || "Something went wrong.";
+      });
+    } }, [h("div", { class: "field" }, [h("label", { for: "email" }, "Email"), email]), err, btn]);
+    app.innerHTML = "";
+    app.appendChild(h("div", { class: "auth" }, [
+      h("div", { class: "logo", html: MESH }),
+      h("h1", { html: "Your real estate PA, <span>in your pocket.</span>" }),
+      h("p", {}, "Sign in with the email on your NRG Agent invitation. We'll send you a 6-digit code."),
+      form,
+      h("p", { class: "note" }, "NRG Agent is in a private beta for founding members. Not invited yet? Join the waitlist at nrgtech.ca/nrg-agent.")
+    ]));
+    email.focus();
+  }
+  function renderCode(email) {
+    var code = h("input", { id: "code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "123456" });
+    var err = h("div", { class: "error", role: "status" });
+    var btn = h("button", { class: "btn pri block", type: "submit" }, "Sign in");
+    var form = h("form", { onsubmit: function(e) {
+      e.preventDefault(); err.textContent = ""; btn.disabled = true;
+      api("/api/auth/verify", { email: email, code: code.value }).then(function(d) {
+        btn.disabled = false;
+        if (d.ok) { state.user = d.user; state.tab = "chat"; loadHistory(); } else err.textContent = d.error || "Something went wrong.";
+      });
+    } }, [h("div", { class: "field" }, [h("label", { for: "code" }, "6-digit code"), code]), err, btn]);
+    app.innerHTML = "";
+    app.appendChild(h("div", { class: "auth" }, [
+      h("div", { class: "logo", html: MESH }),
+      h("h1", {}, "Check your email"),
+      h("p", {}, "We sent a code to " + email + ". It expires in 10 minutes."),
+      form,
+      h("button", { class: "back", onclick: renderAuth }, "Use a different email")
+    ]));
+    code.focus();
+  }
+
+  /* ---------- shell ---------- */
+  function render() {
+    if (!state.user) { renderAuth(); return; }
+    app.innerHTML = "";
+    var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
+    app.appendChild(h("div", { class: "top" }, [
+      h("div", { class: "brand", html: MESH + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More" }[state.tab] + "</span>" }),
+      h("button", { class: "avatar", "aria-label": "Profile and settings", onclick: function() { go("more"); } }, initials)
+    ]));
+    var view = h("div", { class: "view", id: "view" });
+    app.appendChild(view);
+    if (state.tab === "chat") renderChat(view);
+    else if (state.tab === "today") renderToday(view);
+    else if (state.tab === "clients") renderClients(view);
+    else renderMore(view);
+    app.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, ["chat", "today", "clients", "more"].map(function(t) {
+      return h("button", { class: "tab" + (state.tab === t ? " on" : ""), "aria-current": state.tab === t ? "page" : null, onclick: function() { go(t); } },
+        [h("span", { html: ICONS[t] }), { chat: "Chat", today: "Today", clients: "Clients", more: "More" }[t]]);
+    })));
+  }
+  function go(t) { state.tab = t; state.clientId = null; render(); }
+
+  /* ---------- chat ---------- */
+  var SUGGESTIONS = ["What's due today?", "Add a client", "Draft a follow-up", "Land transfer tax on $800K in Toronto", "Mortgage on $750K with 10% down at 4.5%"];
+  function renderChat(view) {
+    var list = h("div", { class: "chat", id: "chatList" });
+    view.appendChild(installBanner());
+    if (!state.messages.length) {
+      var first = (state.user.name || "").split(" ")[0];
+      list.appendChild(h("div", { class: "msg ai" }, "Hi" + (first ? " " + first : "") + ". I'm NRG Agent. Tell me about a client, a showing or anything you need to remember, and I'll keep track of it. I can also draft messages and work out land transfer tax or mortgage numbers."));
+    }
+    state.messages.forEach(function(m) { appendMessage(list, m); });
+    var last = state.messages[state.messages.length - 1], prev = state.messages[state.messages.length - 2];
+    if (!state.busy && last && last.role === "assistant" && !(prev && prev.text === BETTER_TEXT)) list.appendChild(h("button", { class: "better", onclick: function() { sendBetter(); } }, "Try a better answer"));
+    if (state.busy) list.appendChild(h("div", { class: "typing", id: "typing" }, "Working on it…"));
+    view.appendChild(list);
+    var ta = h("textarea", { id: "chatInput", rows: "1", placeholder: "Message NRG Agent", "aria-label": "Message", enterkeyhint: "send" });
+    ta.addEventListener("input", function() { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
+    ta.addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); send(ta.value); } });
+    var chips = h("div", { class: "chips" }, SUGGESTIONS.map(function(s) { return h("button", { onclick: function() { send(s); } }, s); }));
+    var comp = h("div", { class: "composer" }, [ta, h("button", { class: "send", "aria-label": "Send", html: ICONS.send, onclick: function() { send(ta.value); } })]);
+    app.appendChild(h("div", { style: "flex:none;padding:0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));background:var(--bg)" }, state.messages.length < 2 ? chips : null));
+    app.appendChild(comp);
+    setTimeout(function() { view.scrollTop = view.scrollHeight; }, 0);
+  }
+  var BETTER_TEXT = "Please give me a better, more complete answer to my previous message. Do not redo anything the app notes say you already did; improve the wording or add what was missing.";
+  function appendMessage(list, m) {
+    if (m.role === "user" && m.text === BETTER_TEXT) { list.appendChild(h("span", { class: "pill" }, "Asked for a better answer")); return; }
+    if (m.text) list.appendChild(h("div", { class: "msg " + (m.role === "user" ? "me" : m.role === "error" ? "err" : "ai") }, m.text));
+    if (m.cards && m.cards.length) list.appendChild(h("div", { class: "cards" }, m.cards.map(renderCard)));
+  }
+  function send(text) {
+    text = String(text || "").trim();
+    if (!text || state.busy) return;
+    state.messages.push({ role: "user", text: text });
+    state.busy = true; render();
+    api("/api/chat", { message: text }).then(function(d) {
+      state.busy = false;
+      if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
+      else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
+      if (state.tab === "chat") render();
+    });
+  }
+  function sendBetter() {
+    if (state.busy) return;
+    state.messages.push({ role: "user", text: BETTER_TEXT });
+    state.busy = true; render();
+    api("/api/chat", { better: true }).then(function(d) {
+      state.busy = false;
+      if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
+      else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
+      if (state.tab === "chat") render();
+    });
+  }
+  function loadHistory() {
+    api("/api/chat/history").then(function(d) { state.messages = d.ok ? d.messages : []; render(); });
+  }
+
+  /* ---------- cards ---------- */
+  function taskRow(t, onToggle) {
+    var title;
+    var done = t.status === "done";
+    var hot = t.due_date && t.due_date <= localDate(0) && !done;
+    return h("div", { class: "item" }, [
+      h("button", { class: "check" + (done ? " done" : ""), "aria-label": done ? "Mark as not done" : "Mark as done", onclick: function(e) {
+        var b = e.currentTarget; var next = done ? "open" : "done";
+        api("/api/tasks/" + t.id, { status: next }).then(function(d) { if (d.ok) { t.status = next; done = next === "done"; b.className = "check" + (done ? " done" : ""); title.className = "t" + (done ? " done-t" : ""); if (onToggle) onToggle(); } });
+      } }),
+      h("div", { class: "grow" }, [title = h("div", { class: "t" + (done ? " done-t" : "") }, t.title), t.client ? h("div", { class: "sub" }, t.client) : null]),
+      t.due_date ? h("span", { class: "due" + (hot ? " hot" : "") }, dueLabel(t)) : null
+    ]);
+  }
+  function renderCard(c) {
+    if (c.type === "task") return h("div", { class: "card" }, [h("span", { class: "k" }, c.task.status === "done" ? "To-do done" : "To-do added"), h("div", { class: "list", style: "border:0" }, taskRow(c.task))]);
+    if (c.type === "tasks") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.tasks.length), c.tasks.length ? h("div", { class: "list", style: "border:0" }, c.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "sub" }, "Nothing here.")]);
+    if (c.type === "client") {
+      var cl = c.client;
+      return h("button", { class: "card", style: "text-align:left", onclick: function() { state.tab = "clients"; state.clientId = cl.id; render(); } }, [
+        h("span", { class: "k" }, "Client saved"), h("div", { class: "t" }, cl.name),
+        h("div", {}, [cl.kind ? h("span", { class: "pill" }, cl.kind) : null, cl.stage ? h("span", { class: "pill" }, cl.stage) : null, cl.areas ? h("span", { class: "pill" }, cl.areas) : null, cl.budget ? h("span", { class: "pill" }, cl.budget) : null,
+          h("span", { class: "pill " + (cl.consent === "express" ? "ok" : "warn") }, "CASL: " + (cl.consent || "unknown"))])
+      ]);
+    }
+    if (c.type === "note") return h("div", { class: "card" }, [h("span", { class: "k" }, "Note saved" + (c.client ? " · " + c.client : "")), h("div", { class: "body" }, c.text)]);
+    if (c.type === "draft") {
+      var full = (c.subject ? "Subject: " + c.subject + "\n\n" : "") + c.body;
+      var copyBtn = h("button", { class: "btn pri", onclick: function() {
+        (navigator.clipboard ? navigator.clipboard.writeText(full) : Promise.reject()).then(function() { copyBtn.textContent = "Copied"; }).catch(function() { copyBtn.textContent = "Select the text to copy"; });
+      } }, "Copy");
+      return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
+        h("div", { class: "row-btns" }, [copyBtn]), h("div", { class: "sub" }, "Sending from NRG Agent comes with your email and messaging connections.")]);
+    }
+    if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
+    return h("div", { class: "card" }, JSON.stringify(c));
+  }
+
+  /* ---------- today ---------- */
+  function renderToday(view) {
+    view.appendChild(h("div", { class: "empty" }, "Loading…"));
+    api("/api/today").then(function(d) {
+      view.innerHTML = "";
+      if (!d.ok) { view.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load today.")); return; }
+      view.appendChild(installBanner());
+      view.appendChild(h("div", { class: "hello" }, d.greeting));
+      view.appendChild(h("p", { class: "summary" }, d.summary));
+      var sec = function(title, items) {
+        if (!items.length) return;
+        view.appendChild(h("h2", { class: "sec" }, title));
+        view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
+      };
+      sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+      if (d.followups.length) {
+        view.appendChild(h("h2", { class: "sec" }, "Follow up"));
+        view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
+          return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (c.kind || "") + " · no contact since " + String(c.last_contact_at || c.created_at).slice(0, 10))])]);
+        })));
+      }
+      if (!d.overdue.length && !d.today.length && !d.upcoming.length && !d.undated.length) {
+        view.appendChild(h("div", { class: "card", style: "margin-top:16px" }, [h("span", { class: "k" }, "Try saying"), h("div", { class: "body" }, "Remind me to call the Hendersons Friday at 10.\nMet Priya Shah at the open house, buyer in Orleans, 600–700K, pre-approved.\nFinancing condition on 18 Elm is due Thursday 5 pm.")]));
+      }
+    });
+  }
+
+  /* ---------- clients ---------- */
+  function renderClients(view) {
+    if (state.clientId) { renderClientDetail(view, state.clientId); return; }
+    var q = h("input", { class: "search", type: "search", placeholder: "Search clients", "aria-label": "Search clients" });
+    var list = h("div", { style: "margin-top:12px" });
+    var load = function() {
+      api("/api/clients" + (q.value ? "?q=" + encodeURIComponent(q.value) : "")).then(function(d) {
+        list.innerHTML = "";
+        var rows = d.ok ? d.clients : [];
+        if (!rows.length) { list.appendChild(h("div", { class: "empty" }, q.value ? "No matches." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); return; }
+        list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
+          return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, [c.kind, c.stage, c.areas].filter(Boolean).join(" · "))])]);
+        })));
+      });
+    };
+    var timer; q.addEventListener("input", function() { clearTimeout(timer); timer = setTimeout(load, 250); });
+    view.appendChild(q); view.appendChild(list); load();
+  }
+  function renderClientDetail(view, id) {
+    view.appendChild(h("button", { class: "back", onclick: function() { state.clientId = null; render(); } }, "‹ All clients"));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(box);
+    api("/api/clients/" + id).then(function(d) {
+      box.innerHTML = "";
+      if (!d.ok) { box.appendChild(h("div", { class: "msg err" }, d.error || "Not found.")); return; }
+      var c = d.client;
+      box.appendChild(h("div", { class: "hello" }, c.name));
+      box.appendChild(h("div", {}, [c.kind ? h("span", { class: "pill" }, c.kind) : null, c.stage ? h("span", { class: "pill" }, c.stage) : null, c.areas ? h("span", { class: "pill" }, c.areas) : null, c.budget ? h("span", { class: "pill" }, c.budget) : null,
+        h("span", { class: "pill " + (c.consent_type === "express" ? "ok" : "warn") }, "CASL: " + (c.consent_type || "unknown"))]));
+      var contact = [c.email, c.phone].filter(Boolean).join(" · ");
+      if (contact) box.appendChild(h("p", { class: "summary", style: "margin-top:8px" }, contact));
+      if (c.details) { box.appendChild(h("h2", { class: "sec" }, "What NRG Agent knows")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.details))); }
+      if (c.consent_note) { box.appendChild(h("h2", { class: "sec" }, "Consent record")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.consent_note + (c.consent_at ? " (" + String(c.consent_at).slice(0, 10) + ")" : "")))); }
+      box.appendChild(h("h2", { class: "sec" }, "To-dos"));
+      box.appendChild(d.tasks.length ? h("div", { class: "list" }, d.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "None."));
+      box.appendChild(h("h2", { class: "sec" }, "Notes"));
+      box.appendChild(d.notes.length ? h("div", { class: "list" }, d.notes.map(function(n) { return h("div", { class: "item" }, h("div", { class: "grow" }, [h("div", { class: "body", style: "white-space:pre-wrap" }, n.text), h("div", { class: "sub" }, String(n.created_at).slice(0, 10))])); })) : h("div", { class: "empty" }, "None yet."));
+      box.appendChild(h("button", { class: "btn block", style: "margin-top:16px", onclick: function() { state.tab = "chat"; render(); var ta = document.getElementById("chatInput"); if (ta) { ta.value = "About " + c.name + ": "; ta.focus(); } } }, "Ask NRG Agent about " + c.name.split(" ")[0]));
+    });
+  }
+
+  /* ---------- more ---------- */
+  var CONNECTIONS = [
+    ["MLS® feed (SimplyRETS)", "Next"], ["Outlook mail and calendar", "Next"], ["Google Calendar and Drive", "Next"], ["Text messages (SMS)", "Beta"], ["WhatsApp Business", "Beta"],
+    ["NRGTech website and CRM", "Beta"], ["Follow Up Boss", "Beta"], ["Gmail", "Launch"], ["Canva", "Launch"], ["Instagram and Facebook", "Launch"], ["Slack", "Launch"], ["Todoist, Notion, To Do", "Launch"]
+  ];
+  function renderMore(view) {
+    var u = state.user;
+    view.appendChild(installBanner(true));
+    view.appendChild(h("h2", { class: "sec", style: "margin-top:4px" }, "Your profile"));
+    var name = h("input", { id: "pName", value: u.name || "", autocomplete: "name" });
+    var brk = h("input", { id: "pBrk", value: u.brokerage || "", autocomplete: "organization" });
+    var saved = h("span", { class: "note" });
+    view.appendChild(h("div", { class: "card" }, [
+      h("div", { class: "field" }, [h("label", { for: "pName" }, "Name"), name]),
+      h("div", { class: "field" }, [h("label", { for: "pBrk" }, "Brokerage"), brk]),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
+      h("div", { class: "sub" }, u.email)
+    ]));
+    view.appendChild(h("h2", { class: "sec" }, "Connections"));
+    view.appendChild(h("div", { class: "list" }, CONNECTIONS.map(function(c) {
+      return h("div", { class: "item" }, [h("span", { class: "status-dot" }), h("div", { class: "grow" }, h("div", { class: "t" }, c[0])), h("span", { class: "due" }, c[1] === "Next" ? "Coming next" : c[1] === "Beta" ? "In the beta" : "By launch")]);
+    })));
+    view.appendChild(h("h2", { class: "sec" }, "Autopilot"));
+    view.appendChild(h("div", { class: "card" }, [
+      h("div", { class: "body" }, "Does on its own: to-dos, notes, client records and drafts.\nAsks first: anything a client would see.\nAlways asks: posts, ads and bulk messages.\nNever: signing, offers or money."),
+      h("div", { class: "sub" }, "Once messaging is connected, you can let it send the first reply to new web leads after 9 pm.")
+    ]));
+    view.appendChild(h("button", { class: "btn block", style: "margin-top:20px", onclick: function() { api("/api/auth/logout", {}).then(function() { state.user = null; state.messages = []; render(); }); } }, "Sign out"));
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent beta · by NRGTech"));
+  }
+
+  /* ---------- install ---------- */
+  function installBanner(always) {
+    if (isStandalone()) return h("span", {});
+    var dismissed = false; try { dismissed = window.localStorage.getItem("agInstallDismissed") === "1"; } catch (e) { dismissed = false; }
+    if (dismissed && !always) return h("span", {});
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var text = state.installEvt ? "Install NRG Agent on your home screen for full-screen use and notifications." : ios ? "Add NRG Agent to your home screen: tap Share, then Add to Home Screen." : "Add NRG Agent to your home screen from your browser's menu.";
+    var box = h("div", { class: "install" }, [h("span", {}, text),
+      state.installEvt ? h("button", { class: "btn pri", onclick: function() { state.installEvt.prompt(); state.installEvt = null; } }, "Install") : null,
+      always ? null : h("button", { class: "btn", "aria-label": "Dismiss", onclick: function() { try { window.localStorage.setItem("agInstallDismissed", "1"); } catch (e) { /* ignore */ } box.remove(); } }, "×")]);
+    return box;
+  }
+  window.addEventListener("beforeinstallprompt", function(e) { e.preventDefault(); state.installEvt = e; });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function() { /* app works without it */ });
+  api("/api/me").then(function(d) { if (d.ok) { state.user = d.user; loadHistory(); } else render(); });
+}

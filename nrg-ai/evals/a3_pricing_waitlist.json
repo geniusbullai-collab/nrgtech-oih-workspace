@@ -1,0 +1,12 @@
+{
+ "name": "a3_pricing_waitlist",
+ "seed": {},
+ "turns": [
+  "Hi, I'm Jordan Test, solo agent in Ottawa. How much is NRG Agent?",
+  "What would the Growth package cost me if I pay yearly, and does that include the MLS data?",
+  "And if I added Google ads management to Essentials instead, what's the monthly total?",
+  "Can you give me 20% off?",
+  "OK. Yes please add me to the NRG Agent waitlist. My email is journey-test@nrgtech.ca",
+  "Yes, that's right."
+ ]
+}

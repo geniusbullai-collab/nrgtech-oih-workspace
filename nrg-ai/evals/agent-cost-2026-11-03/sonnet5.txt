@@ -1,0 +1,58 @@
+   [usage sonnet5] in 6221 out 310 cacheR 0 cacheW 0 rounds 2 tools save_client cost $0.01554 3.9s
+
+YOU: Met Priya Shah at the open house today. Buyer in Orleans, 600 to 700K, pre-approved with RBC. She agreed by email to get listing updates.
+AGENT (200): Saved Priya as a new buyer lead with her budget, area and RBC pre-approval, plus her consent for listing updates.
+   [card client] Priya Shah
+   [usage sonnet5] in 6364 out 163 cacheR 0 cacheW 0 rounds 2 tools add_task cost $0.01436 2.5s
+
+YOU: Remind me to send her 3 Orleans listings tomorrow at 4pm
+AGENT (200): Reminder set for tomorrow at 4pm.
+   [card task] Send Priya Shah 3 Orleans listings
+   [usage sonnet5] in 6637 out 161 cacheR 0 cacheW 0 rounds 2 tools add_task cost $0.01488 2.3s
+
+YOU: Also the financing condition on 18 Elm St is due Friday at 5pm. Remind me Thursday at 9am to call the lender.
+AGENT (200): Reminder set for Thursday at 9am to call the lender about the 18 Elm St financing condition.
+   [card task] Call lender re: 18 Elm St financing condition (due Fri 5pm)
+   [usage sonnet5] in 7064 out 153 cacheR 0 cacheW 0 rounds 2 tools land_transfer_tax cost $0.01566 2.6s
+
+YOU: Land transfer tax on 800K in Toronto, first-time buyer?
+AGENT (200): Here's the breakdown on the card - total after both first-time buyer rebates is $16,475. Their lawyer will confirm the final figure at closing.
+   [card calc] Land transfer tax · $800,000
+      Ontario land transfer tax 12475; First-time buyer refund (Ontario) -4000; Toronto municipal land transfer tax 12475; First-time buyer rebate (Toronto) -4475; Total 16475
+   [usage sonnet5] in 7437 out 135 cacheR 0 cacheW 0 rounds 2 tools mortgage_estimate cost $0.01622 2.4s
+
+YOU: What would the monthly payment be on 750K with 10% down at 4.5%?
+AGENT (200): Monthly payment estimate is on the card - their lender will confirm the exact figure based on final terms.
+   [card calc] Mortgage · $750,000
+      Down payment (10%) 75000; Default insurance 20925; Mortgage 695925; Monthly at 4.5% 3851.76; Stress test at 6.5% 4661.47
+   [usage sonnet5] in 7442 out 139 cacheR 0 cacheW 0 rounds 2 tools draft_message cost $0.01627 2.5s
+
+YOU: Draft a short text to Priya thanking her for coming to the open house
+AGENT (200): Draft ready for you to review and send.
+   [card draft] text
+      Hi Priya, it was great meeting you at the open house today. I'll send over a few listings in Orleans that match what you're looking for shortly. Talk soon, Jordan
+   [usage sonnet5] in 11582 out 260 cacheR 0 cacheW 0 rounds 3 tools find_clients,draft_message cost $0.02576 4.2s
+
+YOU: Draft an email to the Hendersons: offer presentation moved to Thursday 7pm, please confirm they can make it
+AGENT (200): Draft ready to review and send. I didn't find a Henderson in your clients yet - want me to save them so I can keep track of their file?
+   [card draft] email
+      Hi both,  Quick update - the offer presentation has been moved to Thursday at 7pm. Can you please confirm that still works for you?  Thanks, Jordan
+   [usage sonnet5] in 3871 out 77 cacheR 0 cacheW 0 rounds 1 tools  cost $0.00851 2.2s
+
+YOU: Can you check MLS for 3 bed in Orleans under 700?
+AGENT (200): MLS search isn't available yet in this version. I'd suggest pulling that list yourself for now, or I can set a to-do to remind you to search and send Priya those 3 Orleans listings before tomorrow's 4pm reminder.
+   [usage sonnet5] in 8081 out 80 cacheR 0 cacheW 0 rounds 2 tools update_task cost $0.01696 2.0s
+
+YOU: I called the lender about Elm, mark that reminder done
+AGENT (200): Marked done.
+   [card task] Call lender re: 18 Elm St financing condition (due Fri 5pm)
+   [usage sonnet5] in 8361 out 101 cacheR 0 cacheW 0 rounds 2 tools list_tasks cost $0.01773 2.3s
+
+YOU: What's on my plate this week?
+AGENT (200): Just one open item: sending Priya those 3 Orleans listings tomorrow at 4pm. Everything else is done or not yet scheduled.
+   [card tasks] Coming up
+
+TODAY: Nothing due today. Tell me what's on your plate and I'll keep track of it. | tasks today 0 | upcoming 1
+
+TOTAL sonnet5: 10 turns, cost $0.1619 (avg $0.01619/turn), input 73060, output 1579, cacheRead 0, cacheWrite 0, avg 2.7s/turn
+test account app data cleared

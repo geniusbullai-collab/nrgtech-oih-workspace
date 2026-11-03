@@ -1,0 +1,61 @@
+   [usage haiku55] in 6 out 474 cacheR 2894 cacheW 3406 rounds 2 tools save_client,add_note cost $0.00069 3.3s
+
+YOU: Met Priya Shah at the open house today. Buyer in Orleans, 600 to 700K, pre-approved with RBC. She agreed by email to get listing updates.
+AGENT (200): Priya Shah is saved as a buyer lead in Orleans, 600K to 700K, with her email consent for listing updates recorded. Want me to draft a follow-up email to her?
+   [card client] Priya Shah
+   [card note] Met at open house today. Looking in Orleans, 600K to 700K, p
+   [usage haiku55] in 6 out 190 cacheR 5948 cacheW 340 rounds 2 tools add_task cost $0.00020 3.5s
+
+YOU: Remind me to send her 3 Orleans listings tomorrow at 4pm
+AGENT (200): I've set a reminder for tomorrow, Wednesday November 4, at 4pm to send Priya her 3 Orleans listings.
+   [card task] Send Priya Shah 3 Orleans listings
+   [usage haiku55] in 6 out 347 cacheR 6286 cacheW 557 rounds 2 tools add_task,add_task cost $0.00031 2.7s
+
+YOU: Also the financing condition on 18 Elm St is due Friday at 5pm. Remind me Thursday at 9am to call the lender.
+AGENT (200): I've set a reminder for Thursday, November 5, at 9am to call the lender about the 18 Elm St financing condition, and a separate reminder for the condition itself on Friday, November 6, at 5pm.
+   [card task] Call the lender re financing condition on 18 Elm St
+   [card task] 18 Elm St financing condition due
+   [usage haiku55] in 6 out 208 cacheR 6681 cacheW 513 rounds 2 tools land_transfer_tax cost $0.00024 2.1s
+
+YOU: Land transfer tax on 800K in Toronto, first-time buyer?
+AGENT (200): For an $800,000 purchase in Toronto as a first-time buyer, the total land transfer tax is $16,475, after both the Ontario and Toronto first-time buyer rebates. Your buyer's lawyer will confirm the final figure.
+   [card calc] Land transfer tax · $800,000
+      Ontario land transfer tax 12475; First-time buyer refund (Ontario) -4000; Toronto municipal land transfer tax 12475; First-time buyer rebate (Toronto) -4475; Total 16475
+   [usage haiku55] in 6 out 201 cacheR 7067 cacheW 559 rounds 2 tools mortgage_estimate cost $0.00024 2.4s
+
+YOU: What would the monthly payment be on 750K with 10% down at 4.5%?
+AGENT (200): On $750,000 with 10% down at 4.5%, the estimated monthly payment is $3,851.76 over 25 years, with a stress-test payment of $4,661.47. The full breakdown is on the card, and your lender will confirm the final figures.
+   [card calc] Mortgage · $750,000
+      Down payment (10%) 75000; Default insurance 20925; Mortgage 695925; Monthly at 4.5% 3851.76; Stress test at 6.5% 4661.47
+   [usage haiku55] in 6 out 182 cacheR 7401 cacheW 344 rounds 2 tools draft_message cost $0.00021 2.0s
+
+YOU: Draft a short text to Priya thanking her for coming to the open house
+AGENT (200): I've drafted a short thank-you text to Priya for you to review and send yourself.
+   [card draft] text
+      Hi Priya, thanks for coming out to the open house today. It was great to meet you. I'll be in touch soon with some Orleans listings that fit what you're looking for. Jordan
+   [usage haiku55] in 6 out 222 cacheR 7694 cacheW 332 rounds 2 tools draft_message cost $0.00023 2.3s
+
+YOU: Draft an email to the Hendersons: offer presentation moved to Thursday 7pm, please confirm they can make it
+AGENT (200): I've drafted the email to the Hendersons for you to review and send. I don't have their email address, so you'll need to add it before sending.
+   [card draft] email
+      Hi,  I wanted to let you know that the offer presentation has been moved to Thursday at 7pm. Could you please confirm that you can make it?  Thank you, and I look forward to hearing from you.  Jordan
+   [usage haiku55] in 4 out 59 cacheR 3911 cacheW 120 rounds 1 tools  cost $0.00008 1.3s
+
+YOU: Can you check MLS for 3 bed in Orleans under 700?
+AGENT (200): I can't search MLS yet, as that feature is coming soon. I can set a to-do to run that search for Priya once it's available, or draft a note to her with the listings you pull manually.
+   [usage haiku55] in 6 out 202 cacheR 8173 cacheW 346 rounds 2 tools update_task,add_note cost $0.00023 2.5s
+
+YOU: I called the lender about Elm, mark that reminder done
+AGENT (200): I've marked the lender call reminder done and noted the call on 18 Elm St. The Friday 5pm financing condition reminder is still open.
+   [card task] Call the lender re financing condition on 18 Elm St
+   [card note] Called the lender about the financing condition on 18 Elm St
+   [usage haiku55] in 6 out 165 cacheR 8434 cacheW 340 rounds 2 tools list_tasks cost $0.00021 2.5s
+
+YOU: What's on my plate this week?
+AGENT (200): This week you have two open items: send Priya her 3 Orleans listings tomorrow, Wednesday at 4pm, and the 18 Elm St financing condition due Friday at 5pm. The Hendersons' offer presentation on Thursday at 7pm is in the draft email, not on your task list, so you may want me to add it as a to-do.
+   [card tasks] Coming up
+
+TODAY: Nothing due today. Tell me what's on your plate and I'll keep track of it. | tasks today 0 | upcoming 2
+
+TOTAL live: 10 turns, cost $0.0026 (avg $0.00026/turn), input 58, output 2250, cacheRead 64489, cacheWrite 6857, avg 2.5s/turn
+test account app data cleared

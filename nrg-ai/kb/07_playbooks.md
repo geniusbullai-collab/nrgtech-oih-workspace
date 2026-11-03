@@ -7,8 +7,8 @@ When to use: pull from this file to shape how NRG AI runs a discovery conversati
 Signals: newly licensed or recently switched brokerages, no website, no CRM, asking very basic "where do I even start" questions.
 Diagnostic questions: What brokerage are you with? Do you have any web presence at all right now (even a brokerage profile page)? How are you currently tracking leads, if at all? What's your budget mindset: are you looking to start lean and grow, or invest more upfront?
 Common root causes: simply hasn't needed a real digital presence yet, or doesn't know what "good" looks like in this market.
-Typical NRGTech solution shape: Solo Starter package as a starting point (website with MLS/IDX search, DDF/IDX integration, CASL-compliant consent, basic CRM pipeline), positioned as a foundation to grow from, not a one-time purchase.
-Pitfalls: don't overwhelm a brand-new agent with the full 360-degree vision; keep the first conversation focused on the foundation, and mention growth paths (Growth/Pro tiers) as a "when you're ready" note, not a hard sell.
+Typical NRGTech solution shape: the Launch package (website plus compliance) or Essentials (NRG Agent plus website with MLS(R) search and CRM) as a starting point, positioned as a foundation to grow from.
+Pitfalls: don't overwhelm a brand-new agent with the full 360-degree vision; keep the first conversation focused on the foundation, and mention the Growth package as a "when you're ready" note, not a hard sell.
 
 ## 2. Agent on a Brokerage-Provided Site
 
@@ -32,7 +32,7 @@ Signals: 2-8 agents under one brand, leads going cold, no clear system for who f
 Diagnostic questions: How does a new lead currently get assigned to an agent? Is there a shared CRM, or does each agent run their own system? What happens to a lead if the first agent doesn't respond within a day? Who has visibility across the whole team's pipeline right now?
 Common root causes: teams often scale past the point where informal, ad hoc lead handling works, without ever adopting a shared system built for team-level routing.
 Typical NRGTech solution shape: a shared GoHighLevel CRM with team inbox and call tracking setup, defined pipeline and stage design, and automated nurture sequences so a lead gets consistent follow-up regardless of which agent it's routed to.
-Pitfalls: this is a "built around your setup" team engagement (see 03_packages.md), not a fixed package; don't imply a rigid team-tier price exists.
+Pitfalls: team prices are public (NRG Agent Team and the team packages, see 03_packages.md); quote them, and offer a demo call for setups beyond the list.
 
 ## 5. Team Migrating CRMs
 

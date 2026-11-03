@@ -1,0 +1,18 @@
+{
+ "session": "f4421e2c53c849e4aa9b30af38b7c865",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! Team Essentials is $378/mo total, including your MLS(R) data connection and NRG Agent Team for 5 seats, your shared CRM, and the website foundation.\n\nTo get this set up properly, can I get your name and best email, and the name of your team or brokerage?"
+  },
+  {
+   "role": "user",
+   "content": "Hi"
+  },
+  {
+   "role": "assistant",
+   "content": "Hi! I'm NRG AI, NRGTech's account manager — happy to help put together a tailored proposal for you. To start, could I get your name and the best email to reach you?"
+  }
+ ],
+ "open_questions": []
+}

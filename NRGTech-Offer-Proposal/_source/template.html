@@ -1,0 +1,365 @@
+<title>NRGTech Offer Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column for argument, full-width tables and plan cards for numbers. NRGTech brand kit (teal/indigo, Inter + IBM Plex Mono). */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #13131a; --muted: #5d6170; --line: #dfe2e8;
+  --teal: #1f7d90; --teal-soft: #e3f1f4; --indigo: #5361c4; --indigo-soft: #ebedfa; --warn: #9a5b00; --warn-soft: #fbf1e1;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0c10; --surface: #14161c; --ink: #eef0f4; --muted: #9ba1ae; --line: #262a33;
+  --teal: #5fb8c9; --teal-soft: #12282d; --indigo: #8d98e6; --indigo-soft: #1a1d33; --warn: #f0b45a; --warn-soft: #2a2114; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0c10; --surface: #14161c; --ink: #eef0f4; --muted: #9ba1ae; --line: #262a33;
+  --teal: #5fb8c9; --teal-soft: #12282d; --indigo: #8d98e6; --indigo-soft: #1a1d33; --warn: #f0b45a; --warn-soft: #2a2114; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.6; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 64px; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.col { max-width: 720px; }
+header.top { padding-block: 40px 28px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.kicker, .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; letter-spacing: -.02em; margin: 10px 0 14px; text-wrap: balance; font-weight: 800; }
+h1 em { font-style: normal; color: var(--teal); }
+h2 { font-size: 26px; letter-spacing: -.01em; margin: 0 0 10px; text-wrap: balance; }
+h3 { font-size: 18px; margin: 0 0 6px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 680px; margin: 0; }
+.meta { font-family: var(--mono); font-size: 12.5px; color: var(--muted); margin-top: 16px; }
+section { padding-block: 44px 8px; }
+section > .wrap > .label { display: flex; gap: 10px; align-items: baseline; margin-bottom: 6px; }
+p { margin: 0 0 14px; }
+.sub { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 18px; }
+.summary div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.summary b { display: block; font-size: 15px; margin-bottom: 4px; }
+.summary span { font-size: 14px; color: var(--muted); }
+.hub { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 18px 0 8px; overflow-x: auto; }
+.hub svg { width: 100%; min-width: 560px; height: auto; display: block; }
+.hub .ring { fill: none; stroke: var(--teal); stroke-opacity: .35; stroke-width: 1.5; }
+.hub .core { fill: var(--teal); }
+.hub .ct { fill: #ffffff; font: 800 26px var(--sans); }
+.hub .cs { fill: #ffffff; fill-opacity: .85; font: 500 13px var(--mono); letter-spacing: .06em; }
+.hub .spoke { stroke-width: 1.5; }
+.hub .spoke.hub-a { stroke: var(--teal); stroke-opacity: .45; } .hub .spoke.hub-b { stroke: var(--indigo); stroke-opacity: .45; }
+.hub .node { fill: var(--surface); stroke-width: 3; } .hub .node.hub-a { stroke: var(--teal); } .hub .node.hub-b { stroke: var(--indigo); }
+.hub .hl { fill: var(--ink); font: 700 15px var(--sans); } .hub .hs { fill: var(--muted); font: 400 12.5px var(--sans); }
+.pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 10px; }
+.pillars div { border-top: 3px solid var(--teal); padding-top: 12px; min-width: 0; }
+.pillars div:nth-child(even) { border-top-color: var(--indigo); }
+.pillars p { font-size: 14.5px; color: var(--muted); margin: 0; }
+.taglines { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.taglines li { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.taglines li b { font-size: 16px; }
+.rec { display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; background: var(--teal-soft); color: var(--teal); padding: 2px 8px; border-radius: 99px; margin-left: 8px; vertical-align: 2px; }
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin: 16px 0 6px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+thead th { font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--bg); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 14px; }
+th.cat { width: 190px; font-size: 13.5px; color: var(--ink); background: var(--bg); border-right: 1px solid var(--line); }
+th.cat .n { display: block; font-family: var(--mono); color: var(--teal); font-size: 12px; margin-bottom: 2px; }
+.seg-head th { text-transform: none; letter-spacing: 0; font-family: var(--sans); font-size: 14px; color: var(--ink); }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.plan.featured { border: 2px solid var(--teal); }
+.plan h3 { font-size: 20px; margin: 4px 0 6px; }
+.plan .price { display: flex; align-items: baseline; gap: 4px; }
+.plan .amt { font-size: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.plan .per { color: var(--muted); font-size: 14px; }
+.plan .annual { font-family: var(--mono); font-size: 12px; color: var(--teal); }
+.plan .mlsline { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.plan p { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+.plan ul { margin: 0; padding-left: 18px; font-size: 13.5px; display: grid; gap: 4px; flex: 1; }
+.plan .value { font-family: var(--mono); font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.note { border-left: 3px solid var(--warn); background: var(--warn-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; font-size: 14.5px; }
+.note b { color: var(--warn); }
+.twocol { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.twocol > div { min-width: 0; }
+ul.plain { padding-left: 20px; margin: 0 0 12px; display: grid; gap: 6px; }
+ol.decisions { padding-left: 22px; display: grid; gap: 10px; margin: 0; }
+ol.decisions li b { display: block; }
+.status { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.live { background: var(--teal-soft); color: var(--teal); }
+.status.build { background: var(--indigo-soft); color: var(--indigo); }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.toc a { font-size: 13px; color: var(--teal); text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; background: var(--surface); }
+.toc a:hover, .toc a:focus-visible { border-color: var(--teal); outline: none; }
+@media (max-width: 520px) { th.cat { width: 120px; } h2 { font-size: 22px; } }
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="kicker">NRGTech · Offer, packages and pricing · revision 3, MLS® data through SimplyRETS</div>
+  <h1>Your own <em>AI real estate agent</em>. Everything else plugs into it.</h1>
+  <p class="lede">A proposal to rebuild how NRGTech introduces itself, what it sells and what it charges, after the Ottawa Real Estate Show. The NRG AI Agent becomes the core product. The 11 existing services stay, sold with the agent or on their own, and every price becomes a monthly or annual subscription.</p>
+  <div class="meta">Revised 26 October 2026 · All prices CAD, before tax, including the MLS® data connection where a plan uses listings</div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#summary">Summary</a><a href="#positioning">How we introduce NRGTech</a><a href="#agent">The AI Agent</a><a href="#agent-pricing">Agent pricing</a><a href="#services">Services</a><a href="#plans">Plans</a><a href="#teams">Teams</a><a href="#brokerages">Brokerages</a><a href="#terms">Terms</a><a href="#economics">Economics</a><a href="#transition">Transition</a><a href="#decisions">Agreed</a><a href="#build">Build plan</a>
+  </nav>
+</header>
+
+<section id="summary"><div class="wrap">
+  <div class="label"><span class="eyebrow">Summary</span></div>
+  <h2>What changes</h2>
+  <div class="col"><p>Today NRGTech sells custom builds with setup fees of $2,200 to $25,700 plus monthly fees. That puts us above every competitor on day one, and it hides our real difference, which is the AI behind the site. The new offer leads with the agent and removes setup fees entirely.</p></div>
+  <div class="summary">
+    <div><b>NRG AI Agent, $128.99/month</b><span>$49.99 for the agent plus $79 for the client's own MLS® data connection through SimplyRETS. Pre-trained on Canadian and Ontario real estate, learns each agent's business, lives on their phone.</span></div>
+    <div><b>Teams $258, brokerages $648</b><span>Per month for the agent with MLS® data, with 5 and 15 seats included. Extra seats $24.99 and $19.99.</span></div>
+    <div><b>11 services, all subscriptions</b><span>From $9.99 to $99.99 a month each, sold with the agent or alone. No setup fees.</span></div>
+    <div><b>Packages for each segment</b><span>Our solo service price runs from $19.99 to $499; with the MLS® data connection, solo totals run from $19.99 to $578. Annual billing gives 2 months free on our services.</span></div>
+  </div>
+</div></section>
+
+<section id="positioning"><div class="wrap">
+  <div class="label"><span class="eyebrow">1 · Positioning</span></div>
+  <h2>How we introduce NRGTech</h2>
+  <div class="col">
+    <p><b>One-sentence introduction.</b> NRGTech builds your own AI real estate agent: trained on Canadian real estate, connected to your MLS® data, and learning your business every day. Websites, CRM and marketing all plug into it, from us or from the tools you already use.</p>
+    <p>The booth slide already says this well: "Not just a website. Your own AI agent for Canadian real estate." The rest of the site should follow that order. The agent comes first, the services are what it connects to, and price is shown openly.</p>
+  </div>
+  <div class="hub">{{HUB}}</div>
+  <h3 style="margin-top:22px;">Tagline options</h3>
+  <ul class="taglines">
+    <li><b>The AI agent behind your real estate business.</b><span class="rec">Recommended</span><div class="sub">Says what it is and keeps the services in a supporting role. Works on the site, the booth and social.</div></li>
+    <li><b>Your AI agent. Your business, connected.</b><div class="sub">Leans on the hub picture; good as a secondary line.</div></li>
+    <li><b>Real Estate's Digital Foundation.</b><div class="sub">The current line. Accurate for the old offer, but it describes infrastructure, not the agent. Keep it only as a footer signature if you like it.</div></li>
+  </ul>
+  <h3 style="margin-top:26px;">Five messages, in this order</h3>
+  <div class="pillars">
+    <div><h3>Canadian by design</h3><p>Knows Ontario practice: TRESA and RECO rules, OREA forms, land transfer tax, mortgage insurance, the stress test, CASL, PIPEDA and FINTRAC. Figures come from calculators and verified rules, never from the model's memory.</p></div>
+    <div><h3>Connected to your data</h3><p>Live MLS® listings and sold data through the agent's own feed, plus their Google Business Profile, email, calendar and contacts.</p></div>
+    <div><h3>Learns you</h3><p>Your clients, your listings, your tone of voice and what worked last month. Your data stays yours, kept separate from every other agent.</p></div>
+    <div><h3>In your pocket</h3><p>An app on your phone's home screen, built for one-handed use between showings. Voice conversation is planned as a later add-on.</p></div>
+    <div><h3>Works with what you have</h3><p>Plugs into your current website, CRM and spreadsheets. Replace pieces with ours only when you want to.</p></div>
+  </div>
+  <div class="note"><b>Wording to avoid.</b> "Self-trained" should be said as "learns your business" or "gets better every week". The agent learns through memory of your data and nightly self-checks, the way the home evaluation engine already does. It does not retrain its own AI model, and a technical buyer will ask. "Your data is never used to train AI for anyone else" is true and is the stronger claim.</div>
+</div></section>
+
+<section id="agent"><div class="wrap">
+  <div class="label"><span class="eyebrow">2 · Core product</span></div>
+  <h2>The NRG AI Agent</h2>
+  <div class="twocol">
+    <div>
+      <h3>What it does for the agent</h3>
+      <ul class="plain">
+        <li>Answers buyers and sellers on the agent's site and by text, qualifies them and books showings or calls.</li>
+        <li>Runs MLS® searches, values homes with a full CMA report, and explains the market in plain language.</li>
+        <li>Drafts replies, follow-ups, listing descriptions, posts and newsletters in the agent's voice.</li>
+        <li>Morning brief: new leads, who to call today, listings that changed, deals that are stalling.</li>
+        <li>Keeps the CRM up to date from emails, calls and notes the agent dictates.</li>
+        <li>Reports what is working: lead sources, ad results, response times.</li>
+      </ul>
+      <p class="sub">Anything that goes to a client or spends money is drafted for the agent to approve, on by default. The agent can turn on auto-send for routine messages. This is how HAIPA already works for Ottawa Ideal Homes and it keeps the agent compliant with RECO advertising rules.</p>
+    </div>
+    <div>
+      <h3>How it learns and connects</h3>
+      <ul class="plain">
+        <li><b>Pre-trained:</b> a verified Canadian and Ontario real estate knowledge base, kept current by our team.</li>
+        <li><b>Data:</b> each client's own MLS® feed through SimplyRETS, with active and sold listings, the same way the OIH site works today. One feed serves both the agent and the website.</li>
+        <li><b>The agent's own world:</b> Gmail or Microsoft 365, calendar, contacts, spreadsheets, Google Business Profile, Instagram and Facebook, and CRMs such as Follow Up Boss, GoHighLevel, BoldTrail and Lofty where they offer an API.</li>
+        <li><b>Memory:</b> per-agent memory of clients, listings, preferences and tone, isolated from every other customer.</li>
+        <li><b>Self-checks:</b> nightly accuracy checks against real outcomes, as the valuation engine does today.</li>
+        <li><b>On the phone:</b> an installable web app, mobile-first. Dictation through the phone's keyboard works from day one; two-way voice comes later as an add-on.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:22px;">How it changes for a team or a brokerage</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th></th><th>Solo agent</th><th>Team</th><th>Brokerage</th></tr></thead>
+    <tbody>
+      <tr><th>Who it serves</th><td>One agent, one memory</td><td>Team lead plus agents; shared team knowledge, private memory per agent</td><td>Broker of record, managers, every agent; office knowledge base</td></tr>
+      <tr><th>Leads</th><td>Qualifies and follows up for the agent</td><td>Routes leads by area, price or rotation; flags slow follow-up</td><td>Office-wide routing, referral tracking, recruiting pipeline</td></tr>
+      <tr><th>Controls</th><td>Agent approves client-facing actions</td><td>Team lead sets templates, rules and what agents can send</td><td>Broker compliance review, advertising checks, audit log, roles and permissions</td></tr>
+      <tr><th>Reporting</th><td>Personal pipeline and sources</td><td>Team leaderboard, response times, conversion by agent</td><td>Office and agent production, compliance status, onboarding progress</td></tr>
+      <tr><th>Extras</th><td></td><td>Shared listings and team brand voice</td><td>New-agent onboarding coach, policy answers, multi-office data separation</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="margin-top:22px;">What exists today and what we still build</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Capability</th><th>Status</th><th>Where it comes from</th></tr></thead>
+    <tbody>
+      <tr><td>Chat over live MLS® data, home evaluation with CMA PDF, nightly self-check</td><td><span class="status live">Live for OIH</span></td><td>HAI and the valuation engine on ottawaidealhomes.ca</td></tr>
+      <tr><td>Drafting assistant for replies, follow-ups, ads and reviews; approval before sending</td><td><span class="status live">Live for OIH</span></td><td>HAIPA in the OIH admin panel</td></tr>
+      <tr><td>Google Ads, Meta Ads, Google Business Profile, Calendly, mailbox sync</td><td><span class="status live">Live for OIH</span></td><td>OIH admin integrations</td></tr>
+      <tr><td>Assessment chat, proposals, client portal, file attachments, NRGTech CRM basics</td><td><span class="status live">Live for NRGTech</span></td><td>NRG AI and nrgtech.ca/admin</td></tr>
+      <tr><td>One platform serving many agents, each with separate data, billing and settings</td><td><span class="status build">To build</span></td><td>Biggest piece of work: today each system serves one business</td></tr>
+      <tr><td>Phone app, per-agent memory, CRM and Gmail connectors, team and brokerage roles</td><td><span class="status build">To build</span></td><td>New</td></tr>
+      <tr><td>Two-way voice conversation</td><td><span class="status build">Later</span></td><td>Add-on once usage and costs are known</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>Launch plan.</b> The full agent is built before the first customer arrives. At launch, a <b>founding-member offer</b> gives the first 20 solo agents $49.99 locked for life, in return for feedback and a testimonial. Teams and brokerages open once roles and data separation have run with the founding members.</div>
+</div></section>
+
+<section id="agent-pricing"><div class="wrap">
+  <div class="label"><span class="eyebrow">3 · Pricing</span></div>
+  <h2>NRG AI Agent pricing</h2>
+  <div class="tablebox"><table>
+    <thead><tr><th>Plan</th><th class="num">AI Agent</th><th class="num">MLS® data</th><th class="num">Monthly total</th><th class="num">Annual total</th><th>Seats included</th><th class="num">Extra seat</th></tr></thead>
+    <tbody>
+      <tr><th>Solo agent</th><td class="num">$49.99</td><td class="num">$79</td><td class="num">$128.99</td><td class="num">$1,447</td><td>1</td><td class="num">n/a</td></tr>
+      <tr><th>Team (2 to 15 agents)</th><td class="num">$179</td><td class="num">$79</td><td class="num">$258</td><td class="num">$2,738</td><td>5, including the team lead</td><td class="num">$24.99</td></tr>
+      <tr><th>Brokerage (up to 50 agents)</th><td class="num">$499</td><td class="num">$149</td><td class="num">$648</td><td class="num">$6,778</td><td>15, plus broker console</td><td class="num">$19.99</td></tr>
+      <tr><th>Brokerage, 50+ agents</th><td class="num" colspan="4">Custom quote</td><td>Multi-office, single sign-on</td><td class="num">from $14.99</td></tr>
+    </tbody>
+  </table></div>
+  <div class="col">
+    <p><b>The MLS® data connection.</b> Every client gets their own feed through SimplyRETS, exactly as the OIH site works today. SimplyRETS charges US$49 a month on the Basic plan (US$99 on Premium, which brokerages need for their volume) plus US$99 once to connect. We charge <b>$79 a month</b> for solo agents and teams and <b>$149</b> for brokerages, which covers the feed, the one-time fee within the first year, and currency swings. One feed serves both the AI Agent and the website listing search, so a client never pays for it twice. It applies to the agent, to Listing Search, and to every package from Presence up; Launch has no listings and no feed.</p>
+    <p><b>Annual price.</b> Two months free applies to our services: the solo agent is $499 a year instead of $599.88. The data connection is billed for all 12 months ($948 a year, or $1,788 for brokerages) because SimplyRETS bills us every month.</p>
+    <p><b>Why these team and brokerage prices.</b> A team pays $35.80 per included seat, about 72 percent of the solo price, and a brokerage $33.27, about 67 percent, for routing, roles and broker oversight a solo agent does not need. Team agents use the agent less than a solo agent on average, so the margin holds at about 61 percent for teams and 68 percent for brokerages. A team that grows past 12 agents is cheaper on the brokerage plan, which is the natural upgrade path. A 40-agent brokerage pays $999 a month, about $25 per agent.</p>
+    <p><b>Included use.</b> Text chat at normal working volume and all background work such as morning briefs and follow-up drafts. No voice conversation in this version, which keeps the running cost low. SMS and ad spend are passed through at cost.</p>
+    <p><b>Trial.</b> 14 days free with no card, starting from the NRG AI assessment.</p>
+  </div>
+</div></section>
+
+<section id="services"><div class="wrap">
+  <div class="label"><span class="eyebrow">4 · Services</span></div>
+  <h2>The 11 services, as subscriptions</h2>
+  <div class="col"><p>Each service is a product with a fixed scope, sold alone or added to the agent. The work is AI-first and reviewed by our team, which is what makes these prices sustainable. Prices shown are for a solo agent. Teams pay 2× and brokerages 4× for any single service, which covers agent profiles, shared pipelines and multi-location work; most teams and brokerages will buy a package instead.</p></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Service</th><th>Plan and what's included</th><th class="num">Monthly</th><th class="num">Annual</th></tr></thead>
+    <tbody>{{SVC_ROWS}}</tbody>
+  </table></div>
+  <p class="sub"><b>MLS® data connection</b>, required for Listing Search and the AI Agent: $79 a month (solo, team) or $149 (brokerage), one per client account. Always at cost, no markup: domain, SMS, ad spend, and third-party software the client chooses to keep.</p>
+</div></section>
+
+<section id="plans"><div class="wrap">
+  <div class="label"><span class="eyebrow">5 · Plans</span></div>
+  <h2>Solo agent packages, $19.99 to $499 a month</h2>
+  <div class="col"><p>Two plans without the agent, so every agent at the booth has a yes, and three built around it. The step from Presence to Essentials is $20 a month and adds the agent and the CRM. That small step is deliberate: it is how most website-only buyers become agent customers.</p></div>
+  <div class="plans">{{PLAN_CARDS}}</div>
+  <p class="sub">The large price is what the client pays each month, including the MLS® data connection where the package has listings. "Separately" is the same items bought on their own, with the same data connection.</p>
+</div></section>
+
+<section id="teams"><div class="wrap">
+  <div class="label"><span class="eyebrow">6 · Teams</span></div>
+  <h2>Team packages, 2 to 15 agents</h2>
+  <div class="col"><p>Built around how a team works: one brand, one shared pipeline, leads routed to the right agent, and a team lead who can see who follows up. Agent packages include 5 seats; each extra agent is $24.99 a month.</p></div>
+  <div class="plans">{{TEAM_CARDS}}</div>
+</div></section>
+
+<section id="brokerages"><div class="wrap">
+  <div class="label"><span class="eyebrow">7 · Brokerages</span></div>
+  <h2>Brokerage packages, up to 50 agents</h2>
+  <div class="col"><p>Built for the broker of record: an office brand with a page for every agent, office-wide routing and referrals, compliance review of what agents send, and production reporting. Agent packages include 15 seats and the broker console; each extra agent is $19.99 a month. Brokerages over 50 agents or with several offices get a custom quote.</p></div>
+  <div class="plans">{{BROKER_CARDS}}</div>
+</div></section>
+
+<section id="terms"><div class="wrap">
+  <div class="label"><span class="eyebrow">8 · Terms</span></div>
+  <h2>Subscription terms</h2>
+  <div class="twocol">
+    <div><ul class="plain">
+      <li><b>No setup fees, anywhere.</b> The build is paid for by the subscription.</li>
+      <li><b>Annual:</b> pay for 10 months, get 12, on every plan and service.</li>
+      <li><b>AI Agent and marketing services:</b> month to month, cancel anytime.</li>
+      <li><b>Website, branding and CRM builds on monthly billing:</b> 12-month minimum, because the build work happens in month one. After 12 months, month to month. Annual buyers already meet this.</li>
+    </ul></div>
+    <div><ul class="plain">
+      <li><b>Ownership:</b> the domain, content, contacts and photos are always the client's, and we export them on request. The site software is licensed while subscribed; after 24 months the client can take a full copy of their site.</li>
+      <li><b>Upgrades</b> take effect immediately and are prorated. <b>Downgrades</b> take effect at the next renewal.</li>
+      <li><b>MLS® data connection</b> is part of the monthly price of any plan with listings, billed 12 months a year, one feed per client account.</li>
+      <li><b>Pass-through costs</b> (domain, SMS, ad spend) are billed at cost on the same invoice, listed separately.</li>
+    </ul></div>
+  </div>
+</div></section>
+
+<section id="economics"><div class="wrap">
+  <div class="label"><span class="eyebrow">9 · Economics</span></div>
+  <h2>Can we deliver this profitably?</h2>
+  <div class="twocol">
+    <div>
+      <h3>AI Agent running cost, one solo agent</h3>
+      <div class="tablebox"><table style="min-width:0">
+        <tbody>
+          <tr><td>Chat, about 880 turns a month, mostly cached</td><td class="num">$11.40</td></tr>
+          <tr><td>Background work: briefs, drafts, nightly checks</td><td class="num">$5.50</td></tr>
+          <tr><td>Hosting and storage</td><td class="num">$0.75</td></tr>
+          <tr><th>Total per month</th><th class="num">≈ $17.65</th></tr>
+        </tbody>
+      </table></div>
+      <p class="sub">About 65 percent gross margin at $49.99 before support time, now that voice is out. Estimate based on Claude Sonnet 5 API prices and US$1 = CA$1.37. Measure real use in the first 60 days after launch.</p>
+      <h3 style="margin-top:18px;">Team time per package, per month</h3>
+      <div class="tablebox"><table style="min-width:0">
+        <thead><tr><th>Package</th><th class="num">Hours</th><th class="num">Per hour after AI cost</th></tr></thead>
+        <tbody>
+          <tr><td>Solo Growth $249</td><td class="num">≈ 7</td><td class="num">≈ $33</td></tr>
+          <tr><td>Solo Complete $499</td><td class="num">≈ 12</td><td class="num">≈ $40</td></tr>
+          <tr><td>Team Growth $599</td><td class="num">≈ 12</td><td class="num">≈ $44</td></tr>
+          <tr><td>Team Complete $999</td><td class="num">≈ 20</td><td class="num">≈ $46</td></tr>
+          <tr><td>Brokerage Growth $1,599</td><td class="num">≈ 24</td><td class="num">≈ $60</td></tr>
+          <tr><td>Brokerage Complete $2,499</td><td class="num">≈ 38</td><td class="num">≈ $62</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Where the risk is</h3>
+      <ul class="plain">
+        <li><b>Solo Growth and Complete are the thinnest.</b> The $499 cap on our solo service price leaves about $33 to $40 an hour. They work only with AI drafting and the fixed scope above; video, a second ad platform and extra design stay as add-ons. Team and brokerage packages carry the margin.</li>
+        <li><b>Website Starter at $19.99</b> works only on our reusable site framework (the one built for Pouya and Sonya) and with the 12-month minimum. A custom design belongs in Website Pro.</li>
+        <li><b>The MLS® data connection is fully covered.</b> $79 a month against our cost of about $78 in the first year and $67 after, so the feed never eats into the agent's margin. At US$1 = CA$1.50 the Basic feed would cost us $73.50 a month, still covered. Board or PropTx fees, if a board charges them, are confirmed per client before quoting.</li>
+        <li><b>Competitors:</b> AgentLocator charges $249 a month plus $899 setup and AvenueHQ $189 to $299 a month. DIY builders such as RealtyNinja are $69.99 to $89. Solo Essentials at $99 includes the agent and still undercuts all of the done-for-you options.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="transition"><div class="wrap">
+  <div class="label"><span class="eyebrow">10 · Transition</span></div>
+  <h2>Moving from today's offer</h2>
+  <ul class="plain col">
+    <li><b>Current clients</b> (Pouya, Mike, Sonya): keep their agreed terms. Offer the AI Agent at the founding price at launch, and a switch to the matching package when it costs them less.</li>
+    <li><b>Show draw winner:</b> the prize was "Agent Essentials", the old Solo Starter build free plus 3 months. Honour it as the Presence plan with 3 months free, or upgrade the winner to Essentials as a goodwill gesture.</li>
+    <li><b>RRI15 flyer code:</b> it was 15 percent off a setup fee that no longer exists. Honour it as 15 percent off the first year.</li>
+    <li><b>Public prices:</b> the site and NRG AI currently refuse to quote any price, by design. Both change in the next phase: prices go on the site, and NRG AI recommends a plan with its price at the end of the assessment.</li>
+    <li><b>The pricing engine</b> in the admin panel (the catalog behind proposals) is rebuilt around plans, services and seats, with monthly and annual billing through Stripe subscriptions.</li>
+  </ul>
+</div></section>
+
+<section id="decisions"><div class="wrap">
+  <div class="label"><span class="eyebrow">11 · Agreed</span></div>
+  <h2>Decisions agreed on 23 October</h2>
+  <ul class="plain col">
+    <li>The full AI Agent is built before the first customer. No beta period.</li>
+    <li>Voice is out of the first version. Solo agent price $49.99 a month.</li>
+    <li>The $499 cap applies to our service price for solo agents. Teams and brokerages have their own packages, above.</li>
+    <li>MLS® data comes through each client's own SimplyRETS feed, as on the OIH site, with its cost added to the monthly price of any plan that uses listings (26 October).</li>
+    <li>Annual billing: 2 months free on everything.</li>
+    <li>12-month minimum on monthly website, branding and CRM plans.</li>
+    <li>Founding-member offer for the first 20 solo agents at launch.</li>
+    <li>Tagline: "The AI agent behind your real estate business."</li>
+    <li>14-day free trial of the agent, no card.</li>
+  </ul>
+</div></section>
+
+<section id="build"><div class="wrap">
+  <div class="label"><span class="eyebrow">12 · Build plan</span></div>
+  <h2>How we get from here to launch</h2>
+  <div class="col"><p>Two tracks run side by side. The website and sales flow can go live first with a waiting list, so the show leads have somewhere to land while the agent is finished.</p></div>
+  <div class="tablebox"><table>
+    <thead><tr><th>Step</th><th>What gets built</th><th>Depends on</th></tr></thead>
+    <tbody>
+      <tr><th>A1 · Offer in the system</th><td>Replace today's price catalog with packages, services and seats for solo, team and brokerage, monthly and annual.</td><td>This proposal</td></tr>
+      <tr><th>A2 · Website</th><td>New homepage, NRG AI Agent page, Services, public Pricing with a solo / team / brokerage switch, Teams and Brokerages pages. Founding-member waiting list.</td><td>A1</td></tr>
+      <tr><th>A3 · NRG AI assessment</th><td>NRG AI may now quote prices. The assessment ends with a recommended package and price, the trial offer, and a sign-up link instead of a proposal for most visitors. Custom quotes stay for brokerages over 50 agents.</td><td>A1</td></tr>
+      <tr><th>A4 · Billing</th><td>Stripe subscriptions: monthly and annual prices, seat quantities, 14-day trial without card, founding-member price lock, 12-month minimum, customer billing page.</td><td>A1, Stripe setup</td></tr>
+      <tr><th>A5 · Admin panel</th><td>Inquiries become leads with a recommended package; new Customers view with plan, seats, billing status and monthly revenue; proposals kept for custom work.</td><td>A3, A4</td></tr>
+      <tr><th>B1 · Agent platform</th><td>One system serving many agents, each with separate data, sign-in and settings; team and brokerage roles. Separate app at agent.nrgtech.ca.</td><td>Cloudflare Workers paid plan</td></tr>
+      <tr><th>B2 · Knowledge and data</th><td>Verified Ontario real estate knowledge with calculators for land transfer tax, mortgage insurance and the stress test; MLS® search and the valuation engine moved over from OIH; one SimplyRETS feed per client, shared by the agent and the website.</td><td>SimplyRETS account and board approval for each client</td></tr>
+      <tr><th>B3 · The agent itself</th><td>Chat with tools, per-agent memory, drafts with approval, morning brief, nightly self-checks, the phone app.</td><td>B1, B2</td></tr>
+      <tr><th>B4 · Connections</th><td>Gmail and Microsoft 365, calendars, Google Business Profile, Instagram and Facebook, spreadsheet import, Follow Up Boss and GoHighLevel, the website chat widget.</td><td>Google and Microsoft app verification</td></tr>
+      <tr><th>B5 · Launch</th><td>End-to-end tests like the client-journey test, founding members invited from the waiting list.</td><td>A2 to A5, B1 to B4</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="margin-top:20px;">Start these now, because they take weeks</h3>
+  <ul class="plain col">
+    <li><b>SimplyRETS onboarding for each client</b>, started the day a client signs: every feed needs the client's board IDX/VOW approval, which can take one to three weeks.</li>
+    <li><b>Google app verification</b> for Gmail and Calendar access. Reading Gmail requires Google's security review, which can take several weeks.</li>
+    <li><b>Cloudflare Workers paid plan</b> ($5 US a month). The free plan's limits already caused the Google Ads outage on the OIH site.</li>
+    <li><b>Stripe:</b> confirm the account is ready for subscriptions in CAD, with tax settings for Ontario HST.</li>
+  </ul>
+</div></section>
+</div>

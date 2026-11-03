@@ -1,0 +1,708 @@
+<title>NRG Agent Proposal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (760px) that widens to 1120px for phone screens, tables and the connection grid. NRGTech light booth-slide look. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #eef2f5;
+  --ink: #13131a;
+  --ink-2: #3b3d48;
+  --muted: #676a76;
+  --line: rgba(19,19,26,.10);
+  --teal: #1f7d90;
+  --teal-soft: rgba(79,167,184,.15);
+  --indigo: #6b79d6;
+  --indigo-soft: rgba(107,121,214,.13);
+  --amber: #a5670f;
+  --amber-soft: rgba(214,150,40,.14);
+  --red: #b4432f;
+  --red-soft: rgba(196,80,60,.12);
+  --phone: #0c0d10;
+  --glow-a: rgba(79,167,184,.20);
+  --glow-b: rgba(107,121,214,.16);
+  --font: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f12; --surface: #15181c; --surface-2: #1c2025; --ink: #eef0f3; --ink-2: #c5c9d0; --muted: #959aa4;
+    --line: rgba(255,255,255,.10); --teal: #63bccb; --teal-soft: rgba(79,167,184,.18); --indigo: #8f9bea; --indigo-soft: rgba(124,140,224,.16);
+    --amber: #e3a84a; --amber-soft: rgba(227,168,74,.14); --red: #e58a78; --red-soft: rgba(229,138,120,.13); --phone: #000;
+    --glow-a: rgba(79,167,184,.14); --glow-b: rgba(107,121,214,.12); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f12; --surface: #15181c; --surface-2: #1c2025; --ink: #eef0f3; --ink-2: #c5c9d0; --muted: #959aa4;
+  --line: rgba(255,255,255,.10); --teal: #63bccb; --teal-soft: rgba(79,167,184,.18); --indigo: #8f9bea; --indigo-soft: rgba(124,140,224,.16);
+  --amber: #e3a84a; --amber-soft: rgba(227,168,74,.14); --red: #e58a78; --red-soft: rgba(229,138,120,.13); --phone: #000;
+  --glow-a: rgba(79,167,184,.14); --glow-b: rgba(107,121,214,.12); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  background-image: radial-gradient(ellipse 60% 40% at 8% 0%, var(--glow-a), transparent 70%), radial-gradient(ellipse 50% 40% at 100% 18%, var(--glow-b), transparent 70%);
+  background-repeat: no-repeat;
+}
+.page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; }
+.col { max-width: 760px; margin: 0 auto; }
+.wide { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.15; }
+p { margin: 0; }
+a { color: var(--teal); }
+.label { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; color: var(--teal); }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.chip.launch { background: var(--teal-soft); color: var(--teal); }
+.chip.p2 { background: var(--indigo-soft); color: var(--indigo); }
+.chip.later { background: var(--surface-2); color: var(--muted); }
+.chip.no { background: var(--red-soft); color: var(--red); }
+.chip.partner { background: var(--amber-soft); color: var(--amber); }
+
+/* hero */
+header.hero { display: grid; gap: 22px; padding-block: 24px 8px; }
+header.hero h1 { font-size: clamp(36px, 6vw, 58px); font-weight: 800; letter-spacing: -1.4px; }
+header.hero h1 span { color: var(--teal); }
+.lede { font-size: 19px; color: var(--ink-2); max-width: 660px; }
+.status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--amber); background: var(--amber-soft); padding: 6px 12px; border-radius: 999px; width: fit-content; }
+
+/* sections */
+section { padding-block: 56px 0; }
+.sec-head { display: grid; gap: 10px; margin-bottom: 26px; }
+.sec-head h2 { font-size: clamp(26px, 3.6vw, 34px); font-weight: 750; letter-spacing: -.6px; }
+.sec-head p { color: var(--ink-2); font-size: 16.5px; max-width: 680px; }
+.prose p + p { margin-top: 14px; }
+.prose { color: var(--ink-2); }
+.prose b { color: var(--ink); }
+
+/* principles */
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.principle { padding: 18px 18px 20px; border-top: 2px solid var(--teal); background: var(--surface); border-radius: 0 0 12px 12px; }
+.principle h3 { font-size: 16.5px; font-weight: 700; }
+.principle p { font-size: 14.5px; color: var(--ink-2); margin-top: 6px; }
+
+/* phones */
+.phones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-items: start; }
+@media (max-width: 1020px) { .phones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .phones { grid-template-columns: minmax(0, 1fr); } }
+.phone-wrap { display: grid; gap: 12px; justify-items: center; min-width: 0; }
+.phone { width: 100%; max-width: 270px; background: var(--phone); border-radius: 38px; padding: 9px; box-shadow: 0 24px 50px -16px rgba(19,19,26,.45); }
+.screen { background: var(--surface); border-radius: 30px; height: 540px; overflow: hidden; display: flex; flex-direction: column; font-size: 12px; line-height: 1.4; color: var(--ink); }
+.notch { width: 84px; height: 22px; background: var(--phone); border-radius: 12px; margin: 8px auto 4px; flex: none; }
+.s-top { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px 8px; border-bottom: 1px solid var(--line); flex: none; }
+.s-top b { font-size: 13.5px; }
+.s-top small { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.s-body { flex: 1; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.s-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); flex: none; padding: 7px 4px 10px; text-align: center; font-size: 10px; color: var(--muted); }
+.s-tabs .on { color: var(--teal); font-weight: 700; }
+.bub { padding: 8px 10px; border-radius: 14px; max-width: 88%; }
+.bub.ai { background: var(--surface-2); border-bottom-left-radius: 4px; }
+.bub.me { background: var(--teal); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: var(--surface); display: grid; gap: 5px; }
+.card .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.card .row { display: flex; justify-content: space-between; gap: 8px; }
+.card .num { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { font-size: 10.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--teal); color: var(--teal); }
+.btn.pri { background: var(--teal); color: #fff; }
+.input { margin-top: auto; border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; color: var(--muted); display: flex; justify-content: space-between; }
+.todo { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.todo i { width: 13px; height: 13px; border: 1.5px solid var(--muted); border-radius: 4px; flex: none; margin-top: 1px; }
+.todo .due { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; }
+.todo .due.hot { color: var(--red); font-weight: 600; }
+.pill-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.pill { font-size: 9.5px; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.conn { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); display: inline-block; margin-right: 6px; }
+.dot.off { background: var(--muted); opacity: .5; }
+.phone-cap { text-align: center; max-width: 270px; }
+.phone-cap b { display: block; font-size: 15px; }
+.phone-cap span { font-size: 13.5px; color: var(--muted); }
+
+/* capabilities */
+.caps { display: grid; gap: 14px; }
+.cap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .cap { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+.cap h3 { font-size: 18px; font-weight: 700; }
+.cap .side { display: grid; gap: 8px; align-content: start; }
+.cap .side p { font-size: 13.5px; color: var(--muted); }
+.cap .say { font-family: var(--mono); font-size: 13px; color: var(--teal); background: var(--teal-soft); border-radius: 8px; padding: 8px 10px; }
+.cap ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 15px; display: grid; gap: 5px; }
+.cap .back { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+.cap .back b { color: var(--ink); }
+
+/* how it works flow */
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1.2fr) 40px minmax(0, 1fr); align-items: stretch; gap: 0; }
+@media (max-width: 860px) { .flow { grid-template-columns: minmax(0, 1fr); } .arrow { transform: rotate(90deg); height: 34px; } }
+.fbox { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.fbox.core { border: 2px solid var(--teal); background: linear-gradient(160deg, var(--teal-soft), var(--indigo-soft)); }
+.fbox h3 { font-size: 15.5px; font-weight: 700; margin-bottom: 8px; }
+.fbox ul { margin: 0; padding-left: 16px; font-size: 13.5px; color: var(--ink-2); display: grid; gap: 4px; }
+.arrow { display: flex; align-items: center; justify-content: center; color: var(--teal); font-size: 22px; }
+
+/* tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--surface-2); }
+tr:last-child td { border-bottom: none; }
+td.what { color: var(--ink-2); min-width: 260px; }
+td.tool { font-weight: 600; min-width: 170px; }
+td.note { color: var(--muted); font-size: 13px; min-width: 200px; }
+.cat-row td { background: var(--bg); font-family: var(--mono); font-size: 11.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--teal); font-weight: 600; padding-block: 8px; }
+.legend { display: flex; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 14px; font-size: 13px; color: var(--muted); align-items: center; }
+
+/* trust ladder */
+.ladder { display: grid; gap: 10px; }
+.rung { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; align-items: start; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 600px) { .rung { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.rung .lvl { font-weight: 700; font-size: 15px; }
+.rung .lvl small { display: block; font-weight: 500; font-size: 12.5px; color: var(--muted); }
+.rung p { font-size: 14.5px; color: var(--ink-2); }
+
+/* two-col lists */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 700px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; }
+.panel h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.panel ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--ink-2); display: grid; gap: 5px; }
+.panel.cant { background: var(--red-soft); border-color: transparent; }
+
+/* plans */
+.plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 8px; align-content: start; }
+.plan.feat { border: 2px solid var(--teal); }
+.plan h3 { font-size: 16px; }
+.plan .price { font-family: var(--mono); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.plan .price small { font-family: var(--font); font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.plan ul { margin: 0; padding-left: 16px; font-size: 13.5px; color: var(--ink-2); display: grid; gap: 4px; }
+
+/* roadmap */
+.road { display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 8px; }
+.stage { position: relative; padding: 0 0 26px 26px; }
+.stage::before { content: ""; position: absolute; left: -8px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 3px solid var(--teal); }
+.stage .when { font-family: var(--mono); font-size: 12px; color: var(--teal); font-weight: 600; letter-spacing: 1px; }
+.stage h3 { font-size: 18px; margin-top: 2px; }
+.stage p { color: var(--ink-2); font-size: 14.5px; margin-top: 6px; }
+.stage ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; display: grid; gap: 4px; }
+
+/* decisions */
+.decisions { counter-reset: d; display: grid; gap: 12px; }
+.decision { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 16px 58px; position: relative; }
+.decision::before { counter-increment: d; content: counter(d); position: absolute; left: 16px; top: 15px; width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; justify-content: center; }
+.decision h3 { font-size: 16px; }
+.decision p { font-size: 14.5px; color: var(--ink-2); margin-top: 4px; }
+.decision .rec { margin-top: 8px; font-size: 14px; color: var(--ink); }
+.decision .rec b { color: var(--teal); }
+footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .phone { transition: transform .25s ease; } .phone:hover { transform: translateY(-3px); } }
+</style>
+
+<div class="page">
+
+<div class="col">
+<header class="hero">
+  <div class="meta-row"><span>NRG AGENT · PRODUCT PROPOSAL v1</span><span>28 OCTOBER 2026</span><span>PREPARED FOR ROOZBEH &amp; NARGES</span></div>
+  <h1>Your real estate PA, <span>in your pocket.</span></h1>
+  <p class="lede">NRG Agent is an AI assistant for Canadian agents, teams and brokerages that runs the busywork of the business from one chat on the phone. You ask in plain words; it works in the background across MLS®, email, texts, WhatsApp, calendar, CRM and files, then brings back the result, ready to approve.</p>
+  <div class="status">Draft for review · nothing here is built yet</div>
+</header>
+</div>
+
+<!-- ======================= -->
+<section class="col">
+  <div class="sec-head">
+    <div class="label">The idea</div>
+    <h2>One chat that runs the business behind it.</h2>
+  </div>
+  <div class="prose">
+    <p>An agent's day is split across a dozen apps: the MLS® system, Gmail or Outlook, texts, WhatsApp, a CRM, a calendar, Drive, Canva, the board's forms. Most of what happens in those apps is routine: answer a new lead, book a showing, pull comps, chase a condition deadline, post the new listing, remind a past client about their home anniversary.</p>
+    <p><b>NRG Agent connects to those tools once and then does that routine work for the agent.</b> Almost everything happens in a single conversation. The agent types or dictates what they need. NRG Agent plans the steps, does them in the background, and answers with a result card: a drafted reply to approve, a CMA to send, a showing route, a list of tomorrow's deadlines. It also watches everything it is connected to and starts work on its own when something happens, like a new lead at 11 pm or a buyer's reply on WhatsApp, then notifies the agent with what it already prepared.</p>
+  </div>
+</section>
+
+<section class="wide">
+  <div class="col sec-head" style="margin-left:auto;margin-right:auto;">
+    <div class="label">Principles</div>
+    <h2>Five rules the product is built on.</h2>
+  </div>
+  <div class="principles">
+    <div class="principle"><h3>Chat is the app</h3><p>No menus to learn. Ask in plain English, by typing or dictating. Everything else on screen exists to support the conversation.</p></div>
+    <div class="principle"><h3>It works while you don't</h3><p>Background jobs watch your inbox, MLS® feed, calendar and deals around the clock, and prepare the next step before you ask.</p></div>
+    <div class="principle"><h3>You stay in control</h3><p>Anything that leaves your account starts as a draft you approve with one tap. You choose what it may do on its own, one action type at a time.</p></div>
+    <div class="principle"><h3>Canadian by default</h3><p>CASL consent on every contact, PIPEDA handling, provincial rules, FINTRAC records, CAD, and your own board-approved MLS® feed.</p></div>
+    <div class="principle"><h3>Clean on a phone</h3><p>Four tabs, large tap targets, one-tap approvals from the notification itself. Built for the car park between showings.</p></div>
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="wide">
+  <div class="col sec-head" style="margin-left:auto;margin-right:auto;">
+    <div class="label">The app</div>
+    <h2>Four tabs. Chat does the work.</h2>
+    <p>Sample screens with example content, to show the shape of the app. The final design will follow the NRGTech light look.</p>
+  </div>
+  <div class="phones">
+
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="s-top"><b>NRG Agent</b><small>9:41</small></div>
+        <div class="s-body">
+          <div class="bub me">Pull comps for 42 Maple Cres, Kanata. 3 bed semi, needs a CMA for the Patels tonight.</div>
+          <div class="bub ai">Done. 6 sales within 1 km in the last 90 days. Here's the draft.</div>
+          <div class="card">
+            <span class="k">CMA · 42 Maple Cres</span>
+            <div class="row"><span>Suggested range</span><span class="num">$812K–$846K</span></div>
+            <div class="row"><span>Comparables</span><span class="num">6 sold · 2 active</span></div>
+            <div class="row"><span>Avg days on market</span><span class="num">14</span></div>
+            <div class="btns"><span class="btn pri">Email to the Patels</span><span class="btn">Open PDF</span></div>
+          </div>
+          <div class="bub ai">Want me to book a listing appointment? They're free Thursday after 6.</div>
+          <div class="input"><span>Message NRG Agent</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Dictate"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+        </div>
+        <div class="s-tabs"><span class="on">Chat</span><span>Today</span><span>Clients</span><span>More</span></div>
+      </div></div>
+      <div class="phone-cap"><b>Chat</b><span>Ask for anything. Results come back as cards you can act on.</span></div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="s-top"><b>Today</b><small>Tue 28 Oct</small></div>
+        <div class="s-body">
+          <div class="card"><span class="k">Morning brief</span><span>3 showings, 2 new leads overnight (replies drafted), financing condition on 18 Elm due <b>tomorrow 5 pm</b>.</span></div>
+          <div class="card"><span class="k">Waiting for you · 3</span>
+            <div class="row"><span>Reply to Sam Ortiz (web lead)</span><span class="btn pri">Send</span></div>
+            <div class="row"><span>WhatsApp to the Hendersons</span><span class="btn pri">Send</span></div>
+            <div class="row"><span>Instagram post: 251 Tofino</span><span class="btn">Review</span></div>
+          </div>
+          <div class="todo"><i></i><span>Call lender re 18 Elm financing</span><span class="due hot">today</span></div>
+          <div class="todo"><i></i><span>FINTRAC ID for the Patels</span><span class="due">Thu</span></div>
+          <div class="todo"><i></i><span>Order sign for 9 Birch</span><span class="due">Fri</span></div>
+        </div>
+        <div class="s-tabs"><span>Chat</span><span class="on">Today</span><span>Clients</span><span>More</span></div>
+      </div></div>
+      <div class="phone-cap"><b>Today</b><span>The brief, approvals waiting, showings and to-dos in one list.</span></div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="s-top"><b>Sam Ortiz</b><small>Buyer · hot</small></div>
+        <div class="s-body">
+          <div class="pill-row"><span class="pill">Kanata · Stittsville</span><span class="pill">$700–800K</span><span class="pill">3 bed</span><span class="pill">CASL: express</span></div>
+          <div class="card"><span class="k">What NRG Agent knows</span><span>Pre-approved with TD. Two kids, wants a short school run. Prefers WhatsApp after 6 pm.</span></div>
+          <div class="card"><span class="k">Timeline</span>
+            <span>Oct 26 · Web lead, asked about 251 Tofino</span>
+            <span>Oct 26 · Replied in 2 min (approved)</span>
+            <span>Oct 27 · Viewed 4 listings you sent</span>
+          </div>
+          <div class="card"><span class="k">Next step</span><span>3 new matches today. Send them?</span><div class="btns"><span class="btn pri">Send matches</span><span class="btn">Book showings</span></div></div>
+        </div>
+        <div class="s-tabs"><span>Chat</span><span>Today</span><span class="on">Clients</span><span>More</span></div>
+      </div></div>
+      <div class="phone-cap"><b>Clients</b><span>Every person, deal and conversation, kept up to date for you.</span></div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="phone"><div class="screen">
+        <div class="notch"></div>
+        <div class="s-top"><b>Connections</b><small>9 of 14</small></div>
+        <div class="s-body">
+          <div class="conn"><span><span class="dot"></span>MLS® feed (SimplyRETS)</span><small>OREB</small></div>
+          <div class="conn"><span><span class="dot"></span>Outlook mail + calendar</span><small>on</small></div>
+          <div class="conn"><span><span class="dot"></span>WhatsApp Business</span><small>on</small></div>
+          <div class="conn"><span><span class="dot"></span>NRGTech website + CRM</span><small>on</small></div>
+          <div class="conn"><span><span class="dot"></span>Google Drive</span><small>on</small></div>
+          <div class="conn"><span><span class="dot"></span>Canva</span><small>on</small></div>
+          <div class="conn"><span><span class="dot off"></span>Follow Up Boss</span><small>Connect</small></div>
+          <div class="conn"><span><span class="dot off"></span>Slack</span><small>Connect</small></div>
+          <div class="card"><span class="k">Autopilot</span><span>First reply to new web leads after 9 pm: <b>on</b>. Everything else asks first.</span></div>
+        </div>
+        <div class="s-tabs"><span>Chat</span><span>Today</span><span>Clients</span><span class="on">More</span></div>
+      </div></div>
+      <div class="phone-cap"><b>More</b><span>Connections, autopilot rules, notifications and your voice.</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="wide">
+  <div class="col sec-head" style="margin-left:auto;margin-right:auto;">
+    <div class="label">What it does</div>
+    <h2>The work NRG Agent takes over.</h2>
+    <p>Grouped by the jobs in an agent's week. For each one: something you might say, what happens in the background, and what you get back.</p>
+  </div>
+  <div class="caps">
+
+    <div class="cap">
+      <div class="side"><h3>Leads and first response</h3><div class="say">"Anything new overnight?"</div><p>Speed to lead is where most deals are won or lost.</p></div>
+      <div>
+        <ul>
+          <li>Captures leads from your website, NRG AI chat, Realtor.ca and portal emails, Facebook and Google forms, texts and WhatsApp.</li>
+          <li>Checks the CRM for duplicates, scores the lead, and drafts a first reply in your voice with listings that match what they asked about.</li>
+          <li>Asks two or three qualifying questions on its own and records the answers: timeline, budget, pre-approval, areas.</li>
+          <li>For teams, routes the lead by area, price or rotation and alerts the right agent.</li>
+        </ul>
+        <p class="back"><b>You get:</b> a lead card with the reply ready to send. Turn on autopilot and the first reply goes out in under a minute, day or night.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Follow-up and nurture</h3><div class="say">"Who should I call today?"</div><p>The work that slips when you're busy.</p></div>
+      <div>
+        <ul>
+          <li>Watches every conversation and drafts the follow-up when a client goes quiet, on the channel they actually reply on.</li>
+          <li>Runs nurture plans: new matches for buyers, market updates for past clients, birthdays and home anniversaries.</li>
+          <li>Checks CASL consent before anything promotional goes out, and records how consent was given.</li>
+          <li>Ranks who to call each day by intent: viewed a listing twice, opened a CMA, asked about mortgage rates.</li>
+        </ul>
+        <p class="back"><b>You get:</b> a short call list each morning, and follow-ups waiting in Today for one-tap approval.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Listings, MLS® and market data</h3><div class="say">"3 bed in Barrhaven under 750, with a garage"</div><p>Pro, Team and Brokerage plans.</p></div>
+      <div>
+        <ul>
+          <li>Searches your own MLS® feed by plain description, including sold data where your board allows it.</li>
+          <li>Sets listing alerts for each buyer and sends new matches automatically or after your approval.</li>
+          <li>Answers market questions with real numbers: days on market, list-to-sale ratio, price trends by area.</li>
+          <li>Watches price changes and new listings on streets your clients care about.</li>
+        </ul>
+        <p class="back"><b>You get:</b> listing cards to share in one tap, and a weekly market note per area.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Valuations and CMAs</h3><div class="say">"Value 120 Whitestone Dr"</div><p>Built on the Home Evaluation engine already live for Ottawa Ideal Homes.</p></div>
+      <div>
+        <ul>
+          <li>Pulls comparables, adjusts for differences, and explains the range in plain words.</li>
+          <li>Produces a branded CMA PDF and drafts the email to the seller.</li>
+          <li>Flags what the feed doesn't know (in Ottawa, square footage and garage are often missing) so you can add it.</li>
+        </ul>
+        <p class="back"><b>You get:</b> a CMA in minutes, not an evening.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Showings and calendar</h3><div class="say">"Book the 3 Kanata ones for Saturday morning"</div><p>Between showings, from the car.</p></div>
+      <div>
+        <ul>
+          <li>Proposes times that fit your calendar and the client's, plans the route with drive times, and confirms with the client.</li>
+          <li>Sends reminders, the day's itinerary, and a feedback request after each showing.</li>
+          <li>Requests showings through BrokerBay or ShowingTime where an integration is available; otherwise prepares the request for you.</li>
+        </ul>
+        <p class="back"><b>You get:</b> the day's route in Today and calendar events with addresses, lockbox notes and client details.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Deals and deadlines</h3><div class="say">"What's due on 18 Elm?"</div><p>Where missed dates cost real money.</p></div>
+      <div>
+        <ul>
+          <li>Builds a deal file from the accepted offer: conditions, deposit due date, closing date, lawyers, lender.</li>
+          <li>Reminds you and the client before every condition and deposit deadline, and drafts the waiver or amendment request.</li>
+          <li>Keeps the FINTRAC checklist for each deal: client ID record, receipt of funds, PEP and third-party determinations.</li>
+          <li>Files documents from email and e-signature into the right deal folder.</li>
+        </ul>
+        <p class="back"><b>You get:</b> a deadline list that never forgets, and a deal folder ready for your broker's review.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Marketing and content</h3><div class="say">"New listing post for 251 Tofino"</div><p>Always reviewed before anything is published.</p></div>
+      <div>
+        <ul>
+          <li>Writes listing descriptions, social captions, emails and newsletters in your voice.</li>
+          <li>Fills your Canva brand templates with the listing photos and details.</li>
+          <li>Schedules posts to Instagram, Facebook and Google Business Profile, and drafts replies to new reviews.</li>
+          <li>Checks advertising rules before anything goes public: brokerage name, MLS® trademark wording, no misleading claims.</li>
+        </ul>
+        <p class="back"><b>You get:</b> a ready post to review, edit and approve.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Admin, files and notes</h3><div class="say">"Send the Smiths their APS"</div><p>The small tasks that eat the day.</p></div>
+      <div>
+        <ul>
+          <li>Finds documents in Drive, OneDrive or Dropbox and sends them to the right person.</li>
+          <li>Turns voice notes and messages into tasks with due dates, and syncs them with your to-do app.</li>
+          <li>Writes meeting and showing notes to the client's record and your notes app.</li>
+          <li>Answers "where did I leave this" questions across email, chat and files.</li>
+        </ul>
+        <p class="back"><b>You get:</b> fewer apps to open in a day.</p>
+      </div>
+    </div>
+
+    <div class="cap">
+      <div class="side"><h3>Teams and brokerages</h3><div class="say">"How did the team do on lead response this week?"</div><p>Team and Brokerage plans.</p></div>
+      <div>
+        <ul>
+          <li>Lead routing rules, a team leaderboard and shared team knowledge (scripts, area notes, preferred lenders).</li>
+          <li>Broker console: review queue for public ads, audit log of every message the AI sent, and FINTRAC completeness by deal.</li>
+          <li>Office reporting: lead sources, response times, conversion and pipeline by agent.</li>
+          <li>Posts alerts and summaries to Slack or Microsoft Teams channels.</li>
+        </ul>
+        <p class="back"><b>You get:</b> one picture of the whole office, without chasing agents for updates.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="wide">
+  <div class="col sec-head" style="margin-left:auto;margin-right:auto;">
+    <div class="label">How it works</div>
+    <h2>Signals in, work done, results out.</h2>
+    <p>The agent never has to babysit it. Work starts from a chat message or from something that happens in a connected tool.</p>
+  </div>
+  <div class="flow">
+    <div class="fbox">
+      <h3>What it listens to</h3>
+      <ul>
+        <li>Your messages in chat (typed or dictated)</li>
+        <li>New emails, texts, WhatsApp messages</li>
+        <li>New leads from website, forms, portals</li>
+        <li>MLS® changes: new listings, price changes, solds</li>
+        <li>Calendar events and deal deadlines</li>
+        <li>Scheduled routines: 7:30 brief, 21:00 wrap</li>
+      </ul>
+    </div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="fbox core">
+      <h3>NRG Agent core</h3>
+      <ul>
+        <li><b>Planner:</b> breaks a request into steps and picks the tools.</li>
+        <li><b>Skills:</b> lead reply, CMA, showing plan, deal file, post, follow-up and more, each with Canadian rules built in.</li>
+        <li><b>Memory:</b> your clients, deals, preferences and writing voice; learns from every edit you make.</li>
+        <li><b>Guardrails:</b> your autopilot rules, CASL consent checks, ad rules, quiet hours.</li>
+        <li><b>Background worker:</b> runs jobs and retries 24/7, even when the app is closed.</li>
+      </ul>
+    </div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="fbox">
+      <h3>What you get back</h3>
+      <ul>
+        <li>Result cards in chat</li>
+        <li>Approvals waiting in Today</li>
+        <li>Push notifications you can act on from the lock screen</li>
+        <li>To-dos with due dates</li>
+        <li>Updates written to your CRM, calendar and files</li>
+        <li>Daily brief, evening wrap, weekly report</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="col" style="margin:34px auto 0;">
+    <div class="sec-head" style="margin-bottom:16px;">
+      <h2 style="font-size:24px;">Autopilot: you decide what it may do alone</h2>
+      <p>Every action type has a default. You can tighten or loosen each one, and every automatic action can be undone for 10 minutes and is logged.</p>
+    </div>
+    <div class="ladder">
+      <div class="rung"><div class="lvl">Just does it<small>default for internal work</small></div><p>Reading and summarizing email, MLS® and calendar; creating tasks, notes and calendar holds; updating the CRM; filing documents; preparing drafts.</p></div>
+      <div class="rung"><div class="lvl">Asks first<small>default for anything a client sees</small></div><p>Emails, texts and WhatsApp messages to clients; showing confirmations; sending listings and CMAs. You can switch specific ones to automatic, such as the first reply to a new web lead after hours.</p></div>
+      <div class="rung"><div class="lvl">Always asks<small>cannot be automated</small></div><p>Anything published (social posts, ads, newsletters), bulk messages, and any message to a contact without valid CASL consent.</p></div>
+      <div class="rung"><div class="lvl">Never does<small>prepares only</small></div><p>Signing documents, sending offers, moving money, or giving legal, tax or mortgage advice. It prepares the paperwork and the summary; you act.</p></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:34px;">
+    <div class="panel">
+      <h3>Notifications</h3>
+      <ul>
+        <li><b>Right away:</b> hot new lead, client reply, offer received, deadline today, showing in 45 minutes.</li>
+        <li><b>Grouped:</b> approvals waiting, new matches for buyers, review replies.</li>
+        <li><b>Daily and weekly:</b> 7:30 morning brief, 21:00 day wrap, Monday market and pipeline report.</li>
+        <li>Approve, edit or snooze straight from the notification. Quiet hours and a do-not-disturb during showings.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>To-dos</h3>
+      <ul>
+        <li>Created automatically from conversations, emails, deals and showings, with due dates.</li>
+        <li>Manage them in chat: "move the lender call to Thursday", "what's overdue?".</li>
+        <li>Two-way sync with Google Tasks, Microsoft To Do, Todoist or Notion.</li>
+        <li>Team tasks can be assigned to a teammate or an assistant.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="wide">
+  <div class="col sec-head" style="margin-left:auto;margin-right:auto;">
+    <div class="label">Connections</div>
+    <h2>Everything it connects to, and when.</h2>
+    <p>Each connection is a one-time sign-in from the More tab. The status column is an honest read of what each provider allows today.</p>
+  </div>
+  <div class="legend"><span class="chip launch">Beta</span> first version for founding members <span class="chip p2">Launch</span> by public launch <span class="chip later">Later</span> after launch <span class="chip partner">Partner</span> needs a provider agreement <span class="chip no">Not possible</span> no access offered</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tool</th><th>What NRG Agent does with it</th><th>Status</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="4">Listings and data</td></tr>
+        <tr><td class="tool">MLS® via your SimplyRETS feed</td><td class="what">Search, sold data, alerts, CMAs, market stats</td><td><span class="chip launch">Beta</span></td><td class="note">Your board's IDX/VOW approval is needed; we help with the paperwork. Already running for OREB.</td></tr>
+        <tr><td class="tool">Google Maps</td><td class="what">Showing routes, drive times, school and commute questions</td><td><span class="chip launch">Beta</span></td><td class="note"></td></tr>
+        <tr><td class="tool">Realtor.ca</td><td class="what">Leads it sends you by email are captured</td><td><span class="chip launch">Beta</span></td><td class="note">No direct access; read through your email.</td></tr>
+        <tr class="cat-row"><td colspan="4">Email, messages and calendar</td></tr>
+        <tr><td class="tool">Microsoft 365 / Outlook</td><td class="what">Read, draft and send email; calendar; contacts</td><td><span class="chip launch">Beta</span></td><td class="note">Same connection already used for Ottawa Ideal Homes.</td></tr>
+        <tr><td class="tool">Gmail and Google Calendar</td><td class="what">Read, draft and send email; calendar; contacts</td><td><span class="chip launch">Beta</span> calendar <span class="chip p2">Launch</span> mail</td><td class="note">Google requires an app review and a yearly third-party security assessment before an app may read Gmail.</td></tr>
+        <tr><td class="tool">SMS</td><td class="what">Two-way texting from a business number</td><td><span class="chip launch">Beta</span></td><td class="note">Via a provider such as Twilio, on a Canadian number.</td></tr>
+        <tr><td class="tool">WhatsApp Business</td><td class="what">Receive and reply to client WhatsApp messages</td><td><span class="chip launch">Beta</span></td><td class="note">Uses the agent's WhatsApp Business number. Messages after 24 hours of silence need Meta-approved templates.</td></tr>
+        <tr><td class="tool">Personal WhatsApp, iMessage</td><td class="what">Reading personal chats</td><td><span class="chip no">Not possible</span></td><td class="note">Neither offers access to apps. Clients are moved to the business number or SMS.</td></tr>
+        <tr class="cat-row"><td colspan="4">CRM and website</td></tr>
+        <tr><td class="tool">NRGTech CRM and websites</td><td class="what">Leads, contacts, pipeline, consent records, chat concierge, home evaluation</td><td><span class="chip launch">Beta</span></td><td class="note">Built in; no setup.</td></tr>
+        <tr><td class="tool">Follow Up Boss</td><td class="what">Two-way sync of people, notes, tasks and stages</td><td><span class="chip launch">Beta</span></td><td class="note">Open API, already integrated for Ottawa Ideal Homes.</td></tr>
+        <tr><td class="tool">Lofty, HubSpot</td><td class="what">Sync of contacts, notes and tasks</td><td><span class="chip later">Later</span></td><td class="note"></td></tr>
+        <tr><td class="tool">BoldTrail (kvCORE)</td><td class="what">Sync of contacts, notes and tasks</td><td><span class="chip partner">Partner</span></td><td class="note">API access is granted through their partner program.</td></tr>
+        <tr><td class="tool">Other websites</td><td class="what">Lead forms forwarded into NRG Agent</td><td><span class="chip launch">Beta</span></td><td class="note">By email forwarding or a webhook.</td></tr>
+        <tr class="cat-row"><td colspan="4">Files, notes and tasks</td></tr>
+        <tr><td class="tool">Google Drive, OneDrive</td><td class="what">Find, file and share documents by deal</td><td><span class="chip launch">Beta</span></td><td class="note"></td></tr>
+        <tr><td class="tool">Dropbox</td><td class="what">Find, file and share documents</td><td><span class="chip p2">Launch</span></td><td class="note"></td></tr>
+        <tr><td class="tool">Google Tasks, Microsoft To Do, Todoist</td><td class="what">Two-way task sync</td><td><span class="chip p2">Launch</span></td><td class="note"></td></tr>
+        <tr><td class="tool">Notion</td><td class="what">Notes and task databases</td><td><span class="chip p2">Launch</span></td><td class="note"></td></tr>
+        <tr><td class="tool">Apple Reminders, Apple Notes</td><td class="what">Task and note sync</td><td><span class="chip later">Later</span></td><td class="note">Only possible from a native iPhone app (Reminders); Apple Notes offers no access.</td></tr>
+        <tr class="cat-row"><td colspan="4">Marketing</td></tr>
+        <tr><td class="tool">Canva</td><td class="what">Fill brand templates with listing photos and details; export designs</td><td><span class="chip p2">Launch</span></td><td class="note">Automatic template filling depends on the agent's Canva plan; otherwise it opens a ready design in Canva.</td></tr>
+        <tr><td class="tool">Instagram, Facebook</td><td class="what">Schedule posts and Reels, read comments</td><td><span class="chip p2">Launch</span></td><td class="note">Business or creator accounts. Same Meta connection we built for Ottawa Ideal Homes.</td></tr>
+        <tr><td class="tool">Google Business Profile</td><td class="what">Posts, review replies</td><td><span class="chip p2">Launch</span></td><td class="note">Already integrated for Ottawa Ideal Homes.</td></tr>
+        <tr><td class="tool">Mailchimp</td><td class="what">Newsletters and audiences, with CASL consent</td><td><span class="chip p2">Launch</span></td><td class="note"></td></tr>
+        <tr><td class="tool">LinkedIn</td><td class="what">Company page posts</td><td><span class="chip later">Later</span></td><td class="note">Posting to personal profiles is restricted.</td></tr>
+        <tr class="cat-row"><td colspan="4">Deals and showings</td></tr>
+        <tr><td class="tool">DocuSign</td><td class="what">Track envelopes, file signed documents</td><td><span class="chip p2">Launch</span></td><td class="note">You still sign; NRG Agent tracks and files.</td></tr>
+        <tr><td class="tool">Dotloop, SkySlope, Authentisign</td><td class="what">Track transactions and documents</td><td><span class="chip partner">Partner</span></td><td class="note">Partner programs; order based on what our first clients use.</td></tr>
+        <tr><td class="tool">OREA WEBForms and other board forms</td><td class="what">Read completed forms from email to build the deal file</td><td><span class="chip launch">Beta</span></td><td class="note">No direct access; read from the PDFs you receive.</td></tr>
+        <tr><td class="tool">BrokerBay, ShowingTime</td><td class="what">Request and confirm showings</td><td><span class="chip partner">Partner</span></td><td class="note">Until then, confirmation emails are read and the calendar is kept in sync.</td></tr>
+        <tr class="cat-row"><td colspan="4">Team</td></tr>
+        <tr><td class="tool">Slack, Microsoft Teams</td><td class="what">Lead alerts, daily summaries, assign tasks</td><td><span class="chip p2">Launch</span></td><td class="note"></td></tr>
+        <tr class="cat-row"><td colspan="4">Phone</td></tr>
+        <tr><td class="tool">Voice calls</td><td class="what">Answering or placing calls, call notes</td><td><span class="chip later">Later</span></td><td class="note">Not in the first version, as agreed in the offer. Dictation in chat works from day one.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="col">
+  <div class="sec-head">
+    <div class="label">Made for Canada</div>
+    <h2>What "trained on the Canadian market" means in practice.</h2>
+  </div>
+  <div class="prose">
+    <p>NRG Agent runs on Anthropic's Claude models. We don't retrain a model from scratch; that would be slower, costlier and less accurate. Instead, every answer is grounded in three sources, and checked against Canadian rules before anything goes out.</p>
+  </div>
+  <div class="grid2" style="margin-top:20px;">
+    <div class="panel"><h3>1 · A Canadian real estate knowledge base</h3><ul>
+      <li>CREA and MLS® rules, trademark wording, IDX and VOW display rules.</li>
+      <li>Provincial regulators and their ad and conduct rules: RECO and TRESA (ON), BCFSA (BC), RECA (AB), OACIQ (QC) and the others.</li>
+      <li>CASL consent and unsubscribe rules; PIPEDA privacy duties.</li>
+      <li>FINTRAC requirements for real estate: identification, records, suspicious-transaction red flags.</li>
+      <li>Buyer topics: land transfer tax (including Toronto's), the mortgage stress test, FHSA and the Home Buyers' Plan, status certificates.</li>
+    </ul></div>
+    <div class="panel"><h3>2 · Live local data</h3><ul>
+      <li>The agent's own MLS® feed: active, sold and expired listings with photos.</li>
+      <li>Market stats calculated from that data, not from national averages.</li>
+      <li>The Home Evaluation and CMA engine already tested on more than 1,000 Ottawa sales.</li>
+    </ul></div>
+    <div class="panel"><h3>3 · The agent's own business</h3><ul>
+      <li>Their clients, deals, notes and past messages.</li>
+      <li>Their writing voice, learned from what they send and how they edit drafts.</li>
+      <li>Their brokerage's rules and their own preferences.</li>
+    </ul></div>
+    <div class="panel"><h3>Where it stops</h3><ul>
+      <li>Never gives legal, tax or mortgage advice; it explains and points to the lawyer, accountant or lender.</li>
+      <li>Says when the data doesn't know something instead of guessing.</li>
+      <li>Board and brokerage rules win over its defaults.</li>
+      <li>French for Quebec comes after launch.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="col">
+  <div class="sec-head">
+    <div class="label">Privacy and security</div>
+    <h2>Client data is the agent's, and stays protected.</h2>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Data</h3><ul>
+      <li>Encrypted in transit and at rest; each agent's data is kept separate.</li>
+      <li>Connections use the smallest permissions each provider allows, and can be revoked any time.</li>
+      <li>Under Anthropic's commercial terms, client data is not used to train AI models.</li>
+      <li>Full export of clients, notes and documents at any time; deletion on request.</li>
+    </ul></div>
+    <div class="panel"><h3>Oversight</h3><ul>
+      <li>Every message the AI sends is logged with who approved it.</li>
+      <li>Consent record for every contact, used before any promotional message.</li>
+      <li>Brokerages get a review queue and the audit log.</li>
+      <li>Canadian data hosting will be evaluated for brokerages that require it.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="wide">
+  <div class="col sec-head" style="margin-left:auto;margin-right:auto;">
+    <div class="label">Plans</div>
+    <h2>What each plan includes.</h2>
+    <p>The prices already published at nrgtech.ca/pricing. All in CAD per month, before tax; the 14-day free trial needs no card.</p>
+  </div>
+  <div class="plans">
+    <div class="plan"><h3>Assist</h3><div class="price">$49.99<small>/mo</small></div><ul><li>Everything in this proposal except MLS® data</li><li>Leads, follow-ups, brief, to-dos</li><li>Email, SMS, WhatsApp, calendar, CRM, files</li><li>Marketing and content</li></ul></div>
+    <div class="plan feat"><h3>Pro</h3><div class="price">$128.99<small>/mo</small></div><ul><li>Everything in Assist</li><li>Your own MLS® feed ($79 included)</li><li>Listing search, alerts, sold data</li><li>CMAs and valuations</li></ul></div>
+    <div class="plan"><h3>Team</h3><div class="price">$258<small>/mo</small></div><ul><li>Pro for 5 agents (+$24.99 each, up to 15)</li><li>Lead routing, leaderboard</li><li>Shared team knowledge</li><li>Slack or Teams alerts</li></ul></div>
+    <div class="plan"><h3>Brokerage</h3><div class="price">$648<small>/mo</small></div><ul><li>Pro for 15 agents (+$19.99 each, up to 50)</li><li>Broker console and review queue</li><li>Audit log, FINTRAC completeness</li><li>Office reporting</li></ul></div>
+  </div>
+  <p class="col" style="margin:14px auto 0;font-size:14px;color:var(--muted);">Founding members: the first 20 solo agents keep $49.99/mo for as long as they stay subscribed.</p>
+</section>
+
+<!-- ======================= -->
+<section class="col">
+  <div class="sec-head">
+    <div class="label">How we build it</div>
+    <h2>From first version to public launch.</h2>
+    <p>Target timing from the day we start, assuming the decisions below are made in the first week. Each stage ends with something real agents use.</p>
+  </div>
+  <div class="road">
+    <div class="stage"><div class="when">WEEKS 1–3</div><h3>Foundations</h3><p>The installable mobile app, sign-in, the chat, the background worker, memory, autopilot rules, push notifications, Today and to-dos. First connections: NRGTech CRM and website, the MLS® feed, Outlook, Google Calendar and Drive.</p></div>
+    <div class="stage"><div class="when">WEEKS 4–10</div><h3>Founding-member beta</h3><p>Narges uses it daily on Ottawa Ideal Homes first, then up to 10 founding agents.</p><ul><li>Lead capture and first reply, follow-ups, morning brief and day wrap</li><li>Listing search and alerts, CMAs, market notes</li><li>Showings with routes, deal deadlines, FINTRAC checklist</li><li>SMS, WhatsApp Business, Follow Up Boss</li></ul></div>
+    <div class="stage"><div class="when">WEEKS 11–16</div><h3>Public launch</h3><ul><li>Gmail (after Google's review), Canva, Instagram, Facebook, Google Business Profile, Mailchimp, DocuSign</li><li>Slack, Teams, Google Tasks, Microsoft To Do, Todoist, Notion, Dropbox</li><li>Subscriptions open on nrgtech.ca; iPhone and Android app store versions submitted</li></ul></div>
+    <div class="stage"><div class="when">WEEKS 17–24</div><h3>Teams and brokerages</h3><ul><li>Routing, leaderboard, shared knowledge, broker console, review queue, audit log</li><li>Partner integrations as they're approved: BoldTrail, BrokerBay, Dotloop, SkySlope</li><li>Native-only features: Apple Reminders, share sheet, home-screen widgets</li></ul></div>
+    <div class="stage" style="padding-bottom:0;"><div class="when">AFTER LAUNCH</div><h3>Next</h3><p>Voice calls and call notes, French for Quebec, more boards and feeds, commission tracking.</p></div>
+  </div>
+</section>
+
+<!-- ======================= -->
+<section class="col">
+  <div class="sec-head">
+    <div class="label">Decisions for you</div>
+    <h2>Seven choices before we start.</h2>
+    <p>Each has my recommendation. A one-word answer per item is enough.</p>
+  </div>
+  <div class="decisions">
+    <div class="decision"><h3>Where the app lives</h3><p>We kept everything on nrgtech.ca.</p><p class="rec"><b>Recommended:</b> app.nrgtech.ca. A separate address keeps the app's sign-in and storage apart from the marketing site.</p></div>
+    <div class="decision"><h3>Web app first, or app stores first</h3><p>An installable web app can ship in weeks and update daily; app store versions add review time.</p><p class="rec"><b>Recommended:</b> web app first for the beta (it installs to the home screen and sends push notifications on iPhone and Android), then wrap the same app for the App Store and Google Play before public launch.</p></div>
+    <div class="decision"><h3>Which email first</h3><p>Outlook works quickly; Gmail needs Google's app review plus a yearly paid security assessment.</p><p class="rec"><b>Recommended:</b> Outlook and Google Calendar in the beta; start the Gmail review in week 1 so it's ready by launch.</p></div>
+    <div class="decision"><h3>Messaging accounts</h3><p>SMS needs a provider account; WhatsApp needs a verified Meta business and a WhatsApp Business number per agent.</p><p class="rec"><b>Recommended:</b> one Twilio account under NRGTech for all agents' numbers, and verify NRGTech's Meta business now.</p></div>
+    <div class="decision"><h3>The first beta group</h3><p>Who uses it in weeks 4–10.</p><p class="rec"><b>Recommended:</b> Narges first, then 5 to 10 founding agents from the waitlist and the show contacts, with a weekly 20-minute feedback call.</p></div>
+    <div class="decision"><h3>Integrations to build first</h3><p>The beta list above is my proposal, based on what Ottawa agents use.</p><p class="rec"><b>Recommended:</b> confirm or reorder the beta row of the connections table; add any tool your first agents can't work without.</p></div>
+    <div class="decision"><h3>How much it may do alone at first</h3><p>The autopilot defaults in this proposal ask before anything a client sees.</p><p class="rec"><b>Recommended:</b> keep those defaults for the beta, with one exception switched on: the first reply to a new web lead after 9 pm.</p></div>
+  </div>
+</section>
+
+<div class="col">
+<footer>NRG Agent is a product of NRGTech · Real Estate's Digital Foundation. Prepared by Claude with NRGTech, 28 October 2026. The trademarks MLS®, Multiple Listing Service® and the associated logos are owned by The Canadian Real Estate Association (CREA). Product names belong to their owners; listed integrations are plans, not partnerships, unless marked otherwise.</footer>
+</div>
+
+</div>

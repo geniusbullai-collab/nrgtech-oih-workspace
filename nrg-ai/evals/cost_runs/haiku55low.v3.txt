@@ -1,0 +1,85 @@
+   [usage haiku55low] in 6 out 503 cacheR 2838 cacheW 3334 rounds 2 tools save_client,add_note cost $0.00070 4.2s
+
+YOU: Met Priya Shah at the open house today. Buyer in Orleans, 600 to 700K, pre-approved with RBC. She agreed by email to get listing updates.
+AGENT (200): Priya is saved as a new buyer lead in Orleans with her 600K to 700K budget, RBC pre-approval, and express consent for listing updates. I also logged today's open house meeting as a note.
+
+[Actions taken: save_client (Priya Shah, created), add_note (Priya Shah, marked as contact)]
+   [card client] Priya Shah
+   [card note] Met at open house today. Buyer in Orleans, budget 600K to 70
+   [usage haiku55low] in 6 out 299 cacheR 5848 cacheW 412 rounds 2 tools add_task cost $0.00026 3.0s
+
+YOU: Remind me to send her 3 Orleans listings tomorrow at 4pm
+AGENT (200): I've set a reminder for tomorrow, Friday October 30, at 4pm to send Priya her three Orleans listings.
+
+[Actions taken: add_task (Send Priya Shah 3 Orleans listings, 2026-10-30 16:00, linked to Priya Shah)]
+   [card task] Send Priya Shah 3 Orleans listings
+   [usage haiku55low] in 6 out 615 cacheR 6214 cacheW 662 rounds 2 tools add_task,add_task cost $0.00045 4.1s
+
+YOU: Also the financing condition on 18 Elm St is due Friday at 5pm. Remind me Thursday at 9am to call the lender.
+AGENT (200): Your reminder to call the lender is set for today at 9am, and a separate deadline reminder is set for Friday at 5pm on the 18 Elm St financing condition. Since 9am has already passed, you may want to call the lender as soon as you can.
+
+[Actions taken: add_task (Call lender re financing condition, 18 Elm St, 2026-10-29 09:00), add_task (18 Elm St financing condition due Friday 5pm, 2026-10-30 17:00)]
+[Actions done in this turn: saved to-do #48 "Call lender re financing condition, 18 Elm St" due 2026-10-29 09:00; saved to-do #49 "18 Elm St financing condition due today 5pm" due 2026-10-30 17:00]
+   [card task] Call lender re financing condition, 18 Elm St (condition due Friday 5pm)
+   [card task] 18 Elm St financing condition due today 5pm
+   [usage haiku55low] in 6 out 268 cacheR 6787 cacheW 673 rounds 2 tools land_transfer_tax cost $0.00029 3.0s
+
+YOU: Land transfer tax on 800K in Toronto, first-time buyer?
+AGENT (200): For an $800,000 home in Toronto, first-time buyer, the total land transfer tax is $16,475 after both the Ontario and Toronto rebates. Your buyer's lawyer should confirm the final figure.
+
+[Actions taken: land_transfer_tax (800000, Toronto, first-time buyer)]
+[Actions done in this turn: calculated land transfer tax for $800,000 Toronto, first-time buyer]
+   [card calc] Land transfer tax · $800,000
+      Ontario land transfer tax 12475; First-time buyer refund (Ontario) -4000; Toronto municipal land transfer tax 12475; First-time buyer rebate (Toronto) -4475; Total 16475
+   [usage haiku55low] in 6 out 286 cacheR 3781 cacheW 4170 rounds 2 tools mortgage_estimate cost $0.00070 3.0s
+
+YOU: What would the monthly payment be on 750K with 10% down at 4.5%?
+AGENT (200): On $750,000 with 10% down at 4.5%, the estimated monthly payment is $3,851.76 over 25 years. The lender's stress-test payment at 6.5% would be $4,661.47, and the default insurance premium is added to the mortgage. Your lender will confirm the final figures.
+
+[Actions taken: mortgage_estimate (750000, 4.5%, 10% down)]
+[Actions done in this turn: calculated mortgage estimate for $750,000 at 4.5% with 10% down]
+   [card calc] Mortgage · $750,000
+      Down payment (10%) 75000; Default insurance 20925; Mortgage 695925; Monthly at 4.5% 3851.76; Stress test at 6.5% 4661.47
+   [usage haiku55low] in 6 out 237 cacheR 7780 cacheW 398 rounds 2 tools draft_message cost $0.00025 2.7s
+
+YOU: Draft a short text to Priya thanking her for coming to the open house
+AGENT (200): I've drafted a short thank-you text to Priya for you to review and send yourself.
+
+[Actions taken: draft_message (text to Priya Shah)]
+[Actions done in this turn: drafted text to Priya Shah thanking her for the open house]
+   [card draft] text
+      Hi Priya, thanks so much for coming out to the open house today. It was great to meet you. I'll be in touch soon with some Orleans options that fit what you're looking for. Jordan
+   [usage haiku55low] in 6 out 286 cacheR 8147 cacheW 351 rounds 2 tools draft_message cost $0.00027 2.6s
+
+YOU: Draft an email to the Hendersons: offer presentation moved to Thursday 7pm, please confirm they can make it
+AGENT (200): I've drafted the email to the Hendersons asking them to confirm Thursday at 7pm for the offer presentation. Please check the time and the recipient address before you send it.
+
+[Actions taken: draft_message (email to the Hendersons)]
+[Actions done in this turn: drafted email to the Hendersons about the offer presentation]
+   [card draft] email
+      Hi there,  The offer presentation has been moved to Thursday at 7pm. Could you please confirm that you're able to make it?  Thanks, Jordan
+   [usage haiku55low] in 4 out 54 cacheR 4148 cacheW 153 rounds 1 tools  cost $0.00009 1.3s
+
+YOU: Can you check MLS for 3 bed in Orleans under 700?
+AGENT (200): I can't search MLS yet, since that's coming soon. I can add a to-do for you to run that search, or draft a note to Priya about listings once you've pulled them.
+   [usage haiku55low] in 6 out 176 cacheR 8677 cacheW 163 rounds 2 tools update_task cost $0.00020 2.2s
+
+YOU: I called the lender about Elm, mark that reminder done
+AGENT (200): I've marked the lender call reminder for 18 Elm St as done. The Friday 5pm financing condition deadline is still open.
+
+[Actions taken: update_task (Call lender, status done)]
+[Actions done in this turn: marked to-do "Call lender re financing condition, 18 Elm St" as done]
+   [card task] Call lender re financing condition, 18 Elm St (condition due Friday 5pm)
+   [usage haiku55low] in 6 out 177 cacheR 8930 cacheW 370 rounds 2 tools list_tasks cost $0.00022 2.3s
+
+YOU: What's on my plate this week?
+AGENT (200): You have two open items this week: send Priya her three Orleans listings tomorrow at 4pm, and the 18 Elm St financing condition is due tomorrow at 5pm. I haven't seen a to-do for the Hendersons' offer presentation, so you may want me to add one.
+
+[Actions taken: list_tasks (open)]
+[Actions done in this turn: listed open to-dos]
+   [card tasks] Open to-dos
+
+TODAY: Nothing due today. Tell me what's on your plate and I'll keep track of it. | tasks today 0 | upcoming 2
+
+TOTAL haiku55low: 10 turns, cost $0.0034 (avg $0.00034/turn), input 58, output 2901, cacheRead 63150, cacheWrite 10686, avg 2.8s/turn
+test account app data cleared

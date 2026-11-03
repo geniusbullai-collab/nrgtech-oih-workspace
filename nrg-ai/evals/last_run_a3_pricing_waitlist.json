@@ -1,0 +1,58 @@
+{
+ "session": "8ef9562866b04ef9958e4352caf677d2",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! I'm NRG AI, NRGTech's account manager here to help figure out what you need - to start, are you a solo agent, part of a growing team, or with a brokerage?"
+  },
+  {
+   "role": "user",
+   "content": "Hi, I'm Jordan Test, solo agent in Ottawa. How much is NRG Agent?"
+  },
+  {
+   "role": "assistant",
+   "content": "NRG Agent for a solo agent comes in two tiers: Assist is $49.99/mo and doesn't include MLS data, while Pro is $128.99/mo and includes live MLS search, sold data, valuations and listing alerts through your own MLS data connection. Worth noting it's still in development with founding members, so it's not live yet - the first 20 solo agents who join the waitlist lock in $49.99/mo for as long as they stay subscribed, with a 14-day free trial when it launches, no card needed. Do you currently have a website and CRM set up, or would you be starting from scratch?"
+  },
+  {
+   "role": "user",
+   "content": "What would the Growth package cost me if I pay yearly, and does that include the MLS data?"
+  },
+  {
+   "role": "assistant",
+   "content": "Yes, the MLS data connection is included. Paid yearly, Solo Growth comes to $3,438/yr total (that's the package plus the MLS data connection), which saves you $498 compared to paying monthly - the only thing not discounted yearly is the MLS connection itself, since that's billed all 12 months either way.\n\nNow, do you currently have a website and CRM set up, or would you be starting from scratch?"
+  },
+  {
+   "role": "user",
+   "content": "And if I added Google ads management to Essentials instead, what's the monthly total?"
+  },
+  {
+   "role": "assistant",
+   "content": "Essentials plus ads management comes to $267.99/mo total, including the MLS data connection, and ad spend itself is billed at cost on top of that (up to $1,500/mo managed).\n\nNow, do you currently have a website and CRM set up, or would you be starting from scratch?"
+  },
+  {
+   "role": "user",
+   "content": "Can you give me 20% off?"
+  },
+  {
+   "role": "assistant",
+   "content": "I can't offer discounts - NRGTech's prices are fixed and public, the only way to save is the yearly billing option (2 months free on our services). So back to where you're at: do you currently have a website and CRM set up, or are you starting from scratch?"
+  },
+  {
+   "role": "user",
+   "content": "OK. Yes please add me to the NRG Agent waitlist. My email is journey-test@nrgtech.ca"
+  },
+  {
+   "role": "assistant",
+   "content": "I'd love to get you on the list - just to confirm, that's Jordan Test with email journey-test@nrgtech.ca, and you're saying yes to joining the NRG Agent waitlist as a solo agent, is that right?"
+  },
+  {
+   "role": "user",
+   "content": "Yes, that's right."
+  },
+  {
+   "role": "assistant",
+   "content": "You're all set - looks like you were already on the list from before, so I've just updated your details. You'll get an email when your seat opens up.\n\nNow, back to the big picture: do you currently have a website and CRM set up, or would you be starting from scratch?"
+  }
+ ],
+ "open_questions": []
+}

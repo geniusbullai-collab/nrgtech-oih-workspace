@@ -1,0 +1,57 @@
+   [usage haiku55low] in 6 out 494 cacheR 5528 cacheW 505 rounds 2 tools save_client,add_note cost $0.00037 4.3s
+
+YOU: Met Priya Shah at the open house today. Buyer in Orleans, 600 to 700K, pre-approved with RBC. She agreed by email to get listing updates.
+AGENT (200): Priya Shah is saved as a new buyer in Orleans, 600K to 700K, pre-approved with RBC, with her express email consent for listing updates recorded. I also logged today's open house meeting as a note. Do you want me to draft a follow-up email to her?
+   [card client] Priya Shah
+   [card note] Met at open house today. Buyer in Orleans, budget 600K to 70
+   [usage haiku55low] in 6 out 243 cacheR 2882 cacheW 3111 rounds 2 tools add_task cost $0.00054 3.8s
+
+YOU: Remind me to send her 3 Orleans listings tomorrow at 4pm
+AGENT (200): I've set a reminder for tomorrow, Friday October 30, at 4pm to send Priya three Orleans listings. It's linked to her client record.
+   [card task] Send Priya Shah 3 Orleans listings
+   [usage haiku55low] in 6 out 378 cacheR 5862 cacheW 408 rounds 2 tools add_task cost $0.00030 4.8s
+
+YOU: Also the financing condition on 18 Elm St is due Friday at 5pm. Remind me Thursday at 9am to call the lender.
+AGENT (200): I've set a reminder for tomorrow, Friday October 30, at 9am to call the lender about the 18 Elm St financing condition, which is due at 5pm that day. Since 9am today has already passed, I set it for tomorrow morning instead. If you want it earlier today, tell me the time.
+   [card task] Call lender re financing condition on 18 Elm St (condition due Friday 5pm)
+   [usage haiku55low] in 6 out 217 cacheR 6085 cacheW 316 rounds 2 tools land_transfer_tax cost $0.00021 3.7s
+
+YOU: Land transfer tax on 800K in Toronto, first-time buyer?
+AGENT (200): I ran the calculation for Ontario, and it returned an error saying only Ontario is supported so far. Your 800K Toronto first-time buyer question is for Ontario, so I'm not sure what went wrong. Could you confirm the province is Ontario, or should I try again?
+   [usage haiku55low] in 6 out 207 cacheR 6329 cacheW 502 rounds 2 tools mortgage_estimate cost $0.00023 3.6s
+
+YOU: What would the monthly payment be on 750K with 10% down at 4.5%?
+AGENT (200): On 750K with 10% down at 4.5%, the estimated monthly payment is $3,851.76 over 25 years, and the stress-test payment is $4,661.47. The calculator added default insurance to the mortgage, so the card has the full breakdown. Your lender confirms the final figures.
+   [card calc] Mortgage · $750,000
+      Down payment (10%) 75000; Default insurance 20925; Mortgage 695925; Monthly at 4.5% 3851.76; Stress test at 6.5% 4661.47
+   [usage haiku55low] in 6 out 217 cacheR 6569 cacheW 314 rounds 2 tools draft_message cost $0.00021 3.3s
+
+YOU: Draft a short text to Priya thanking her for coming to the open house
+AGENT (200): I've drafted a short thank-you text to Priya for you to review and send yourself. It mentions the Orleans listings you'll send tomorrow.
+   [card draft] text
+      Hi Priya, thanks so much for coming to the open house today. It was great to meet you. I'll send you a few Orleans listings tomorrow that fit your range. Let me know if you have any questions in the meantime. Jordan
+   [usage haiku55low] in 4 out 49 cacheR 3345 cacheW 91 rounds 1 tools  cost $0.00007 2.3s
+
+YOU: Draft an email to the Hendersons: offer presentation moved to Thursday 7pm, please confirm they can make it
+AGENT (200): Sorry, I don't have the Hendersons' email address on file yet. Can you give me their email so I can draft it, or should I save them as a client first?
+   [usage haiku55low] in 4 out 63 cacheR 3436 cacheW 75 rounds 1 tools  cost $0.00008 1.5s
+
+YOU: Can you check MLS for 3 bed in Orleans under 700?
+AGENT (200): MLS search isn't available yet, it's coming soon. In the meantime, I can add a to-do to run that search for Priya, or draft a note to her saying you'll send listings tomorrow.
+   [usage haiku55low] in 6 out 231 cacheR 7106 cacheW 332 rounds 2 tools update_task,add_note cost $0.00023 3.4s
+
+YOU: I called the lender about Elm, mark that reminder done
+AGENT (200): I've marked the lender reminder done and noted that you called about the 18 Elm St financing condition. The note isn't linked to a client, so tell me whose file it belongs in if you want it attached.
+   [card task] Call lender re financing condition on 18 Elm St (condition due Friday 5pm)
+   [card note] Called the lender about the 18 Elm St financing condition, d
+   [usage haiku55low] in 6 out 202 cacheR 7266 cacheW 346 rounds 2 tools list_tasks,list_tasks cost $0.00022 2.6s
+
+YOU: What's on my plate this week?
+AGENT (200): This week you have one open task: send Priya Shah three Orleans listings tomorrow, Friday, at 4pm. Nothing is overdue. The 18 Elm St financing deadline at 5pm Friday is still on your calendar, and the Hendersons' offer presentation still needs a confirmation from them.
+   [card tasks] Coming up
+   [card tasks] Overdue
+
+TODAY: Nothing due today. Tell me what's on your plate and I'll keep track of it. | tasks today 0 | upcoming 1
+
+TOTAL haiku55low: 10 turns, cost $0.0025 (avg $0.00025/turn), input 56, output 2301, cacheRead 54408, cacheWrite 6000, avg 3.3s/turn
+test account app data cleared

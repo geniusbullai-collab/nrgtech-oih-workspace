@@ -19,11 +19,31 @@
   "type": "r2_bucket"
  },
  {
+  "name": "GOOGLE_OAUTH_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_OAUTH_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
+  "name": "MS_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "MS_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
   "name": "PAGESPEED_API_KEY",
   "type": "secret_text"
  },
  {
   "name": "RESEND_API_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "STRIPE_PORTAL_LOGIN_URL",
   "type": "secret_text"
  },
  {

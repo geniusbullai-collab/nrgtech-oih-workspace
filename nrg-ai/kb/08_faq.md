@@ -3,13 +3,13 @@
 When to use: pull from this file for direct, common visitor questions. Answers are written in NRGTech's voice: confident, plain-spoken, no hype, second person, no fabricated specifics.
 
 **1. How much does this cost?**
-NRGTech doesn't publish flat prices, because the right scope for your business depends on your team size, current tools, and what you're trying to solve. Your exact investment is included in the tailored proposal we prepare after a short assessment. The best next step is booking a discovery call so we can scope that out for you.
+Our prices are public at nrgtech.ca/pricing, in Canadian dollars per month with no setup fees. Quote the exact figure for what fits them from the price list (NRG Agent from $49.99/mo; packages from $19.99/mo for a solo website), and use price_quote for any combination.
 
-**2. Why don't you just list your prices?**
-Because a real, honest price depends on real, specific scope. A one-size-fits-all number would either overcharge a simple project or undercharge a complex one. We'd rather understand your situation first and give you a number that actually reflects what you need.
+**2. Is the MLS(R) data included?**
+Yes, wherever a plan uses listings. Each client has their own SimplyRETS feed, and its monthly cost is already in the plan or package price. It is billed every month, including on yearly plans.
 
-**3. What's included in a package if I can't see the price?**
-The packages page shows exactly what's included at each level (website, CRM, integrations, SEO, and so on). The inclusions are fully transparent; only the final price is scoped individually, in your proposal.
+**3. Is there a discount for paying yearly?**
+Yes: pay yearly and you get 2 months free on our services. The MLS(R) data connection is still billed for all 12 months.
 
 **4. Do I own my website and domain?**
 Yes. Websites and domains NRGTech builds and registers for a client belong to that client, not to NRGTech. This is worth confirming directly for your specific contract during your proposal, but the general principle is client ownership, not agency lock-in.
@@ -18,10 +18,10 @@ Yes. Websites and domains NRGTech builds and registers for a client belong to th
 Yes, your lead and contact data is yours. NRGTech configures your CRM sub-account and content, but the data itself belongs to you as the client.
 
 **6. How long does a website build take?**
-Timelines depend on scope (a Solo Starter build versus a full team/brokerage architecture), current content readiness, and how quickly you can review and approve drafts along the way. We'll give you a specific timeline as part of your proposal rather than a generic estimate here. (verify: if NRGTech has a standard typical build-time range from experience, that should replace this general answer)
+Timelines depend on scope (a Launch website versus a full team or brokerage setup), current content readiness, and how quickly you can review and approve drafts along the way. We'll give you a specific timeline as part of your proposal rather than a generic estimate here. (verify: if NRGTech has a standard typical build-time range from experience, that should replace this general answer)
 
 **7. Do you require a long-term contract?**
-Contract terms are confirmed in writing as part of your proposal and agreement. Ask about term length and cancellation terms directly during your discovery call if that's a deciding factor for you.
+NRG Agent, marketing and ads are month to month. Website, branding and CRM plans have a 12-month minimum on monthly billing (a yearly plan already covers it). No setup fees.
 
 **8. Who actually does the work?**
 NRGTech is founder-led: Narges Shahsavarani and the NRGTech team handle delivery directly. You get one point of contact throughout your engagement, not a rotating cast of account managers or an offshore subcontractor you never hear from.
@@ -51,7 +51,7 @@ Yes. NRGTech works with solo agents, growing teams (2-8 agents), and brokerages,
 No. NRGTech builds the technical and content infrastructure that makes compliance easier (consent capture and logging, privacy policies, unsubscribe management), but we don't provide legal advice, and final compliance responsibility always sits with you as the licensed professional.
 
 **17. What's the difference between your solo packages?**
-Solo Starter is the entry-level foundation (website, MLS/IDX search, CRM basics, compliance built in). Solo Growth adds marketing automation and content. Solo Pro adds paid advertising and deeper reporting. See the packages page for full inclusions.
+Launch is a website only. Presence adds a designed site with MLS(R) listing search. Essentials adds NRG Agent and the CRM it works from. Growth adds the marketing engine (automation, local SEO, GEO, blog, social, market reports). Complete adds ads, brand kit, newsletter and priority support. Prices for each are on the price list and at nrgtech.ca/pricing.
 
 **18. Do you support French or bilingual sites?**
 This is scoped individually depending on your market and needs; mention it during your discovery call so we can confirm the right approach for you.

@@ -1,0 +1,366 @@
+<title>NRG Agent Setup Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky task rail on the left, one numbered task card per section on the right; checklist state kept per browser. */
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#13131a; --muted:#5b5f6b; --line:#dfe3ea;
+  --teal:#1f7d90; --teal-soft:#e3f1f4; --indigo:#6b79d6; --indigo-soft:#eceef9;
+  --warn:#9a5b00; --warn-soft:#fff3dc; --ok:#2e7d4f; --ok-soft:#e4f3ea;
+  --code-bg:#13131a; --code-fg:#e8edf2;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#101216; --card:#181b21; --ink:#eef0f4; --muted:#a3a8b4; --line:#2a2f39;
+  --teal:#6fc3d3; --teal-soft:#15323a; --indigo:#9aa5ea; --indigo-soft:#232842;
+  --warn:#f0b65a; --warn-soft:#3a2a10; --ok:#7fd3a0; --ok-soft:#163324;
+  --code-bg:#0a0b0e; --code-fg:#e8edf2; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#101216; --card:#181b21; --ink:#eef0f4; --muted:#a3a8b4; --line:#2a2f39;
+  --teal:#6fc3d3; --teal-soft:#15323a; --indigo:#9aa5ea; --indigo-soft:#232842;
+  --warn:#f0b65a; --warn-soft:#3a2a10; --ok:#7fd3a0; --ok-soft:#163324;
+  --code-bg:#0a0b0e; --code-fg:#e8edf2; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;
+  padding-block:0 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+a{color:var(--teal)}
+h1,h2,h3{text-wrap:balance;margin:0}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto}
+
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:14px 12px}
+.top .row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.14em;font-size:13px;color:var(--teal)}
+.brand svg{width:22px;height:22px}
+.progress{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 260px;max-width:420px}
+.progress .bar{flex:1;height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--indigo));transition:width .3s}
+.progress span{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.reset{font:500 12px var(--sans);color:var(--muted);background:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.reset:hover{color:var(--ink)}
+
+/* hero */
+.hero{padding-block:36px 8px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hero h1{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin-top:8px}
+.hero h1 em{font-style:normal;color:var(--teal)}
+.hero p{max-width:62ch;color:var(--muted);margin-top:12px}
+
+/* grid */
+.grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start;margin-top:28px}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 72px)}
+.rail h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.rail h4:first-child{margin-top:0}
+.rail a{display:flex;gap:10px;align-items:baseline;color:var(--ink);text-decoration:none;font-size:14px;padding:5px 8px;border-radius:6px}
+.rail a:hover{background:var(--card)}
+.rail a .n{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:1.6em}
+.rail a.done{color:var(--muted);text-decoration:line-through}
+.rail a.done .n{color:var(--ok)}
+@media (max-width:860px){ .grid{grid-template-columns:1fr;gap:20px} .rail{position:static;display:flex;gap:4px;overflow-x:auto;padding-bottom:6px}
+  .rail h4{display:none} .rail a{white-space:nowrap;border:1px solid var(--line);background:var(--card)} }
+
+/* parts + tasks */
+.part{margin-top:44px}
+.part:first-child{margin-top:0}
+.part > h2{font-size:22px;font-weight:700;letter-spacing:-.01em}
+.part > .lede{color:var(--muted);margin-top:6px;max-width:66ch}
+.task{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-top:18px;scroll-margin-top:90px}
+.task.done{opacity:.62}
+.task header{display:flex;gap:14px;align-items:flex-start}
+.task .num{font-family:var(--mono);font-size:13px;color:var(--teal);background:var(--teal-soft);border-radius:6px;padding:4px 8px;flex:none;line-height:1.2;margin-top:3px}
+.task h3{font-size:19px;font-weight:600;flex:1;min-width:0}
+.task .meta{color:var(--muted);font-size:14px;margin-top:4px}
+.done-box{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);flex:none;cursor:pointer;user-select:none;padding-top:4px}
+.done-box input{width:18px;height:18px;accent-color:var(--teal);cursor:pointer}
+.task ol{padding-left:22px;margin:16px 0 0;display:grid;gap:10px}
+.task ol li{padding-left:4px}
+.task ul{padding-left:20px;margin:8px 0 0;display:grid;gap:6px}
+.task li::marker{color:var(--muted);font-family:var(--mono);font-size:13px}
+.val{font-family:var(--mono);font-size:13.5px;background:var(--indigo-soft);color:var(--ink);padding:1px 6px;border-radius:4px;word-break:break-all}
+.note{margin-top:16px;padding:12px 14px;border-radius:8px;font-size:14.5px;display:flex;gap:10px;align-items:flex-start}
+.note.warn{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn)}
+.note.ok{background:var(--ok-soft);color:var(--ink);border-left:3px solid var(--ok)}
+.note.info{background:var(--indigo-soft);color:var(--ink);border-left:3px solid var(--indigo)}
+.note b{font-weight:600}
+.then{margin-top:18px;border-top:1px dashed var(--line);padding-top:14px}
+.then h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.ping{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--teal-soft);color:var(--teal);padding:3px 9px;border-radius:6px}
+
+/* code */
+.code{position:relative;margin-top:10px;background:var(--code-bg);color:var(--code-fg);border-radius:8px;overflow-x:auto}
+.code pre{margin:0;padding:12px 92px 12px 14px;font-family:var(--mono);font-size:13px;line-height:1.5;white-space:pre}
+.code button{position:absolute;top:8px;right:8px;font:500 12px var(--sans);color:var(--code-fg);background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:4px 10px;cursor:pointer}
+.code button:hover{background:rgba(255,255,255,.2)}
+.code button:focus-visible,.reset:focus-visible,.done-box input:focus-visible,.rail a:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+
+/* decisions */
+.dec{display:grid;gap:10px;margin-top:16px}
+.dec div{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;font-size:15px}
+.dec .k{font-family:var(--mono);font-size:12px;color:var(--indigo);background:var(--indigo-soft);padding:3px 7px;border-radius:5px;margin-top:2px}
+.later li{color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:13px;font-family:var(--mono)}
+@media (prefers-reduced-motion:reduce){ .progress .bar i{transition:none} }
+</style>
+
+<div class="top"><div class="wrap row">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5" cy="12" r="2.2" fill="#4fa7b8"/><circle cx="19" cy="5" r="2.2" fill="#6b79d6"/><circle cx="19" cy="19" r="2.2" fill="#6b79d6"/><circle cx="12" cy="12" r="2.2" fill="#1f7d90"/><path d="M5 12 12 12 19 5M12 12 19 19" stroke="#4fa7b8" stroke-width="1.4"/></svg>NRGTECH</div>
+  <div class="progress"><div class="bar"><i id="bar"></i></div><span id="count">0 / 10 done</span></div>
+  <button class="reset" id="reset" type="button">Clear ticks</button>
+</div></div>
+
+<div class="wrap">
+<div class="hero">
+  <div class="eyebrow">NRG Agent · pending on you · 29 Oct 2026</div>
+  <h1>What's left for you before <em>NRG Agent</em> moves on</h1>
+  <p>Ten tasks, in the order worth doing them. The first four take days to approve, so start them first. Tick each one when it's done; the ticks stay in this browser. Never paste a key, secret or token into chat. Save them into your credentials file with the commands given, then tell me the phrase under each task.</p>
+</div>
+
+<div class="grid">
+<nav class="rail" aria-label="Tasks">
+  <h4>Start first</h4>
+  <a href="#microsoft" data-for="microsoft"><span class="n">1</span>Microsoft Entra app</a>
+  <a href="#google" data-for="google"><span class="n">2</span>Google Cloud OAuth</a>
+  <a href="#twilio" data-for="twilio"><span class="n">3</span>Twilio + 613 number</a>
+  <a href="#meta" data-for="meta"><span class="n">4</span>Meta verification</a>
+  <h4>Stripe & Cloudflare</h4>
+  <a href="#refund" data-for="refund"><span class="n">5</span>Cancel + refund test</a>
+  <a href="#email" data-for="email"><span class="n">6</span>Subscriber email</a>
+  <a href="#workers" data-for="workers"><span class="n">7</span>Workers Paid</a>
+  <a href="#keys" data-for="keys"><span class="n">8</span>Stripe keys</a>
+  <a href="#hst" data-for="hst"><span class="n">9</span>HST on invoices</a>
+  <h4>The app</h4>
+  <a href="#phone" data-for="phone"><span class="n">10</span>Install on phone</a>
+  <h4>Also</h4>
+  <a href="#decisions"><span class="n">?</span>Decisions</a>
+  <a href="#later"><span class="n">–</span>Not yet</a>
+</nav>
+
+<main>
+
+<section class="part">
+  <h2>Start these first. Approvals take days.</h2>
+  <p class="lede">All four are accounts NRG Agent will connect through. Nothing in the app reads them yet; I wire each one in once you've saved its keys.</p>
+
+  <article class="task" id="microsoft">
+    <header><span class="num">01</span><div style="flex:1;min-width:0"><h3>Microsoft Entra app, for Outlook mail and calendar</h3><p class="meta">portal.azure.com · about 10 minutes · sign in with the NRGTech Microsoft account</p></div>
+      <label class="done-box"><input type="checkbox" data-task="microsoft" id="chk-microsoft">Done</label></header>
+    <ol>
+      <li>Go to <a href="https://portal.azure.com" target="_blank" rel="noopener">portal.azure.com</a> → <b>Microsoft Entra ID</b> → <b>App registrations</b> → <b>New registration</b>.</li>
+      <li><b>Name:</b> <span class="val">NRG Agent</span></li>
+      <li><b>Supported account types:</b> <b>Accounts in any organizational directory (Any Microsoft Entra ID tenant – Multitenant) and personal Microsoft accounts</b>. Agents will sign in with work or personal Outlook accounts, so both are needed.</li>
+      <li><b>Redirect URI:</b> platform <b>Web</b>, value <span class="val">https://app.nrgtech.ca/api/connect/microsoft/callback</span> → <b>Register</b>.</li>
+      <li>On the Overview page, copy the <b>Application (client) ID</b>. Keep it for the save step below.</li>
+      <li><b>Certificates &amp; secrets</b> → <b>New client secret</b> → description <span class="val">nrg-agent-web</span>, expires <b>24 months</b> → <b>Add</b>. Copy the <b>Value</b> column right away. It is shown only once; the "Secret ID" column is not it.</li>
+      <li><b>API permissions</b> → <b>Add a permission</b> → <b>Microsoft Graph</b> → <b>Delegated permissions</b>. Tick these six, then <b>Add permissions</b>:
+        <ul><li><span class="val">offline_access</span> (stay connected without re-login)</li><li><span class="val">User.Read</span></li><li><span class="val">Mail.ReadWrite</span></li><li><span class="val">Mail.Send</span></li><li><span class="val">Calendars.ReadWrite</span></li><li><span class="val">Contacts.Read</span></li></ul>
+        No admin consent is needed; each agent consents for themselves when they connect.</li>
+    </ol>
+    <div class="then"><h4>When done</h4>
+      <p>Save both values into your credentials file. Paste over the placeholders in Terminal, not here:</p>
+      <div class="code"><pre>echo 'MS_CLIENT_ID=PASTE_CLIENT_ID_HERE' >> ~/.config/nrgtech/credentials.env
+echo 'MS_CLIENT_SECRET=PASTE_SECRET_VALUE_HERE' >> ~/.config/nrgtech/credentials.env</pre><button type="button" data-copy>Copy</button></div>
+      <p style="margin-top:10px">Then tell me <span class="ping">Microsoft done</span> and I'll give you the no-echo command that puts them on the Worker.</p>
+    </div>
+  </article>
+
+  <article class="task" id="google">
+    <header><span class="num">02</span><div style="flex:1;min-width:0"><h3>Google Cloud project, for Calendar and Drive now, Gmail later</h3><p class="meta">console.cloud.google.com · about 15 minutes · use the Google account that owns NRGTech's other Google services</p></div>
+      <label class="done-box"><input type="checkbox" data-task="google" id="chk-google">Done</label></header>
+    <ol>
+      <li>Go to <a href="https://console.cloud.google.com" target="_blank" rel="noopener">console.cloud.google.com</a> → project picker at the top → <b>New project</b> → name <span class="val">NRG Agent</span> → <b>Create</b>, then make sure it is the selected project.</li>
+      <li><b>APIs &amp; Services</b> → <b>Library</b>. Search for and <b>Enable</b> each of: <b>Google Calendar API</b>, <b>Google Drive API</b>, <b>Gmail API</b>, <b>People API</b>.</li>
+      <li><b>OAuth consent screen</b> (newer consoles call this <b>Google Auth Platform</b> → <b>Branding</b>): choose <b>External</b>. App name <span class="val">NRG Agent</span>, user support email <span class="val">info@nrgtech.ca</span>, app home page <span class="val">https://nrgtech.ca/nrg-agent</span>, privacy policy <span class="val">https://nrgtech.ca/privacy</span>, terms <span class="val">https://nrgtech.ca/terms</span>, developer contact <span class="val">info@nrgtech.ca</span>. Authorized domain <span class="val">nrgtech.ca</span>. Save.</li>
+      <li><b>Audience</b> (or "Test users" on the older screen): keep the app in <b>Testing</b> and add two test users: your own Google address and Narges's. Testing mode allows up to 100 test users and needs no review yet.</li>
+      <li><b>Credentials</b> (or <b>Clients</b>) → <b>Create credentials</b> → <b>OAuth client ID</b> → type <b>Web application</b> → name <span class="val">NRG Agent web</span>.</li>
+      <li>Under <b>Authorized redirect URIs</b> add <span class="val">https://app.nrgtech.ca/api/connect/google/callback</span> → <b>Create</b>. Copy the <b>Client ID</b> and <b>Client secret</b> from the dialog (you can also download the JSON; don't commit it anywhere).</li>
+    </ol>
+    <div class="note info"><span>ⓘ</span><p><b>Why no review yet.</b> In Testing mode Google signs connected users out every 7 days, which is fine for the beta. I'll prepare the verification materials (scopes justification, demo video) and we submit when the beta is stable. Gmail <em>reading</em> is a restricted scope that also needs a paid yearly security assessment, which is why email goes Outlook-first.</p></div>
+    <div class="then"><h4>When done</h4>
+      <div class="code"><pre>echo 'GOOGLE_OAUTH_CLIENT_ID=PASTE_CLIENT_ID_HERE' >> ~/.config/nrgtech/credentials.env
+echo 'GOOGLE_OAUTH_CLIENT_SECRET=PASTE_CLIENT_SECRET_HERE' >> ~/.config/nrgtech/credentials.env</pre><button type="button" data-copy>Copy</button></div>
+      <p style="margin-top:10px">Then tell me <span class="ping">Google done</span>.</p>
+    </div>
+  </article>
+
+  <article class="task" id="twilio">
+    <header><span class="num">03</span><div style="flex:1;min-width:0"><h3>Twilio account and one Ottawa (613) number, for SMS</h3><p class="meta">twilio.com · about 15 minutes · needs a credit card; the number costs about US$1 a month</p></div>
+      <label class="done-box"><input type="checkbox" data-task="twilio" id="chk-twilio">Done</label></header>
+    <ol>
+      <li>Go to <a href="https://www.twilio.com/try-twilio" target="_blank" rel="noopener">twilio.com/try-twilio</a> and sign up with <span class="val">info@nrgtech.ca</span>. Verify the email and your mobile number.</li>
+      <li>When asked what you're building, pick <b>SMS</b>, <b>Alerts &amp; notifications</b> and <b>With code</b> (the answers only shape the welcome screen).</li>
+      <li><b>Upgrade the account</b> (banner at the top, or <b>Billing</b> → <b>Upgrade</b>) and add the company card. A trial account can only text numbers you've verified, so this is required before any client receives a message. Load a small balance such as US$20 and turn on auto-recharge.</li>
+      <li><b>Phone Numbers</b> → <b>Manage</b> → <b>Buy a number</b>. Country <b>Canada</b>, search by area code <span class="val">613</span>, capabilities <b>SMS</b> and <b>Voice</b> ticked. Pick one that reads well and <b>Buy</b>. Canadian numbers may ask for a business address: use NRGTech's Ontario address.</li>
+      <li>On the Console home (<b>Account Info</b> box) note the <b>Account SID</b> and reveal the <b>Auth Token</b>. Note the number you bought in the form <span class="val">+1613XXXXXXX</span>.</li>
+    </ol>
+    <div class="note warn"><span>!</span><p><b>Leave the number unconfigured.</b> Don't set a messaging webhook or buy a Messaging Service yet. I'll point the number at app.nrgtech.ca once the inbox is built, so replies land in the app.</p></div>
+    <div class="then"><h4>When done</h4>
+      <div class="code"><pre>echo 'TWILIO_ACCOUNT_SID=PASTE_ACCOUNT_SID_HERE' >> ~/.config/nrgtech/credentials.env
+echo 'TWILIO_AUTH_TOKEN=PASTE_AUTH_TOKEN_HERE' >> ~/.config/nrgtech/credentials.env
+echo 'TWILIO_NUMBER=+1613XXXXXXX' >> ~/.config/nrgtech/credentials.env</pre><button type="button" data-copy>Copy</button></div>
+      <p style="margin-top:10px">Then tell me <span class="ping">Twilio done</span>.</p>
+    </div>
+  </article>
+
+  <article class="task" id="meta">
+    <header><span class="num">04</span><div style="flex:1;min-width:0"><h3>Meta business verification, for WhatsApp Business</h3><p class="meta">business.facebook.com · 10 minutes to submit, then 2 to 5 business days of waiting</p></div>
+      <label class="done-box"><input type="checkbox" data-task="meta" id="chk-meta">Done</label></header>
+    <ol>
+      <li>Go to <a href="https://business.facebook.com" target="_blank" rel="noopener">business.facebook.com</a> and open the <b>NRGTech</b> business portfolio (the one that owns the NRGTech Facebook Page and Instagram).</li>
+      <li><b>Settings</b> (gear, bottom left) → <b>Security Center</b> → under <b>Business verification</b> click <b>Start verification</b>.</li>
+      <li>Fill in the legal details exactly as they appear on NRGTech's registration: legal business name, Ontario address, phone number, website <span class="val">https://nrgtech.ca</span>.</li>
+      <li>Upload one document showing the legal name <em>and</em> address together. Best choices, in order: articles of incorporation or Ontario business registration; otherwise a recent bank statement, utility bill or CRA notice with the business name and address.</li>
+      <li>Confirm the business phone or email when Meta asks (a code by SMS, call or email), then <b>Submit</b>.</li>
+      <li>Watch the Security Center status. If it comes back <b>Rejected</b>, it is almost always a name or address mismatch between the form and the document; fix and resubmit.</li>
+    </ol>
+    <div class="note info"><span>ⓘ</span><p><b>What this unlocks.</b> A verified business can register a WhatsApp Business account and a phone number for the API. The number itself, the display name and the message templates come after verification, with me. Personal WhatsApp can never be connected; this is the only route.</p></div>
+    <div class="then"><h4>When done</h4><p>Nothing to save. Tell me <span class="ping">Meta submitted</span> now, and <span class="ping">Meta verified</span> when the status changes.</p></div>
+  </article>
+</section>
+
+<section class="part">
+  <h2>Stripe and Cloudflare leftovers from go-live</h2>
+  <p class="lede">Five quick checks on the live Stripe account and the Cloudflare plan. I can't see billing or key lists from here, so only you can close these.</p>
+
+  <article class="task" id="refund">
+    <header><span class="num">05</span><div style="flex:1;min-width:0"><h3>Cancel, then refund, Narges's $22.59 test purchase</h3><p class="meta">dashboard.stripe.com, live mode · 3 minutes · cancel first so it can't renew</p></div>
+      <label class="done-box"><input type="checkbox" data-task="refund" id="chk-refund">Done</label></header>
+    <ol>
+      <li>Make sure the dashboard is in <b>live mode</b> (no orange "Test mode" or sandbox banner).</li>
+      <li><b>Customers</b> → open <b>Narges</b> (created 28 Oct, 14:45) → under Subscriptions open the <b>Launch</b> subscription → <b>⋯</b> → <b>Cancel subscription</b> → <b>Immediately</b> → confirm.</li>
+      <li><b>Payments</b> → the <b>$22.59</b> payment from 28 Oct → <b>Refund</b> → full amount → <b>Refund</b>. Stripe Tax adjusts the $2.60 HST it recorded on its own.</li>
+    </ol>
+    <div class="note ok"><span>✓</span><p>The cancellation reaches the website by webhook and moves the record to <b>Cancelled</b> in Admin → Customers. If you'd rather keep this test out of the numbers entirely, say so and I'll mark rows 13 and 14 as tests.</p></div>
+    <div class="then"><h4>When done</h4><p>Tell me <span class="ping">refunded</span> and I'll confirm the webhook arrived.</p></div>
+  </article>
+
+  <article class="task" id="email">
+    <header><span class="num">06</span><div style="flex:1;min-width:0"><h3>Confirm the "New subscriber" email reached info@nrgtech.ca</h3><p class="meta">your inbox · 1 minute</p></div>
+      <label class="done-box"><input type="checkbox" data-task="email" id="chk-email">Done</label></header>
+    <ol>
+      <li>Open the info@nrgtech.ca mailbox and look around <b>28 Oct, 14:45</b> for a message from NRGTech with the subject <b>New subscriber</b>. It was sent at the same moment as the welcome email Narges received.</li>
+      <li>Check <b>Junk</b> too. If it's there, mark it as not junk so the next one lands in the inbox.</li>
+    </ol>
+    <div class="then"><h4>When done</h4><p>Tell me <span class="ping">internal email ok</span> or <span class="ping">internal email missing</span>. If missing, I'll check the send log.</p></div>
+  </article>
+
+  <article class="task" id="workers">
+    <header><span class="num">07</span><div style="flex:1;min-width:0"><h3>Confirm the Cloudflare Workers Paid plan is active</h3><p class="meta">dash.cloudflare.com, account NRGTech · 2 minutes · US$5 a month</p></div>
+      <label class="done-box"><input type="checkbox" data-task="workers" id="chk-workers">Done</label></header>
+    <ol>
+      <li>Go to <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> and pick the <b>NRGTech</b> account.</li>
+      <li><b>Manage Account</b> → <b>Billing</b> → <b>Subscriptions</b>. You should see <b>Workers Paid</b> listed at US$5/month. (Or open <b>Workers &amp; Pages</b>: the plan name shows on the right; if a button still says <b>Upgrade plan</b>, it hasn't been done.)</li>
+      <li>If it's not there: <b>Billing</b> → <b>Payment info</b>, make sure a card is saved, then <b>Workers &amp; Pages</b> → <b>Upgrade plan</b> → <b>Workers Paid</b> → confirm.</li>
+    </ol>
+    <div class="note info"><span>ⓘ</span><p><b>Why it matters now.</b> The next NRG Agent steps need a cron trigger (the 7:30 morning brief, reminders) and more CPU time per request than the free plan allows.</p></div>
+    <div class="then"><h4>When done</h4><p>Tell me <span class="ping">Workers Paid confirmed</span>.</p></div>
+  </article>
+
+  <article class="task" id="keys">
+    <header><span class="num">08</span><div style="flex:1;min-width:0"><h3>Check the Stripe restricted keys, and that the leaked one is gone</h3><p class="meta">dashboard.stripe.com → Developers → API keys · 3 minutes</p></div>
+      <label class="done-box"><input type="checkbox" data-task="keys" id="chk-keys">Done</label></header>
+    <ol>
+      <li>In <b>live mode</b>: <b>Developers</b> → <b>API keys</b> → <b>Restricted keys</b>. Expected: exactly one key named <span class="val">nrgtech-live</span>. Nothing else should be there.</li>
+      <li>Switch to the <b>NRGTech sandbox</b> (or Test mode): the same page should list exactly one <span class="val">nrgtech-admin-scripts</span>. If two with that name exist, delete the <b>older</b> one (first created on 27 Oct, before the redo): <b>⋯</b> → <b>Delete key</b>.</li>
+      <li>Also look under the old <b>Test mode</b> toggle if your account shows both sandboxes and test mode; the leaked key may have been created there.</li>
+    </ol>
+    <div class="note warn"><span>!</span><p><b>Don't roll or delete the keys in use.</b> <span class="val">nrgtech-live</span> is what the website runs on; <span class="val">nrgtech-admin-scripts</span> (the newer one) is what local tests use. Only a duplicate or an unnamed stray should go.</p></div>
+    <div class="then"><h4>When done</h4><p>Tell me <span class="ping">keys checked</span>, and how many you found in each mode.</p></div>
+  </article>
+
+  <article class="task" id="hst">
+    <header><span class="num">09</span><div style="flex:1;min-width:0"><h3>Put NRGTech's HST number on Stripe invoices and receipts</h3><p class="meta">dashboard.stripe.com, live mode · 3 minutes · CRA requires it on sales of $30 and up</p></div>
+      <label class="done-box"><input type="checkbox" data-task="hst" id="chk-hst">Done</label></header>
+    <ol>
+      <li>In <b>live mode</b>: <b>Settings</b> (gear) → <b>Business</b> → <b>Business details</b>. Scroll to <b>Tax IDs</b> → <b>Add tax ID</b>.</li>
+      <li>Type <b>Canadian GST/HST number</b>, value in the form <span class="val">123456789 RT0001</span>. Save. Stripe prints every tax ID listed here on invoices and receipts.</li>
+      <li>If your account doesn't show that section, search the dashboard for <b>Tax ID</b>; some accounts keep it under <b>Settings</b> → <b>Billing</b> → <b>Invoice template</b> → <b>Business information</b>.</li>
+      <li>Check the result: <b>Settings</b> → <b>Billing</b> → <b>Invoice template</b> → preview. The HST number should sit under the business name.</li>
+      <li>Repeat in the <b>sandbox</b> if you want test invoices to match (optional).</li>
+    </ol>
+    <div class="then"><h4>When done</h4><p>Tell me <span class="ping">HST on invoices</span>. If you can't find the field, send a screenshot of the Business details page and I'll point to it.</p></div>
+  </article>
+</section>
+
+<section class="part">
+  <h2>Try the app</h2>
+  <p class="lede">Phase 0 is live at app.nrgtech.ca. Use it on your phone the way an agent would, and note anything that feels wrong.</p>
+
+  <article class="task" id="phone">
+    <header><span class="num">10</span><div style="flex:1;min-width:0"><h3>Install NRG Agent on your phone, and have Narges do the same</h3><p class="meta">your iPhone or Android · 5 minutes</p></div>
+      <label class="done-box"><input type="checkbox" data-task="phone" id="chk-phone">Done</label></header>
+    <ol>
+      <li>On the phone open <span class="val">https://app.nrgtech.ca</span> in <b>Safari</b> (iPhone) or <b>Chrome</b> (Android). Other browsers can't install it.</li>
+      <li>Sign in with <span class="val">info@nrgtech.ca</span>. A 6-digit code arrives by email; enter it.</li>
+      <li><b>iPhone:</b> tap <b>Share</b> (the square with the arrow) → <b>Add to Home Screen</b> → <b>Add</b>. <b>Android:</b> Chrome menu <b>⋮</b> → <b>Add to Home screen</b> or <b>Install app</b>.</li>
+      <li>Open it from the home screen (it runs full-screen, no browser bars). Sign-in survives in the installed app.</li>
+      <li>Try three real things: save a client from a sentence ("Add Priya Shah, Orleans buyer, 600 to 700K, agreed to texts"), ask for a reminder ("remind me to call her Friday at 4"), and ask for a land transfer tax number. Then look at <b>Today</b> and <b>Clients</b>.</li>
+      <li>Send Narges the same steps with <span class="val">narges@ottawaidealhomes.ca</span>; her address is already allowed in.</li>
+    </ol>
+    <div class="then"><h4>When done</h4><p>Tell me <span class="ping">app tried</span> with anything that confused you or that she'd expect to work differently.</p></div>
+  </article>
+</section>
+
+<section class="part" id="decisions">
+  <h2>Decisions I'm still waiting on</h2>
+  <p class="lede">None of these block the four accounts above. Answer whenever you like; one line each is enough.</p>
+  <div class="dec">
+    <div><span class="k">A</span><p><b>Team and brokerage add-on prices.</b> Mechanical 2× and 4× gives $39.98, $99.96 and so on. Round them to .99, or leave as is?</p></div>
+    <div><span class="k">B</span><p><b>Solo Complete.</b> It totals $578 with the $79 MLS feed. Absorb the feed so it reads exactly $499, or keep $578?</p></div>
+    <div><span class="k">C</span><p><b>nrgagent.ca.</b> Register it defensively (about $15 a year) even though everything stays on nrgtech.ca, or let it go?</p></div>
+    <div><span class="k">D</span><p><b>NRG Agent's own identity.</b> It currently uses the NRGTech look on a light background. Keep that, or commission its own mark later?</p></div>
+    <div><span class="k">E</span><p><b>Admin panel and client portal.</b> Both are still dark. Move them to the light theme too, or leave them?</p></div>
+  </div>
+</section>
+
+<section class="part later" id="later">
+  <h2>Not yet. Don't start these now.</h2>
+  <p class="lede">They come later and each has a trigger.</p>
+  <ul style="padding-left:20px;margin-top:12px;display:grid;gap:8px">
+    <li><b>Google app review</b> and the Gmail security assessment: after the beta is stable; I prepare the materials.</li>
+    <li><b>WhatsApp number, display name and templates:</b> after Meta verification clears.</li>
+    <li><b>Twilio messaging webhook:</b> after the inbox is built; I'll configure the number then.</li>
+    <li><b>Narges's MLS feed in the app:</b> after the per-agent SimplyRETS connection ships.</li>
+    <li><b>Review the first real 2027 proposal</b> NRG AI writes for a new lead: whenever the next real inquiry arrives.</li>
+    <li><b>Register nrgagent.ca:</b> only if decision C says yes.</li>
+  </ul>
+</section>
+
+<footer>Credentials file: ~/.config/nrgtech/credentials.env (chmod 600). Worker secrets are set with nrg-ai/scripts/set_secret.sh, which you run; I give you the exact command each time.</footer>
+</main>
+</div>
+</div>
+
+<script>
+(function(){
+  var KEY='nrg-agent-setup-2026-10-29';
+  var boxes=Array.prototype.slice.call(document.querySelectorAll('input[data-task]'));
+  var state={};
+  try{ state=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ state={}; }
+  function paint(){
+    var done=0;
+    boxes.forEach(function(b){
+      var on=!!state[b.dataset.task]; b.checked=on; if(on)done++;
+      var card=document.getElementById(b.dataset.task); if(card)card.classList.toggle('done',on);
+      var link=document.querySelector('.rail a[data-for="'+b.dataset.task+'"]'); if(link)link.classList.toggle('done',on);
+    });
+    document.getElementById('count').textContent=done+' / '+boxes.length+' done';
+    document.getElementById('bar').style.width=(100*done/boxes.length)+'%';
+  }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(state)); }catch(e){} }
+  boxes.forEach(function(b){ b.addEventListener('change',function(){ state[b.dataset.task]=b.checked; save(); paint(); }); });
+  document.getElementById('reset').addEventListener('click',function(){ state={}; save(); paint(); });
+  paint();
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var pre=btn.parentNode.querySelector('pre'); var text=pre.textContent;
+      function ok(){ btn.textContent='Copied'; setTimeout(function(){btn.textContent='Copy';},1500); }
+      function fallback(){ var r=document.createRange(); r.selectNodeContents(pre); var s=window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent='Selected'; setTimeout(function(){btn.textContent='Copy';},1500); }
+      if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(ok,fallback); } else { fallback(); }
+    });
+  });
+})();
+</script>

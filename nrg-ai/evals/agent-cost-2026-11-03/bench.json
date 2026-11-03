@@ -1,0 +1,4 @@
+{"sonnet5":    {"model":"claude-sonnet-5",   "turn_cost":0.01619, "in":7306, "out":158, "cr":0,    "cw":0,   "secs":2.7},
+ "sonnet55":   {"model":"claude-sonnet-5-5", "turn_cost":0.00507, "in":6,    "out":253, "cr":6863, "cw":735, "secs":4.5},
+ "haiku55":    {"model":"claude-haiku-5-5",  "turn_cost":0.00026, "in":6,    "out":227, "cr":6449, "cw":689, "secs":2.2},
+ "haiku55low": {"model":"claude-haiku-5-5",  "turn_cost":0.00026, "in":6,    "out":223, "cr":6458, "cw":685, "secs":2.3}}

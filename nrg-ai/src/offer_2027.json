@@ -1,0 +1,919 @@
+{
+ "version": "2026-10-27b",
+ "currency": "CAD",
+ "annualMonthsCharged": 10,
+ "segments": {
+  "solo": {
+   "label": "Solo agent",
+   "seatsIncluded": 1,
+   "extraSeat": null,
+   "maxAgents": 1
+  },
+  "team": {
+   "label": "Team",
+   "seatsIncluded": 5,
+   "extraSeat": 24.99,
+   "maxAgents": 15
+  },
+  "brokerage": {
+   "label": "Brokerage",
+   "seatsIncluded": 15,
+   "extraSeat": 19.99,
+   "maxAgents": 50
+  }
+ },
+ "agent": {
+  "solo": {
+   "monthly": 49.99,
+   "annual": 499
+  },
+  "team": {
+   "monthly": 179.0,
+   "annual": 1790
+  },
+  "brokerage": {
+   "monthly": 499.0,
+   "annual": 4990
+  }
+ },
+ "agentTiers": [
+  {
+   "id": "solo-assist",
+   "segment": "solo",
+   "name": "NRG Agent Assist",
+   "monthly": 49.99,
+   "annual": 499,
+   "mls": false,
+   "summary": "The real estate PA without MLS data: lead replies, follow-ups, morning brief, CRM, calendar, email, text and WhatsApp drafting, website chat."
+  },
+  {
+   "id": "solo-pro",
+   "segment": "solo",
+   "name": "NRG Agent Pro",
+   "monthly": 49.99,
+   "annual": 499,
+   "mls": true,
+   "summary": "Everything in Assist plus live MLS search, sold data, valuations with CMA reports and listing alerts, through the agent's own MLS data connection."
+  },
+  {
+   "id": "team",
+   "segment": "team",
+   "name": "NRG Agent Team",
+   "monthly": 179.0,
+   "annual": 1790,
+   "mls": true,
+   "summary": "Pro for 5 seats plus lead routing, team leaderboard and shared team knowledge."
+  },
+  {
+   "id": "brokerage",
+   "segment": "brokerage",
+   "name": "NRG Agent Brokerage",
+   "monthly": 499.0,
+   "annual": 4990,
+   "mls": true,
+   "summary": "Pro for 15 seats plus broker console: compliance review, audit log and office reporting."
+  }
+ ],
+ "serviceMultiplier": {
+  "solo": 1,
+  "team": 2,
+  "brokerage": 4
+ },
+ "mlsData": {
+  "provider": "SimplyRETS",
+  "monthly": {
+   "solo": 79.0,
+   "team": 79.0,
+   "brokerage": 149.0
+  },
+  "billedMonthsPerYear": 12,
+  "onePerAccount": true,
+  "requiredFor": [
+   "agent",
+   "idx"
+  ],
+  "note": "Each client's own SimplyRETS feed (board IDX/VOW approval needed), shared by the AI Agent and the website. Billed every month; the annual discount does not apply."
+ },
+ "services": [
+  {
+   "id": "web_start",
+   "category": "Website Design & Development",
+   "categoryKey": "website",
+   "name": "Website Starter",
+   "monthly": 19.99,
+   "annual": 199,
+   "includes": "5-page mobile-first site on NRGTech's real estate framework, hosting, SSL, lead form with CASL consent, Google reviews block, basic SEO, 1 edit a month. Domain at cost.",
+   "minimumMonths": 12,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "web_pro",
+   "category": "Website Design & Development",
+   "categoryKey": "website",
+   "name": "Website Pro",
+   "monthly": 49.99,
+   "annual": 499,
+   "includes": "Designed to your brand, blog, up to 5 community pages, testimonials, home-evaluation lead form, edits within 2 hours a month.",
+   "minimumMonths": 12,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "idx",
+   "category": "MLS/IDX/DDF & Data Integrations",
+   "categoryKey": "mls",
+   "name": "Listing Search (MLS® on your site)",
+   "monthly": 29.99,
+   "annual": 299,
+   "includes": "MLS® listing search on your site, with sold data, through your own feed. Needs the MLS® data connection below.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "integ",
+   "category": "MLS/IDX/DDF & Data Integrations",
+   "categoryKey": "mls",
+   "name": "Extra integration (e-sign, booking, payments, custom API)",
+   "monthly": 14.99,
+   "annual": 149,
+   "includes": "Each extra connection: e-signature, showing booking, payments, or a custom API.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "crm",
+   "category": "CRM Build & Automation",
+   "categoryKey": "crm",
+   "name": "NRGTech CRM",
+   "monthly": 29.99,
+   "annual": 299,
+   "includes": "Contacts, pipeline, shared inbox, tasks and reminders, CASL consent records, import from spreadsheets and your old CRM.",
+   "minimumMonths": 12,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "auto",
+   "category": "CRM Build & Automation",
+   "categoryKey": "crm",
+   "name": "Automation (nurture, alerts, sequences)",
+   "monthly": 19.99,
+   "annual": 199,
+   "includes": "Email nurture sequences, new-listing alerts, birthday and home-anniversary touches. SMS at cost.",
+   "minimumMonths": 12,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "lseo",
+   "category": "SEO, GEO & Technical Optimization",
+   "categoryKey": "seo",
+   "name": "Local SEO + Google Business Profile",
+   "monthly": 39.99,
+   "annual": 399,
+   "includes": "Google Business Profile management (4 posts a month, review replies drafted), citations, monthly ranking report.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "geo",
+   "category": "SEO, GEO & Technical Optimization",
+   "categoryKey": "seo",
+   "name": "GEO: AI-answer visibility",
+   "monthly": 29.99,
+   "annual": 299,
+   "includes": "Structured data, entity and area pages, a monthly check of how ChatGPT, Gemini and Perplexity answer about you.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "blog",
+   "category": "Content & Marketing",
+   "categoryKey": "content",
+   "name": "Blog, 4 posts/month",
+   "monthly": 49.99,
+   "annual": 499,
+   "includes": "4 posts a month in your voice, AI-drafted and edited by our team, SEO-ready.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "social12",
+   "category": "Content & Marketing",
+   "categoryKey": "content",
+   "name": "Social, 12 posts/month, 2 platforms",
+   "monthly": 59.99,
+   "annual": 599,
+   "includes": "12 designed posts a month for 2 platforms, captions, scheduling.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "social20",
+   "category": "Content & Marketing",
+   "categoryKey": "content",
+   "name": "Social, 20 posts/month, 3 platforms",
+   "monthly": 99.99,
+   "annual": 999,
+   "includes": "20 designed posts a month for 3 platforms, captions, scheduling.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "news",
+   "category": "Content & Marketing",
+   "categoryKey": "content",
+   "name": "Email newsletter, monthly",
+   "monthly": 24.99,
+   "annual": 249,
+   "includes": "One branded newsletter a month to your list, CASL-compliant.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "market",
+   "category": "Content & Marketing",
+   "categoryKey": "content",
+   "name": "Market reports + listing updates",
+   "monthly": 19.99,
+   "annual": 199,
+   "includes": "Monthly area market report and new-listing updates for your clients.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "reels",
+   "category": "Content & Marketing",
+   "categoryKey": "content",
+   "name": "Reels pack, 4 short videos/month",
+   "monthly": 79.99,
+   "annual": 799,
+   "includes": "4 short vertical videos a month edited from your footage.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "ads1",
+   "category": "Digital Advertising",
+   "categoryKey": "ads",
+   "name": "Ads management, 1 platform (Google or Meta)",
+   "monthly": 89.99,
+   "annual": 899,
+   "includes": "Google or Meta campaigns, monthly creative refresh, up to $1,500 a month in spend managed. Ad spend at cost.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "ads2",
+   "category": "Digital Advertising",
+   "categoryKey": "ads",
+   "name": "Second ad platform",
+   "monthly": 59.99,
+   "annual": 599,
+   "includes": "Adds the other platform.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "boost",
+   "category": "Digital Advertising",
+   "categoryKey": "ads",
+   "name": "Listing Boost, per listing per month",
+   "monthly": 14.99,
+   "annual": 149,
+   "includes": "A short paid campaign for one listing.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": true
+  },
+  {
+   "id": "brand",
+   "category": "Branding & Creative",
+   "categoryKey": "branding",
+   "name": "Brand Kit",
+   "monthly": 19.99,
+   "annual": 199,
+   "includes": "Logo, palette, fonts, social and print templates, 2 design requests a month.",
+   "minimumMonths": 12,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "studio",
+   "category": "Branding & Creative",
+   "categoryKey": "branding",
+   "name": "Creative Studio, 6 design requests/month",
+   "monthly": 39.99,
+   "annual": 399,
+   "includes": "6 design requests a month: flyers, listing presentations, signage.",
+   "minimumMonths": 12,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "concierge",
+   "category": "AI Tools for Real Estate",
+   "categoryKey": "ai_tools",
+   "name": "Website AI chat concierge",
+   "monthly": 19.99,
+   "annual": 199,
+   "includes": "24/7 chat on your site that answers buyers and sellers and captures leads.",
+   "minimumMonths": 0,
+   "includedWithAgent": true,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "homeval",
+   "category": "AI Tools for Real Estate",
+   "categoryKey": "ai_tools",
+   "name": "Instant Home Evaluation on your site",
+   "monthly": 24.99,
+   "annual": 249,
+   "includes": "The instant home evaluation tool on your site, with a CMA report for each lead.",
+   "minimumMonths": 0,
+   "includedWithAgent": true,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "aidraft",
+   "category": "AI Tools for Real Estate",
+   "categoryKey": "ai_tools",
+   "name": "AI content drafting tool",
+   "monthly": 9.99,
+   "annual": 99,
+   "includes": "Listing descriptions, posts and emails drafted in your voice.",
+   "minimumMonths": 0,
+   "includedWithAgent": true,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "comp",
+   "category": "Compliance & Data Handling",
+   "categoryKey": "compliance",
+   "name": "Compliance Pack (CASL, PIPEDA, policies)",
+   "monthly": 9.99,
+   "annual": 99,
+   "includes": "Consent forms, unsubscribe handling, privacy policy and terms, consent records, PIPEDA data handling.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": true,
+   "perUnit": false
+  },
+  {
+   "id": "audit",
+   "category": "Compliance & Data Handling",
+   "categoryKey": "compliance",
+   "name": "Compliance audit + fix for existing systems",
+   "monthly": 24.99,
+   "annual": 249,
+   "includes": "We review your current site, forms and lists and fix the gaps.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "dash",
+   "category": "Analytics & Reporting",
+   "categoryKey": "analytics",
+   "name": "Performance dashboard + monthly report",
+   "monthly": 19.99,
+   "annual": 199,
+   "includes": "Live dashboard of traffic, leads, sources and ad results, plus a monthly report.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "care",
+   "category": "Ongoing Support & Maintenance",
+   "categoryKey": "support",
+   "name": "Care Plan",
+   "monthly": 14.99,
+   "annual": 149,
+   "includes": "Content and data updates within 1 hour a month, health checks, email support.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  },
+  {
+   "id": "prio",
+   "category": "Ongoing Support & Maintenance",
+   "categoryKey": "support",
+   "name": "Priority Support",
+   "monthly": 29.99,
+   "annual": 299,
+   "includes": "Same-day response, changes within 3 hours a month, quarterly strategy call.",
+   "minimumMonths": 0,
+   "includedWithAgent": false,
+   "includedWithWebsiteOrCrm": false,
+   "perUnit": false
+  }
+ ],
+ "packages": {
+  "solo": [
+   {
+    "id": "solo-launch",
+    "segment": "solo",
+    "name": "Launch",
+    "displayName": "Launch",
+    "monthly": 19.99,
+    "annual": 199,
+    "agent": false,
+    "usesMls": false,
+    "services": [
+     "web_start",
+     "comp"
+    ],
+    "tagline": "Website only",
+    "description": "A professional site for an agent who just needs to be found.",
+    "highlights": [
+     "Website Starter",
+     "Compliance Pack",
+     "Hosting and security"
+    ]
+   },
+   {
+    "id": "solo-presence",
+    "segment": "solo",
+    "name": "Presence",
+    "displayName": "Presence",
+    "monthly": 79.0,
+    "annual": 790,
+    "agent": false,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "comp",
+     "care"
+    ],
+    "tagline": "Website + listings",
+    "description": "A full site with MLS® search, without NRG Agent.",
+    "highlights": [
+     "Website Pro",
+     "Listing Search (MLS®)",
+     "Compliance Pack",
+     "Care Plan"
+    ]
+   },
+   {
+    "id": "solo-essentials",
+    "segment": "solo",
+    "name": "Essentials",
+    "displayName": "Essentials",
+    "monthly": 99.0,
+    "annual": 990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "care"
+    ],
+    "tagline": "NRG Agent + your foundation",
+    "description": "NRG Agent plus the website and CRM it works from.",
+    "highlights": [
+     "NRG Agent Pro",
+     "Website Pro",
+     "Listing Search (MLS®)",
+     "NRGTech CRM",
+     "Compliance Pack",
+     "Care Plan"
+    ]
+   },
+   {
+    "id": "solo-growth",
+    "segment": "solo",
+    "name": "Growth",
+    "displayName": "Growth",
+    "monthly": 249.0,
+    "annual": 2490,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "care",
+     "auto",
+     "lseo",
+     "geo",
+     "blog",
+     "social12",
+     "market",
+     "dash"
+    ],
+    "tagline": "The agent + a marketing engine",
+    "description": "For agents who want leads coming in, not just a place to send them.",
+    "highlights": [
+     "Everything in Essentials",
+     "Automation",
+     "Local SEO + Google Business Profile",
+     "GEO: AI-answer visibility",
+     "Blog, 4 posts/month",
+     "Social, 12 posts/month",
+     "Market reports",
+     "Performance dashboard"
+    ]
+   },
+   {
+    "id": "solo-complete",
+    "segment": "solo",
+    "name": "Complete",
+    "displayName": "Complete",
+    "monthly": 499.0,
+    "annual": 4990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "prio",
+     "auto",
+     "lseo",
+     "geo",
+     "blog",
+     "social20",
+     "market",
+     "dash",
+     "ads1",
+     "brand",
+     "news"
+    ],
+    "tagline": "Everything, one subscription",
+    "description": "NRG Agent plus all 11 Digital Foundation solutions, run by our team.",
+    "highlights": [
+     "Everything in Growth",
+     "Ads management, 1 platform",
+     "Brand Kit",
+     "Monthly newsletter",
+     "Social upgraded to 20 posts, 3 platforms",
+     "Priority Support (replaces Care)"
+    ]
+   }
+  ],
+  "team": [
+   {
+    "id": "team-launch",
+    "segment": "team",
+    "name": "Launch",
+    "displayName": "Team Launch",
+    "monthly": 49.99,
+    "annual": 499,
+    "agent": false,
+    "usesMls": false,
+    "services": [
+     "web_start",
+     "comp"
+    ],
+    "tagline": "Team website",
+    "description": "A team site with a profile page for every agent.",
+    "highlights": [
+     "Team website, up to 10 agent profiles",
+     "Compliance Pack",
+     "Hosting and security"
+    ]
+   },
+   {
+    "id": "team-presence",
+    "segment": "team",
+    "name": "Presence",
+    "displayName": "Team Presence",
+    "monthly": 149,
+    "annual": 1490,
+    "agent": false,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "comp",
+     "care"
+    ],
+    "tagline": "Website + listings, no AI",
+    "description": "A designed team site with MLS® search for every agent.",
+    "highlights": [
+     "Designed team website and agent pages",
+     "Listing Search (MLS®)",
+     "Compliance Pack",
+     "Care Plan"
+    ]
+   },
+   {
+    "id": "team-essentials",
+    "segment": "team",
+    "name": "Essentials",
+    "displayName": "Team Essentials",
+    "monthly": 299,
+    "annual": 2990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "care"
+    ],
+    "tagline": "NRG Agent Team + foundation",
+    "description": "One assistant for the whole team that routes every lead.",
+    "highlights": [
+     "NRG Agent Team, 5 seats",
+     "Everything in Team Presence",
+     "Shared CRM with lead routing"
+    ]
+   },
+   {
+    "id": "team-growth",
+    "segment": "team",
+    "name": "Growth",
+    "displayName": "Team Growth",
+    "monthly": 599,
+    "annual": 5990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "care",
+     "auto",
+     "lseo",
+     "geo",
+     "blog",
+     "social12",
+     "market",
+     "dash"
+    ],
+    "tagline": "Agent + team marketing engine",
+    "description": "Leads for the whole team, with a leaderboard to show who converts them.",
+    "highlights": [
+     "Everything in Team Essentials",
+     "Automation",
+     "Local SEO + Google Business Profile",
+     "GEO: AI-answer visibility",
+     "Blog, 4 posts/month",
+     "Social, 12 posts/month",
+     "Market reports",
+     "Team dashboard and leaderboard"
+    ]
+   },
+   {
+    "id": "team-complete",
+    "segment": "team",
+    "name": "Complete",
+    "displayName": "Team Complete",
+    "monthly": 999,
+    "annual": 9990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "prio",
+     "auto",
+     "lseo",
+     "geo",
+     "blog",
+     "social20",
+     "market",
+     "dash",
+     "ads1",
+     "brand",
+     "news"
+    ],
+    "tagline": "Everything for the team",
+    "description": "NRG Agent Team plus all 11 solutions, run by our team.",
+    "highlights": [
+     "Everything in Team Growth",
+     "Ads management, 1 platform",
+     "Team brand system",
+     "Monthly newsletter",
+     "Social upgraded to 20 posts, 3 platforms",
+     "Priority Support"
+    ]
+   }
+  ],
+  "brokerage": [
+   {
+    "id": "brokerage-launch",
+    "segment": "brokerage",
+    "name": "Launch",
+    "displayName": "Brokerage Launch",
+    "monthly": 99,
+    "annual": 990,
+    "agent": false,
+    "usesMls": false,
+    "services": [
+     "web_start",
+     "comp"
+    ],
+    "tagline": "Office website",
+    "description": "An office site with a roster of every agent.",
+    "highlights": [
+     "Office website, up to 50 agent profiles",
+     "Compliance Pack",
+     "Hosting and security"
+    ]
+   },
+   {
+    "id": "brokerage-presence",
+    "segment": "brokerage",
+    "name": "Presence",
+    "displayName": "Brokerage Presence",
+    "monthly": 349,
+    "annual": 3490,
+    "agent": false,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "comp",
+     "care"
+    ],
+    "tagline": "Site network, no AI",
+    "description": "Office site plus a page for every agent, all with MLS® search.",
+    "highlights": [
+     "Designed office site and agent pages",
+     "Listing Search (MLS®)",
+     "Compliance Pack",
+     "Care Plan"
+    ]
+   },
+   {
+    "id": "brokerage-essentials",
+    "segment": "brokerage",
+    "name": "Essentials",
+    "displayName": "Brokerage Essentials",
+    "monthly": 799,
+    "annual": 7990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "care"
+    ],
+    "tagline": "NRG Agent Brokerage + foundation",
+    "description": "Every agent gets NRG Agent; the broker gets oversight.",
+    "highlights": [
+     "NRG Agent Brokerage, 15 seats + broker console",
+     "Everything in Brokerage Presence",
+     "Centralized CRM, office-wide routing"
+    ]
+   },
+   {
+    "id": "brokerage-growth",
+    "segment": "brokerage",
+    "name": "Growth",
+    "displayName": "Brokerage Growth",
+    "monthly": 1599,
+    "annual": 15990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "care",
+     "auto",
+     "lseo",
+     "geo",
+     "blog",
+     "social12",
+     "market",
+     "dash"
+    ],
+    "tagline": "Agent + office marketing engine",
+    "description": "Office-wide lead generation with production reporting.",
+    "highlights": [
+     "Everything in Brokerage Essentials",
+     "Automation",
+     "Multi-location local SEO",
+     "GEO: AI-answer visibility",
+     "Blog, 4 posts/month",
+     "Social, 12 posts/month",
+     "Market reports",
+     "Office and agent analytics"
+    ]
+   },
+   {
+    "id": "brokerage-complete",
+    "segment": "brokerage",
+    "name": "Complete",
+    "displayName": "Brokerage Complete",
+    "monthly": 2499,
+    "annual": 24990,
+    "agent": true,
+    "usesMls": true,
+    "services": [
+     "web_pro",
+     "idx",
+     "crm",
+     "comp",
+     "prio",
+     "auto",
+     "lseo",
+     "geo",
+     "blog",
+     "social20",
+     "market",
+     "dash",
+     "ads1",
+     "ads2",
+     "brand",
+     "news"
+    ],
+    "tagline": "Everything for the office",
+    "description": "NRG Agent plus all 11 solutions, with a named account manager.",
+    "highlights": [
+     "Everything in Brokerage Growth",
+     "Ads on Google and Meta",
+     "Brokerage brand system",
+     "Monthly newsletter",
+     "Social upgraded to 20 posts, 3 platforms",
+     "Priority Support, named account manager"
+    ]
+   }
+  ]
+ },
+ "terms": {
+  "setupFees": 0,
+  "minimumMonthsOnMonthlyBilling": {
+   "website": 12,
+   "branding": 12,
+   "crm": 12
+  },
+  "agentAndMarketing": "month to month",
+  "trialDays": 14,
+  "trialNeedsCard": false,
+  "foundingMembers": {
+   "seats": 20,
+   "segment": "solo",
+   "lockedPrice": 49.99
+  },
+  "ownership": "Domain, content, contacts and photos always belong to the client; site software licensed while subscribed; full copy available after 24 months.",
+  "voice": "Not included in this version; planned as a later add-on."
+ },
+ "passThrough": [
+  "Domain registration",
+  "SMS and calls",
+  "Ad spend",
+  "Third-party software the client keeps"
+ ],
+ "product": {
+  "name": "NRG Agent",
+  "domain": "nrgtech.ca/nrg-agent",
+  "tagline": "Your real estate PA, in your pocket.",
+  "look": "NRGTech brand on a light background (booth slide 2026-10-22: bg #f6f7f9, teal #4fa7b8 / ink #1f7d90, indigo #6b79d6, text #13131a, Inter + IBM Plex Mono)"
+ },
+ "tagline": "Real Estate's Digital Foundation. Makers of NRG Agent."
+}

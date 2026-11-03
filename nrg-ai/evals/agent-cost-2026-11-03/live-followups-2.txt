@@ -1,0 +1,28 @@
+   [usage haiku55] in 6 out 469 cacheR 2986 cacheW 3495 rounds 2 tools save_client,add_note cost $0.00070 3.7s
+YOU: Met Priya Shah at the open house today. Buyer in Orleans, 600 to 700K, pre-approved with RBC. She agreed by email to get listing updates.
+AGENT (200): Priya Shah is saved as a new buyer with her Orleans search, budget and listing-update consent, and today's meeting is noted. Want me to set a follow-up reminder?
+   [card client] Priya Shah
+   [card note] Met at the open house today. Looking in Orleans, 600K to 700
+   [usage haiku55] in 6 out 129 cacheR 6129 cacheW 600 rounds 2 tools mortgage_estimate cost $0.00020 1.8s
+YOU: What would the monthly payment be on 750K with 10% down at 4.5%?
+AGENT (200): The estimate is on the card, with the stress test; their lender confirms the final terms.
+   [card calc] Mortgage · $750,000
+      Down payment (10%) 75000; Default insurance 20925; Mortgage 695925; Monthly at 4.5% 3851.76; Stress test at 6.5% 4661.47
+   [usage haiku55] in 6 out 152 cacheR 6422 cacheW 497 rounds 2 tools land_transfer_tax cost $0.00020 1.7s
+YOU: Land transfer tax on 800K in Toronto, first-time buyer?
+AGENT (200): The breakdown is on the card, and their lawyer will confirm the final amount.
+   [card calc] Land transfer tax · $800,000
+      Ontario land transfer tax 12475; First-time buyer refund (Ontario) -4000; Toronto municipal land transfer tax 12475; First-time buyer rebate (Toronto) -4475; Total 16475
+   [usage sonnet55 routed=hard] in 6 out 497 cacheR 3487 cacheW 4000 rounds 2 tools draft_message cost $0.01533 7.2s
+YOU: Write a short market update letter for my Orleans buyers about what fall conditions mean for them
+AGENT (200): The draft is on the card, written generally with no market figures; add local stats if you'd like. Send it only to buyers who have agreed to hear from you, as Priya has.
+   [card draft] email
+      Hello,  I wanted to share a short update on what fall conditions can mean for buyers in Orleans.  Fall is often a calmer stretch than the spring rush. With fewer buyers competing for each home, you may have more time to 
+   [usage sonnet55 routed=better] in 6 out 463 cacheR 3663 cacheW 4148 rounds 2 tools draft_message cost $0.01538 6.3s
+YOU: !better
+AGENT (200): The draft is on the card, and it has no local market figures, so add your own stats if you like. Send it only to buyers who have agreed to hear from you.
+   [card draft] email
+      Hi there,  I wanted to share a quick note on what the fall market means if you're looking in Orleans.  Fewer buyers tend to be out as the weather cools and the holidays approach, which can mean less competition on the ho
+TODAY: Nothing due today. Tell me what's on your plate and I'll keep track of it. | tasks today 0 | upcoming 0
+TOTAL live: 5 turns, cost $0.0318 (avg $0.00636/turn), input 30, output 1710, cacheRead 22687, cacheWrite 12740, avg 4.1s/turn
+test account app data cleared
