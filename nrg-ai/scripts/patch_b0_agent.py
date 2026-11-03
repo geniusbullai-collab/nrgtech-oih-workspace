@@ -23,4 +23,10 @@ if HOOK not in src:
     assert src.count(anchor) == 1
     src = src.replace(anchor, HOOK + anchor, 1)
     print("app host hook added")
+SCHED = "  async scheduled(event, env, ctx) { ctx.waitUntil(agScheduled(event, env)); }, /* B0 step 2: cron (every 5 min, trigger set by scripts/ensure_cron.sh) */\n"
+if SCHED not in src:
+    anchor = "export default {\n  async fetch(request, env, ctx) {\n"
+    assert src.count(anchor) == 1
+    src = src.replace(anchor, "export default {\n" + SCHED + "  async fetch(request, env, ctx) {\n", 1)
+    print("scheduled hook added")
 open(W, "w", encoding="utf-8").write(src)

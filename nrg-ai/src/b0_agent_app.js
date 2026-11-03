@@ -65,6 +65,8 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_tenants (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE, name TEXT NOT NULL, segment TEXT NOT NULL DEFAULT 'solo', owner_user_id INTEGER, settings_json TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS ag_connections (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER, kind TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'not_connected', account TEXT, scopes TEXT, cred_enc TEXT, meta_json TEXT, connected_at TEXT, last_sync_at TEXT, error TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE UNIQUE INDEX IF NOT EXISTS ag_connections_key ON ag_connections (tenant_id, kind, COALESCE(user_id, 0))",
+    "CREATE TABLE IF NOT EXISTS ag_push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, user_agent TEXT, created_at TEXT NOT NULL, last_ok_at TEXT, failures INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS ag_jobs (name TEXT PRIMARY KEY, last_run_at TEXT, last_ok_at TEXT, last_error TEXT, last_result TEXT, runs INTEGER NOT NULL DEFAULT 0)",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
@@ -74,6 +76,9 @@ async function agEnsureTables(env) {
   const cols = (((await env.DB.prepare("PRAGMA table_info(ag_users)").all()).results) || []).map(function(c) { return c.name; });
   if (cols.indexOf("tenant_id") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN tenant_id INTEGER").run();
   if (cols.indexOf("role") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN role TEXT").run();
+  if (cols.indexOf("last_brief_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_brief_date TEXT").run();
+  const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
+  if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   /* seeded tenants (Ottawa Ideal Homes = 1): fixed ids, owner linked by email whenever the user row exists */
   for (let i = 0; i < AG_SEED_TENANTS.length; i++) {
     const t = AG_SEED_TENANTS[i], now = agNow();
@@ -177,9 +182,15 @@ async function agSessionUser(request, env) {
   return s;
 }
 function agPublicUser(u, tenant) {
-  return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "",
+  return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "", settings: agSettings(u),
     tenant: tenant ? { id: tenant.id, name: tenant.name, segment: tenant.segment, role: u.role || "member" } : null };
 }
+const AG_BRIEF_TIMES = ["off", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"];
+function agSettings(u) {
+  let s = {}; try { s = u.settings_json ? JSON.parse(u.settings_json) : {}; } catch (e) { s = {}; }
+  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30" };
+}
+function agMinutes(hhmm) { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
 /* ---------- tenants ---------- */
 /* Returns the user's tenant, creating one when they have none: a seeded tenant when their email owns one, otherwise a tenant of their own. */
@@ -314,6 +325,191 @@ async function agConnectionsApi(request, env, user, path) {
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = ? AND account = 'selftest'").bind(tenant.id, m[1]).run();
     return agJson({ ok: ok, roundtrip: ok, listed: list.filter(function(c) { return c.kind === m[1]; })[0] || null });
   } catch (e) { return agJson({ ok: false, error: String(e && e.message || e) }, 500); }
+}
+
+/* ---------- Web Push (Phase 1 step 2, 2026-11-03): VAPID ES256 + RFC 8291 aes128gcm, WebCrypto only ----------
+   Secrets: VAPID_PUBLIC_KEY = base64url of the 65-byte uncompressed P-256 point (also handed to the browser),
+   VAPID_PRIVATE_KEY = base64url of the 32-byte private scalar. Both made by scripts/gen_vapid.mjs. */
+/* AG_WEBPUSH_START */
+const AG_PUSH_SUBJECT = "mailto:info@nrgtech.ca";
+function agB64u(bytes) { return agB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function agUnB64u(s) { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return agUnB64(s); }
+function agConcat(arrs) { let n = 0; arrs.forEach(function(a) { n += a.length; }); const out = new Uint8Array(n); let o = 0; arrs.forEach(function(a) { out.set(a, o); o += a.length; }); return out; }
+async function agHkdf(salt, ikm, info, len) {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: salt, info: info }, key, len * 8));
+}
+let agVapidCache = null;
+async function agVapidKey(env) {
+  const pub = String(env.VAPID_PUBLIC_KEY || "").trim(), priv = String(env.VAPID_PRIVATE_KEY || "").trim();
+  if (!pub || !priv) return null;
+  if (agVapidCache && agVapidCache.pub === pub) return agVapidCache;
+  const raw = agUnB64u(pub);
+  if (raw.length !== 65 || raw[0] !== 4) throw new Error("VAPID_PUBLIC_KEY must be a 65-byte uncompressed P-256 point");
+  const jwk = { kty: "EC", crv: "P-256", x: agB64u(raw.slice(1, 33)), y: agB64u(raw.slice(33, 65)), d: priv, ext: true };
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  agVapidCache = { pub: pub, key: key };
+  return agVapidCache;
+}
+/* Authorization header for one push endpoint: a 12-hour ES256 JWT whose audience is the push service's origin. */
+async function agVapidAuth(env, endpoint) {
+  const v = await agVapidKey(env);
+  if (!v) throw new Error("VAPID keys are not set");
+  const enc = new TextEncoder();
+  const head = agB64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = agB64u(enc.encode(JSON.stringify({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: AG_PUSH_SUBJECT })));
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, v.key, enc.encode(head + "." + claims)));
+  return "vapid t=" + head + "." + claims + "." + agB64u(sig) + ", k=" + v.pub;
+}
+/* Encrypts one payload for one subscription (p256dh + auth from the browser): salt | rs | idlen | our public key | ciphertext. */
+async function agPushEncrypt(sub, payloadText) {
+  const ua = agUnB64u(sub.p256dh), auth = agUnB64u(sub.auth), enc = new TextEncoder();
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, pair.privateKey, 256));
+  const ikm = await agHkdf(auth, shared, agConcat([enc.encode("WebPush: info\0"), ua, asPub]), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await agHkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await agHkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const aes = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, agConcat([enc.encode(payloadText), new Uint8Array([2])])));
+  return agConcat([salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct]);
+}
+/* Sends one notification. gone = the push service says the subscription no longer exists (caller deletes it). */
+async function agPushSend(env, sub, payload) {
+  const body = await agPushEncrypt(sub, JSON.stringify({ title: payload.title, body: payload.body, url: payload.url || "/", tag: payload.tag || null }));
+  const r = await fetch(sub.endpoint, { method: "POST", body: body, headers: { "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": String(payload.ttl || 86400), "Urgency": payload.urgency || "normal", "Authorization": await agVapidAuth(env, sub.endpoint) } });
+  return { ok: r.ok, status: r.status, gone: r.status === 404 || r.status === 410 };
+}
+/* AG_WEBPUSH_END */
+
+/* ---------- push subscriptions ---------- */
+async function agPushSubscribe(request, env, user) {
+  let b = {}; try { b = await request.json(); } catch (e) { return agJson({ ok: false, error: "Invalid request." }, 400); }
+  const endpoint = agClip(b.endpoint, 1000), p256dh = agClip(b.keys && b.keys.p256dh, 200), auth = agClip(b.keys && b.keys.auth, 100);
+  if (!/^https:\/\//.test(endpoint) || !p256dh || !auth) return agJson({ ok: false, error: "That subscription is incomplete." }, 400);
+  const now = agNow();
+  await env.DB.prepare("INSERT INTO ag_push_subscriptions (user_id, endpoint, p256dh, auth, user_agent, created_at, last_ok_at, failures) VALUES (?,?,?,?,?,?,NULL,0) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, user_agent = excluded.user_agent, failures = 0")
+    .bind(user.id, endpoint, p256dh, auth, agClip(request.headers.get("user-agent"), 200), now).run();
+  await agLog(env, user.id, "push_subscribed", new URL(endpoint).hostname);
+  return agJson({ ok: true });
+}
+async function agPushUnsubscribe(request, env, user) {
+  let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+  const r = await env.DB.prepare("DELETE FROM ag_push_subscriptions WHERE user_id = ? AND endpoint = ?").bind(user.id, agClip(b.endpoint, 1000)).run();
+  return agJson({ ok: true, removed: (r.meta && r.meta.changes) || 0 });
+}
+/* Sends one payload to every device of a user; drops subscriptions the push service says are gone. Returns how many were delivered. */
+async function agPushUser(env, userId, payload) {
+  const subs = ((await env.DB.prepare("SELECT * FROM ag_push_subscriptions WHERE user_id = ?").bind(userId).all()).results) || [];
+  let sent = 0;
+  for (let i = 0; i < subs.length; i++) {
+    const sub = subs[i];
+    try {
+      const r = await agPushSend(env, sub, payload);
+      if (r.ok) { sent++; await env.DB.prepare("UPDATE ag_push_subscriptions SET last_ok_at = ?, failures = 0 WHERE id = ?").bind(agNow(), sub.id).run(); }
+      else if (r.gone) await env.DB.prepare("DELETE FROM ag_push_subscriptions WHERE id = ?").bind(sub.id).run();
+      else await env.DB.prepare("UPDATE ag_push_subscriptions SET failures = failures + 1 WHERE id = ?").bind(sub.id).run();
+    } catch (e) { await agLog(env, userId, "push_error", String(e && e.message || e)); await env.DB.prepare("UPDATE ag_push_subscriptions SET failures = failures + 1 WHERE id = ?").bind(sub.id).run(); }
+  }
+  await env.DB.prepare("DELETE FROM ag_push_subscriptions WHERE user_id = ? AND failures >= 5").bind(userId).run();
+  return sent;
+}
+async function agPushApi(request, env, user, path) {
+  if (path === "/api/push/key") {
+    const c = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_push_subscriptions WHERE user_id = ?").bind(user.id).first();
+    return agJson({ ok: true, key: (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) ? String(env.VAPID_PUBLIC_KEY).trim() : null, devices: (c && c.c) || 0 });
+  }
+  if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  if (path === "/api/push/subscribe") return agPushSubscribe(request, env, user);
+  if (path === "/api/push/unsubscribe") return agPushUnsubscribe(request, env, user);
+  if (path === "/api/push/test") {
+    const sent = await agPushUser(env, user.id, { title: "NRG Agent", body: "Notifications are on. You'll get your morning brief and reminders here.", url: "/", tag: "test", ttl: 600 });
+    return agJson({ ok: sent > 0, sent: sent, error: sent ? null : "No device received it. Turn notifications on first." });
+  }
+  return agJson({ ok: false, error: "Not found." }, 404);
+}
+
+/* ---------- background jobs (cron every 5 minutes; state in D1, never KV) ---------- */
+const AG_JOB_MODEL = { brief: "claude-haiku-5-5" }; /* per-job model map: Haiku for everything in the background */
+async function agJobUsage(env, userId, job, res) {
+  const u = Object.assign({ job: job, model: AG_JOB_MODEL[job] }, res.usage || {});
+  u.cost_usd = agCostUsd(AG_JOB_MODEL[job], res.usage);
+  await agLog(env, userId, "job_usage", JSON.stringify(u));
+}
+/* Timed to-dos due today: one push at (or within the hour after) their time. Older ones, and ones written down after their time had passed, are marked quietly. */
+async function agJobReminders(env, user, local) {
+  const nowM = agMinutes(local.time);
+  const rows = ((await env.DB.prepare("SELECT t.*, c.name AS client FROM ag_tasks t LEFT JOIN ag_clients c ON c.id = t.client_id WHERE t.user_id = ? AND t.status = 'open' AND t.due_date = ? AND t.due_time IS NOT NULL AND t.due_time <= ? AND t.reminded_at IS NULL").bind(user.id, local.date, local.time).all()).results) || [];
+  let pushed = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const t = rows[i], dueM = agMinutes(t.due_time);
+    const made = agLocalParts(new Date(t.created_at));
+    const late = dueM < nowM - 60 || (made.date === local.date && agMinutes(made.time) > dueM);
+    await env.DB.prepare("UPDATE ag_tasks SET reminded_at = ? WHERE id = ?").bind(agNow(), t.id).run();
+    if (late) continue;
+    pushed += await agPushUser(env, user.id, { title: "Due now: " + t.title, body: (t.client ? t.client + " · " : "") + t.due_time + (t.notes ? " · " + agClip(t.notes, 80) : ""), url: "/", tag: "task-" + t.id, urgency: "high", ttl: 3600 });
+  }
+  return { due: rows.length, pushed: pushed };
+}
+function agBriefHeading(local) { const d = new Date(local.date + "T12:00:00Z"); return "Morning brief · " + local.weekday + " " + d.getUTCDate() + " " + d.toLocaleString("en-CA", { month: "long", timeZone: "UTC" }); }
+/* The morning brief: what's due, overdue and waiting, written by Haiku from the Today data; saved to the chat and pushed. */
+async function agJobBrief(env, user, local, force) {
+  const settings = agSettings(user);
+  if (settings.brief_time === "off" && !force) return { skipped: "off" };
+  const at = agMinutes(settings.brief_time === "off" ? "07:30" : settings.brief_time), nowM = agMinutes(local.time);
+  if (!force && (nowM < at || nowM >= at + 30 || user.last_brief_date === local.date)) return { skipped: "not now" };
+  const d = await agTodayData(env, user, local);
+  const items = { date: local.date, weekday: local.weekday, overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }) };
+  const empty = !d.overdue.length && !d.today.length && !d.followups.length;
+  let text, usage = null;
+  if (empty) text = "Nothing is due today and no one is waiting on a follow-up." + (d.upcoming.length ? " Next up: " + d.upcoming[0].title + " on " + d.upcoming[0].due_date + "." : " A good day to reach out to a past client or two.");
+  else {
+    const res = await callClaudeModel(env, AG_JOB_MODEL.brief,
+      "You write the morning brief for " + (user.name || "a Canadian real estate agent") + ", sent by NRG Agent, their AI assistant. Plain text only, no markdown, no headings, no greeting, no sign-off. Three to seven short lines. Overdue items first, then today's to-dos in time order (each once, with its time when it has one), then the people waiting on a follow-up by name. End with one line suggesting the single best first action. Keep every name and time exactly as given; never invent anything. Canadian spelling.",
+      [{ role: "user", content: "Today is " + local.weekday + " " + local.date + ".\n" + JSON.stringify(items) }], 500, { thinking: { type: "disabled" }, effort: "low" });
+    text = agClip(res.text, 1500) || "Your to-dos for today are on the Today tab.";
+    usage = res;
+    await agJobUsage(env, user.id, "brief", res);
+  }
+  const now = agNow();
+  await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", agBriefHeading(local) + "\n" + text, null, now).run();
+  await env.DB.prepare("UPDATE ag_users SET last_brief_date = ? WHERE id = ?").bind(local.date, user.id).run();
+  user.last_brief_date = local.date;
+  const parts = [];
+  if (d.today.length) parts.push(d.today.length + " to-do" + (d.today.length === 1 ? "" : "s") + " today");
+  if (d.overdue.length) parts.push(d.overdue.length + " overdue");
+  if (d.followups.length) parts.push(d.followups.length + " follow-up" + (d.followups.length === 1 ? "" : "s") + " waiting");
+  const pushed = await agPushUser(env, user.id, { title: "Your morning brief", body: parts.length ? parts.join(", ") + ". Tap to read it." : "A clear day. Tap for the brief.", url: "/", tag: "brief", ttl: 6 * 3600 });
+  return { sent: true, pushed: pushed, ai: !empty, cost_usd: usage ? agCostUsd(AG_JOB_MODEL.brief, usage.usage) : 0 };
+}
+/* Runs every job for every real user (or one user, for the test route). Each job is guarded on its own so one failure never stops the rest. */
+async function agRunJobs(env, opts) {
+  opts = opts || {};
+  await agEnsureTables(env);
+  const started = agNow(), local = agLocalParts();
+  const out = { at: started, local: local.date + " " + local.time, users: 0, reminders: 0, briefs: 0, pushes: 0, errors: [] };
+  const users = opts.onlyUserId
+    ? [await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(opts.onlyUserId).first()].filter(Boolean)
+    : ((await env.DB.prepare("SELECT * FROM ag_users WHERE email <> 'journey-test@nrgtech.ca'").all()).results) || [];
+  for (let i = 0; i < users.length; i++) {
+    const u = users[i]; out.users++;
+    try { const r = await agJobReminders(env, u, local); out.reminders += r.due; out.pushes += r.pushed; } catch (e) { out.errors.push("reminders u" + u.id + ": " + String(e && e.message || e)); }
+    try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
+  }
+  if (!opts.onlyUserId) {
+    const summary = JSON.stringify(out).slice(0, 1000);
+    await env.DB.prepare("INSERT INTO ag_jobs (name, last_run_at, last_ok_at, last_error, last_result, runs) VALUES ('cron', ?, ?, ?, ?, 1) ON CONFLICT(name) DO UPDATE SET last_run_at = excluded.last_run_at, last_ok_at = COALESCE(excluded.last_ok_at, ag_jobs.last_ok_at), last_error = excluded.last_error, last_result = excluded.last_result, runs = ag_jobs.runs + 1")
+      .bind(started, out.errors.length ? null : started, out.errors.length ? out.errors.join(" | ").slice(0, 500) : null, summary).run();
+  }
+  return out;
+}
+/* Cron entry point (the Worker's scheduled handler, wired in by scripts/patch_b0_agent.py). Everything is caught: a failing job can never surface as an error. */
+async function agScheduled(event, env) {
+  if (!env.DB) return;
+  try { await agRunJobs(env, {}); }
+  catch (e) { try { await env.DB.prepare("INSERT INTO ag_jobs (name, last_run_at, last_error, runs) VALUES ('cron', ?, ?, 1) ON CONFLICT(name) DO UPDATE SET last_run_at = excluded.last_run_at, last_error = excluded.last_error, runs = ag_jobs.runs + 1").bind(agNow(), agClip(String(e && e.message || e), 500)).run(); } catch (e2) { /* nothing left to do */ } }
 }
 
 /* ---------- Canadian calculators (deterministic; the AI explains, never computes these itself) ---------- */
@@ -503,6 +699,7 @@ function agSystemPrompt(user, memory, local) {
     "Each of the agent's messages starts with an app note saying when it was sent; the latest one is now. Resolve relative dates (tomorrow, Friday, next week) to YYYY-MM-DD yourself, and double-check the weekday.\n\n" +
     "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act.\n" +
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
+    "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30) and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
     "WHAT YOU CAN'T DO YET (this is the first version): you can't send emails, texts or WhatsApp messages, read their inbox or calendar, or search MLS®. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n" +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
     "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
@@ -559,7 +756,7 @@ async function agChat(request, env, user) {
 /* Monthly AI spend per agent, from the chat_usage events (SQLite JSON1 is available in D1). */
 function agMonthStart() { return agNow().slice(0, 7) + "-01T00:00:00.000Z"; }
 async function agMonthUsage(env, userId) {
-  const r = await env.DB.prepare("SELECT COUNT(*) AS turns, COALESCE(SUM(json_extract(detail, '$.cost_usd')), 0) AS usd, SUM(CASE WHEN json_extract(detail, '$.routed') = 'better' THEN 1 ELSE 0 END) AS better, SUM(CASE WHEN json_extract(detail, '$.config') <> ? THEN 1 ELSE 0 END) AS big FROM ag_events WHERE user_id = ? AND type = 'chat_usage' AND created_at >= ?").bind(AG_LIVE_CONFIG, userId, agMonthStart()).first();
+  const r = await env.DB.prepare("SELECT SUM(CASE WHEN type = 'chat_usage' THEN 1 ELSE 0 END) AS turns, COALESCE(SUM(json_extract(detail, '$.cost_usd')), 0) AS usd, SUM(CASE WHEN json_extract(detail, '$.routed') = 'better' THEN 1 ELSE 0 END) AS better, SUM(CASE WHEN type = 'chat_usage' AND json_extract(detail, '$.config') <> ? THEN 1 ELSE 0 END) AS big FROM ag_events WHERE user_id = ? AND type IN ('chat_usage', 'job_usage') AND created_at >= ?").bind(AG_LIVE_CONFIG, userId, agMonthStart()).first();
   return { turns: (r && r.turns) || 0, usd: (r && Number(r.usd)) || 0, better: (r && r.better) || 0, big: (r && r.big) || 0 };
 }
 async function agCostAlert(env, user) {
@@ -580,7 +777,7 @@ function agEsc(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, functio
 /* Admin → Customers: this month's AI usage per agent (all app users except the internal test account). */
 async function agAdminUsageRows(env) {
   await agEnsureTables(env);
-  const rows = ((await env.DB.prepare("SELECT u.id, u.email, u.name, u.last_seen_at, COUNT(e.id) AS turns, COALESCE(SUM(json_extract(e.detail, '$.cost_usd')), 0) AS usd, SUM(CASE WHEN json_extract(e.detail, '$.routed') = 'better' THEN 1 ELSE 0 END) AS better, SUM(CASE WHEN json_extract(e.detail, '$.config') <> ? THEN 1 ELSE 0 END) AS big FROM ag_users u LEFT JOIN ag_events e ON e.user_id = u.id AND e.type = 'chat_usage' AND e.created_at >= ? WHERE u.email <> 'journey-test@nrgtech.ca' GROUP BY u.id ORDER BY usd DESC, u.id").bind(AG_LIVE_CONFIG, agMonthStart()).all()).results) || [];
+  const rows = ((await env.DB.prepare("SELECT u.id, u.email, u.name, u.last_seen_at, SUM(CASE WHEN e.type = 'chat_usage' THEN 1 ELSE 0 END) AS turns, COALESCE(SUM(json_extract(e.detail, '$.cost_usd')), 0) AS usd, SUM(CASE WHEN json_extract(e.detail, '$.routed') = 'better' THEN 1 ELSE 0 END) AS better, SUM(CASE WHEN e.type = 'chat_usage' AND json_extract(e.detail, '$.config') <> ? THEN 1 ELSE 0 END) AS big FROM ag_users u LEFT JOIN ag_events e ON e.user_id = u.id AND e.type IN ('chat_usage', 'job_usage') AND e.created_at >= ? WHERE u.email <> 'journey-test@nrgtech.ca' GROUP BY u.id ORDER BY usd DESC, u.id").bind(AG_LIVE_CONFIG, agMonthStart()).all()).results) || [];
   return rows.map(function(r) { return { id: r.id, email: r.email, name: r.name, last_seen_at: r.last_seen_at, turns: r.turns || 0, usd: Number(r.usd) || 0, cad: Math.round((Number(r.usd) || 0) * AG_USD_CAD * 100) / 100, better: r.better || 0, big: r.big || 0 }; });
 }
 
@@ -603,8 +800,8 @@ async function agHistory(env, user) {
   return agJson({ ok: true, messages: rows.map(function(r) { let cards = []; try { cards = r.cards_json ? JSON.parse(r.cards_json) : []; } catch (e) { cards = []; } return { id: r.id, role: r.role, text: r.text, cards: cards, at: r.created_at }; }) });
 }
 
-async function agToday(env, user) {
-  const local = agLocalParts();
+async function agToday(env, user) { return agJson(await agTodayData(env, user, agLocalParts())); }
+async function agTodayData(env, user, local) {
   const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
   const base = "SELECT t.*, c.name AS client FROM ag_tasks t LEFT JOIN ag_clients c ON c.id = t.client_id WHERE t.user_id = ? AND t.status = 'open' ";
   const overdue = await q(base + "AND t.due_date < ? ORDER BY t.due_date, t.due_time", [user.id, local.date]);
@@ -621,8 +818,8 @@ async function agToday(env, user) {
   if (overdue.length) parts.push(overdue.length + " overdue");
   if (stale.length) parts.push(stale.length + " client" + (stale.length === 1 ? "" : "s") + " waiting on a follow-up");
   const map = function(t) { return agTaskCard(t, t.client); };
-  return agJson({ ok: true, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
-    overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c });
+  return { ok: true, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
+    overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c };
 }
 
 async function agClients(env, user, url) {
@@ -653,7 +850,7 @@ const AG_MANIFEST = { name: "NRG Agent", short_name: "NRG Agent", description: "
   icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 function agServiceWorker() {
   var self = globalThis;
-  var SHELL = "nrg-agent-shell-v1";
+  var SHELL = "nrg-agent-shell-v2";
   self.addEventListener("install", function(e) { e.waitUntil(self.caches.open(SHELL).then(function(c) { return c.addAll(["/", "/app.js", "/manifest.webmanifest", "/icon-192.png"]); })); self.skipWaiting(); });
   self.addEventListener("activate", function(e) { e.waitUntil(self.caches.keys().then(function(keys) { return Promise.all(keys.filter(function(k) { return k !== SHELL; }).map(function(k) { return self.caches.delete(k); })); })); self.clients.claim(); });
   self.addEventListener("fetch", function(e) {
@@ -666,6 +863,13 @@ function agServiceWorker() {
     e.waitUntil(self.registration.showNotification(d.title || "NRG Agent", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" } }));
   });
   self.addEventListener("notificationclick", function(e) { e.notification.close(); e.waitUntil(self.clients.openWindow((e.notification.data && e.notification.data.url) || "/")); });
+  self.addEventListener("pushsubscriptionchange", function(e) {
+    var key = e.oldSubscription && e.oldSubscription.options && e.oldSubscription.options.applicationServerKey;
+    if (!key) return;
+    e.waitUntil(self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }).then(function(sub) {
+      return fetch("/api/push/subscribe", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
+    }).catch(function() { /* the app re-subscribes from More on the next open */ }));
+  });
 }
 
 /* Router for app.nrgtech.ca (and /__app on the local preview server). */
@@ -697,6 +901,15 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   }
   ctx && ctx.waitUntil && ctx.waitUntil(env.DB.prepare("UPDATE ag_users SET last_seen_at = ? WHERE id = ?").bind(agNow(), user.id).run().catch(function() {}));
   if (path.indexOf("/api/connections") === 0) return agConnectionsApi(request, env, user, path);
+  if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
+  if (path === "/api/settings" && request.method === "POST") {
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    const cur = agSettings(user);
+    if (AG_BRIEF_TIMES.indexOf(b.brief_time) >= 0) cur.brief_time = b.brief_time;
+    await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
+    return agJson({ ok: true, settings: cur });
+  }
+  if (path === "/api/cron/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true })));
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user);

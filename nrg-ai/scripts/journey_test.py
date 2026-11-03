@@ -267,9 +267,25 @@ def agent_app():
     if not cx.get("encryption"): raise AssertionError("AG_TOKEN_KEY is not set on the Worker")
     st = call("POST", "/api/connections/simplyrets/selftest", {}, cookie).json()
     if not st.get("roundtrip") or (st.get("listed") or {}).get("status") != "connected": raise AssertionError("sealed-credential self-test failed: %s" % st)
+    # Phase 1 step 2: VAPID keys on the Worker, brief-time setting, and the job runner (forced brief for the test user only)
+    pk = call("GET", "/api/push/key", cookie=cookie).json()
+    if not pk.get("key"): raise AssertionError("VAPID keys are not set on the Worker: %s" % pk)
+    if call("POST", "/api/settings", {"brief_time": "07:30"}, cookie).json().get("settings", {}).get("brief_time") != "07:30": raise AssertionError("settings save failed")
+    # one undated to-do for today so the brief goes through Haiku (about $0.0005), then everything is cleaned up
+    import zoneinfo
+    today_to = datetime.datetime.now(zoneinfo.ZoneInfo("America/Toronto")).strftime("%Y-%m-%d")
+    q("INSERT INTO ag_tasks (user_id, title, due_date, status, source, created_at) VALUES ((SELECT id FROM ag_users WHERE email = ?), 'Journey lender call for the Elm Street buyers', ?, 'open', 'journey', ?)", [em, today_to, started])
+    cr = call("POST", "/api/cron/run", {}, cookie).json()
+    hist = call("GET", "/api/chat/history", cookie=cookie).json().get("messages", [])
+    brief = [m for m in hist if m["role"] == "assistant" and str(m.get("text", "")).startswith("Morning brief")]
+    q("DELETE FROM ag_tasks WHERE user_id = (SELECT id FROM ag_users WHERE email = ?) AND source = 'journey'", [em])
+    q("DELETE FROM ag_messages WHERE user_id = (SELECT id FROM ag_users WHERE email = ?) AND text LIKE 'Morning brief%'", [em])
+    if not cr.get("ok") or cr.get("briefs") != 1 or cr.get("errors"): raise AssertionError("job runner: %s" % cr)
+    if not brief or "lender" not in brief[-1]["text"].lower(): raise AssertionError("brief missing or does not mention the to-do: %s" % (brief[-1]["text"][:200] if brief else None))
+    q("UPDATE ag_users SET last_brief_date = NULL WHERE email = ?", [em])
     call("POST", "/api/auth/logout", {}, cookie)
     if call("GET", "/api/me", cookie=cookie).status != 401: raise AssertionError("session survived logout")
-    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, logout" % me["user"]["tenant"]["id"]
+    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, VAPID set, brief job ran, logout" % me["user"]["tenant"]["id"]
 step("NRG Agent app: sign-in and Today", agent_app)
 def no_exceptions():
     rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])

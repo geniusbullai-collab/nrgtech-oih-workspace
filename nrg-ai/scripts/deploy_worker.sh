@@ -48,6 +48,7 @@ upload "$SRC/worker.js" || { echo "!!! UPLOAD FAILED"; exit 1 }
 AFTER=$(cf "$CF_API/accounts/$CF_ACCOUNT_ID/workers/scripts/$SCRIPT_NAME/settings" | python3 -c 'import sys,json;print(len(json.load(sys.stdin)["result"]["bindings"]))')
 echo "bindings before: $BEFORE  after: $AFTER"
 [[ "$AFTER" == "$BEFORE" ]] || { echo "!!! BINDING COUNT CHANGED — investigate immediately"; exit 2 }
+zsh "$HERE/ensure_cron.sh" || echo "!!! cron trigger check failed (deploy continues; run scripts/ensure_cron.sh by hand)"
 curl -sS -o /dev/null -w "nrgtech.ca/nrg-ai -> HTTP %{http_code}\n" https://nrgtech.ca/nrg-ai
 set +e
 python3 "$HERE/selftest_live.py" https://nrgtech.ca || rollback "SUBMIT SELF-TEST FAILED"

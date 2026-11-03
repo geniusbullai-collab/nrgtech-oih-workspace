@@ -413,6 +413,46 @@ function agentAppClient() {
     var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.status === "disconnected" ? "Disconnected" : null;
     return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
   }
+  /* ---------- notifications (Web Push) ---------- */
+  function b64uToBytes(s) { s = (s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"); var raw = atob(s), out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+  function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function notificationsCard() {
+    var card = h("div", { class: "card" }, h("div", { class: "sub" }, "Checking…"));
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    function show(kids) { card.innerHTML = ""; kids.forEach(function(k) { if (k) card.appendChild(k); }); }
+    if (!pushSupported()) { show([h("div", { class: "body" }, ios && !isStandalone() ? "Add NRG Agent to your home screen first (Share, then Add to Home Screen), then turn notifications on from the installed app." : "This browser doesn't support notifications. Try Safari on iPhone or Chrome on Android.")]); return card; }
+    api("/api/push/key").then(function(d) {
+      if (!d.ok || !d.key) { show([h("div", { class: "body" }, "Notifications aren't switched on for the app yet.")]); return; }
+      navigator.serviceWorker.ready.then(function(reg) { return reg.pushManager.getSubscription().then(function(sub) { return { reg: reg, sub: sub }; }); }).then(function(r) {
+        var note = h("span", { class: "note" });
+        if (r.sub) {
+          show([h("div", { class: "body" }, "On for this device" + (d.devices > 1 ? " and " + (d.devices - 1) + " other" + (d.devices > 2 ? "s" : "") : "") + ". You'll get the morning brief and reminders for timed to-dos."),
+            h("div", { class: "row-btns", style: "align-items:center" }, [
+              h("button", { class: "btn pri", onclick: function() { note.textContent = "Sending…"; api("/api/push/test", {}).then(function(x) { note.textContent = x.ok ? "Sent. Check your notifications." : (x.error || "Couldn't send."); }); } }, "Send a test"),
+              h("button", { class: "btn", onclick: function() { r.sub.unsubscribe().then(function() { return api("/api/push/unsubscribe", { endpoint: r.sub.endpoint }); }).then(function() { render(); }); } }, "Turn off"), note])]);
+        } else {
+          show([h("div", { class: "body" }, "Get your morning brief and reminders for timed to-dos as notifications on this " + (ios ? "iPhone" : "device") + "."),
+            h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() {
+              note.textContent = "";
+              Notification.requestPermission().then(function(perm) {
+                if (perm !== "granted") { note.textContent = "Notifications were not allowed. You can change that in your phone's settings."; return; }
+                return r.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(d.key) }).then(function(sub) { return api("/api/push/subscribe", sub.toJSON()); }).then(function(x) { if (x.ok) render(); else note.textContent = x.error || "Couldn't save the subscription."; });
+              }).catch(function() { note.textContent = "Couldn't turn notifications on. Try again from the installed app."; });
+            } }, "Turn on notifications"), note])]);
+        }
+      });
+    });
+    return card;
+  }
+  function briefCard() {
+    var u = state.user, cur = (u.settings && u.settings.brief_time) || "07:30";
+    var opts = [["off", "Off"], ["06:00", "6:00 am"], ["06:30", "6:30 am"], ["07:00", "7:00 am"], ["07:30", "7:30 am"], ["08:00", "8:00 am"], ["08:30", "8:30 am"], ["09:00", "9:00 am"]];
+    var sel = h("select", { id: "briefTime", style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit" }, opts.map(function(o) { var e = h("option", { value: o[0] }, o[1]); if (o[0] === cur) e.selected = true; return e; }));
+    var note = h("span", { class: "note" });
+    sel.onchange = function() { api("/api/settings", { brief_time: sel.value }).then(function(d) { if (d.ok) { u.settings = d.settings; note.textContent = "Saved"; } }); };
+    return h("div", { class: "card" }, [h("div", { class: "body" }, "Every morning NRG Agent writes a short brief of what's overdue, due today and who's waiting on a follow-up. It appears in the chat and as a notification."),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("label", { for: "briefTime" }, "Send it at"), sel, note])]);
+  }
   function renderMore(view) {
     var u = state.user;
     view.appendChild(installBanner(true));
@@ -426,6 +466,10 @@ function agentAppClient() {
       h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
       h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
     ]));
+    view.appendChild(h("h2", { class: "sec" }, "Notifications"));
+    view.appendChild(notificationsCard());
+    view.appendChild(h("h2", { class: "sec" }, "Morning brief"));
+    view.appendChild(briefCard());
     view.appendChild(h("h2", { class: "sec" }, "Connections"));
     var connList = h("div", { class: "list" }, LATER_CONNECTIONS.map(function(c) {
       return h("div", { class: "item" }, [h("span", { class: "status-dot" }), h("div", { class: "grow" }, h("div", { class: "t" }, c[0])), h("span", { class: "due" }, stageText(c[1]))]);
