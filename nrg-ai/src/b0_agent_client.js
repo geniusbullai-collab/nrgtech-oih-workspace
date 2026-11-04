@@ -427,7 +427,7 @@ function agentAppClient() {
         var rows = d.ok ? d.clients : [];
         if (!rows.length) { list.appendChild(h("div", { class: "empty" }, q.value ? "No matches." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); return; }
         list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
-          return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, [c.kind, c.stage, c.areas].filter(Boolean).join(" · "))])]);
+          return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, [c.kind, c.stage, c.areas].filter(Boolean).join(" · "))]), c.source === "fub" ? h("span", { class: "due" }, "FUB") : null]);
         })));
       });
     };
@@ -448,6 +448,14 @@ function agentAppClient() {
       var contact = [c.email, c.phone].filter(Boolean).join(" · ");
       if (contact) box.appendChild(h("p", { class: "summary", style: "margin-top:8px" }, contact));
       if (c.details) { box.appendChild(h("h2", { class: "sec" }, "What NRG Agent knows")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.details))); }
+      if (d.fub) {
+        var f = d.fub, facts = [["Stage in FUB", f.stage], ["Source", f.source], ["Assigned to", f.assigned_to], ["Price", f.price ? "$" + Number(f.price).toLocaleString("en-CA") : null], ["Address", f.address], ["Tags", (f.tags || []).join(", ") || null], ["Last activity", f.last_activity ? String(f.last_activity).slice(0, 10) : null]];
+        Object.keys(f.custom || {}).forEach(function(k) { facts.push([k.replace(/([a-z])([A-Z])/g, "$1 $2"), f.custom[k]]); });
+        box.appendChild(h("h2", { class: "sec" }, "From Follow Up Boss"));
+        box.appendChild(h("div", { class: "card" }, [h("table", {}, facts.filter(function(r) { return r[1]; }).map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { style: "text-align:right" }, String(r[1]))]); })),
+          h("div", { class: "sub" }, "Imported read-only; Follow Up Boss stays the record. Changes you make here stay in NRG Agent."),
+          f.link ? h("a", { class: "btn", href: f.link, target: "_blank", rel: "noopener", style: "text-decoration:none;align-self:flex-start" }, "Open in Follow Up Boss") : null]));
+      }
       if (c.consent_note) { box.appendChild(h("h2", { class: "sec" }, "Consent record")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.consent_note + (c.consent_at ? " (" + String(c.consent_at).slice(0, 10) + ")" : "")))); }
       box.appendChild(h("h2", { class: "sec" }, "To-dos"));
       box.appendChild(d.tasks.length ? h("div", { class: "list" }, d.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "None."));
@@ -464,7 +472,9 @@ function agentAppClient() {
   var CONNECTABLE = { microsoft: "/api/connect/microsoft" };
   function connectionRow(c) {
     var on = c.status === "connected", err = c.status === "error";
-    var right = on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { render(); }); } }, "Disconnect")
+    var right = on && c.kind === "fub" ? h("button", { class: "btn", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; b.textContent = "Syncing…"; api("/api/fub/sync", {}).then(function(d) { b.textContent = d.ok ? "Synced" : "Try again"; setTimeout(function() { render(); }, 900); }); } }, "Sync now")
+      : on && c.managed ? h("span", { class: "due" }, "Managed by NRGTech")
+      : on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { render(); }); } }, "Disconnect")
       : CONNECTABLE[c.kind] ? h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE[c.kind]; } }, err ? "Reconnect" : "Connect")
       : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
     var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.status === "disconnected" ? "Disconnected" : null;

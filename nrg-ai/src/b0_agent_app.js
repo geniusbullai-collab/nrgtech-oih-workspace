@@ -84,6 +84,9 @@ async function agEnsureTables(env) {
   const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
+  const ccols = (((await env.DB.prepare("PRAGMA table_info(ag_clients)").all()).results) || []).map(function(c) { return c.name; });
+  for (const col of [["fub_id", "INTEGER"], ["source", "TEXT"], ["tags", "TEXT"], ["fub_updated", "TEXT"], ["fub_json", "TEXT"]]) if (ccols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_clients ADD COLUMN " + col[0] + " " + col[1]).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS ag_clients_fub ON ag_clients (user_id, fub_id)").run();
   /* seeded tenants (Ottawa Ideal Homes = 1): fixed ids, owner linked by email whenever the user row exists */
   for (let i = 0; i < AG_SEED_TENANTS.length; i++) {
     const t = AG_SEED_TENANTS[i], now = agNow();
@@ -260,8 +263,9 @@ async function agConnectionRow(env, tenantId, kind, userId) {
 function agConnectionPublic(def, row) {
   let meta = {}; try { meta = row && row.meta_json ? JSON.parse(row.meta_json) : {}; } catch (e) { meta = {}; }
   const preset = def.kind === "simplyrets" && meta.preset && AG_AREA_PRESETS[meta.preset] ? AG_AREA_PRESETS[meta.preset].label : null;
-  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : row.account) : null,
-    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null, managed: def.kind === "simplyrets" };
+  const fubText = def.kind === "fub" && row ? (row.account || "Follow Up Boss") + " · " + (meta.imported || 0) + " contacts imported" + (meta.cursor && !meta.cursor.full_done ? " (first import running)" : "") : null;
+  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : def.kind === "fub" ? fubText : row.account) : null,
+    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null, managed: def.kind === "simplyrets" || def.kind === "fub" };
 }
 /* Every kind the model knows, with this user's view of its status (tenant-wide rows plus their own mailbox rows). */
 async function agConnectionList(env, tenant, user) {
@@ -471,8 +475,11 @@ async function agAdminTenantRows(env) {
   const conns = ((await env.DB.prepare("SELECT tenant_id, kind, status, account, meta_json, last_sync_at, error FROM ag_connections WHERE user_id IS NULL").all()).results) || [];
   return tenants.map(function(t) {
     const feed = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "simplyrets"; })[0] || null;
+    const fub = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "fub"; })[0] || null;
     let meta = {}; try { meta = feed && feed.meta_json ? JSON.parse(feed.meta_json) : {}; } catch (e) { meta = {}; }
-    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null };
+    let fmeta = {}; try { fmeta = fub && fub.meta_json ? JSON.parse(fub.meta_json) : {}; } catch (e) { fmeta = {}; }
+    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
+      fub: fub ? { status: fub.status, account: fub.account, imported: fmeta.imported || 0, total: fmeta.total || null, mode: fmeta.stats ? fmeta.stats.mode : null, last_sync_at: fub.last_sync_at, error: fub.error } : null };
   });
 }
 function agAdminTenantsHtml(rows, notice) {
@@ -490,11 +497,16 @@ function agAdminTenantsHtml(rows, notice) {
       "<input name=\"listing_url\" placeholder=\"Listing page link, e.g. https://site.ca/search?mlsId={mlsId}\" value=\"" + esc(f && f.listing_url ? f.listing_url : (t.id === 1 ? "https://ottawaidealhomes.ca/search?mlsId={mlsId}" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
       "<input name=\"site_label\" placeholder=\"Site name shown on cards (optional)\" value=\"" + esc(f && f.site_label ? f.site_label : (t.id === 1 ? "ottawaidealhomes.ca" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\">" + (f ? "Replace feed" : "Connect feed") + "</button>" + (f ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Remove this tenant\\'s MLS feed?')\">Remove</button><a class=\"admin-btn\" href=\"/api/admin/agent/tenants/" + t.id + "/feed/test?area=Kanata&max_price=900000\" target=\"_blank\" rel=\"noopener\">Test feed ↗</a>" : "") + "</div>" +
-      "<div style=\"font-size:11.5px;color:#a1a1a6;\">The key and secret are checked against SimplyRETS, then stored sealed. Leave them blank to change only the preset or links.</div></form></td></tr>";
-  }).join("") : "<tr><td colspan=\"4\"><div class=\"admin-empty\">No NRG Agent tenants yet.</div></td></tr>";
+      "<div style=\"font-size:11.5px;color:#a1a1a6;\">The key and secret are checked against SimplyRETS, then stored sealed. Leave them blank to change only the preset or links.</div></form></td>" +
+      "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/fub\" style=\"display:grid;gap:6px;min-width:220px;\">" +
+      (t.fub ? "<div>" + (t.fub.status === "connected" ? "<span class=\"admin-badge won\">connected</span>" : "<span class=\"admin-badge lost\">" + esc(t.fub.status) + "</span>") + "<div style=\"font-size:12px;color:#a1a1a6;\">" + esc(t.fub.account || "") + " · " + t.fub.imported + (t.fub.total ? " of " + t.fub.total : "") + " contacts" + (t.fub.last_sync_at ? " · synced " + esc(String(t.fub.last_sync_at).slice(0, 16).replace("T", " ")) + " UTC" : "") + (t.fub.error ? "<br>" + esc(t.fub.error) : "") + "</div></div>" : "<span class=\"admin-badge\">not connected</span>") +
+      "<input name=\"api_key\" type=\"password\" placeholder=\"Follow Up Boss API key\" autocomplete=\"new-password\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\">" + (t.fub ? "Replace key" : "Connect") + "</button>" + (t.fub ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Disconnect Follow Up Boss for this tenant? Imported clients stay.')\">Remove</button><a class=\"admin-btn\" href=\"/api/admin/agent/tenants/" + t.id + "/fub/test\" target=\"_blank\" rel=\"noopener\">Sync now ↗</a>" : "") + "</div>" +
+      "<div style=\"font-size:11.5px;color:#a1a1a6;\">Read-only import into the tenant owner's clients. FUB stays the system of record; nothing is written back.</div></form></td></tr>";
+  }).join("") : "<tr><td colspan=\"5\"><div class=\"admin-empty\">No NRG Agent tenants yet.</div></td></tr>";
   return "<div class=\"admin-card\" style=\"margin-top:18px;\"><h2 style=\"margin:0 0 4px;font-size:17px;\">NRG Agent tenants and MLS® feeds</h2><p style=\"margin:0 0 12px;color:#a1a1a6;font-size:13px;\">Every agent, team or brokerage on NRG Agent is a tenant with its own MLS® feed. Set the feed here when a customer's SimplyRETS access is live; the app's search_listings and listing alerts use it.</p>" +
     (notice ? "<div class=\"admin-badge " + (notice.ok ? "won" : "lost") + "\" style=\"display:inline-block;margin:0 0 12px;\">" + esc(notice.text) + "</div>" : "") +
-    "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>Tenant</th><th>Owner</th><th>MLS® feed</th><th>Set or change the feed</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
+    "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>Tenant</th><th>Owner</th><th>MLS® feed</th><th>Set or change the feed</th><th>Follow Up Boss</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
 }
 /* Admin: run one real search on a tenant's feed (staff check after connecting it). JSON, never credentials. */
 async function agAdminTestFeed(request, env, tenantId) {
@@ -602,6 +614,133 @@ async function agJobListingAlerts(env, tenant, user, local) {
     await agPushUser(env, user.id, { title: total + " new listing" + (total === 1 ? "" : "s") + " for your buyers", body: matches.map(function(m) { return m.client + " " + m.count; }).join(" · "), url: "/", tag: "alerts", ttl: 6 * 3600 });
   }
   return { connected: true, clients: clients.length, matches: matches };
+}
+
+/* ---------- Follow Up Boss, read-only import (Phase 1 step 5, 2026-11-04) ----------
+   One tenant-scoped `fub` connection (API key, set by staff in Admin → Customers). People are imported into the tenant owner's
+   clients and refreshed incrementally (sort=-updated, newest first, stop at the last sync). FUB stays the system of record:
+   its fields overwrite ours on every sync; what the agent typed in NRG Agent (details, areas, consent) is kept. No write-back. */
+const AG_FUB_API = "https://api.followupboss.com/v1";
+function agFubHeaders(creds) { return { "Authorization": "Basic " + btoa(String(creds.api_key) + ":"), "Accept": "application/json" }; }
+async function agFubGet(creds, pathOrUrl) {
+  const url = /^https:/.test(pathOrUrl) ? pathOrUrl : AG_FUB_API + pathOrUrl;
+  const r = await fetch(url, { headers: agFubHeaders(creds), signal: AbortSignal.timeout(15000) });
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok) { const err = new Error(r.status === 401 ? "Follow Up Boss refused the API key." : agClip((d.errorMessage || d.message || ("Follow Up Boss HTTP " + r.status)), 160)); err.status = r.status; throw err; }
+  return d;
+}
+async function agFubConn(env, tenant) { return await agConnectionGet(env, tenant, { id: null }, "fub"); }
+function agFubPrimary(list) { const a = (list || []).filter(function(e) { return e && e.value; }); return (a.filter(function(e) { return e.isPrimary; })[0] || a[0]) || null; }
+/* Maps one FUB person to our client fields. areaPreset lets tags like "Kanata" become search areas for the alerts. */
+function agFubShape(p, preset) {
+  const email = agFubPrimary(p.emails), phone = agFubPrimary(p.phones);
+  const tags = (p.tags || []).map(function(t) { return String(t); });
+  const tagText = tags.join(" ").toLowerCase(), stageText = String(p.stage || "").toLowerCase();
+  const stage = /under contract|pending|conditional|firm/.test(stageText) ? "under contract" : /closed|past client|sold/.test(stageText) ? "closed" : /nurture|sphere|cold|long[- ]?term/.test(stageText) ? "nurture" : /active|hot|warm|showing|prospect|client/.test(stageText) ? "active" : "new";
+  let kind = /buyer/.test(tagText) && /seller/.test(tagText) ? "buyer and seller" : /buyer/.test(tagText) ? "buyer" : /seller|listing/.test(tagText) ? "seller" : /landlord/.test(tagText) ? "landlord" : /tenant|renter/.test(tagText) ? "tenant" : /investor/.test(tagText) ? "investor" : null;
+  if (/past client/.test(stageText)) kind = "past client"; else if (/sphere/.test(stageText)) kind = kind || "sphere"; else kind = kind || "lead";
+  const areas = preset ? tags.map(function(t) { return agFeedArea(preset, t); }).filter(Boolean).map(function(a) { return a.label; }) : [];
+  const unsub = (p.emails || []).some(function(e) { return /unsub|opt/i.test(String(e.status || "")); });
+  const consentTag = tags.filter(function(t) { return /casl|consent|express|opt(ed)?[- ]?in/i.test(t); })[0] || null;
+  const extras = { stage: p.stage || null, source: p.source || null, assigned_to: p.assignedTo || null, price: p.price || null, tags: tags, address: (function() { const a = (p.addresses || [])[0]; return a ? [a.street, a.city, a.state, a.code].filter(Boolean).join(", ") : null; })(), created: p.created || null, last_activity: p.lastActivity || null, custom: {} };
+  Object.keys(p).forEach(function(k) { if (/^custom/.test(k) && p[k] != null && p[k] !== "" && !(Array.isArray(p[k]) && !p[k].length)) extras.custom[k.replace(/^custom/, "")] = typeof p[k] === "object" ? JSON.stringify(p[k]) : String(p[k]); });
+  return { fub_id: p.id, name: agClip(p.name || [p.firstName, p.lastName].filter(Boolean).join(" "), 120) || ("FUB contact " + p.id), email: email ? agClip(email.value, 160).toLowerCase() : null, phone: phone ? agClip(phone.value, 40) : null,
+    kind: kind, stage: stage, tags: tags.join(", ") || null, budget: p.price ? "$" + Number(p.price).toLocaleString("en-CA") : null, areas: areas.length ? areas.join(", ") : null,
+    consent: unsub ? { type: "none", note: "Unsubscribed in Follow Up Boss" } : consentTag ? { type: "express", note: "Follow Up Boss tag: " + consentTag } : null,
+    last_contact_at: p.lastActivity || null, updated: p.updated || null, extras: extras };
+}
+function agDigits(v) { return String(v || "").replace(/\D/g, "").slice(-10); }
+/* Insert or update one client from FUB. Returns "created" | "updated". */
+async function agFubUpsert(env, userId, c) {
+  const now = agNow();
+  let row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND fub_id = ?").bind(userId, c.fub_id).first();
+  if (!row && c.email) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(email) = ? AND fub_id IS NULL").bind(userId, c.email).first();
+  if (!row && c.phone && agDigits(c.phone).length === 10) { const rows = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND phone IS NOT NULL AND fub_id IS NULL").bind(userId).all()).results) || []; row = rows.filter(function(r) { return agDigits(r.phone) === agDigits(c.phone); })[0] || null; }
+  if (!row) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) = lower(?) AND fub_id IS NULL").bind(userId, c.name).first();
+  const extras = JSON.stringify(c.extras).slice(0, 4000);
+  if (row) {
+    const consentType = c.consent && c.consent.type === "none" ? "none" : (row.consent_type || (c.consent ? c.consent.type : null));
+    const consentNote = consentType !== row.consent_type ? (c.consent ? c.consent.note : row.consent_note) : row.consent_note;
+    const consentAt = consentType !== row.consent_type ? now : row.consent_at;
+    const last = c.last_contact_at && (!row.last_contact_at || c.last_contact_at > row.last_contact_at) ? c.last_contact_at : row.last_contact_at;
+    await env.DB.prepare("UPDATE ag_clients SET fub_id = ?, source = 'fub', name = ?, email = COALESCE(?, email), phone = COALESCE(?, phone), kind = ?, stage = ?, tags = ?, budget = COALESCE(?, budget), areas = COALESCE(areas, ?), consent_type = ?, consent_note = ?, consent_at = ?, last_contact_at = ?, fub_updated = ?, fub_json = ?, updated_at = ? WHERE id = ?")
+      .bind(c.fub_id, c.name, c.email, c.phone, c.kind, c.stage, c.tags, c.budget, c.areas, consentType, consentNote || null, consentAt || null, last || null, c.updated, extras, now, row.id).run();
+    return "updated";
+  }
+  await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, areas, budget, details, consent_type, consent_note, consent_at, last_contact_at, created_at, updated_at, fub_id, source, tags, fub_updated, fub_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(userId, c.name, c.email, c.phone, c.kind, c.stage, c.areas, c.budget, null, c.consent ? c.consent.type : null, c.consent ? c.consent.note : "Imported from Follow Up Boss; no consent record there", c.consent ? now : null, c.last_contact_at, now, now, c.fub_id, "fub", c.tags, c.updated, extras).run();
+  return "created";
+}
+/* One sync pass. First run walks the whole list (up to maxPages per pass, cursor kept in meta); later runs read newest-updated first and stop at the last sync. */
+async function agFubSync(env, tenant, opts) {
+  opts = opts || {};
+  const conn = await agFubConn(env, tenant);
+  if (!conn) return { connected: false };
+  const ownerId = tenant.owner_user_id;
+  if (!ownerId) return { connected: true, error: "This tenant has no owner user yet." };
+  const meta = conn.meta || {}, cursor = meta.cursor || { full_done: false, next: null };
+  const preset = (function() { return null; })();
+  let feedPreset = null; try { const f = await agFeedConn(env, tenant); feedPreset = f ? agFeedPreset(f.meta || {}) : null; } catch (e) { feedPreset = null; }
+  const stats = { created: 0, updated: 0, pages: 0, total: meta.total || null, mode: cursor.full_done ? "incremental" : "full" };
+  const since = cursor.full_done && conn.last_sync_at ? new Date(new Date(conn.last_sync_at).getTime() - 10 * 60 * 1000).toISOString() : null;
+  let url = cursor.full_done ? (AG_FUB_API + "/people?limit=100&sort=-updated&fields=allFields") : (cursor.next || (AG_FUB_API + "/people?limit=100&sort=-created&fields=allFields"));
+  const maxPages = opts.maxPages || (cursor.full_done ? 5 : 15);
+  let stop = false;
+  for (let page = 0; page < maxPages && url && !stop; page++) {
+    const d = await agFubGet(conn.credentials, url);
+    stats.pages++;
+    if (d._metadata && d._metadata.total != null) stats.total = d._metadata.total;
+    const people = d.people || [];
+    for (let i = 0; i < people.length; i++) {
+      const p = people[i];
+      if (since && p.updated && p.updated < since) { stop = true; break; }
+      const r = await agFubUpsert(env, ownerId, agFubShape(p, feedPreset || preset));
+      stats[r]++;
+    }
+    url = (d._metadata && d._metadata.nextLink) || null;
+    if (!cursor.full_done) cursor.next = url;
+  }
+  if (!cursor.full_done && !url) { cursor.full_done = true; cursor.next = null; meta.last_full_at = agNow(); }
+  else if (!cursor.full_done && url) stats.mode = "full (continues next run)";
+  meta.cursor = cursor; meta.total = stats.total; meta.stats = { created: stats.created, updated: stats.updated, at: agNow(), mode: stats.mode };
+  const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND source = 'fub'").bind(ownerId).first();
+  meta.imported = (count && count.c) || 0;
+  await agConnectionSave(env, tenant, { id: null }, "fub", { credentials: conn.credentials, account: conn.account, scopes: conn.scopes, meta: meta });
+  await agConnectionTouch(env, conn.id);
+  stats.imported = meta.imported;
+  return Object.assign({ connected: true }, stats);
+}
+/* Admin: set, test or remove a tenant's Follow Up Boss key. */
+async function agAdminSetFub(request, env, tenantId) {
+  await agEnsureTables(env);
+  const back = function(ok, text) { return new Response(null, { status: 303, headers: { "Location": "/admin/customers?feed=" + (ok ? "ok" : "error") + "&msg=" + encodeURIComponent(text) } }); };
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return back(false, "No such tenant.");
+  let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
+  if (form.get("remove") === "1") {
+    await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'fub'").bind(tenant.id).run();
+    return back(true, "Follow Up Boss disconnected for " + tenant.name + " (imported clients stay).");
+  }
+  const key = agClip(form.get("api_key"), 200);
+  if (!key) return back(false, "Enter the Follow Up Boss API key.");
+  let ident;
+  try { ident = await agFubGet({ api_key: key }, "/identity"); } catch (e) { return back(false, "Follow Up Boss did not accept this key: " + agClip(String(e && e.message || e), 120)); }
+  const acct = ident.account || {};
+  const domain = agClip(acct.domain || acct.name || ident.domain || "", 80) || null;
+  await agConnectionSave(env, tenant, { id: null }, "fub", { credentials: { api_key: key }, account: domain || "Follow Up Boss", scopes: "people:read", meta: { vendor: "fub", domain: domain, account_name: agClip(acct.name, 120) || null, user: agClip(ident.name || (ident.user && ident.user.name), 120) || null, cursor: { full_done: false, next: null } } });
+  return back(true, "Follow Up Boss connected for " + tenant.name + (domain ? " (" + domain + ")" : "") + ". The first import runs within 5 minutes.");
+}
+async function agAdminTestFub(request, env, tenantId) {
+  await agEnsureTables(env);
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return agJson({ ok: false, error: "No such tenant." }, 404);
+  const started = Date.now();
+  try {
+    const r = await agFubSync(env, tenant, { maxPages: 3 });
+    if (!r.connected) return agJson({ ok: false, tenant: tenant.name, error: "No Follow Up Boss connection." }, 400);
+    const sample = ((await env.DB.prepare("SELECT name, kind, stage, consent_type, tags, budget, areas, last_contact_at FROM ag_clients WHERE user_id = ? AND source = 'fub' ORDER BY updated_at DESC LIMIT 5").bind(tenant.owner_user_id).all()).results) || [];
+    return agJson(Object.assign({ ok: !r.error, tenant: tenant.name, ms: Date.now() - started, sample: sample }, r));
+  } catch (e) { return agJson({ ok: false, tenant: tenant.name, ms: Date.now() - started, error: agClip(String(e && e.message || e), 300) }, 502); }
 }
 
 /* ---------- Microsoft 365 / Outlook through the Entra app "NRG Agent" (Phase 1 step 3, 2026-11-03) ----------
@@ -964,6 +1103,14 @@ async function agRunJobs(env, opts) {
     const u = users[i]; out.users++;
     try { const r = await agJobReminders(env, u, local); out.reminders += r.due; out.pushes += r.pushed; } catch (e) { out.errors.push("reminders u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agMailSync(env, await agTenantFor(env, u), u, local); if (r.connected) { out.mail = (out.mail || 0) + r.new; out.pushes += r.pushed || 0; } } catch (e) { out.errors.push("mail u" + u.id + ": " + String(e && e.message || e)); }
+    try {
+      const tn = await agTenantFor(env, u);
+      if (tn.owner_user_id === u.id) {
+        const fc = await agFubConn(env, tn);
+        const due = fc && (!(fc.meta && fc.meta.cursor && fc.meta.cursor.full_done) || !fc.last_sync_at || new Date(fc.last_sync_at).getTime() < Date.now() - 30 * 60 * 1000);
+        if (due || opts.force) { const r = await agFubSync(env, tn, {}); if (r.connected && !r.error) out.fub = (out.fub || 0) + r.created + r.updated; }
+      }
+    } catch (e) { out.errors.push("fub u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
   }
   if (!opts.onlyUserId) {
@@ -1136,7 +1283,7 @@ async function agRunTool(env, user, name, input, cards) {
     const rows = q
       ? ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (name LIKE ? OR areas LIKE ? OR kind LIKE ? OR stage LIKE ? OR details LIKE ?) ORDER BY updated_at DESC LIMIT 20").bind(uid, "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%").all()).results) || []
       : ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? ORDER BY updated_at DESC LIMIT 20").bind(uid).all()).results) || [];
-    return { count: rows.length, clients: rows.map(function(c) { return { id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at }; }) };
+    return { count: rows.length, clients: rows.map(function(c) { let f = null; if (c.source === "fub") { try { f = c.fub_json ? JSON.parse(c.fub_json) : null; } catch (e) { f = null; } } return { id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, source: c.source || "nrg agent", tags: c.tags || null, from_fub: f ? { stage: f.stage, source: f.source, assigned_to: f.assigned_to, address: f.address, custom: f.custom } : null }; }) };
   }
   if (name === "add_note") {
     const c = input.client_name ? await agFindClient(env, uid, input.client_name) : null;
@@ -1198,6 +1345,7 @@ function agSystemPrompt(user, memory, local) {
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
     "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30) and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
     (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. Show the MLS® number from the card; never invent listings or prices.\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
+    (user._fub ? "FOLLOW UP BOSS IS CONNECTED (read-only): clients marked from FUB are imported and refreshed from Follow Up Boss, which stays the system of record; anything you save on them lives only in NRG Agent and is never written back.\n" : "") +
     (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar. Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
@@ -1231,6 +1379,7 @@ async function agChat(request, env, user) {
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
   user._tenant = await agTenantFor(env, user);
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; } catch (e) { user._outlook = false; }
+  try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
   try { const fd = await agFeedConn(env, user._tenant); user._feed = !!fd; const pr = fd ? agFeedPreset(fd.meta || {}) : null; user._feedAreas = pr ? pr.areas.map(function(a) { return a.label; }).join(", ") : null; } catch (e) { user._feed = false; }
   const cards = [];
   let result;
@@ -1351,7 +1500,10 @@ async function agClientDetail(env, user, id) {
   if (!c) return agJson({ ok: false, error: "Not found." }, 404);
   const notes = ((await env.DB.prepare("SELECT text, created_at FROM ag_notes WHERE user_id = ? AND client_id = ? ORDER BY id DESC LIMIT 50").bind(user.id, id).all()).results) || [];
   const tasks = ((await env.DB.prepare("SELECT * FROM ag_tasks WHERE user_id = ? AND client_id = ? ORDER BY status, due_date LIMIT 50").bind(user.id, id).all()).results) || [];
-  return agJson({ ok: true, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }) });
+  let fub = null;
+  if (c.source === "fub") { try { fub = c.fub_json ? JSON.parse(c.fub_json) : {}; } catch (e) { fub = {}; } try { const fc = await agFubConn(env, await agTenantFor(env, user)); if (fc && fc.meta && fc.meta.domain && c.fub_id) fub.link = "https://" + fc.meta.domain + ".followupboss.com/2/people/view/" + c.fub_id; } catch (e) { /* no link */ } }
+  delete c.fub_json;
+  return agJson({ ok: true, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }), fub: fub });
 }
 async function agTaskAction(request, env, user, id) {
   let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
@@ -1425,6 +1577,10 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
   if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);
+  if (path === "/api/fub/sync" && request.method === "POST") {
+    try { const r = await agFubSync(env, await agTenantFor(env, user), { maxPages: 5 }); return agJson(Object.assign({ ok: r.connected && !r.error }, r)); }
+    catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 502); }
+  }
   if (path === "/api/settings" && request.method === "POST") {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
     const cur = agSettings(user);

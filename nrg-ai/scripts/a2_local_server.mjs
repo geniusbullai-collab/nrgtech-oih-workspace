@@ -80,9 +80,21 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
     const off = +(q.get("offset") || 0), lim = +(q.get("limit") || 100);
     return jsonRes(rows.slice(off, off + lim));
   }
+  const FUB_PEOPLE = [
+    { id: 501, created: "2026-09-02T14:00:00Z", updated: "2026-11-04T13:10:00Z", lastActivity: "2026-11-03T18:20:00Z", name: "Priya Shah", firstName: "Priya", lastName: "Shah", stage: "Active Client", source: "Zillow", price: 850000, assignedTo: "Narges Shahsavarani", tags: ["Buyer", "Kanata", "Pre-approved"], emails: [{ value: "priya.shah@example.com", type: "home", isPrimary: 1, status: "Valid" }], phones: [{ value: "613-555-0101", type: "mobile", status: "Valid" }], addresses: [], customBirthday: "1988-04-12" },
+    { id: 502, created: "2025-03-11T09:00:00Z", updated: "2026-10-28T09:30:00Z", lastActivity: "2026-10-28T09:30:00Z", name: "Tom Henderson", firstName: "Tom", lastName: "Henderson", stage: "Past Client", source: "Referral", price: null, assignedTo: "Narges Shahsavarani", tags: ["Seller", "Barrhaven", "CASL express consent"], emails: [{ value: "tom.h@example.com", type: "work", isPrimary: 1, status: "Valid" }], phones: [{ value: "(613) 555-0199", type: "home", status: "Valid" }], addresses: [{ type: "home", street: "12 Longfields Dr", city: "Ottawa", state: "ON", code: "K2J 0A1", country: "Canada" }], customClosingDate: "2025-06-30" },
+    { id: 503, created: "2026-10-30T16:00:00Z", updated: "2026-10-30T16:00:00Z", lastActivity: null, name: "Lena Ortiz", firstName: "Lena", lastName: "Ortiz", stage: "Lead", source: "OIH Website — Contact Form", price: 600000, assignedTo: "Narges Shahsavarani", tags: ["Orleans"], emails: [{ value: "lena.o@example.com", type: "home", isPrimary: 1, status: "Unsubscribed" }], phones: [], addresses: [] }
+  ];
   globalThis.fetch = async function(input, init) {
     const url = typeof input === "string" ? input : input.url;
     const method = (init && init.method) || "GET";
+    if (url.startsWith("https://api.followupboss.com/v1/")) {
+      const auth = (init && init.headers && init.headers.Authorization) || "";
+      if (auth !== "Basic " + Buffer.from("mock-fub-key:").toString("base64")) return jsonRes({ errorMessage: "Invalid API key" }, 401);
+      if (url.includes("/v1/identity")) return jsonRes({ name: "Narges Shahsavarani", account: { id: 7, name: "Ottawa Ideal Homes", domain: "royallepage436" } });
+      if (url.includes("/v1/people")) { const u = new URL(url); const sort = u.searchParams.get("sort") || ""; const rows = FUB_PEOPLE.slice().sort((a, b) => sort === "-updated" ? b.updated.localeCompare(a.updated) : b.created.localeCompare(a.created)); return jsonRes({ _metadata: { collection: "people", offset: 0, limit: 100, total: rows.length }, people: rows }); }
+      return jsonRes({ errorMessage: "mock fub: no route" }, 404);
+    }
     if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
     if (url.startsWith("https://login.microsoftonline.com/")) return jsonRes({ access_token: "mock-access-" + Date.now(), refresh_token: "mock-refresh", expires_in: 3600, scope: "Mail.ReadWrite Mail.Send Calendars.ReadWrite" });
     if (url.startsWith("https://graph.microsoft.com/v1.0")) {
