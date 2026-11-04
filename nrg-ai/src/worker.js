@@ -5164,7 +5164,7 @@ function agFubShape(p, preset) {
   const extras = { stage: p.stage || null, source: p.source || null, assigned_to: p.assignedTo || null, price: p.price || null, tags: tags, address: (function() { const a = (p.addresses || [])[0]; return a ? [a.street, a.city, a.state, a.code].filter(Boolean).join(", ") : null; })(), created: p.created || null, last_activity: p.lastActivity || null, custom: {} };
   Object.keys(p).forEach(function(k) { if (/^custom/.test(k) && p[k] != null && p[k] !== "" && !(Array.isArray(p[k]) && !p[k].length)) extras.custom[k.replace(/^custom/, "")] = typeof p[k] === "object" ? JSON.stringify(p[k]) : String(p[k]); });
   return { fub_id: p.id, name: agClip(p.name || [p.firstName, p.lastName].filter(Boolean).join(" "), 120) || ("FUB contact " + p.id), email: email ? agClip(email.value, 160).toLowerCase() : null, phone: phone ? agClip(phone.value, 40) : null,
-    kind: kind, stage: stage, tags: tags.join(", ") || null, budget: p.price ? "$" + Number(p.price).toLocaleString("en-CA") : null, areas: areas.length ? areas.join(", ") : null,
+    kind: kind, stage: stage, tags: tags.join(", ") || null, budget: Number(p.price) >= 50000 ? "$" + Number(p.price).toLocaleString("en-CA") : (Number(p.price) > 0 && /tenant|renter/.test(kind) ? "$" + Number(p.price).toLocaleString("en-CA") + "/mo" : null), areas: areas.length ? areas.join(", ") : null,
     consent: unsub ? { type: "none", note: "Unsubscribed in Follow Up Boss" } : consentTag ? { type: "express", note: "Follow Up Boss tag: " + consentTag } : null,
     last_contact_at: p.lastActivity || null, updated: p.updated || null, extras: extras };
 }
@@ -5174,7 +5174,7 @@ async function agFubUpsert(env, userId, c) {
   const now = agNow();
   let row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND fub_id = ?").bind(userId, c.fub_id).first();
   if (!row && c.email) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(email) = ? AND fub_id IS NULL").bind(userId, c.email).first();
-  if (!row && c.phone && agDigits(c.phone).length === 10) { const rows = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND phone IS NOT NULL AND fub_id IS NULL").bind(userId).all()).results) || []; row = rows.filter(function(r) { return agDigits(r.phone) === agDigits(c.phone); })[0] || null; }
+  if (!row && c.phone && agDigits(c.phone).length === 10) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND fub_id IS NULL AND phone IS NOT NULL AND substr(replace(replace(replace(replace(replace(replace(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '+', ''), -10) = ?").bind(userId, agDigits(c.phone)).first();
   if (!row) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) = lower(?) AND fub_id IS NULL").bind(userId, c.name).first();
   const extras = JSON.stringify(c.extras).slice(0, 4000);
   if (row) {
@@ -5198,12 +5198,17 @@ async function agFubSync(env, tenant, opts) {
   const ownerId = tenant.owner_user_id;
   if (!ownerId) return { connected: true, error: "This tenant has no owner user yet." };
   const meta = conn.meta || {}, cursor = meta.cursor || { full_done: false, next: null };
+  /* one run at a time: a run that is still walking pages (or was cut off less than 12 minutes ago) is left alone */
+  if (!opts.force && meta.running_since && new Date(meta.running_since).getTime() > Date.now() - 12 * 60 * 1000) return { connected: true, skipped: "running since " + meta.running_since };
+  meta.running_since = agNow();
+  const persist = async function() { await agConnectionSave(env, tenant, { id: null }, "fub", { credentials: conn.credentials, account: conn.account, scopes: conn.scopes, meta: meta }); };
+  await persist();
   const preset = (function() { return null; })();
   let feedPreset = null; try { const f = await agFeedConn(env, tenant); feedPreset = f ? agFeedPreset(f.meta || {}) : null; } catch (e) { feedPreset = null; }
   const stats = { created: 0, updated: 0, pages: 0, total: meta.total || null, mode: cursor.full_done ? "incremental" : "full" };
   const since = cursor.full_done && conn.last_sync_at ? new Date(new Date(conn.last_sync_at).getTime() - 10 * 60 * 1000).toISOString() : null;
   let url = cursor.full_done ? (AG_FUB_API + "/people?limit=100&sort=-updated&fields=allFields") : (cursor.next || (AG_FUB_API + "/people?limit=100&sort=-created&fields=allFields"));
-  const maxPages = opts.maxPages || (cursor.full_done ? 5 : 15);
+  const maxPages = opts.maxPages || (cursor.full_done ? 5 : 4);
   let stop = false;
   for (let page = 0; page < maxPages && url && !stop; page++) {
     const d = await agFubGet(conn.credentials, url);
@@ -5217,14 +5222,15 @@ async function agFubSync(env, tenant, opts) {
       stats[r]++;
     }
     url = (d._metadata && d._metadata.nextLink) || null;
-    if (!cursor.full_done) cursor.next = url;
+    if (!cursor.full_done) { cursor.next = url; meta.cursor = cursor; meta.total = stats.total; meta.imported = (meta.imported || 0) + stats.created; await persist(); } /* a cut-off run resumes from here */
   }
   if (!cursor.full_done && !url) { cursor.full_done = true; cursor.next = null; meta.last_full_at = agNow(); }
   else if (!cursor.full_done && url) stats.mode = "full (continues next run)";
   meta.cursor = cursor; meta.total = stats.total; meta.stats = { created: stats.created, updated: stats.updated, at: agNow(), mode: stats.mode };
   const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND source = 'fub'").bind(ownerId).first();
   meta.imported = (count && count.c) || 0;
-  await agConnectionSave(env, tenant, { id: null }, "fub", { credentials: conn.credentials, account: conn.account, scopes: conn.scopes, meta: meta });
+  delete meta.running_since;
+  await persist();
   await agConnectionTouch(env, conn.id);
   stats.imported = meta.imported;
   return Object.assign({ connected: true }, stats);
@@ -5268,12 +5274,77 @@ async function agAdminTestFub(request, env, tenantId) {
 const AG_MS = { authority: "https://login.microsoftonline.com/common/oauth2/v2.0", graph: "https://graph.microsoft.com/v1.0",
   scopes: "offline_access openid profile User.Read Mail.ReadWrite Mail.Send Calendars.ReadWrite Contacts.Read" };
 function agMsRedirect(url) { return url.origin + "/api/connect/microsoft/callback"; }
+/* ---------- Google Calendar through the Google Cloud project "NRG Agent" (Phase 1 step 6, 2026-11-04) ----------
+   Same shape as Microsoft: delegated OAuth, tokens sealed per user, refresh on use. The consent screen is in Testing until
+   Google's review, so a refresh token stops working after 7 days: the row then flips to error and More shows Reconnect. */
+const AG_GOOGLE = { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", api: "https://www.googleapis.com", scopes: "openid email https://www.googleapis.com/auth/calendar.events" };
+function agGoogleRedirect(url) { return url.origin + "/api/connect/google/callback"; }
+async function agGoogleToken(env, params) {
+  const body = new URLSearchParams(Object.assign({ client_id: env.GOOGLE_OAUTH_CLIENT_ID, client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET }, params));
+  const r = await fetch(AG_GOOGLE.token, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: body.toString() });
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok || !d.access_token) throw new Error(agClip(d.error_description || d.error || ("token HTTP " + r.status), 200));
+  return d;
+}
+async function agGoogleAccessToken(env, tenant, user, force) {
+  const c = await agConnectionGet(env, tenant, user, "google");
+  if (!c || !c.credentials) return null;
+  if (!force && Number(c.credentials.expires_at) > Date.now() + 60 * 1000 && c.credentials.access_token) return { token: c.credentials.access_token, conn: c };
+  if (!c.credentials.refresh_token) { await agConnectionError(env, c.id, "Google sign-in expired. Reconnect Google in More."); return null; }
+  try {
+    const tok = await agGoogleToken(env, { grant_type: "refresh_token", refresh_token: c.credentials.refresh_token });
+    const creds = { access_token: tok.access_token, refresh_token: tok.refresh_token || c.credentials.refresh_token, expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000 };
+    await agConnectionSave(env, tenant, user, "google", { credentials: creds, account: c.account, scopes: c.scopes, meta: c.meta });
+    return { token: creds.access_token, conn: c };
+  } catch (e) { await agConnectionError(env, c.id, "Google sign-in expired (test access lasts 7 days). Reconnect Google in More."); return null; }
+}
+async function agGoogleFetch(token, path, method, body, headers) {
+  const r = await fetch(AG_GOOGLE.api + path, { method: method || "GET", headers: Object.assign({ "Authorization": "Bearer " + token, "content-type": "application/json" }, headers || {}), body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 204) return { ok: true };
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok) { const err = new Error(agClip((d.error && (d.error.message || d.error)) || ("Google HTTP " + r.status), 200)); err.status = r.status; throw err; }
+  return d;
+}
+async function agGoogle(env, tenant, user, path, method, body, headers) {
+  let t = await agGoogleAccessToken(env, tenant, user, false);
+  if (!t) throw new Error("Google isn't connected.");
+  try { return await agGoogleFetch(t.token, path, method, body, headers); }
+  catch (e) {
+    if (e.status !== 401) throw e;
+    t = await agGoogleAccessToken(env, tenant, user, true);
+    if (!t) throw new Error("Google isn't connected.");
+    return await agGoogleFetch(t.token, path, method, body, headers);
+  }
+}
+/* "-05:00" / "-04:00" for a Toronto date, so the day's bounds are asked in local time. */
+function agTzOffset(dateStr) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone: AG_TZ, timeZoneName: "longOffset" }).formatToParts(new Date(dateStr + "T12:00:00Z"));
+    const tz = (parts.filter(function(p) { return p.type === "timeZoneName"; })[0] || {}).value || "";
+    const m = /GMT([+-]\d{2}:\d{2})/.exec(tz);
+    return m ? m[1] : "-05:00";
+  } catch (e) { return "-05:00"; }
+}
+async function agGoogleCalendarDay(env, tenant, user, date) {
+  const off = agTzOffset(date), next = agAddDays(date, 1);
+  const qs = new URLSearchParams({ timeMin: date + "T00:00:00" + off, timeMax: next + "T00:00:00" + off, singleEvents: "true", orderBy: "startTime", timeZone: AG_TZ, maxResults: "25" });
+  const d = await agGoogle(env, tenant, user, "/calendar/v3/calendars/primary/events?" + qs.toString());
+  return (d.items || []).filter(function(e) { return e.status !== "cancelled"; }).map(function(e) {
+    const allDay = !!(e.start && e.start.date && !e.start.dateTime);
+    return { subject: agClip(e.summary, 160) || "(no title)", start: allDay ? "all day" : String(e.start && e.start.dateTime || "").slice(11, 16), end: allDay ? "" : String(e.end && e.end.dateTime || "").slice(11, 16), all_day: allDay, location: agClip(e.location, 120) || "", link: e.htmlLink || null, source: "google" };
+  });
+}
 async function agConnectStart(env, user, url, kind) {
-  if (kind !== "microsoft") return agJson({ ok: false, error: "That connection isn't available yet." }, 404);
-  if (!env.MS_CLIENT_ID || !env.MS_CLIENT_SECRET) return agJson({ ok: false, error: "Microsoft sign-in isn't configured yet." }, 503);
+  if (kind !== "microsoft" && kind !== "google") return agJson({ ok: false, error: "That connection isn't available yet." }, 404);
+  if (kind === "microsoft" && (!env.MS_CLIENT_ID || !env.MS_CLIENT_SECRET)) return agJson({ ok: false, error: "Microsoft sign-in isn't configured yet." }, 503);
+  if (kind === "google" && (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET)) return agJson({ ok: false, error: "Google sign-in isn't configured yet." }, 503);
   const state = agRandomHex(16);
   await env.DB.prepare("DELETE FROM ag_oauth_states WHERE created_at < ?").bind(new Date(Date.now() - 3600 * 1000).toISOString()).run();
   await env.DB.prepare("INSERT INTO ag_oauth_states (state, user_id, kind, created_at) VALUES (?,?,?,?)").bind(state, user.id, kind, agNow()).run();
+  if (kind === "google") {
+    const g = new URLSearchParams({ client_id: env.GOOGLE_OAUTH_CLIENT_ID, response_type: "code", redirect_uri: agGoogleRedirect(url), scope: AG_GOOGLE.scopes, state: state, access_type: "offline", prompt: "consent", include_granted_scopes: "true" });
+    return Response.redirect(AG_GOOGLE.auth + "?" + g.toString(), 302);
+  }
   const p = new URLSearchParams({ client_id: env.MS_CLIENT_ID, response_type: "code", redirect_uri: agMsRedirect(url), response_mode: "query", scope: AG_MS.scopes, state: state, prompt: "select_account" });
   return Response.redirect(AG_MS.authority + "/authorize?" + p.toString(), 302);
 }
@@ -5287,13 +5358,27 @@ async function agMsToken(env, params) {
 async function agConnectCallback(env, user, url, kind) {
   const back = function(q) { return Response.redirect(url.origin + "/?" + q, 302); };
   const fail = function(msg) { return back("connect_error=" + encodeURIComponent(msg)); };
-  if (kind !== "microsoft") return fail("That connection isn't available yet.");
+  if (kind !== "microsoft" && kind !== "google") return fail("That connection isn't available yet.");
   if (!user) return fail("Please sign in to NRG Agent first, then connect again.");
   if (url.searchParams.get("error")) return fail(agClip(url.searchParams.get("error_description") || url.searchParams.get("error"), 200));
   const state = agClip(url.searchParams.get("state"), 64), code = url.searchParams.get("code");
   const row = state ? await env.DB.prepare("SELECT * FROM ag_oauth_states WHERE state = ?").bind(state).first() : null;
   if (row) await env.DB.prepare("DELETE FROM ag_oauth_states WHERE state = ?").bind(state).run();
   if (!row || row.user_id !== user.id || row.kind !== kind || !code || row.created_at < new Date(Date.now() - 15 * 60 * 1000).toISOString()) return fail("That sign-in link has expired. Try connecting again.");
+  if (kind === "google") {
+    try {
+      const tok = await agGoogleToken(env, { grant_type: "authorization_code", code: code, redirect_uri: agGoogleRedirect(url) });
+      const me = await agGoogleFetch(tok.access_token, "/oauth2/v3/userinfo");
+      const account = agClip(me.email, 200).toLowerCase();
+      const tenant = await agTenantFor(env, user);
+      await agConnectionSave(env, tenant, user, "google", { credentials: { access_token: tok.access_token, refresh_token: tok.refresh_token || null, expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000 }, account: account, scopes: tok.scope || AG_GOOGLE.scopes, meta: { name: me.name || null, sub: me.sub || null, refresh_token_issued: !!tok.refresh_token } });
+      await agLog(env, user.id, "connected", "google " + account + (tok.refresh_token ? "" : " (no refresh token)"));
+      return back("connected=google");
+    } catch (e) {
+      await agLog(env, user.id, "connect_error", "google " + String(e && e.message || e));
+      return fail("Google didn't complete the connection (" + agClip(String(e && e.message || e), 120) + "). Try again.");
+    }
+  }
   try {
     const tok = await agMsToken(env, { grant_type: "authorization_code", code: code, redirect_uri: agMsRedirect(url) });
     const me = await agGraphFetch(tok.access_token, "/me?$select=displayName,mail,userPrincipalName,id");
@@ -5716,7 +5801,7 @@ const AG_TOOLS = [
     area: { type: "string", description: "neighbourhood or city, e.g. Kanata, Barrhaven, Orleans, Nepean, Stittsville, Manotick, downtown, Westboro; or a street/postal code as free text" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land, multi-family, rental" },
     min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default) or sold" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only listings from the last N days" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
   { name: "check_inbox", description: "Outlook only: list the triaged inbox emails waiting for the agent (who, what, urgency, suggested next step, id). Use it when they ask about email, their inbox, or what someone wrote.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" }, refresh: { type: "boolean", description: "true to pull new mail first" } }, additionalProperties: false } },
-  { name: "list_events", description: "Outlook only: the agent's calendar for one day (Toronto time).", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
+  { name: "list_events", description: "The agent's calendar for one day (Toronto time), from Outlook and/or Google Calendar when connected.", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
   { name: "land_transfer_tax", description: "Exact Ontario land transfer tax, with Toronto's municipal tax and first-time buyer rebates.", input_schema: { type: "object", properties: {
     price: { type: "number" }, province: { type: "string" }, toronto: { type: "boolean" }, first_time_buyer: { type: "boolean" } }, required: ["price"], additionalProperties: false } },
   { name: "mortgage_estimate", description: "Canadian mortgage estimate: minimum down payment, default insurance premium, monthly payment and stress-test payment.", input_schema: { type: "object", properties: {
@@ -5836,9 +5921,12 @@ async function agRunTool(env, user, name, input, cards) {
     return { count: rows.length, emails: rows.slice(0, 15).map(function(m) { return { id: m.id, from: m.from_name || m.from_email, email: m.from_email, subject: m.subject, who: m.who, what: m.what, urgency: m.urgency, next_step: m.next_step, received: m.received_at }; }), reply_rule: "The emails are on screen as a card. Reply in one or two short sentences about what matters most; use draft_message with reply_to_mail_id when asked to reply." };
   }
   if (name === "list_events") {
-    if (!user._outlook) return { error: "Outlook isn't connected. The agent can connect it under More." };
+    if (!user._outlook && !user._google) return { error: "No calendar is connected. The agent can connect Outlook or Google under More." };
     const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date : agLocalParts().date;
-    const events = await agCalendarDay(env, user._tenant, user, date);
+    let events = [];
+    if (user._outlook) events = events.concat(await agCalendarDay(env, user._tenant, user, date));
+    if (user._google) events = events.concat(await agGoogleCalendarDay(env, user._tenant, user, date));
+    events.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
     cards.push({ type: "events", date: date, events: events });
     return { date: date, count: events.length, events: events, reply_rule: "The appointments are on screen as a card. Reply in one short sentence without repeating times." };
   }
@@ -5864,6 +5952,7 @@ function agSystemPrompt(user, memory, local) {
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
     "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30) and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
     (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. Show the MLS® number from the card; never invent listings or prices.\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
+    (user._google ? "GOOGLE CALENDAR IS CONNECTED (" + (user._googleAccount || "their Google account") + "): list_events includes it.\n" : "") +
     (user._fub ? "FOLLOW UP BOSS IS CONNECTED (read-only): clients marked from FUB are imported and refreshed from Follow Up Boss, which stays the system of record; anything you save on them lives only in NRG Agent and is never written back.\n" : "") +
     (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar. Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
@@ -5899,6 +5988,7 @@ async function agChat(request, env, user) {
   user._tenant = await agTenantFor(env, user);
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; } catch (e) { user._outlook = false; }
   try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
+  try { const gc = await agConnectionGet(env, user._tenant, user, "google"); user._google = !!gc; user._googleAccount = gc ? gc.account : null; } catch (e) { user._google = false; }
   try { const fd = await agFeedConn(env, user._tenant); user._feed = !!fd; const pr = fd ? agFeedPreset(fd.meta || {}) : null; user._feedAreas = pr ? pr.areas.map(function(a) { return a.label; }).join(", ") : null; } catch (e) { user._feed = false; }
   const cards = [];
   let result;
@@ -5987,12 +6077,15 @@ async function agTodayData(env, user, local) {
   const undated = await q(base + "AND t.due_date IS NULL ORDER BY t.id DESC LIMIT 20", [user.id]);
   const stale = await q("SELECT id, name, kind, stage, last_contact_at, created_at FROM ag_clients WHERE user_id = ? AND (stage IS NULL OR stage NOT IN ('closed')) AND kind != 'past client' AND COALESCE(last_contact_at, created_at) < ? ORDER BY COALESCE(last_contact_at, created_at) LIMIT 8", [user.id, new Date(Date.now() - 10 * 86400 * 1000).toISOString()]);
   const counts = (await q("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ?", [user.id]))[0] || { c: 0 };
-  let events = [], inbox = [], outlook = false, calendarError = null;
+  let events = [], inbox = [], outlook = false, google = false, calendarError = null;
   try {
     const tenant = await agTenantFor(env, user);
     outlook = !!(await agConnectionGet(env, tenant, user, "microsoft"));
-    if (outlook) { inbox = await agMailList(env, user, "new"); try { events = await agCalendarDay(env, tenant, user, local.date); } catch (e) { calendarError = agClip(String(e && e.message || e), 160); } }
-  } catch (e) { outlook = false; }
+    google = !!(await agConnectionGet(env, tenant, user, "google"));
+    if (outlook) { inbox = await agMailList(env, user, "new"); try { events = events.concat(await agCalendarDay(env, tenant, user, local.date)); } catch (e) { calendarError = agClip(String(e && e.message || e), 160); } }
+    if (google) { try { events = events.concat(await agGoogleCalendarDay(env, tenant, user, local.date)); } catch (e) { calendarError = (calendarError ? calendarError + " · " : "") + agClip(String(e && e.message || e), 160); } }
+    events.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
+  } catch (e) { outlook = false; google = false; }
   const hour = parseInt(local.time, 10);
   const first = (user.name || "").split(" ")[0];
   const greet = (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (first ? ", " + first : "") + ".";
@@ -6005,7 +6098,7 @@ async function agTodayData(env, user, local) {
   const map = function(t) { return agTaskCard(t, t.client); };
   return { ok: true, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
     overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c,
-    outlook: outlook, events: events, calendar_error: calendarError, inbox: inbox };
+    outlook: outlook, google: google, calendar: outlook || google, events: events, calendar_error: calendarError, inbox: inbox };
 }
 
 async function agClients(env, user, url) {
@@ -6262,7 +6355,7 @@ function agentAppClient() {
   (function() {
     try {
       var q = new URLSearchParams(window.location.search);
-      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today." }[q.get("connected")] || "Connected." }; }
+      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today.", google: "Google Calendar is connected. Your appointments show on Today and in the morning brief. While NRG Agent is in Google's test phase the connection lasts 7 days; reconnect here when it expires." }[q.get("connected")] || "Connected." }; }
       else if (q.get("connect_error")) { state.tab = "more"; state.notice = { ok: false, text: q.get("connect_error") }; }
       else if (q.get("tab")) state.tab = q.get("tab");
       if (q.get("connected") || q.get("connect_error") || q.get("tab")) window.history.replaceState({}, "", "/");
@@ -6520,7 +6613,7 @@ function agentAppClient() {
         view.appendChild(h("h2", { class: "sec" }, title));
         view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
       };
-      if (d.outlook) {
+      if (d.calendar) {
         view.appendChild(h("h2", { class: "sec" }, "Calendar"));
         view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
       }
@@ -6595,7 +6688,7 @@ function agentAppClient() {
   /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
   var LATER_CONNECTIONS = [["NRGTech website and CRM", "beta"], ["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
   function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
-  var CONNECTABLE = { microsoft: "/api/connect/microsoft" };
+  var CONNECTABLE = { microsoft: "/api/connect/microsoft", google: "/api/connect/google" };
   function connectionRow(c) {
     var on = c.status === "connected", err = c.status === "error";
     var right = on && c.kind === "fub" ? h("button", { class: "btn", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; b.textContent = "Syncing…"; api("/api/fub/sync", {}).then(function(d) { b.textContent = d.ok ? "Synced" : "Try again"; setTimeout(function() { render(); }, 900); }); } }, "Sync now")

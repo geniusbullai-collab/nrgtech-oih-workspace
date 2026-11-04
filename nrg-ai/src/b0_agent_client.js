@@ -136,7 +136,7 @@ function agentAppClient() {
   (function() {
     try {
       var q = new URLSearchParams(window.location.search);
-      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today." }[q.get("connected")] || "Connected." }; }
+      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today.", google: "Google Calendar is connected. Your appointments show on Today and in the morning brief. While NRG Agent is in Google's test phase the connection lasts 7 days; reconnect here when it expires." }[q.get("connected")] || "Connected." }; }
       else if (q.get("connect_error")) { state.tab = "more"; state.notice = { ok: false, text: q.get("connect_error") }; }
       else if (q.get("tab")) state.tab = q.get("tab");
       if (q.get("connected") || q.get("connect_error") || q.get("tab")) window.history.replaceState({}, "", "/");
@@ -394,7 +394,7 @@ function agentAppClient() {
         view.appendChild(h("h2", { class: "sec" }, title));
         view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
       };
-      if (d.outlook) {
+      if (d.calendar) {
         view.appendChild(h("h2", { class: "sec" }, "Calendar"));
         view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
       }
@@ -469,7 +469,7 @@ function agentAppClient() {
   /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
   var LATER_CONNECTIONS = [["NRGTech website and CRM", "beta"], ["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
   function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
-  var CONNECTABLE = { microsoft: "/api/connect/microsoft" };
+  var CONNECTABLE = { microsoft: "/api/connect/microsoft", google: "/api/connect/google" };
   function connectionRow(c) {
     var on = c.status === "connected", err = c.status === "error";
     var right = on && c.kind === "fub" ? h("button", { class: "btn", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; b.textContent = "Syncing…"; api("/api/fub/sync", {}).then(function(d) { b.textContent = d.ok ? "Synced" : "Try again"; setTimeout(function() { render(); }, 900); }); } }, "Sync now")

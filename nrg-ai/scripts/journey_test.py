@@ -292,11 +292,14 @@ def agent_app():
     if c.status != 302 or not loc.startswith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?") or "client_id=" not in loc or "redirect_uri=https%3A%2F%2Fapp.nrgtech.ca%2Fapi%2Fconnect%2Fmicrosoft%2Fcallback" not in loc: raise AssertionError("connect redirect: %d %s" % (c.status, loc[:140]))
     cb = call("GET", "/api/connect/microsoft/callback?state=bogus&code=x", cookie=cookie)
     if cb.status != 302 or "connect_error=" not in (cb.headers.get("Location") or cb.headers.get("location") or ""): raise AssertionError("callback should reject a bad state: %d" % cb.status)
+    g = call("GET", "/api/connect/google", cookie=cookie)
+    gloc = g.headers.get("Location") or g.headers.get("location") or ""
+    if g.status != 302 or not gloc.startswith("https://accounts.google.com/o/oauth2/v2/auth?") or "client_id=" not in gloc or "redirect_uri=https%3A%2F%2Fapp.nrgtech.ca%2Fapi%2Fconnect%2Fgoogle%2Fcallback" not in gloc or "access_type=offline" not in gloc: raise AssertionError("google connect redirect: %d %s" % (g.status, gloc[:140]))
     ml = call("GET", "/api/mail", cookie=cookie).json()
     if not ml.get("ok") or ml.get("connected") is not False: raise AssertionError("mail list: %s" % ml)
     call("POST", "/api/auth/logout", {}, cookie)
     if call("GET", "/api/me", cookie=cookie).status != 401: raise AssertionError("session survived logout")
-    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, VAPID set, brief job ran, Outlook connect wired, logout" % me["user"]["tenant"]["id"]
+    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, VAPID set, brief job ran, Outlook + Google connect wired, logout" % me["user"]["tenant"]["id"]
 step("NRG Agent app: sign-in and Today", agent_app)
 def no_exceptions():
     rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])

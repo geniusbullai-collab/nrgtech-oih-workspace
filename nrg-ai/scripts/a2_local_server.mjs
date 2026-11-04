@@ -96,6 +96,12 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       return jsonRes({ errorMessage: "mock fub: no route" }, 404);
     }
     if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
+    if (url.startsWith("https://oauth2.googleapis.com/token")) return jsonRes({ access_token: "mock-google-access-" + Date.now(), refresh_token: "mock-google-refresh", expires_in: 3599, scope: "openid email https://www.googleapis.com/auth/calendar.events", token_type: "Bearer" });
+    if (url.startsWith("https://www.googleapis.com/oauth2/v3/userinfo")) return jsonRes({ sub: "mock-google-user", email: "jordan.test@gmail.com", name: "Jordan Test" });
+    if (url.startsWith("https://www.googleapis.com/calendar/v3/")) return jsonRes({ items: [
+      { id: "g1", status: "confirmed", summary: "Home inspection · 18 Elm Street", start: { dateTime: today + "T13:00:00-05:00" }, end: { dateTime: today + "T14:30:00-05:00" }, location: "18 Elm Street", htmlLink: "https://calendar.google.com/event?eid=g1" },
+      { id: "g2", status: "confirmed", summary: "Team meeting", start: { date: today }, end: { date: today }, htmlLink: "https://calendar.google.com/event?eid=g2" },
+      { id: "g3", status: "cancelled", summary: "Cancelled thing", start: { dateTime: today + "T09:00:00-05:00" }, end: { dateTime: today + "T09:30:00-05:00" } } ] });
     if (url.startsWith("https://login.microsoftonline.com/")) return jsonRes({ access_token: "mock-access-" + Date.now(), refresh_token: "mock-refresh", expires_in: 3600, scope: "Mail.ReadWrite Mail.Send Calendars.ReadWrite" });
     if (url.startsWith("https://graph.microsoft.com/v1.0")) {
       const p = url.slice("https://graph.microsoft.com/v1.0".length);
@@ -133,7 +139,7 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const vapidPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
 const LOCAL_VAPID = { pub: b64u(await crypto.subtle.exportKey("raw", vapidPair.publicKey)), priv: (await crypto.subtle.exportKey("jwk", vapidPair.privateKey)).d };
-const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, MS_CLIENT_ID: "local-client-id", MS_CLIENT_SECRET: "local-client-secret", STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
+const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, MS_CLIENT_ID: "local-client-id", MS_CLIENT_SECRET: "local-client-secret", GOOGLE_OAUTH_CLIENT_ID: "local-google-id", GOOGLE_OAUTH_CLIENT_SECRET: "local-google-secret", STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
 http.createServer(async (req, res) => {
   try {
     const chunks = [];
