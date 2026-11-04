@@ -59,6 +59,14 @@
   "type": "secret_text"
  },
  {
+  "name": "TWILIO_ACCOUNT_SID",
+  "type": "secret_text"
+ },
+ {
+  "name": "TWILIO_AUTH_TOKEN",
+  "type": "secret_text"
+ },
+ {
   "name": "VAPID_PRIVATE_KEY",
   "type": "secret_text"
  },

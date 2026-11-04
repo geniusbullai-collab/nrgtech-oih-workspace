@@ -34,7 +34,7 @@ Owner: Roozbeh (info@nrgtech.ca). First customer and test bed: Narges, Ottawa Id
 - **D1 tables:** ag_users, ag_login_codes, ag_sessions, ag_messages, ag_tasks, ag_clients, ag_notes, ag_memory, ag_events
   (`agEnsureTables`). Database `2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7`, queryable with the deploy token
   (`scripts/env.sh` → `cf`, D1 query endpoint).
-- **Worker secrets (16 bindings):** AG_TOKEN_KEY (sealed connection credentials), VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (Web Push), all 2026-11-03, ANTHROPIC_API_KEY, RESEND_API_KEY, STRIPE_*, CALENDLY_EVENT_URL, PAGESPEED_API_KEY,
+- **Worker secrets (18 bindings):** AG_TOKEN_KEY (sealed connection credentials), VAPID_PUBLIC_KEY + VAPID_PRIVATE_KEY (Web Push), TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN (2026-11-04), ANTHROPIC_API_KEY, RESEND_API_KEY, STRIPE_*, CALENDLY_EVENT_URL, PAGESPEED_API_KEY,
   **MS_CLIENT_ID, MS_CLIENT_SECRET, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET** (added 2026-11-03, not yet read
   by any code). Secrets are set by Roozbeh with `zsh scripts/set_secret.sh NAME @ENVVAR` from
   `~/.config/nrgtech/credentials.env` (Claude is blocked from secret writes; give him the command).
@@ -102,6 +102,7 @@ and on Narges's phone, record cost from the meter, update `project_nrgtech_offer
 
 ## 4b. Progress log
 
+- **Step 6b (Twilio SMS) + triage-resilience fix: LIVE 2026-11-04 (18 bindings, 39/39); staff set the tenant's number in Admin → Customers (webhook set automatically).** Details in `project_nrgtech_offer_2027.md` (2026-11-04 later entry).
 - **Step 6a (Google Calendar): LIVE 2026-11-04 (39/39; owner/Narges still to connect a Google account)** (no new secrets; same OAuth pattern as Microsoft; events merged on Today/brief/list_events; 7-day test-mode token limit surfaces as Reconnect). Twilio and WhatsApp still wait on the owner's ID verification and Meta review.
 - **Step 5 (Follow Up Boss read-only import): LIVE 2026-11-04; Narges's 526 contacts imported; sync hardened (lock + per-page cursor) and FUB price → budget only ≥ $50K after live findings; one-off cleanup scripts `dedupe_fub_clients.sh` / `fix_fub_budgets.sh` (owner-run; Claude cannot write to live D1)** (no new secrets; staff paste the FUB API key in Admin → Customers; imports into the tenant owner's clients; details in `project_nrgtech_offer_2027.md` "Phase 1 step 5"). Write-back (notes/tasks) is a separate later decision.
 - **Step 4 (MLS® per tenant, SimplyRETS): LIVE 2026-11-04; OIH feed CONNECTED (tenant 1, Ottawa preset) and probed live with `scripts/feed_probe.py 1`.** Feed facts that bind every later MLS feature: queries carry `counties=Ottawa`; `type=` is a loose class filter so rows are checked against `property.type`; rentals hide under CND/RES with monthly prices; `mls.originalEntryTimestamp` is the listing date (listDate is null). Details in `project_nrgtech_offer_2027.md` "Phase 1 step 4" + the 2026-11-04 feed note. (no new secrets; staff set each tenant's feed in Admin → Customers; details in `project_nrgtech_offer_2027.md` section "Phase 1 step 4"). Step 5 (FUB) should reuse the same staff-managed tenant connection pattern (`agAdminSetFeed` as the model) for the FUB API key.

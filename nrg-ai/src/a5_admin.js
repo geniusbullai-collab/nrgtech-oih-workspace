@@ -203,6 +203,8 @@ async function routeA5Admin(request, env, session, path) {
   if (w && request.method === "POST") return handleA5WaitlistStatus(request, env, w[1]);
   const f = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/feed$/);
   if (f && request.method === "POST") return agAdminSetFeed(request, env, parseInt(f[1], 10));
+  const sm = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/sms$/);
+  if (sm && request.method === "POST") return agAdminSetSms(request, env, parseInt(sm[1], 10));
   const fb = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/fub$/);
   if (fb && request.method === "POST") return agAdminSetFub(request, env, parseInt(fb[1], 10));
   const fbt = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/fub\/test$/);

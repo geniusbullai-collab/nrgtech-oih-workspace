@@ -44,6 +44,7 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
   const INBOX = [
     { id: "AAMkLOCAL1", subject: "Can we see 18 Elm Street on Saturday?", from: { emailAddress: { name: "Priya Shah", address: "priya.shah@example.com" } }, receivedDateTime: iso(25), bodyPreview: "Hi! We'd love to see 18 Elm this Saturday afternoon if it's still available. Also, is the seller open to a quick close?", conversationId: "c1", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL1", importance: "normal", hasAttachments: false },
     { id: "AAMkLOCAL2", subject: "Pre-approval letter for the Hendersons", from: { emailAddress: { name: "Mark Lee, RBC", address: "mark.lee@example-bank.com" } }, receivedDateTime: iso(140), bodyPreview: "Attached is the updated pre-approval for Tom and Dana Henderson at $820,000. Let me know if the lawyer needs anything else before Thursday.", conversationId: "c2", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL2", importance: "high", hasAttachments: true },
+    { id: "AAMkLOCAL4", subject: "Re: Your updated home evaluation FAIL403", from: { emailAddress: { name: "Stacy B", address: "stacy.b@example.com" } }, receivedDateTime: iso(5), bodyPreview: "Thanks for the update. Can we talk tomorrow about listing in the spring?", conversationId: "c4", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL4", importance: "normal", hasAttachments: false },
     { id: "AAMkLOCAL3", subject: "Your weekly market digest", from: { emailAddress: { name: "RealtyNews", address: "news@example-digest.com" } }, receivedDateTime: iso(300), bodyPreview: "Ottawa prices edged up 1.2% in October. Read the full report, plus five staging tips for fall listings.", conversationId: "c3", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL3", importance: "low", hasAttachments: false }
   ];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -96,6 +97,14 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       return jsonRes({ errorMessage: "mock fub: no route" }, 404);
     }
     if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
+    if (url.startsWith("https://api.twilio.com/2010-04-01/")) {
+      const auth = (init && init.headers && init.headers.Authorization) || "";
+      if (auth !== "Basic " + Buffer.from("ACLOCAL000:local-twilio-token").toString("base64")) return jsonRes({ message: "Authenticate" }, 401);
+      if (url.includes("/IncomingPhoneNumbers.json")) { const n = new URL(url).searchParams.get("PhoneNumber"); return jsonRes({ incoming_phone_numbers: n === "+13434594450" ? [{ sid: "PNLOCAL", phone_number: n, friendly_name: "NRG Agent - Ottawa Ideal Homes" }] : [] }); }
+      if (/\/IncomingPhoneNumbers\/PN[^/]+\.json$/.test(url) && method === "POST") { sent.push({ path: "twilio-webhook", body: init.body }); return jsonRes({ sid: "PNLOCAL", sms_url: "set" }); }
+      if (url.endsWith("/Messages.json") && method === "POST") { sent.push({ path: "twilio-sms", body: init.body }); return jsonRes({ sid: "SMLOCAL" + Date.now(), status: "queued" }, 201); }
+      return jsonRes({ message: "mock twilio: no route" }, 404);
+    }
     if (url.startsWith("https://oauth2.googleapis.com/token")) return jsonRes({ access_token: "mock-google-access-" + Date.now(), refresh_token: "mock-google-refresh", expires_in: 3599, scope: "openid email https://www.googleapis.com/auth/calendar.events", token_type: "Bearer" });
     if (url.startsWith("https://www.googleapis.com/oauth2/v3/userinfo")) return jsonRes({ sub: "mock-google-user", email: "jordan.test@gmail.com", name: "Jordan Test" });
     if (url.startsWith("https://www.googleapis.com/calendar/v3/")) return jsonRes({ items: [
@@ -115,10 +124,12 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       let body = {}; try { body = JSON.parse(init.body); } catch (e) { body = {}; }
       const sys = typeof body.system === "string" ? body.system : "";
       let text = "Local mock reply (no AI here).";
+      if (/triage new inbox email/.test(sys) && /FAIL403/.test(String(body.messages[0].content)) && !globalThis.__failedOnce) { globalThis.__failedOnce = true; return jsonRes({ type: "error", error: { type: "forbidden", message: "Request not allowed" } }, 403); }
       if (/triage new inbox email/.test(sys)) {
         const m = /Emails: (\[[\s\S]*\])$/.exec(String(body.messages[0].content));
         const emails = m ? JSON.parse(m[1]) : [];
         text = JSON.stringify(emails.map(e => /digest|newsletter/i.test(e.subject) ? { id: e.id, who: "RealtyNews, newsletter", what: "Weekly market digest", urgency: "none", next_step: "", client_matter: false }
+          : /home evaluation/i.test(e.subject) ? { id: e.id, who: "Stacy B, seller lead", what: "Wants to talk tomorrow about listing in the spring", urgency: "today", next_step: "Call Stacy about a spring listing", client_matter: true }
           : /pre-approval/i.test(e.subject) ? { id: e.id, who: "Mark Lee, RBC lender", what: "Updated pre-approval for the Hendersons at $820,000; asks if the lawyer needs anything before Thursday", urgency: "today", next_step: "Forward the Hendersons' pre-approval to their lawyer", client_matter: true }
           : { id: e.id, who: "Priya Shah, buyer", what: "Wants to see 18 Elm Street Saturday afternoon; asks if the seller would do a quick close", urgency: "now", next_step: "Book Priya's Saturday showing at 18 Elm Street", client_matter: true }));
       } else if (/morning brief/.test(sys)) text = "MOCKBRIEF";
@@ -139,7 +150,7 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const vapidPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
 const LOCAL_VAPID = { pub: b64u(await crypto.subtle.exportKey("raw", vapidPair.publicKey)), priv: (await crypto.subtle.exportKey("jwk", vapidPair.privateKey)).d };
-const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, MS_CLIENT_ID: "local-client-id", MS_CLIENT_SECRET: "local-client-secret", GOOGLE_OAUTH_CLIENT_ID: "local-google-id", GOOGLE_OAUTH_CLIENT_SECRET: "local-google-secret", STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
+const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, MS_CLIENT_ID: "local-client-id", MS_CLIENT_SECRET: "local-client-secret", GOOGLE_OAUTH_CLIENT_ID: "local-google-id", GOOGLE_OAUTH_CLIENT_SECRET: "local-google-secret", TWILIO_ACCOUNT_SID: "ACLOCAL000", TWILIO_AUTH_TOKEN: "local-twilio-token", STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
 http.createServer(async (req, res) => {
   try {
     const chunks = [];

@@ -168,7 +168,7 @@ def portal_2027():
         q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
         q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
 step("2027 proposal: portal confirm opens a subscription checkout (no deposit)", portal_2027)
-step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent Waitlist", "founding solo seats"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub"]))
+step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent Waitlist", "founding solo seats"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub", "/api/admin/agent/tenants/1/sms"]))
 step("legacy inquiry shows its pricing model", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Pricing model: legacy"]))
 # ---------- final phase, client ----------
 step("client portal renders (final proposal + Confirm)", lambda: expect_page(http("GET", "/portal", CL), must=["Final proposal", 'id="portalConfirmBtn"']))
@@ -268,6 +268,13 @@ def agent_app():
     feed = [c for c in cx["connections"] if c["kind"] == "simplyrets"][0]
     if not feed.get("managed"): raise AssertionError("MLS feed row should be staff-managed: %s" % feed)
     if not [c for c in cx["connections"] if c["kind"] == "fub"][0].get("managed"): raise AssertionError("FUB row should be staff-managed")
+    if not [c for c in cx["connections"] if c["kind"] == "twilio"][0].get("managed"): raise AssertionError("Twilio row should be staff-managed")
+    # the public Twilio webhook must refuse an unsigned post (403 once the Twilio secrets are set; 503 before)
+    tw = call("POST", "/api/sms/twilio", None, cookie="")
+    req = urllib.request.Request(A + "/api/sms/twilio", data=b"MessageSid=SMx&From=%2B16135550100&To=%2B13434594450&Body=hi", method="POST", headers={"User-Agent": UA, "content-type": "application/x-www-form-urlencoded"})
+    try: OPENER.open(req, timeout=30); raise AssertionError("unsigned Twilio post was accepted")
+    except urllib.error.HTTPError as e:
+        if e.code not in (403, 503): raise AssertionError("unsigned Twilio post: HTTP %d" % e.code)
     st = call("POST", "/api/connections/simplyrets/selftest", {}, cookie).json()
     if not st.get("roundtrip") or (st.get("listed") or {}).get("status") != "connected": raise AssertionError("sealed-credential self-test failed: %s" % st)
     # Phase 1 step 2: VAPID keys on the Worker, brief-time setting, and the job runner (forced brief for the test user only)
