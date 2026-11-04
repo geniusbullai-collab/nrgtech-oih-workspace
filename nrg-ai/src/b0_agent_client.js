@@ -132,7 +132,16 @@ const AG_APP_HTML = `<!DOCTYPE html>
 
 function agentAppClient() {
   var window = globalThis, document = window.document, navigator = window.navigator;
-  var state = { user: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0 };
+  var state = { user: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
+  (function() {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today." }[q.get("connected")] || "Connected." }; }
+      else if (q.get("connect_error")) { state.tab = "more"; state.notice = { ok: false, text: q.get("connect_error") }; }
+      else if (q.get("tab")) state.tab = q.get("tab");
+      if (q.get("connected") || q.get("connect_error") || q.get("tab")) window.history.replaceState({}, "", "/");
+    } catch (e) { /* ignore */ }
+  })();
   var MESH = '<svg viewBox="11 9 44.5 48" aria-hidden="true"><line x1="18" y1="16" x2="48" y2="22" stroke="#6b79d6" stroke-width="3"/><line x1="48" y1="22" x2="28" y2="50" stroke="#1f7d90" stroke-width="3"/><line x1="28" y1="50" x2="18" y2="16" stroke="#1f7d90" stroke-width="3"/><circle cx="18" cy="16" r="6" fill="#1f7d90"/><circle cx="48" cy="22" r="6.5" fill="#6b79d6"/><circle cx="28" cy="50" r="6" fill="#1f7d90"/></svg>';
   var ICONS = {
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -269,12 +278,12 @@ function agentAppClient() {
     if (m.text) list.appendChild(h("div", { class: "msg " + (m.role === "user" ? "me" : m.role === "error" ? "err" : "ai") }, m.text));
     if (m.cards && m.cards.length) list.appendChild(h("div", { class: "cards" }, m.cards.map(renderCard)));
   }
-  function send(text) {
+  function send(text, mailId) {
     text = String(text || "").trim();
     if (!text || state.busy) return;
     state.messages.push({ role: "user", text: text });
     state.busy = true; render();
-    api("/api/chat", { message: text }).then(function(d) {
+    api("/api/chat", mailId ? { message: text, mail_id: mailId } : { message: text }).then(function(d) {
       state.busy = false;
       if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
       else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
@@ -327,11 +336,39 @@ function agentAppClient() {
       var copyBtn = h("button", { class: "btn pri", onclick: function() {
         (navigator.clipboard ? navigator.clipboard.writeText(full) : Promise.reject()).then(function() { copyBtn.textContent = "Copied"; }).catch(function() { copyBtn.textContent = "Select the text to copy"; });
       } }, "Copy");
-      return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
-        h("div", { class: "row-btns" }, [copyBtn]), h("div", { class: "sub" }, "Sending from NRG Agent comes with your email and messaging connections.")]);
+      var note = h("span", { class: "note" });
+      var sendBtn = c.can_send ? h("button", { class: "btn pri", onclick: function() {
+        if (!window.confirm("Send this email" + (c.to ? " to " + c.to : "") + " from your Outlook?")) return;
+        sendBtn.disabled = true; note.textContent = "Sending…";
+        api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "" }).then(function(d) {
+          if (d.ok) { sendBtn.textContent = "Sent"; note.textContent = "Sent to " + (d.to || c.to) + "."; c.sent = true; }
+          else { sendBtn.disabled = false; note.textContent = d.error || "Couldn't send."; }
+        });
+      } }, c.sent ? "Sent" : "Send") : null;
+      if (sendBtn && c.sent) sendBtn.disabled = true;
+      if (c.can_send) copyBtn.className = "btn";
+      return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "") + (c.reply_to ? " · reply" : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
+        h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? "Connect Outlook under More to send email from here." : "Sending from NRG Agent comes with your messaging connections.")]);
     }
+    if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+    if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
     if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
     return h("div", { class: "card" }, JSON.stringify(c));
+  }
+
+  /* ---------- inbox + calendar rows (Outlook) ---------- */
+  function eventRow(e) {
+    return h("div", { class: "item" }, [h("span", { class: "due" + (e.all_day ? "" : " hot") }, e.all_day ? "all day" : e.start), h("div", { class: "grow" }, [h("div", { class: "t" }, e.subject), (e.end || e.location) ? h("div", { class: "sub" }, (e.end ? "until " + e.end : "") + (e.end && e.location ? " · " : "") + (e.location || "")) : null])]);
+  }
+  function mailRow(m, onDone) {
+    var urg = m.urgency === "now" ? "Now" : m.urgency === "today" ? "Today" : m.urgency === "this week" ? "This week" : "";
+    var btns = [
+      h("button", { class: "btn pri", onclick: function() { state.tab = "chat"; render(); send("Reply to " + (m.from_name || m.from_email) + " about \"" + m.subject + "\"", m.id); } }, "Reply"),
+      m.link ? h("a", { class: "btn", href: m.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open") : null,
+      onDone ? h("button", { class: "btn", onclick: function() { api("/api/mail/" + encodeURIComponent(m.id) + "/status", { status: "done" }).then(function() { onDone(); }); } }, "Done") : null
+    ];
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (m.who || m.from_name || m.from_email) + (urg ? " · " + urg : "")), h("div", { class: "sub" }, m.what || m.subject), m.next_step ? h("div", { class: "sub", style: "color:var(--teal)" }, "Next: " + m.next_step) : null]),
+      h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, btns)]);
   }
 
   /* ---------- today ---------- */
@@ -348,7 +385,16 @@ function agentAppClient() {
         view.appendChild(h("h2", { class: "sec" }, title));
         view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
       };
+      if (d.outlook) {
+        view.appendChild(h("h2", { class: "sec" }, "Calendar"));
+        view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
+      }
       sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+      if (d.outlook) {
+        var sync = h("button", { class: "btn", style: "font-size:13px;padding:5px 11px", onclick: function() { sync.disabled = true; sync.textContent = "Checking…"; api("/api/mail/sync", {}).then(function() { render(); }); } }, "Check mail");
+        view.appendChild(h("h2", { class: "sec", style: "display:flex;justify-content:space-between;align-items:center" }, ["Inbox", sync]));
+        view.appendChild(d.inbox.length ? h("div", { class: "list" }, d.inbox.map(function(m) { return mailRow(m, function() { render(); }); })) : h("div", { class: "empty" }, "Nothing new needs you."));
+      }
       if (d.followups.length) {
         view.appendChild(h("h2", { class: "sec" }, "Follow up"));
         view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
@@ -406,9 +452,11 @@ function agentAppClient() {
   /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
   var LATER_CONNECTIONS = [["NRGTech website and CRM", "beta"], ["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
   function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
+  var CONNECTABLE = { microsoft: "/api/connect/microsoft" };
   function connectionRow(c) {
     var on = c.status === "connected", err = c.status === "error";
     var right = on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { render(); }); } }, "Disconnect")
+      : CONNECTABLE[c.kind] ? h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE[c.kind]; } }, err ? "Reconnect" : "Connect")
       : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
     var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.status === "disconnected" ? "Disconnected" : null;
     return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
@@ -456,6 +504,7 @@ function agentAppClient() {
   function renderMore(view) {
     var u = state.user;
     view.appendChild(installBanner(true));
+    if (state.notice) { var n = state.notice; state.notice = null; view.appendChild(h("div", { class: "msg " + (n.ok ? "ai" : "err"), style: "max-width:none;margin-bottom:12px" }, n.text)); }
     view.appendChild(h("h2", { class: "sec", style: "margin-top:4px" }, "Your profile"));
     var name = h("input", { id: "pName", value: u.name || "", autocomplete: "name" });
     var brk = h("input", { id: "pBrk", value: u.brokerage || "", autocomplete: "organization" });

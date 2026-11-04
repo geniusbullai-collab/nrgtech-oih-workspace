@@ -283,9 +283,17 @@ def agent_app():
     if not cr.get("ok") or cr.get("briefs") != 1 or cr.get("errors"): raise AssertionError("job runner: %s" % cr)
     if not brief or "lender" not in brief[-1]["text"].lower(): raise AssertionError("brief missing or does not mention the to-do: %s" % (brief[-1]["text"][:200] if brief else None))
     q("UPDATE ag_users SET last_brief_date = NULL WHERE email = ?", [em])
+    # Phase 1 step 3: Outlook connect flow is wired to the Entra app (no real sign-in here)
+    c = call("GET", "/api/connect/microsoft", cookie=cookie)
+    loc = c.headers.get("Location") or c.headers.get("location") or ""
+    if c.status != 302 or not loc.startswith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?") or "client_id=" not in loc or "redirect_uri=https%3A%2F%2Fapp.nrgtech.ca%2Fapi%2Fconnect%2Fmicrosoft%2Fcallback" not in loc: raise AssertionError("connect redirect: %d %s" % (c.status, loc[:140]))
+    cb = call("GET", "/api/connect/microsoft/callback?state=bogus&code=x", cookie=cookie)
+    if cb.status != 302 or "connect_error=" not in (cb.headers.get("Location") or cb.headers.get("location") or ""): raise AssertionError("callback should reject a bad state: %d" % cb.status)
+    ml = call("GET", "/api/mail", cookie=cookie).json()
+    if not ml.get("ok") or ml.get("connected") is not False: raise AssertionError("mail list: %s" % ml)
     call("POST", "/api/auth/logout", {}, cookie)
     if call("GET", "/api/me", cookie=cookie).status != 401: raise AssertionError("session survived logout")
-    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, VAPID set, brief job ran, logout" % me["user"]["tenant"]["id"]
+    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, VAPID set, brief job ran, Outlook connect wired, logout" % me["user"]["tenant"]["id"]
 step("NRG Agent app: sign-in and Today", agent_app)
 def no_exceptions():
     rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])

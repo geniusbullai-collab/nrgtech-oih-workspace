@@ -35,11 +35,62 @@ async function app() {
 // Sandbox Stripe key for local checkout tests: read from the credentials file, never printed. Only rk_test_/sk_test_ keys are accepted.
 const LOCAL_STRIPE = (() => { try { const m = fs.readFileSync(path.join(os.homedir(), ".config/nrgtech/credentials.env"), "utf8").match(/^STRIPE_ADMIN_KEY=((rk|sk)_test_[A-Za-z0-9]+)$/m); return m ? m[1] : undefined; } catch (e) { return undefined; } })();
 const PORT = parseInt(process.argv[2] || "8790", 10), HOST = process.argv[3] || "nrgtech.ca";
+// Local mocks (AG_LOCAL_MOCK=0 to disable): Microsoft token endpoint, a tiny Graph (inbox, calendar, send) and the Anthropic API
+// (triage answers built from the emails it is given; any other call gets a plain one-line reply). Nothing leaves the machine.
+if (process.env.AG_LOCAL_MOCK !== "0") {
+  const realFetch = globalThis.fetch;
+  const jsonRes = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json" } });
+  const iso = (minsAgo) => new Date(Date.now() - minsAgo * 60000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const INBOX = [
+    { id: "AAMkLOCAL1", subject: "Can we see 18 Elm Street on Saturday?", from: { emailAddress: { name: "Priya Shah", address: "priya.shah@example.com" } }, receivedDateTime: iso(25), bodyPreview: "Hi! We'd love to see 18 Elm this Saturday afternoon if it's still available. Also, is the seller open to a quick close?", conversationId: "c1", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL1", importance: "normal", hasAttachments: false },
+    { id: "AAMkLOCAL2", subject: "Pre-approval letter for the Hendersons", from: { emailAddress: { name: "Mark Lee, RBC", address: "mark.lee@example-bank.com" } }, receivedDateTime: iso(140), bodyPreview: "Attached is the updated pre-approval for Tom and Dana Henderson at $820,000. Let me know if the lawyer needs anything else before Thursday.", conversationId: "c2", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL2", importance: "high", hasAttachments: true },
+    { id: "AAMkLOCAL3", subject: "Your weekly market digest", from: { emailAddress: { name: "RealtyNews", address: "news@example-digest.com" } }, receivedDateTime: iso(300), bodyPreview: "Ottawa prices edged up 1.2% in October. Read the full report, plus five staging tips for fall listings.", conversationId: "c3", webLink: "https://outlook.live.com/mail/0/inbox/id/AAMkLOCAL3", importance: "low", hasAttachments: false }
+  ];
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const EVENTS = [
+    { subject: "Showing · 42 Maple Crescent", start: { dateTime: today + "T10:30:00.0000000" }, end: { dateTime: today + "T11:15:00.0000000" }, location: { displayName: "42 Maple Crescent, Kanata" }, isAllDay: false, webLink: "https://outlook.live.com/calendar/0/e1" },
+    { subject: "Call with the Hendersons' lawyer", start: { dateTime: today + "T15:00:00.0000000" }, end: { dateTime: today + "T15:30:00.0000000" }, location: { displayName: "" }, isAllDay: false, webLink: "https://outlook.live.com/calendar/0/e2" }
+  ];
+  const sent = [];
+  globalThis.__localSent = sent;
+  globalThis.fetch = async function(input, init) {
+    const url = typeof input === "string" ? input : input.url;
+    const method = (init && init.method) || "GET";
+    if (url.startsWith("https://login.microsoftonline.com/")) return jsonRes({ access_token: "mock-access-" + Date.now(), refresh_token: "mock-refresh", expires_in: 3600, scope: "Mail.ReadWrite Mail.Send Calendars.ReadWrite" });
+    if (url.startsWith("https://graph.microsoft.com/v1.0")) {
+      const p = url.slice("https://graph.microsoft.com/v1.0".length);
+      if (p.startsWith("/me?")) return jsonRes({ displayName: "Jordan Test", mail: "jordan.test@example.com", userPrincipalName: "jordan.test@example.com", id: "mock-user" });
+      if (p.startsWith("/me/mailFolders/inbox/messages")) return jsonRes({ value: INBOX });
+      if (p.startsWith("/me/calendarView")) return jsonRes({ value: EVENTS });
+      if (p.startsWith("/me/sendMail") || /\/me\/messages\/[^/]+\/reply$/.test(p)) { sent.push({ path: p, body: init && init.body }); return new Response(null, { status: 202 }); }
+      return jsonRes({ error: { message: "mock graph: no route for " + p } }, 404);
+    }
+    if (url.startsWith("https://api.anthropic.com/v1/messages")) {
+      let body = {}; try { body = JSON.parse(init.body); } catch (e) { body = {}; }
+      const sys = typeof body.system === "string" ? body.system : "";
+      let text = "Local mock reply (no AI here).";
+      if (/triage new inbox email/.test(sys)) {
+        const m = /Emails: (\[[\s\S]*\])$/.exec(String(body.messages[0].content));
+        const emails = m ? JSON.parse(m[1]) : [];
+        text = JSON.stringify(emails.map(e => /digest|newsletter/i.test(e.subject) ? { id: e.id, who: "RealtyNews, newsletter", what: "Weekly market digest", urgency: "none", next_step: "", client_matter: false }
+          : /pre-approval/i.test(e.subject) ? { id: e.id, who: "Mark Lee, RBC lender", what: "Updated pre-approval for the Hendersons at $820,000; asks if the lawyer needs anything before Thursday", urgency: "today", next_step: "Forward the Hendersons' pre-approval to their lawyer", client_matter: true }
+          : { id: e.id, who: "Priya Shah, buyer", what: "Wants to see 18 Elm Street Saturday afternoon; asks if the seller would do a quick close", urgency: "now", next_step: "Book Priya's Saturday showing at 18 Elm Street", client_matter: true }));
+      } else if (/morning brief/.test(sys)) text = "MOCKBRIEF";
+      const last = body.messages[body.messages.length - 1];
+      const tap = typeof last.content === "string" && /tapped Reply on the inbox email with id (\S+) from ([^<]*)<([^>]+)>, subject "([^"]*)"/.exec(last.content);
+      if (tap) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_local", name: "draft_message", input: { channel: "email", to: tap[3], subject: "Re: " + tap[4], body: "Hi " + tap[2].trim().split(" ")[0] + ",\n\nThanks for your note. Saturday afternoon works; I'll confirm a time shortly.\n\nJordan", reply_to_mail_id: tap[1] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      if (Array.isArray(last.content)) text = "The draft is ready; tap Send when you're happy with it.";
+      if (text === "MOCKBRIEF") text = "Showing at 42 Maple Crescent at 10:30, then the Hendersons' lawyer at 15:00.\nPriya Shah wants 18 Elm on Saturday; the lender sent the Hendersons' pre-approval.\nFirst: reply to Priya about Saturday.";
+      return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } });
+    }
+    return realFetch(input, init);
+  };
+}
 // Throwaway VAPID pair for local runs (new every start; real keys live only on the Worker)
 const b64u = (b) => Buffer.from(b).toString("base64url");
 const vapidPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
 const LOCAL_VAPID = { pub: b64u(await crypto.subtle.exportKey("raw", vapidPair.publicKey)), priv: (await crypto.subtle.exportKey("jwk", vapidPair.privateKey)).d };
-const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
+const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, MS_CLIENT_ID: "local-client-id", MS_CLIENT_SECRET: "local-client-secret", STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
 http.createServer(async (req, res) => {
   try {
     const chunks = [];

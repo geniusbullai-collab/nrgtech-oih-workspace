@@ -4575,6 +4575,9 @@ async function agEnsureTables(env) {
     "CREATE UNIQUE INDEX IF NOT EXISTS ag_connections_key ON ag_connections (tenant_id, kind, COALESCE(user_id, 0))",
     "CREATE TABLE IF NOT EXISTS ag_push_subscriptions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, user_agent TEXT, created_at TEXT NOT NULL, last_ok_at TEXT, failures INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS ag_jobs (name TEXT PRIMARY KEY, last_run_at TEXT, last_ok_at TEXT, last_error TEXT, last_result TEXT, runs INTEGER NOT NULL DEFAULT 0)",
+    "CREATE TABLE IF NOT EXISTS ag_oauth_states (state TEXT PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS ag_mail (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, received_at TEXT NOT NULL, from_name TEXT, from_email TEXT, subject TEXT, preview TEXT, conversation_id TEXT, web_link TEXT, triage_json TEXT, urgency TEXT, client_matter INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_mail_user ON ag_mail (user_id, status, received_at)",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
@@ -4587,6 +4590,7 @@ async function agEnsureTables(env) {
   if (cols.indexOf("last_brief_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_brief_date TEXT").run();
   const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
+  if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
   /* seeded tenants (Ottawa Ideal Homes = 1): fixed ids, owner linked by email whenever the user row exists */
   for (let i = 0; i < AG_SEED_TENANTS.length; i++) {
     const t = AG_SEED_TENANTS[i], now = agNow();
@@ -4781,7 +4785,7 @@ async function agConnectionSave(env, tenant, user, kind, data) {
   const existing = await agConnectionRow(env, tenant.id, kind, owner);
   const status = data.status || "connected", account = agClip(data.account, 200) || null, scopes = agClip(data.scopes, 1000) || null, meta = data.meta ? JSON.stringify(data.meta) : null;
   if (existing) {
-    await env.DB.prepare("UPDATE ag_connections SET status = ?, account = ?, scopes = ?, cred_enc = ?, meta_json = ?, connected_at = ?, error = NULL, updated_at = ? WHERE id = ?")
+    await env.DB.prepare("UPDATE ag_connections SET status = ?, account = ?, scopes = ?, cred_enc = ?, meta_json = ?, connected_at = CASE WHEN status = 'connected' AND connected_at IS NOT NULL THEN connected_at ELSE ? END, error = NULL, updated_at = ? WHERE id = ?")
       .bind(status, account, scopes, sealed, meta, now, now, existing.id).run();
     return existing.id;
   }
@@ -4833,6 +4837,191 @@ async function agConnectionsApi(request, env, user, path) {
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = ? AND account = 'selftest'").bind(tenant.id, m[1]).run();
     return agJson({ ok: ok, roundtrip: ok, listed: list.filter(function(c) { return c.kind === m[1]; })[0] || null });
   } catch (e) { return agJson({ ok: false, error: String(e && e.message || e) }, 500); }
+}
+
+/* ---------- Microsoft 365 / Outlook through the Entra app "NRG Agent" (Phase 1 step 3, 2026-11-03) ----------
+   Delegated OAuth (authority common: work, school and personal accounts). Tokens live sealed in ag_connections (kind microsoft,
+   per user). Features: inbox triage by Haiku into cards + to-dos, reply/new email sent only when the agent taps Send, calendar read. */
+const AG_MS = { authority: "https://login.microsoftonline.com/common/oauth2/v2.0", graph: "https://graph.microsoft.com/v1.0",
+  scopes: "offline_access openid profile User.Read Mail.ReadWrite Mail.Send Calendars.ReadWrite Contacts.Read" };
+function agMsRedirect(url) { return url.origin + "/api/connect/microsoft/callback"; }
+async function agConnectStart(env, user, url, kind) {
+  if (kind !== "microsoft") return agJson({ ok: false, error: "That connection isn't available yet." }, 404);
+  if (!env.MS_CLIENT_ID || !env.MS_CLIENT_SECRET) return agJson({ ok: false, error: "Microsoft sign-in isn't configured yet." }, 503);
+  const state = agRandomHex(16);
+  await env.DB.prepare("DELETE FROM ag_oauth_states WHERE created_at < ?").bind(new Date(Date.now() - 3600 * 1000).toISOString()).run();
+  await env.DB.prepare("INSERT INTO ag_oauth_states (state, user_id, kind, created_at) VALUES (?,?,?,?)").bind(state, user.id, kind, agNow()).run();
+  const p = new URLSearchParams({ client_id: env.MS_CLIENT_ID, response_type: "code", redirect_uri: agMsRedirect(url), response_mode: "query", scope: AG_MS.scopes, state: state, prompt: "select_account" });
+  return Response.redirect(AG_MS.authority + "/authorize?" + p.toString(), 302);
+}
+async function agMsToken(env, params) {
+  const body = new URLSearchParams(Object.assign({ client_id: env.MS_CLIENT_ID, client_secret: env.MS_CLIENT_SECRET, scope: AG_MS.scopes }, params));
+  const r = await fetch(AG_MS.authority + "/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: body.toString() });
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok || !d.access_token) throw new Error(agClip(d.error_description || d.error || ("token HTTP " + r.status), 200));
+  return d;
+}
+async function agConnectCallback(env, user, url, kind) {
+  const back = function(q) { return Response.redirect(url.origin + "/?" + q, 302); };
+  const fail = function(msg) { return back("connect_error=" + encodeURIComponent(msg)); };
+  if (kind !== "microsoft") return fail("That connection isn't available yet.");
+  if (!user) return fail("Please sign in to NRG Agent first, then connect again.");
+  if (url.searchParams.get("error")) return fail(agClip(url.searchParams.get("error_description") || url.searchParams.get("error"), 200));
+  const state = agClip(url.searchParams.get("state"), 64), code = url.searchParams.get("code");
+  const row = state ? await env.DB.prepare("SELECT * FROM ag_oauth_states WHERE state = ?").bind(state).first() : null;
+  if (row) await env.DB.prepare("DELETE FROM ag_oauth_states WHERE state = ?").bind(state).run();
+  if (!row || row.user_id !== user.id || row.kind !== kind || !code || row.created_at < new Date(Date.now() - 15 * 60 * 1000).toISOString()) return fail("That sign-in link has expired. Try connecting again.");
+  try {
+    const tok = await agMsToken(env, { grant_type: "authorization_code", code: code, redirect_uri: agMsRedirect(url) });
+    const me = await agGraphFetch(tok.access_token, "/me?$select=displayName,mail,userPrincipalName,id");
+    const account = agClip(me.mail || me.userPrincipalName, 200).toLowerCase();
+    const tenant = await agTenantFor(env, user);
+    await agConnectionSave(env, tenant, user, "microsoft", { credentials: { access_token: tok.access_token, refresh_token: tok.refresh_token || null, expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000 }, account: account, scopes: tok.scope || AG_MS.scopes, meta: { name: me.displayName || null, ms_id: me.id || null } });
+    await agLog(env, user.id, "connected", "microsoft " + account);
+    return back("connected=microsoft");
+  } catch (e) {
+    await agLog(env, user.id, "connect_error", "microsoft " + String(e && e.message || e));
+    return fail("Microsoft didn't complete the connection (" + agClip(String(e && e.message || e), 120) + "). Try again.");
+  }
+}
+/* A valid access token for the user's mailbox, refreshed when within a minute of expiry (or on demand). Null when not connected. */
+async function agMsAccessToken(env, tenant, user, force) {
+  const c = await agConnectionGet(env, tenant, user, "microsoft");
+  if (!c || !c.credentials) return null;
+  if (!force && Number(c.credentials.expires_at) > Date.now() + 60 * 1000 && c.credentials.access_token) return { token: c.credentials.access_token, conn: c };
+  if (!c.credentials.refresh_token) { await agConnectionError(env, c.id, "Microsoft sign-in expired. Reconnect Outlook in More."); return null; }
+  try {
+    const tok = await agMsToken(env, { grant_type: "refresh_token", refresh_token: c.credentials.refresh_token });
+    const creds = { access_token: tok.access_token, refresh_token: tok.refresh_token || c.credentials.refresh_token, expires_at: Date.now() + (Number(tok.expires_in) || 3600) * 1000 };
+    await agConnectionSave(env, tenant, user, "microsoft", { credentials: creds, account: c.account, scopes: c.scopes, meta: c.meta });
+    return { token: creds.access_token, conn: c };
+  } catch (e) { await agConnectionError(env, c.id, "Microsoft sign-in expired. Reconnect Outlook in More."); return null; }
+}
+async function agGraphFetch(token, path, method, body, headers) {
+  const r = await fetch(AG_MS.graph + path, { method: method || "GET", headers: Object.assign({ "Authorization": "Bearer " + token, "content-type": "application/json" }, headers || {}), body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 202 || r.status === 204) return { ok: true };
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok) { const err = new Error(agClip((d.error && d.error.message) || ("Microsoft Graph HTTP " + r.status), 200)); err.status = r.status; throw err; }
+  return d;
+}
+async function agGraph(env, tenant, user, path, method, body, headers) {
+  let t = await agMsAccessToken(env, tenant, user, false);
+  if (!t) throw new Error("Outlook isn't connected.");
+  try { return await agGraphFetch(t.token, path, method, body, headers); }
+  catch (e) {
+    if (e.status !== 401) throw e;
+    t = await agMsAccessToken(env, tenant, user, true);
+    if (!t) throw new Error("Outlook isn't connected.");
+    return await agGraphFetch(t.token, path, method, body, headers);
+  }
+}
+function agHtmlBody(text) { return "<div style=\"font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5\">" + agEsc(text).replace(/\r?\n/g, "<br>") + "</div>"; }
+function agTriageParse(text) {
+  const m = /\[[\s\S]*\]/.exec(String(text || ""));
+  if (!m) return [];
+  try { const a = JSON.parse(m[0]); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+/* Pulls new inbox mail since the last sync (first time: the last 24 h), has Haiku triage it in one call, stores the result,
+   makes a to-do for urgent client matters and pushes the ones that need the agent now. Returns counts. */
+async function agMailSync(env, tenant, user, local) {
+  const conn = await agConnectionGet(env, tenant, user, "microsoft");
+  if (!conn) return { connected: false, fetched: 0, new: 0 };
+  const since = new Date(new Date(conn.last_sync_at || (Date.now() - 24 * 3600 * 1000)).getTime() - 2 * 60 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const data = await agGraph(env, tenant, user, "/me/mailFolders/inbox/messages?$filter=receivedDateTime ge " + since + "&$orderby=receivedDateTime desc&$top=25&$select=id,subject,from,receivedDateTime,bodyPreview,conversationId,webLink,importance,hasAttachments");
+  const msgs = (data.value || []).filter(function(m) { const a = m.from && m.from.emailAddress && m.from.emailAddress.address; return a && a.toLowerCase() !== conn.account; });
+  const known = {};
+  if (msgs.length) {
+    const st = env.DB.prepare("SELECT id FROM ag_mail WHERE user_id = ? AND id IN (" + msgs.map(function() { return "?"; }).join(",") + ")");
+    (((await st.bind.apply(st, [user.id].concat(msgs.map(function(m) { return m.id; }))).all()).results) || []).forEach(function(r) { known[r.id] = true; });
+  }
+  const fresh = msgs.filter(function(m) { return !known[m.id]; });
+  const out = { connected: true, fetched: msgs.length, new: fresh.length, todos: 0, pushed: 0 };
+  if (fresh.length) {
+    const clients = ((await env.DB.prepare("SELECT id, name, email, kind, stage FROM ag_clients WHERE user_id = ? ORDER BY updated_at DESC LIMIT 200").bind(user.id).all()).results) || [];
+    const byEmail = {}; clients.forEach(function(c) { if (c.email) byEmail[c.email.toLowerCase()] = c; });
+    const brief = fresh.map(function(m) { return { id: m.id, from: (m.from.emailAddress.name || "") + " <" + m.from.emailAddress.address + ">", subject: agClip(m.subject, 160), received: m.receivedDateTime, importance: m.importance, attachments: !!m.hasAttachments, preview: agClip(m.bodyPreview, 320) }; });
+    let triage = [];
+    try {
+      const res = await callClaudeModel(env, AG_JOB_MODEL.triage,
+        "You triage new inbox email for " + (user.name || "a Canadian real estate agent") + ", a real estate agent, on behalf of NRG Agent, their AI assistant. Reply with JSON only: an array with one object per email, in the same order, each {\"id\", \"who\" (the sender in a few words, e.g. \"Priya Shah, buyer client\" or \"Rogers, billing\"), \"what\" (one short line: what they want or say), \"urgency\" (\"now\" = needs the agent within the hour, \"today\", \"this week\" or \"none\"), \"next_step\" (one short imperative line for the agent, or \"\"), \"client_matter\" (true when it is from or about a client, lead, lawyer, lender, another agent, a showing or a transaction; false for newsletters, receipts, notifications, promotions, automated mail)}. Keep ids exactly. No markdown, no commentary.",
+        [{ role: "user", content: "Known clients: " + JSON.stringify(clients.slice(0, 60).map(function(c) { return { name: c.name, email: c.email, kind: c.kind, stage: c.stage }; })) + "\nEmails: " + JSON.stringify(brief) }], 1200, { thinking: { type: "disabled" }, effort: "low" });
+      triage = agTriageParse(res.text);
+      await agJobUsage(env, user.id, "triage", res);
+    } catch (e) { await agLog(env, user.id, "triage_error", String(e && e.message || e)); triage = []; }
+    const byId = {}; triage.forEach(function(t) { if (t && t.id) byId[t.id] = t; });
+    const now = agNow();
+    for (let i = 0; i < fresh.length; i++) {
+      const m = fresh[i], t = byId[m.id] || {}, addr = m.from.emailAddress.address.toLowerCase();
+      const urgency = ["now", "today", "this week", "none"].indexOf(t.urgency) >= 0 ? t.urgency : "none";
+      const matter = t.client_matter === true || !!byEmail[addr];
+      const tri = { who: agClip(t.who || m.from.emailAddress.name || addr, 80), what: agClip(t.what || m.subject, 200), next_step: agClip(t.next_step, 160) };
+      await env.DB.prepare("INSERT OR IGNORE INTO ag_mail (id, user_id, received_at, from_name, from_email, subject, preview, conversation_id, web_link, triage_json, urgency, client_matter, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(m.id, user.id, m.receivedDateTime, agClip(m.from.emailAddress.name, 120) || null, addr, agClip(m.subject, 200) || "(no subject)", agClip(m.bodyPreview, 320) || null, m.conversationId || null, m.webLink || null, JSON.stringify(tri), urgency, matter ? 1 : 0, matter ? "new" : "ignored", now, now).run();
+      if (matter && (urgency === "now" || urgency === "today") && tri.next_step) {
+        const dup = await env.DB.prepare("SELECT id FROM ag_tasks WHERE user_id = ? AND mail_id = ?").bind(user.id, m.id).first();
+        if (!dup) {
+          const c = byEmail[addr];
+          await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, due_time, client_id, status, source, mail_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+            .bind(user.id, tri.next_step, "From the email \"" + agClip(m.subject, 120) + "\" (" + tri.who + ")", local.date, null, c ? c.id : null, "open", "mail", m.id, now).run();
+          out.todos++;
+        }
+      }
+      if (matter && urgency === "now" && out.pushed < 3) out.pushed += await agPushUser(env, user.id, { title: "Email from " + tri.who, body: tri.what, url: "/?tab=today", tag: "mail-" + m.id.slice(-12), urgency: "high", ttl: 3600 });
+    }
+  }
+  await agConnectionTouch(env, conn.id);
+  return out;
+}
+async function agMailList(env, user, status) {
+  const rows = ((await env.DB.prepare("SELECT * FROM ag_mail WHERE user_id = ? AND status = ? ORDER BY CASE urgency WHEN 'now' THEN 0 WHEN 'today' THEN 1 WHEN 'this week' THEN 2 ELSE 3 END, received_at DESC LIMIT 30").bind(user.id, status || "new").all()).results) || [];
+  return rows.map(function(r) { let t = {}; try { t = r.triage_json ? JSON.parse(r.triage_json) : {}; } catch (e) { t = {}; } return { id: r.id, received_at: r.received_at, from_name: r.from_name, from_email: r.from_email, subject: r.subject, preview: r.preview, who: t.who, what: t.what, next_step: t.next_step, urgency: r.urgency, status: r.status, link: r.web_link }; });
+}
+/* Sends an email from the agent's own mailbox: a reply to an inbox message, or a new message. Only ever called by the Send tap. */
+async function agMailSend(env, tenant, user, input) {
+  const body = agClip(input.body, 8000), to = agClip(input.to, 200), subject = agClip(input.subject, 200) || "(no subject)", replyTo = agClip(input.reply_to, 300);
+  if (!body) return { error: "The message is empty." };
+  if (replyTo) {
+    const m = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first();
+    if (!m) return { error: "That email isn't in your triaged inbox any more." };
+    await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(replyTo) + "/reply", "POST", { comment: agHtmlBody(body) });
+    await env.DB.prepare("UPDATE ag_mail SET status = 'done', updated_at = ? WHERE id = ?").bind(agNow(), replyTo).run();
+    await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, String(m.from_email || "").toLowerCase()).run();
+    await agLog(env, user.id, "mail_sent", "reply to " + m.from_email);
+    return { ok: true, to: m.from_email, replied: true };
+  }
+  if (!agEmailOk(to)) return { error: "Add the recipient's email address first." };
+  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: { subject: subject, body: { contentType: "HTML", content: agHtmlBody(body) }, toRecipients: [{ emailAddress: { address: to } }] }, saveToSentItems: true });
+  await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, to.toLowerCase()).run();
+  await agLog(env, user.id, "mail_sent", "new to " + to);
+  return { ok: true, to: to, replied: false };
+}
+/* The agent's calendar for one Toronto day, times already in Toronto local time. */
+async function agCalendarDay(env, tenant, user, date) {
+  const next = agAddDays(date, 1);
+  const d = await agGraph(env, tenant, user, "/me/calendarView?startDateTime=" + date + "T00:00:00&endDateTime=" + next + "T00:00:00&$select=subject,start,end,location,isAllDay,webLink,organizer&$orderby=start/dateTime&$top=25", "GET", null, { "Prefer": "outlook.timezone=\"" + AG_TZ + "\"" });
+  return (d.value || []).map(function(e) { return { subject: agClip(e.subject, 160) || "(no title)", start: e.isAllDay ? "all day" : String(e.start && e.start.dateTime || "").slice(11, 16), end: e.isAllDay ? "" : String(e.end && e.end.dateTime || "").slice(11, 16), all_day: !!e.isAllDay, location: agClip(e.location && e.location.displayName, 120) || "", link: e.webLink || null }; });
+}
+async function agMailApi(request, env, user, path) {
+  const tenant = await agTenantFor(env, user);
+  if (path === "/api/mail") return agJson({ ok: true, connected: !!(await agConnectionGet(env, tenant, user, "microsoft")), mail: await agMailList(env, user, "new") });
+  if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  if (path === "/api/mail/sync") {
+    try { return agJson(Object.assign({ ok: true }, await agMailSync(env, tenant, user, agLocalParts()))); }
+    catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 502); }
+  }
+  if (path === "/api/mail/send") {
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    try { const r = await agMailSend(env, tenant, user, b); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); }
+    catch (e) { return agJson({ ok: false, error: "Couldn't send: " + agClip(String(e && e.message || e), 200) }, 502); }
+  }
+  const m = path.match(/^\/api\/mail\/(.+)\/status$/);
+  if (m) {
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    const status = ["new", "done", "ignored"].indexOf(b.status) >= 0 ? b.status : "done";
+    await env.DB.prepare("UPDATE ag_mail SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?").bind(status, agNow(), decodeURIComponent(m[1]), user.id).run();
+    return agJson({ ok: true, status: status });
+  }
+  return agJson({ ok: false, error: "Not found." }, 404);
 }
 
 /* ---------- Web Push (Phase 1 step 2, 2026-11-03): VAPID ES256 + RFC 8291 aes128gcm, WebCrypto only ----------
@@ -4940,7 +5129,7 @@ async function agPushApi(request, env, user, path) {
 }
 
 /* ---------- background jobs (cron every 5 minutes; state in D1, never KV) ---------- */
-const AG_JOB_MODEL = { brief: "claude-haiku-5-5" }; /* per-job model map: Haiku for everything in the background */
+const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5" }; /* per-job model map: Haiku for everything in the background */
 async function agJobUsage(env, userId, job, res) {
   const u = Object.assign({ job: job, model: AG_JOB_MODEL[job] }, res.usage || {});
   u.cost_usd = agCostUsd(AG_JOB_MODEL[job], res.usage);
@@ -4969,13 +5158,14 @@ async function agJobBrief(env, user, local, force) {
   const at = agMinutes(settings.brief_time === "off" ? "07:30" : settings.brief_time), nowM = agMinutes(local.time);
   if (!force && (nowM < at || nowM >= at + 30 || user.last_brief_date === local.date)) return { skipped: "not now" };
   const d = await agTodayData(env, user, local);
-  const items = { date: local.date, weekday: local.weekday, overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }) };
-  const empty = !d.overdue.length && !d.today.length && !d.followups.length;
+  const items = { date: local.date, weekday: local.weekday, appointments: d.events, overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }),
+    inbox_to_look_at: d.inbox.slice(0, 8).map(function(m) { return { who: m.who, what: m.what, urgency: m.urgency, next_step: m.next_step }; }) };
+  const empty = !d.overdue.length && !d.today.length && !d.followups.length && !d.events.length && !d.inbox.length;
   let text, usage = null;
   if (empty) text = "Nothing is due today and no one is waiting on a follow-up." + (d.upcoming.length ? " Next up: " + d.upcoming[0].title + " on " + d.upcoming[0].due_date + "." : " A good day to reach out to a past client or two.");
   else {
     const res = await callClaudeModel(env, AG_JOB_MODEL.brief,
-      "You write the morning brief for " + (user.name || "a Canadian real estate agent") + ", sent by NRG Agent, their AI assistant. Plain text only, no markdown, no headings, no greeting, no sign-off. Three to seven short lines. Overdue items first, then today's to-dos in time order (each once, with its time when it has one), then the people waiting on a follow-up by name. End with one line suggesting the single best first action. Keep every name and time exactly as given; never invent anything. Canadian spelling.",
+      "You write the morning brief for " + (user.name || "a Canadian real estate agent") + ", sent by NRG Agent, their AI assistant. Plain text only, no markdown, no headings, no greeting, no sign-off. Three to eight short lines. Today's appointments first (with times), then overdue items, then today's to-dos in time order (each once, with its time when it has one), then the people waiting on a follow-up by name, then the inbox emails worth a look (who and what, one line each). End with one line suggesting the single best first action. Keep every name and time exactly as given; never invent anything. Canadian spelling.",
       [{ role: "user", content: "Today is " + local.weekday + " " + local.date + ".\n" + JSON.stringify(items) }], 500, { thinking: { type: "disabled" }, effort: "low" });
     text = agClip(res.text, 1500) || "Your to-dos for today are on the Today tab.";
     usage = res;
@@ -4989,6 +5179,8 @@ async function agJobBrief(env, user, local, force) {
   if (d.today.length) parts.push(d.today.length + " to-do" + (d.today.length === 1 ? "" : "s") + " today");
   if (d.overdue.length) parts.push(d.overdue.length + " overdue");
   if (d.followups.length) parts.push(d.followups.length + " follow-up" + (d.followups.length === 1 ? "" : "s") + " waiting");
+  if (d.events.length) parts.push(d.events.length + " appointment" + (d.events.length === 1 ? "" : "s"));
+  if (d.inbox.length) parts.push(d.inbox.length + " email" + (d.inbox.length === 1 ? "" : "s"));
   const pushed = await agPushUser(env, user.id, { title: "Your morning brief", body: parts.length ? parts.join(", ") + ". Tap to read it." : "A clear day. Tap for the brief.", url: "/", tag: "brief", ttl: 6 * 3600 });
   return { sent: true, pushed: pushed, ai: !empty, cost_usd: usage ? agCostUsd(AG_JOB_MODEL.brief, usage.usage) : 0 };
 }
@@ -5004,6 +5196,7 @@ async function agRunJobs(env, opts) {
   for (let i = 0; i < users.length; i++) {
     const u = users[i]; out.users++;
     try { const r = await agJobReminders(env, u, local); out.reminders += r.due; out.pushes += r.pushed; } catch (e) { out.errors.push("reminders u" + u.id + ": " + String(e && e.message || e)); }
+    try { const r = await agMailSync(env, await agTenantFor(env, u), u, local); if (r.connected) { out.mail = (out.mail || 0) + r.new; out.pushes += r.pushed || 0; } } catch (e) { out.errors.push("mail u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
   }
   if (!opts.onlyUserId) {
@@ -5084,8 +5277,10 @@ const AG_TOOLS = [
   { name: "add_note", description: "Save a note, optionally about a client (meeting notes, showing feedback, call notes). Also marks the client as contacted today when it records a conversation.", input_schema: { type: "object", properties: {
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
-  { name: "draft_message", description: "Write an email, text or WhatsApp message for the agent to review and send themselves (sending from the app comes later).", input_schema: { type: "object", properties: {
-    channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string" }, subject: { type: "string" }, body: { type: "string" } }, required: ["channel", "body"], additionalProperties: false } },
+  { name: "draft_message", description: "Write an email, text or WhatsApp message for the agent to review. When Outlook is connected, an email draft gets a Send button that the agent taps (you never send). Set reply_to_mail_id when it answers an inbox email from check_inbox.", input_schema: { type: "object", properties: {
+    channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" } }, required: ["channel", "body"], additionalProperties: false } },
+  { name: "check_inbox", description: "Outlook only: list the triaged inbox emails waiting for the agent (who, what, urgency, suggested next step, id). Use it when they ask about email, their inbox, or what someone wrote.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" }, refresh: { type: "boolean", description: "true to pull new mail first" } }, additionalProperties: false } },
+  { name: "list_events", description: "Outlook only: the agent's calendar for one day (Toronto time).", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
   { name: "land_transfer_tax", description: "Exact Ontario land transfer tax, with Toronto's municipal tax and first-time buyer rebates.", input_schema: { type: "object", properties: {
     price: { type: "number" }, province: { type: "string" }, toronto: { type: "boolean" }, first_time_buyer: { type: "boolean" } }, required: ["price"], additionalProperties: false } },
   { name: "mortgage_estimate", description: "Canadian mortgage estimate: minimum down payment, default insurance premium, monthly payment and stress-test payment.", input_schema: { type: "object", properties: {
@@ -5185,8 +5380,24 @@ async function agRunTool(env, user, name, input, cards) {
     return { ok: true };
   }
   if (name === "draft_message") {
-    cards.push({ type: "draft", channel: agClip(input.channel, 20), to: agClip(input.to, 160), subject: agClip(input.subject, 200), body: agClip(input.body, 4000) });
-    return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card. Reply in one short sentence; do not repeat or quote any of the draft text." };
+    const channel = agClip(input.channel, 20), to = agClip(input.to, 160), replyTo = agClip(input.reply_to_mail_id, 300);
+    const canSend = channel === "email" && !!user._outlook && (!!replyTo || agEmailOk(to));
+    cards.push({ type: "draft", channel: channel, to: to, subject: agClip(input.subject, 200), body: agClip(input.body, 4000), reply_to: replyTo || null, can_send: canSend });
+    return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
+  }
+  if (name === "check_inbox") {
+    if (!user._outlook) return { error: "Outlook isn't connected. The agent can connect it under More." };
+    if (input.refresh) { try { await agMailSync(env, user._tenant, user, agLocalParts()); } catch (e) { /* show what we have */ } }
+    const rows = await agMailList(env, user, input.which === "done" ? "done" : "new");
+    cards.push({ type: "mail", title: input.which === "done" ? "Handled emails" : "Inbox to look at", mail: rows.slice(0, 10) });
+    return { count: rows.length, emails: rows.slice(0, 15).map(function(m) { return { id: m.id, from: m.from_name || m.from_email, email: m.from_email, subject: m.subject, who: m.who, what: m.what, urgency: m.urgency, next_step: m.next_step, received: m.received_at }; }), reply_rule: "The emails are on screen as a card. Reply in one or two short sentences about what matters most; use draft_message with reply_to_mail_id when asked to reply." };
+  }
+  if (name === "list_events") {
+    if (!user._outlook) return { error: "Outlook isn't connected. The agent can connect it under More." };
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(input.date || "") ? input.date : agLocalParts().date;
+    const events = await agCalendarDay(env, user._tenant, user, date);
+    cards.push({ type: "events", date: date, events: events });
+    return { date: date, count: events.length, events: events, reply_rule: "The appointments are on screen as a card. Reply in one short sentence without repeating times." };
   }
   if (name === "land_transfer_tax") {
     const r = agLandTransferTax(input);
@@ -5203,12 +5414,14 @@ async function agRunTool(env, user, name, input, cards) {
 
 function agFirstName(user) { const n = String(user.name || "").trim().split(/\s+/)[0]; return n && !/^journey$/i.test(n) ? n : ""; }
 function agSystemPrompt(user, memory, local) {
+  const outlook = !!user._outlook;
   return "You are NRG Agent, the AI personal assistant of a Canadian real estate professional, made by NRGTech. You work for " + (user.name || "the agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ".\n" +
     "Each of the agent's messages starts with an app note saying when it was sent; the latest one is now. Resolve relative dates (tomorrow, Friday, next week) to YYYY-MM-DD yourself, and double-check the weekday.\n\n" +
     "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act.\n" +
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
     "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30) and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
-    "WHAT YOU CAN'T DO YET (this is the first version): you can't send emails, texts or WhatsApp messages, read their inbox or calendar, or search MLS®. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n" +
+    (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar. Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts, WhatsApp or MLS® search yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
+      : "WHAT YOU CAN'T DO YET (this is the first version): you can't send emails, texts or WhatsApp messages, read their inbox or calendar, or search MLS®. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
     "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
     (memory.length ? "\n\nWHAT YOU KNOW ABOUT THIS AGENT:\n" + memory.map(function(m) { return "- " + m; }).join("\n") : "");
@@ -5238,12 +5451,18 @@ async function agChat(request, env, user) {
   });
   while (messages.length && messages[0].role !== "user") messages.shift();
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
+  user._tenant = await agTenantFor(env, user);
+  try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; } catch (e) { user._outlook = false; }
   const cards = [];
   let result;
   try {
     const pick = agPickConfig(user, body, message);
     const cfgKey = pick.key, cfg = AG_CHAT_CONFIGS[cfgKey];
     /* routed turns run on the bigger model, which tends to re-verify and add extras; pin it to the request (not stored, so history stays byte-stable) */
+    if (body.mail_id && user._outlook) {
+      const mm = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(agClip(body.mail_id, 300), user.id).first();
+      if (mm) messages[messages.length - 1].content += "\n(App note: the agent tapped Reply on the inbox email with id " + mm.id + " from " + (mm.from_name || "") + " <" + mm.from_email + ">, subject \"" + mm.subject + "\". Its preview: " + agClip(mm.preview, 300) + " Write the reply with draft_message, channel email, reply_to_mail_id set to that id.)";
+    }
     if (pick.why === "hard" || pick.why === "better") messages[messages.length - 1].content += "\n(App note: this request runs on a more capable model. Everything recorded in earlier app notes is already done and still on screen; do only what this message asks, and create no to-dos or notes unless the agent asks for them.)";
     result = await runClaudeToolLoop(env, cfg.model, agSystemPrompt(user, memory, agLocalParts()), messages, AG_TOOLS, function(name, input) { return agRunTool(env, user, name, input, cards); }, 1500, { cache: cfg.cache, thinking: cfg.thinking, effort: cfg.effort });
     result.cfgKey = cfgKey; result.model = cfg.model; result.routed = pick.why;
@@ -5295,7 +5514,9 @@ function agActionLog(cardsJson) {
     if (c.type === "task") return (c.task.status === "done" ? "completed" : "saved") + " to-do #" + c.task.id + " \"" + c.task.title + "\"" + (c.task.due_date ? " due " + c.task.due_date + (c.task.due_time ? " " + c.task.due_time : "") : "");
     if (c.type === "client") return "saved client #" + c.client.id + " " + c.client.name;
     if (c.type === "note") return "saved a note" + (c.client ? " on " + c.client : "");
-    if (c.type === "draft") return "wrote and showed a " + c.channel + " draft" + (c.to ? " to " + c.to : "") + " (it is still on screen; do not write it again unless asked)";
+    if (c.type === "draft") return "wrote and showed a " + c.channel + " draft" + (c.to ? " to " + c.to : "") + (c.can_send ? " with a Send button" : "") + " (it is still on screen; do not write it again unless asked)";
+    if (c.type === "mail") return "listed " + c.mail.length + " triaged inbox emails";
+    if (c.type === "events") return "listed " + c.events.length + " calendar appointments for " + c.date;
     if (c.type === "calc") return "ran the " + c.title + " calculation and showed its card (do not run it again unless the inputs change)";
     if (c.type === "tasks") return "listed " + c.tasks.length + " to-dos";
     return null;
@@ -5318,6 +5539,12 @@ async function agTodayData(env, user, local) {
   const undated = await q(base + "AND t.due_date IS NULL ORDER BY t.id DESC LIMIT 20", [user.id]);
   const stale = await q("SELECT id, name, kind, stage, last_contact_at, created_at FROM ag_clients WHERE user_id = ? AND (stage IS NULL OR stage NOT IN ('closed')) AND kind != 'past client' AND COALESCE(last_contact_at, created_at) < ? ORDER BY COALESCE(last_contact_at, created_at) LIMIT 8", [user.id, new Date(Date.now() - 10 * 86400 * 1000).toISOString()]);
   const counts = (await q("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ?", [user.id]))[0] || { c: 0 };
+  let events = [], inbox = [], outlook = false, calendarError = null;
+  try {
+    const tenant = await agTenantFor(env, user);
+    outlook = !!(await agConnectionGet(env, tenant, user, "microsoft"));
+    if (outlook) { inbox = await agMailList(env, user, "new"); try { events = await agCalendarDay(env, tenant, user, local.date); } catch (e) { calendarError = agClip(String(e && e.message || e), 160); } }
+  } catch (e) { outlook = false; }
   const hour = parseInt(local.time, 10);
   const first = (user.name || "").split(" ")[0];
   const greet = (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (first ? ", " + first : "") + ".";
@@ -5325,9 +5552,12 @@ async function agTodayData(env, user, local) {
   if (today.length) parts.push(today.length + " to-do" + (today.length === 1 ? "" : "s") + " today");
   if (overdue.length) parts.push(overdue.length + " overdue");
   if (stale.length) parts.push(stale.length + " client" + (stale.length === 1 ? "" : "s") + " waiting on a follow-up");
+  if (events.length) parts.push(events.length + " appointment" + (events.length === 1 ? "" : "s"));
+  if (inbox.length) parts.push(inbox.length + " email" + (inbox.length === 1 ? "" : "s") + " to look at");
   const map = function(t) { return agTaskCard(t, t.client); };
   return { ok: true, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
-    overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c };
+    overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c,
+    outlook: outlook, events: events, calendar_error: calendarError, inbox: inbox };
 }
 
 async function agClients(env, user, url) {
@@ -5400,6 +5630,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/auth/start" && request.method === "POST") return agAuthStart(request, env);
   if (path === "/api/auth/verify" && request.method === "POST") return agAuthVerify(request, env);
   const user = await agSessionUser(request, env);
+  const cb = path.match(/^\/api\/connect\/([a-z]+)\/callback$/);
+  if (cb && request.method === "GET") return agConnectCallback(env, user, url, cb[1]);
   if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user, await agTenantFor(env, user)) }) : agJson({ ok: false, signed_in: false }, 401);
   if (!user) return agJson({ ok: false, error: "Please sign in again.", signed_in: false }, 401);
   if (path === "/api/auth/logout" && request.method === "POST") {
@@ -5410,6 +5642,9 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   ctx && ctx.waitUntil && ctx.waitUntil(env.DB.prepare("UPDATE ag_users SET last_seen_at = ? WHERE id = ?").bind(agNow(), user.id).run().catch(function() {}));
   if (path.indexOf("/api/connections") === 0) return agConnectionsApi(request, env, user, path);
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
+  const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
+  if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
+  if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);
   if (path === "/api/settings" && request.method === "POST") {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
     const cur = agSettings(user);
@@ -5568,7 +5803,16 @@ const AG_APP_HTML = `<!DOCTYPE html>
 
 function agentAppClient() {
   var window = globalThis, document = window.document, navigator = window.navigator;
-  var state = { user: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0 };
+  var state = { user: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
+  (function() {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today." }[q.get("connected")] || "Connected." }; }
+      else if (q.get("connect_error")) { state.tab = "more"; state.notice = { ok: false, text: q.get("connect_error") }; }
+      else if (q.get("tab")) state.tab = q.get("tab");
+      if (q.get("connected") || q.get("connect_error") || q.get("tab")) window.history.replaceState({}, "", "/");
+    } catch (e) { /* ignore */ }
+  })();
   var MESH = '<svg viewBox="11 9 44.5 48" aria-hidden="true"><line x1="18" y1="16" x2="48" y2="22" stroke="#6b79d6" stroke-width="3"/><line x1="48" y1="22" x2="28" y2="50" stroke="#1f7d90" stroke-width="3"/><line x1="28" y1="50" x2="18" y2="16" stroke="#1f7d90" stroke-width="3"/><circle cx="18" cy="16" r="6" fill="#1f7d90"/><circle cx="48" cy="22" r="6.5" fill="#6b79d6"/><circle cx="28" cy="50" r="6" fill="#1f7d90"/></svg>';
   var ICONS = {
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -5705,12 +5949,12 @@ function agentAppClient() {
     if (m.text) list.appendChild(h("div", { class: "msg " + (m.role === "user" ? "me" : m.role === "error" ? "err" : "ai") }, m.text));
     if (m.cards && m.cards.length) list.appendChild(h("div", { class: "cards" }, m.cards.map(renderCard)));
   }
-  function send(text) {
+  function send(text, mailId) {
     text = String(text || "").trim();
     if (!text || state.busy) return;
     state.messages.push({ role: "user", text: text });
     state.busy = true; render();
-    api("/api/chat", { message: text }).then(function(d) {
+    api("/api/chat", mailId ? { message: text, mail_id: mailId } : { message: text }).then(function(d) {
       state.busy = false;
       if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
       else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
@@ -5763,11 +6007,39 @@ function agentAppClient() {
       var copyBtn = h("button", { class: "btn pri", onclick: function() {
         (navigator.clipboard ? navigator.clipboard.writeText(full) : Promise.reject()).then(function() { copyBtn.textContent = "Copied"; }).catch(function() { copyBtn.textContent = "Select the text to copy"; });
       } }, "Copy");
-      return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
-        h("div", { class: "row-btns" }, [copyBtn]), h("div", { class: "sub" }, "Sending from NRG Agent comes with your email and messaging connections.")]);
+      var note = h("span", { class: "note" });
+      var sendBtn = c.can_send ? h("button", { class: "btn pri", onclick: function() {
+        if (!window.confirm("Send this email" + (c.to ? " to " + c.to : "") + " from your Outlook?")) return;
+        sendBtn.disabled = true; note.textContent = "Sending…";
+        api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "" }).then(function(d) {
+          if (d.ok) { sendBtn.textContent = "Sent"; note.textContent = "Sent to " + (d.to || c.to) + "."; c.sent = true; }
+          else { sendBtn.disabled = false; note.textContent = d.error || "Couldn't send."; }
+        });
+      } }, c.sent ? "Sent" : "Send") : null;
+      if (sendBtn && c.sent) sendBtn.disabled = true;
+      if (c.can_send) copyBtn.className = "btn";
+      return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "") + (c.reply_to ? " · reply" : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
+        h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? "Connect Outlook under More to send email from here." : "Sending from NRG Agent comes with your messaging connections.")]);
     }
+    if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+    if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
     if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
     return h("div", { class: "card" }, JSON.stringify(c));
+  }
+
+  /* ---------- inbox + calendar rows (Outlook) ---------- */
+  function eventRow(e) {
+    return h("div", { class: "item" }, [h("span", { class: "due" + (e.all_day ? "" : " hot") }, e.all_day ? "all day" : e.start), h("div", { class: "grow" }, [h("div", { class: "t" }, e.subject), (e.end || e.location) ? h("div", { class: "sub" }, (e.end ? "until " + e.end : "") + (e.end && e.location ? " · " : "") + (e.location || "")) : null])]);
+  }
+  function mailRow(m, onDone) {
+    var urg = m.urgency === "now" ? "Now" : m.urgency === "today" ? "Today" : m.urgency === "this week" ? "This week" : "";
+    var btns = [
+      h("button", { class: "btn pri", onclick: function() { state.tab = "chat"; render(); send("Reply to " + (m.from_name || m.from_email) + " about \"" + m.subject + "\"", m.id); } }, "Reply"),
+      m.link ? h("a", { class: "btn", href: m.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open") : null,
+      onDone ? h("button", { class: "btn", onclick: function() { api("/api/mail/" + encodeURIComponent(m.id) + "/status", { status: "done" }).then(function() { onDone(); }); } }, "Done") : null
+    ];
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (m.who || m.from_name || m.from_email) + (urg ? " · " + urg : "")), h("div", { class: "sub" }, m.what || m.subject), m.next_step ? h("div", { class: "sub", style: "color:var(--teal)" }, "Next: " + m.next_step) : null]),
+      h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, btns)]);
   }
 
   /* ---------- today ---------- */
@@ -5784,7 +6056,16 @@ function agentAppClient() {
         view.appendChild(h("h2", { class: "sec" }, title));
         view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
       };
+      if (d.outlook) {
+        view.appendChild(h("h2", { class: "sec" }, "Calendar"));
+        view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
+      }
       sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+      if (d.outlook) {
+        var sync = h("button", { class: "btn", style: "font-size:13px;padding:5px 11px", onclick: function() { sync.disabled = true; sync.textContent = "Checking…"; api("/api/mail/sync", {}).then(function() { render(); }); } }, "Check mail");
+        view.appendChild(h("h2", { class: "sec", style: "display:flex;justify-content:space-between;align-items:center" }, ["Inbox", sync]));
+        view.appendChild(d.inbox.length ? h("div", { class: "list" }, d.inbox.map(function(m) { return mailRow(m, function() { render(); }); })) : h("div", { class: "empty" }, "Nothing new needs you."));
+      }
       if (d.followups.length) {
         view.appendChild(h("h2", { class: "sec" }, "Follow up"));
         view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
@@ -5842,9 +6123,11 @@ function agentAppClient() {
   /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
   var LATER_CONNECTIONS = [["NRGTech website and CRM", "beta"], ["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
   function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
+  var CONNECTABLE = { microsoft: "/api/connect/microsoft" };
   function connectionRow(c) {
     var on = c.status === "connected", err = c.status === "error";
     var right = on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { render(); }); } }, "Disconnect")
+      : CONNECTABLE[c.kind] ? h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE[c.kind]; } }, err ? "Reconnect" : "Connect")
       : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
     var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.status === "disconnected" ? "Disconnected" : null;
     return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
@@ -5892,6 +6175,7 @@ function agentAppClient() {
   function renderMore(view) {
     var u = state.user;
     view.appendChild(installBanner(true));
+    if (state.notice) { var n = state.notice; state.notice = null; view.appendChild(h("div", { class: "msg " + (n.ok ? "ai" : "err"), style: "max-width:none;margin-bottom:12px" }, n.text)); }
     view.appendChild(h("h2", { class: "sec", style: "margin-top:4px" }, "Your profile"));
     var name = h("input", { id: "pName", value: u.name || "", autocomplete: "name" });
     var brk = h("input", { id: "pBrk", value: u.brokerage || "", autocomplete: "organization" });

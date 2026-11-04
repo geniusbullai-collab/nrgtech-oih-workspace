@@ -102,6 +102,7 @@ and on Narges's phone, record cost from the meter, update `project_nrgtech_offer
 
 ## 4b. Progress log
 
+- **Step 3 (Outlook via Entra): LIVE 2026-11-03 (39/39; awaiting the first real mailbox connection by the owner, then Narges)** (no new secrets; details in `project_nrgtech_offer_2027.md` section "Phase 1 step 3"). Pattern for Google (step 6): copy agConnectStart/agConnectCallback/agMsAccessToken with Google's endpoints; store through agConnectionSave; read through agConnectionGet.
 - **Step 2 (push + cron): LIVE 2026-11-03 (16 bindings, cron */5 set, 39/39)** (VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY secrets, cron trigger via scripts/ensure_cron.sh inside deploy_worker.sh; details in `project_nrgtech_offer_2027.md` section "Phase 1 step 2"). Background jobs use `agPushUser(env, userId, payload)` to notify and `agJobUsage` to meter cost.
 - **Step 1 (tenant + connections model): LIVE 2026-11-03 (39/39, AG_TOKEN_KEY set, 14 bindings; OIH = tenant 1 verified in D1).** See `project_nrgtech_offer_2027.md`
   (section "Phase 1 step 1") for the schema, helpers (`agConnectionSave/Get/…`), API routes and the owner's pre-deploy steps
