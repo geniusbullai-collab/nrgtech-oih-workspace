@@ -53,9 +53,37 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
   ];
   const sent = [];
   globalThis.__localSent = sent;
+  const day = (n) => new Date(Date.now() - n * 86400e3).toISOString();
+  const L = (mlsId, listingId, type, subType, subTypeText, area, city, price, beds, lat, lng, listed) => ({ mlsId, listingId, listPrice: price, listDate: day(listed), photos: ["https://picsum.photos/seed/" + mlsId + "/200/150"],
+    property: { type, subType, subTypeText, bedrooms: beds, bathsFull: 2, bathsHalf: 1, area: 1800 }, address: { full: (100 + mlsId % 800) + " " + (area === "9003" ? "Maple Crescent" : area === "7705" ? "Longfields Dr" : area === "4103" ? "Bank Street" : "Main St"), city }, mls: { area: area + " - " + (city.split(" ")[0]), status: "Active", daysOnMarket: listed }, geo: { lat, lng } });
+  const FEED = [
+    L(101, "X1000101", "RES", "SingleFamilyResidence", "Detached", "9003", "Kanata", 849000, 3, 45.31, -75.90, 0), L(102, "X1000102", "RES", "SingleFamilyResidence", "Semi-Detached", "9005", "Kanata", 689000, 3, 45.33, -75.89, 1),
+    L(103, "X1000103", "CND", "Townhouse", "Condo Townhouse", "9003", "Kanata", 479000, 2, 45.30, -75.91, 0), L(104, "X1000104", "RES", "Townhouse", "Att/Row/Townhouse", "9002", "Kanata", 599000, 3, 45.32, -75.92, 5),
+    L(105, "X1000105", "CND", "Apartment", "Apartment", "9004", "Kanata", 389000, 2, 45.31, -75.88, 0), L(106, "X1000106", "RES", "SingleFamilyResidence", "Detached", "7705", "Barrhaven", 799000, 4, 45.27, -75.74, 0),
+    L(107, "X1000107", "RES", "SingleFamilyResidence", "Detached", "4103", "Ottawa Centre", 1250000, 4, 45.41, -75.69, 2), L(108, "X1000108", "CND", "Apartment", "Apartment", "4103", "Ottawa Centre", 529000, 1, 45.42, -75.70, 0),
+    L(109, "X1000109", "RES", "SingleFamilyResidence", "Detached", "8204", "Stittsville - Munster - Richmond", 729000, 3, 45.19, -75.84, 0), L(110, "X1000110", "RES", "SingleFamilyResidence", "Detached", "8201", "Stittsville - Munster - Richmond", 769000, 3, 45.26, -75.92, 0),
+    L(111, "X1000111", "RES", "UnimprovedLand", "Vacant Land", "9010", "Kanata", 299000, 0, 45.35, -75.95, 9), L(112, "X1000112", "RES", "SingleFamilyResidence", "Detached", "9003", "Kanata", 1399000, 5, 45.30, -75.90, 0)
+  ];
+  const inBox = (pts, g) => { if (!pts.length) return true; const lats = pts.map(p => +p.split(",")[0]), lngs = pts.map(p => +p.split(",")[1]); return g.lat <= Math.max(...lats) && g.lat >= Math.min(...lats) && g.lng <= Math.max(...lngs) && g.lng >= Math.min(...lngs); };
+  function mockFeed(url, init) {
+    const auth = (init && init.headers && init.headers.Authorization) || "";
+    if (auth !== "Basic " + Buffer.from("mock-key:mock-secret").toString("base64")) return jsonRes({ error: "unauthorized" }, 401);
+    const u = new URL(url), q = u.searchParams;
+    const type = (q.get("type") || "").split(",")[0]; /* the real trap: RES,CND answers RES only */
+    let rows = FEED.filter(l => !type || l.property.type === type);
+    if (q.get("subtype")) rows = rows.filter(l => l.property.subType === q.get("subtype"));
+    if (q.get("minprice")) rows = rows.filter(l => l.listPrice >= +q.get("minprice"));
+    if (q.get("maxprice")) rows = rows.filter(l => l.listPrice <= +q.get("maxprice"));
+    if (q.get("minbeds")) rows = rows.filter(l => l.property.bedrooms >= +q.get("minbeds"));
+    rows = rows.filter(l => inBox(q.getAll("points"), l.geo));
+    if (q.get("q")) rows = rows.filter(l => (l.address.full + " " + l.address.city).toLowerCase().includes(q.get("q").toLowerCase()));
+    const off = +(q.get("offset") || 0), lim = +(q.get("limit") || 100);
+    return jsonRes(rows.slice(off, off + lim));
+  }
   globalThis.fetch = async function(input, init) {
     const url = typeof input === "string" ? input : input.url;
     const method = (init && init.method) || "GET";
+    if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
     if (url.startsWith("https://login.microsoftonline.com/")) return jsonRes({ access_token: "mock-access-" + Date.now(), refresh_token: "mock-refresh", expires_in: 3600, scope: "Mail.ReadWrite Mail.Send Calendars.ReadWrite" });
     if (url.startsWith("https://graph.microsoft.com/v1.0")) {
       const p = url.slice("https://graph.microsoft.com/v1.0".length);
@@ -79,7 +107,10 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       const last = body.messages[body.messages.length - 1];
       const tap = typeof last.content === "string" && /tapped Reply on the inbox email with id (\S+) from ([^<]*)<([^>]+)>, subject "([^"]*)"/.exec(last.content);
       if (tap) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_local", name: "draft_message", input: { channel: "email", to: tap[3], subject: "Re: " + tap[4], body: "Hi " + tap[2].trim().split(" ")[0] + ",\n\nThanks for your note. Saturday afternoon works; I'll confirm a time shortly.\n\nJordan", reply_to_mail_id: tap[1] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
-      if (Array.isArray(last.content)) text = "The draft is ready; tap Send when you're happy with it.";
+      const userLine = typeof last.content === "string" ? last.content.split("\n").pop() : ""; /* the agent's own words, without app notes */
+      const srch = /listings? (?:in|around) ([a-z ]+?)(?: under \$?(\d+)k)?[.?!]?\s*$/i.exec(userLine);
+      if (srch) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_srch", name: "search_listings", input: Object.assign({ area: srch[1].trim(), type: /condo/i.test(userLine) ? "condo" : /^townhouse/i.test(userLine) ? "townhouse" : /^detached/i.test(userLine) ? "detached" : /^land/i.test(userLine) ? "land" : "any" }, srch[2] ? { max_price: +srch[2] * 1000 } : {}) }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      if (Array.isArray(last.content)) text = /search_listings|listings/.test(JSON.stringify(last.content)) ? "Here's what's on the market there right now." : "The draft is ready; tap Send when you're happy with it.";
       if (text === "MOCKBRIEF") text = "Showing at 42 Maple Crescent at 10:30, then the Hendersons' lawyer at 15:00.\nPriya Shah wants 18 Elm on Saturday; the lender sent the Hendersons' pre-approval.\nFirst: reply to Priya about Saturday.";
       return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } });
     }

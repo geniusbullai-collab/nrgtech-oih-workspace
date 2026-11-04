@@ -70,6 +70,7 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_oauth_states (state TEXT PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS ag_mail (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, received_at TEXT NOT NULL, from_name TEXT, from_email TEXT, subject TEXT, preview TEXT, conversation_id TEXT, web_link TEXT, triage_json TEXT, urgency TEXT, client_matter INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_mail_user ON ag_mail (user_id, status, received_at)",
+    "CREATE TABLE IF NOT EXISTS ag_listing_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, client_id INTEGER NOT NULL, mls TEXT NOT NULL, mls_id TEXT, address TEXT, price INTEGER, created_at TEXT NOT NULL, UNIQUE (client_id, mls))",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
@@ -257,8 +258,10 @@ async function agConnectionRow(env, tenantId, kind, userId) {
   return await env.DB.prepare("SELECT * FROM ag_connections WHERE tenant_id = ? AND kind = ? AND COALESCE(user_id, 0) = ?").bind(tenantId, kind, userId || 0).first();
 }
 function agConnectionPublic(def, row) {
-  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? row.account : null,
-    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null };
+  let meta = {}; try { meta = row && row.meta_json ? JSON.parse(row.meta_json) : {}; } catch (e) { meta = {}; }
+  const preset = def.kind === "simplyrets" && meta.preset && AG_AREA_PRESETS[meta.preset] ? AG_AREA_PRESETS[meta.preset].label : null;
+  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : row.account) : null,
+    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null, managed: def.kind === "simplyrets" };
 }
 /* Every kind the model knows, with this user's view of its status (tenant-wide rows plus their own mailbox rows). */
 async function agConnectionList(env, tenant, user) {
@@ -329,6 +332,276 @@ async function agConnectionsApi(request, env, user, path) {
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = ? AND account = 'selftest'").bind(tenant.id, m[1]).run();
     return agJson({ ok: ok, roundtrip: ok, listed: list.filter(function(c) { return c.kind === m[1]; })[0] || null });
   } catch (e) { return agJson({ ok: false, error: String(e && e.message || e) }, 500); }
+}
+
+/* ---------- MLS® feed per tenant through SimplyRETS (Phase 1 step 4, 2026-11-04) ----------
+   One sealed `simplyrets` connection per tenant (key + secret), set by NRGTech staff in Admin → Customers, with an area preset
+   and a listing-page link template. Rules learned on the OIH site (memory project_near_search_areas, project_mls_number_display):
+   `type=RES,CND` returns RES only, so "any" is two passes; townhouses live in both classes; detached vs semi is sub-type text;
+   land is RES + UnimprovedLand; areas are MLS districts inside a measured map box; show listingId, link with mlsId. */
+const AG_FEED_API = "https://api.simplyrets.com";
+const AG_AREA_PRESETS = {
+  /* bounds = the whole board region: the PropTx feed is province-wide, so searches with no area or free text stay inside it;
+     region = every OREB listing carries a 4-digit numeric district ("9004 - Kanata - …"), which other boards' areas do not */
+  ottawa: { label: "Ottawa (OREB)", query: { counties: "Ottawa" }, bounds: { north: 45.62, south: 44.93, west: -76.45, east: -75.15 }, region: "^\\d{4}\\b", areas: [
+    { key: "ottawa", label: "Ottawa (whole region)", aliases: ["ottawa", "anywhere", "all", "ottawa area", "city of ottawa"], district: "^\\d{4}\\b", nameMatch: null, cityMatch: null, box: { north: 45.62, south: 44.93, west: -76.45, east: -75.15 } },
+    { key: "kanata", label: "Kanata", aliases: ["kanata"], district: "^90\\d{2}\\b", box: { north: 45.45, south: 45.25, west: -76.04, east: -75.81 } },
+    { key: "stittsville", label: "Stittsville", aliases: ["stittsville"], district: "^82(01|02|03|07|11)\\b", box: { north: 45.33, south: 45.18, west: -76.00, east: -75.85 } },
+    { key: "barrhaven", label: "Barrhaven", aliases: ["barrhaven"], district: "^77\\d{2}\\b", box: { north: 45.32, south: 45.21, west: -75.81, east: -75.67 } },
+    { key: "nepean", label: "Nepean", aliases: ["nepean"], district: "^7\\d{3}\\b", box: { north: 45.405, south: 45.215, west: -75.875, east: -75.655 } },
+    { key: "orleans", label: "Orleans", aliases: ["orleans", "orléans"], district: "^(11\\d{2}|20\\d{2})\\b", cityMatch: "orleans", box: { north: 45.56, south: 45.31, west: -75.60, east: -75.26 } },
+    { key: "manotick", label: "Manotick", aliases: ["manotick"], district: "^800[1-5]\\b", box: { north: 45.27, south: 45.14, west: -75.75, east: -75.60 } },
+    { key: "downtown", label: "Centretown & Downtown", aliases: ["downtown", "centretown", "ottawa centre", "the glebe", "glebe", "sandy hill", "byward", "lower town", "golden triangle", "old ottawa south", "ottawa east"], district: "^4[0-5]\\d{2}\\b", box: { north: 45.45, south: 45.375, west: -75.765, east: -75.635 } },
+    { key: "westboro", label: "Westboro & Hintonburg", aliases: ["westboro", "hintonburg", "wellington village", "hampton park", "mechanicsville"], nameMatch: "westboro|hintonburg|hampton park|mechanicsville|wellington village|tunney", box: { north: 45.425, south: 45.36, west: -75.79, east: -75.68 } }
+  ] }
+};
+function agFeedPreset(meta) { return (meta && AG_AREA_PRESETS[meta.preset]) || null; }
+function agFeedArea(preset, text) {
+  if (!preset || !text) return null;
+  const t = String(text).trim().toLowerCase().replace(/^(in|near|around)\s+/, "");
+  return preset.areas.filter(function(a) { return a.aliases.indexOf(t) >= 0 || a.key === t; })[0] || null;
+}
+function agAreaTest(area) {
+  if (!area || (!area.district && !area.nameMatch && !area.cityMatch)) return function() { return true; };
+  const d = area.district ? new RegExp(area.district) : null, n = area.nameMatch ? new RegExp(area.nameMatch, "i") : null, c = area.cityMatch ? new RegExp(area.cityMatch, "i") : null;
+  return function(l) { const mls = String(l.mls && l.mls.area || ""), city = String(l.address && l.address.city || ""); return (d && d.test(mls)) || (n && n.test(mls)) || (c && c.test(city + " " + mls)) || false; };
+}
+/* Which feed passes a property-type word needs (never ask for RES,CND together: SimplyRETS answers RES only). */
+function agFeedPasses(type) {
+  const t = String(type || "any").toLowerCase();
+  if (/condo|apartment/.test(t)) return [{ type: "CND" }];
+  if (/town|row/.test(t)) return [{ type: "RES", subtype: "Townhouse" }, { type: "CND", subtype: "Townhouse" }];
+  if (/land|lot/.test(t)) return [{ type: "RES", subtype: "UnimprovedLand" }];
+  if (/semi/.test(t)) return [{ type: "RES", subtype: "SingleFamilyResidence", textMatch: /semi/i }];
+  if (/detached|house|single|bungalow/.test(t)) return [{ type: "RES", subtype: "SingleFamilyResidence", textMatch: /semi/.test(t) ? /semi/i : null, textExclude: /semi/i }];
+  if (/multi|duplex|triplex/.test(t)) return [{ type: "RES", subtype: "Duplex" }, { type: "RES", subtype: "Triplex" }];
+  if (/rent|lease/.test(t)) return [{ type: "RNT" }];
+  return [{ type: "RES" }, { type: "CND" }];
+}
+/* This feed files some leases under RES/CND with the monthly rent as the list price; RNT is the proper rental type. */
+function agFeedIsLease(p) {
+  const pr = p.property || {}, price = Number(p.listPrice) || 0;
+  if (pr.type === "RNT") return true;
+  if (/lease|rent/i.test(String(p.transactionType || p.leaseType || pr.transactionType || ""))) return true;
+  return price > 0 && price < 20000 && pr.subType !== "UnimprovedLand";
+}
+function agListingSimple(p, meta) {
+  const pr = p.property || {}, ad = p.address || {}, mls = p.mls || {};
+  const baths = (Number(pr.bathsFull) || 0) + (Number(pr.bathsHalf) || 0) * 0.5;
+  const tpl = (meta && meta.listing_url) || "";
+  return { mls: p.listingId || null, mlsId: p.mlsId != null ? String(p.mlsId) : null, address: ad.full || [ad.streetNumberText || ad.streetNumber, ad.streetName].filter(Boolean).join(" "), city: ad.city || null, area: mls.area || null,
+    price: Number(p.listPrice) || null, beds: pr.bedrooms != null ? Number(pr.bedrooms) : null, baths: baths || null, sqft: Number(pr.area) || null, type: pr.subTypeText || pr.subType || pr.type || null,
+    photo: (p.photos && p.photos[0]) || null, listed: String(mls.originalEntryTimestamp || p.listDate || "").slice(0, 10) || null, updated: String(p.modified || "").slice(0, 10) || null, dom: mls.daysOnMarket != null ? Number(mls.daysOnMarket) : null, status: mls.status || null, status_text: mls.statusText || null, cls: pr.type || null, lease: agFeedIsLease(p),
+    url: tpl && p.mlsId != null ? tpl.replace("{mlsId}", encodeURIComponent(String(p.mlsId))).replace("{mls}", encodeURIComponent(String(p.listingId || ""))) : null };
+}
+async function agFeedPage(creds, qs, budget) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    budget.spent++;
+    let r;
+    try { r = await fetch(AG_FEED_API + "/properties?" + qs.toString(), { headers: { "Authorization": "Basic " + btoa(creds.key + ":" + creds.secret), "Accept": "application/json" }, signal: AbortSignal.timeout(budget.timeoutMs || 9000) }); }
+    catch (e) { if (attempt === 2 || budget.spent >= budget.max) throw new Error("The MLS® feed took too long to answer."); continue; }
+    if (r.ok) return await r.json();
+    if (r.status === 401 || r.status === 403) { const e = new Error("The MLS® feed refused the credentials."); e.status = r.status; throw e; }
+    if (r.status < 500 && r.status !== 429) { const e = new Error("The MLS® feed rejected the search (HTTP " + r.status + ")."); e.status = r.status; throw e; }
+    if (attempt === 2 || budget.spent >= budget.max) { const e = new Error("The MLS® feed is not answering right now (HTTP " + r.status + ")."); e.status = r.status; throw e; }
+    await new Promise(function(res) { setTimeout(res, 250 * (attempt + 1)); });
+  }
+  return { };
+}
+/* The tenant's feed connection, or null. Credentials are opened only here. */
+async function agFeedConn(env, tenant) { return await agConnectionGet(env, tenant, { id: null }, "simplyrets"); }
+/* Search the tenant's feed. params: area, type, min_price, max_price, min_beds, min_baths, status (active|sold), max_results, sort (newest|price_asc|price_desc), days (listed within N days). */
+async function agFeedSearch(env, tenant, params, conn) {
+  conn = conn || await agFeedConn(env, tenant);
+  if (!conn) return { error: "No MLS® feed is connected for this account yet." };
+  const meta = conn.meta || {}, preset = agFeedPreset(meta);
+  let area = agFeedArea(preset, params.area);
+  const freeText = params.area && !area ? agClip(params.area, 80) : null;
+  /* no named area (or free text): still stay inside the board's region when the preset defines one */
+  if (!area && preset && preset.bounds) area = { key: "region", label: freeText ? freeText : preset.label, district: preset.region || null, nameMatch: null, cityMatch: null, box: preset.bounds };
+  const passes = agFeedPasses(params.type);
+  const maxResults = Math.min(Math.max(Number(params.max_results) || 8, 1), 20);
+  const budget = { spent: 0, max: 8 }, pagesPerPass = area && area.box ? 3 : 2;
+  const test = agAreaTest(area);
+  const seen = {}, found = [];
+  let truncated = false;
+  const runPass = async function(pass) {
+    for (let page = 0; page < pagesPerPass; page++) {
+      if (budget.spent >= budget.max) { truncated = true; break; }
+      const qs = new URLSearchParams();
+      qs.set("limit", "100"); qs.set("offset", String(page * 100)); qs.set("status", params.status === "sold" ? "Closed" : "Active");
+      qs.set("sort", params.sort === "price_asc" ? "listprice" : params.sort === "price_desc" ? "-listprice" : "-modified"); /* listDate is empty on this feed's active listings */
+      if (preset && preset.query) Object.keys(preset.query).forEach(function(k) { qs.set(k, preset.query[k]); });
+      qs.set("type", pass.type); if (pass.subtype) qs.set("subtype", pass.subtype);
+      if (params.min_price) qs.set("minprice", String(Math.round(Number(params.min_price))));
+      if (params.max_price) qs.set("maxprice", String(Math.round(Number(params.max_price))));
+      if (params.min_beds) qs.set("minbeds", String(Math.round(Number(params.min_beds))));
+      if (params.min_baths) qs.set("minbaths", String(Math.round(Number(params.min_baths))));
+      if (freeText) qs.set("q", freeText);
+      if (area && area.box) [[area.box.north, area.box.west], [area.box.north, area.box.east], [area.box.south, area.box.east], [area.box.south, area.box.west]].forEach(function(c) { qs.append("points", c[0] + "," + c[1]); });
+      const rows = await agFeedPage(conn.credentials, qs, budget);
+      const list = Array.isArray(rows) ? rows : [];
+      list.forEach(function(p) {
+        const key = String(p.mlsId || p.listingId);
+        if (seen[key]) return;
+        const txt = String(p.property && p.property.subTypeText || "");
+        if (pass.textMatch && !pass.textMatch.test(txt)) return;
+        if (pass.textExclude && pass.textExclude.test(txt)) return;
+        if (!test(p)) return;
+        if (pass.type && (p.property || {}).type !== pass.type) return; /* the feed's type filter is a loose class match: enforce it */
+        if (pass.type !== "RNT" && params.type !== "rental" && agFeedIsLease(p)) return;
+        const when = (p.mls && p.mls.originalEntryTimestamp) || p.listDate || p.modified; /* originalEntryTimestamp = the real listing date on this feed */
+        if (params.days && (!when || new Date(when).getTime() < Date.now() - Number(params.days) * 86400 * 1000)) return;
+        seen[key] = true; found.push(agListingSimple(p, meta));
+      });
+      if (list.length < 100) break;
+      if (page === pagesPerPass - 1) truncated = true;
+    }
+  };
+  await Promise.all(passes.map(runPass));
+  if (params.sort === "price_asc") found.sort(function(a, b) { return (a.price || 0) - (b.price || 0); });
+  else if (params.sort === "price_desc") found.sort(function(a, b) { return (b.price || 0) - (a.price || 0); });
+  else found.sort(function(a, b) { return String(b.listed || b.updated || "").localeCompare(String(a.listed || a.updated || "")); });
+  return { area: area ? area.label : (freeText || (preset ? preset.label : "the feed")), type: params.type || "any", total: found.length, truncated: truncated, listings: found.slice(0, maxResults), site: meta.site_label || null };
+}
+/* Admin → Customers: tenants with their feed status, and the form to set a tenant's SimplyRETS feed. */
+async function agAdminTenantRows(env) {
+  await agEnsureTables(env);
+  const tenants = ((await env.DB.prepare("SELECT t.*, (SELECT COUNT(*) FROM ag_users u WHERE u.tenant_id = t.id) AS users, (SELECT email FROM ag_users o WHERE o.id = t.owner_user_id) AS owner_email FROM ag_tenants t ORDER BY t.id").all()).results) || [];
+  const conns = ((await env.DB.prepare("SELECT tenant_id, kind, status, account, meta_json, last_sync_at, error FROM ag_connections WHERE user_id IS NULL").all()).results) || [];
+  return tenants.map(function(t) {
+    const feed = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "simplyrets"; })[0] || null;
+    let meta = {}; try { meta = feed && feed.meta_json ? JSON.parse(feed.meta_json) : {}; } catch (e) { meta = {}; }
+    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null };
+  });
+}
+function agAdminTenantsHtml(rows, notice) {
+  const esc = agEsc;
+  const presetOpts = function(cur) { return "<option value=\"\"" + (!cur ? " selected" : "") + ">No area preset (free-text areas only)</option>" + Object.keys(AG_AREA_PRESETS).map(function(k) { return "<option value=\"" + k + "\"" + (cur === k ? " selected" : "") + ">" + esc(AG_AREA_PRESETS[k].label) + "</option>"; }).join(""); };
+  const body = rows.length ? rows.map(function(t) {
+    const f = t.feed;
+    const status = !f ? "<span class=\"admin-badge\">no feed</span>" : f.status === "connected" ? "<span class=\"admin-badge won\">connected</span>" : "<span class=\"admin-badge lost\">" + esc(f.status) + "</span>";
+    return "<tr><td><b>" + esc(t.name) + "</b><div style=\"font-size:12px;color:#a1a1a6;\">#" + t.id + " · " + esc(t.segment) + " · " + t.users + " user" + (t.users === 1 ? "" : "s") + "</div></td><td>" + esc(t.owner_email || "—") + "</td>" +
+      "<td>" + status + (f ? "<div style=\"font-size:12px;color:#a1a1a6;\">key …" + esc(String(f.account || "").slice(-4)) + (f.preset ? " · " + esc((AG_AREA_PRESETS[f.preset] || {}).label || f.preset) : "") + (f.error ? "<br>" + esc(f.error) : "") + "</div>" : "") + "</td>" +
+      "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/feed\" style=\"display:grid;gap:6px;min-width:300px;\">" +
+      "<input name=\"key\" placeholder=\"SimplyRETS API key\" autocomplete=\"off\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<input name=\"secret\" type=\"password\" placeholder=\"SimplyRETS API secret\" autocomplete=\"new-password\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<select name=\"preset\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" + presetOpts(f ? f.preset : (t.id === 1 ? "ottawa" : "")) + "</select>" +
+      "<input name=\"listing_url\" placeholder=\"Listing page link, e.g. https://site.ca/search?mlsId={mlsId}\" value=\"" + esc(f && f.listing_url ? f.listing_url : (t.id === 1 ? "https://ottawaidealhomes.ca/search?mlsId={mlsId}" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<input name=\"site_label\" placeholder=\"Site name shown on cards (optional)\" value=\"" + esc(f && f.site_label ? f.site_label : (t.id === 1 ? "ottawaidealhomes.ca" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\">" + (f ? "Replace feed" : "Connect feed") + "</button>" + (f ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Remove this tenant\\'s MLS feed?')\">Remove</button><a class=\"admin-btn\" href=\"/api/admin/agent/tenants/" + t.id + "/feed/test?area=Kanata&max_price=900000\" target=\"_blank\" rel=\"noopener\">Test feed ↗</a>" : "") + "</div>" +
+      "<div style=\"font-size:11.5px;color:#a1a1a6;\">The key and secret are checked against SimplyRETS, then stored sealed. Leave them blank to change only the preset or links.</div></form></td></tr>";
+  }).join("") : "<tr><td colspan=\"4\"><div class=\"admin-empty\">No NRG Agent tenants yet.</div></td></tr>";
+  return "<div class=\"admin-card\" style=\"margin-top:18px;\"><h2 style=\"margin:0 0 4px;font-size:17px;\">NRG Agent tenants and MLS® feeds</h2><p style=\"margin:0 0 12px;color:#a1a1a6;font-size:13px;\">Every agent, team or brokerage on NRG Agent is a tenant with its own MLS® feed. Set the feed here when a customer's SimplyRETS access is live; the app's search_listings and listing alerts use it.</p>" +
+    (notice ? "<div class=\"admin-badge " + (notice.ok ? "won" : "lost") + "\" style=\"display:inline-block;margin:0 0 12px;\">" + esc(notice.text) + "</div>" : "") +
+    "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>Tenant</th><th>Owner</th><th>MLS® feed</th><th>Set or change the feed</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
+}
+/* Admin: run one real search on a tenant's feed (staff check after connecting it). JSON, never credentials. */
+async function agAdminTestFeed(request, env, tenantId) {
+  await agEnsureTables(env);
+  const url = new URL(request.url);
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return agJson({ ok: false, error: "No such tenant." }, 404);
+  const params = { area: agClip(url.searchParams.get("area"), 80) || null, type: agClip(url.searchParams.get("type"), 20) || "any", max_price: Number(url.searchParams.get("max_price")) || null, min_price: Number(url.searchParams.get("min_price")) || null, min_beds: Number(url.searchParams.get("min_beds")) || null, days: Number(url.searchParams.get("days")) || null, max_results: Number(url.searchParams.get("max_results")) || 10, sort: agClip(url.searchParams.get("sort"), 12) || null };
+  const started = Date.now();
+  if (url.searchParams.get("raw") === "1") {
+    try {
+      const conn = await agFeedConn(env, tenant);
+      if (!conn) return agJson({ ok: false, error: "No feed." }, 400);
+      const qs = new URLSearchParams({ limit: "3", status: "Active" });
+      if (params.area) qs.set("q", params.area);
+      if (url.searchParams.get("type")) qs.set("type", url.searchParams.get("type"));
+      if (url.searchParams.get("maxprice")) qs.set("maxprice", url.searchParams.get("maxprice"));
+      const preset = agFeedPreset(conn.meta || {}); if (preset && preset.query) Object.keys(preset.query).forEach(function(k) { qs.set(k, preset.query[k]); });
+      const rows = await agFeedPage(conn.credentials, qs, { spent: 0, max: 2 });
+      return agJson({ ok: true, query: qs.toString(), raw: (Array.isArray(rows) ? rows : []).map(function(p) { const c = Object.assign({}, p); delete c.photos; if (c.remarks) c.remarks = String(c.remarks).slice(0, 120); return c; }) });
+    } catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 300) }, 502); }
+  }
+  try {
+    const r = await agFeedSearch(env, tenant, params, null);
+    if (r.error) return agJson({ ok: false, tenant: tenant.name, error: r.error }, 400);
+    return agJson({ ok: true, tenant: tenant.name, ms: Date.now() - started, query: params, area: r.area, total: r.total, truncated: r.truncated, listings: r.listings });
+  } catch (e) { return agJson({ ok: false, tenant: tenant.name, ms: Date.now() - started, error: agClip(String(e && e.message || e), 300) }, 502); }
+}
+async function agAdminSetFeed(request, env, tenantId) {
+  await agEnsureTables(env);
+  const back = function(ok, text) { return new Response(null, { status: 303, headers: { "Location": "/admin/customers?feed=" + (ok ? "ok" : "error") + "&msg=" + encodeURIComponent(text) } }); };
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return back(false, "No such tenant.");
+  let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
+  const staff = { id: null };
+  if (form.get("remove") === "1") {
+    await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'simplyrets'").bind(tenant.id).run();
+    return back(true, "Feed removed for " + tenant.name + ".");
+  }
+  const key = agClip(form.get("key"), 200), secret = agClip(form.get("secret"), 200), preset = agClip(form.get("preset"), 40), listingUrl = agClip(form.get("listing_url"), 300), siteLabel = agClip(form.get("site_label"), 80);
+  if (preset && !AG_AREA_PRESETS[preset]) return back(false, "Unknown area preset.");
+  if (listingUrl && !/^https:\/\//.test(listingUrl)) return back(false, "The listing link must start with https://");
+  const existing = await agFeedConn(env, tenant);
+  const meta = { vendor: "simplyrets", preset: preset || null, listing_url: listingUrl || null, site_label: siteLabel || null };
+  if (!key && !secret) {
+    if (!existing) return back(false, "Enter the SimplyRETS key and secret.");
+    await agConnectionSave(env, tenant, staff, "simplyrets", { credentials: existing.credentials, account: existing.account, scopes: existing.scopes, meta: meta });
+    return back(true, "Feed settings updated for " + tenant.name + ".");
+  }
+  if (!key || !secret) return back(false, "Enter both the key and the secret.");
+  try { const probe = await agFeedPage({ key: key, secret: secret }, new URLSearchParams({ limit: "1" }), { spent: 0, max: 2 }); if (!Array.isArray(probe)) throw new Error("Unexpected answer from the feed."); }
+  catch (e) { return back(false, "SimplyRETS did not accept these credentials: " + agClip(String(e && e.message || e), 120)); }
+  await agConnectionSave(env, tenant, staff, "simplyrets", { credentials: { key: key, secret: secret }, account: key, scopes: "properties", meta: meta });
+  return back(true, "MLS® feed connected for " + tenant.name + ".");
+}
+/* Listing alerts: a buyer client's areas and budget (free text) become search criteria; new listings since yesterday are remembered per client. */
+function agMoney(text) {
+  const m = /(\$?\s*(\d+(?:[.,]\d+)?)\s*(k|m|million|thousand)?)/i.exec(String(text || "").replace(/,/g, ""));
+  if (!m) return null;
+  let n = parseFloat(m[2]); const u = (m[3] || "").toLowerCase();
+  if (u === "k" || u === "thousand") n *= 1000; else if (u === "m" || u === "million") n *= 1000000; else if (n < 10) n *= 1000000; else if (n < 10000) n *= 1000;
+  return Math.round(n);
+}
+function agClientCriteria(c, preset) {
+  const budget = String(c.budget || ""), details = String(c.details || "");
+  let min = null, max = null;
+  const range = /(\$?\s*\d+(?:[.,]\d+)?\s*(?:k|m)?)\s*(?:-|–|to)\s*(\$?\s*\d+(?:[.,]\d+)?\s*(?:k|m)?)/i.exec(budget);
+  if (range) { min = agMoney(range[1]); max = agMoney(range[2]); if (min && max && min > max) { const t = min; min = max; max = t; } }
+  else if (/under|below|max|up to|<|less/i.test(budget)) max = agMoney(budget);
+  else if (/over|above|min|from|\+|>/i.test(budget)) min = agMoney(budget);
+  else max = agMoney(budget);
+  const areas = String(c.areas || "").split(/,|;|\/|\band\b|\bor\b/i).map(function(a) { return a.trim(); }).filter(Boolean).map(function(a) { return agFeedArea(preset, a); }).filter(Boolean);
+  const beds = /(\d)\s*\+?\s*(?:bed|br\b|bdrm)/i.exec(details + " " + budget);
+  const type = /condo/i.test(details + " " + c.areas) ? "condo" : /town/i.test(details) ? "townhouse" : /detached|house|bungalow/i.test(details) ? "house" : "any";
+  if (!max && !areas.length) return null;
+  return { min_price: min, max_price: max, areas: areas, min_beds: beds ? Number(beds[1]) : null, type: type };
+}
+async function agJobListingAlerts(env, tenant, user, local) {
+  const conn = await agFeedConn(env, tenant);
+  if (!conn) return { connected: false, clients: 0, matches: [] };
+  const preset = agFeedPreset(conn.meta || {});
+  const clients = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (kind LIKE '%buyer%' OR kind = 'lead') AND (stage IS NULL OR stage NOT IN ('closed')) AND (areas IS NOT NULL OR budget IS NOT NULL) ORDER BY updated_at DESC LIMIT 8").bind(user.id).all()).results) || [];
+  const matches = [];
+  for (let i = 0; i < clients.length; i++) {
+    const c = clients[i], crit = agClientCriteria(c, preset);
+    if (!crit) continue;
+    const fresh = [];
+    const areaList = crit.areas.length ? crit.areas : [null];
+    for (let a = 0; a < areaList.length && a < 3; a++) {
+      let r; try { r = await agFeedSearch(env, tenant, { area: areaList[a] ? areaList[a].key : null, type: crit.type, min_price: crit.min_price, max_price: crit.max_price, min_beds: crit.min_beds, days: 1, max_results: 20 }, conn); } catch (e) { continue; }
+      (r.listings || []).forEach(function(l) { if (!fresh.some(function(f) { return f.mls === l.mls; })) fresh.push(l); });
+    }
+    const newOnes = [];
+    for (let j = 0; j < fresh.length; j++) {
+      const l = fresh[j];
+      const ins = await env.DB.prepare("INSERT OR IGNORE INTO ag_listing_alerts (user_id, client_id, mls, mls_id, address, price, created_at) VALUES (?,?,?,?,?,?,?)").bind(user.id, c.id, l.mls || l.mlsId, l.mlsId, l.address, l.price, agNow()).run();
+      if (ins.meta && ins.meta.changes) newOnes.push(l);
+    }
+    if (newOnes.length) matches.push({ client_id: c.id, client: c.name, count: newOnes.length, listings: newOnes.slice(0, 5) });
+  }
+  if (matches.length) {
+    const cards = matches.map(function(m) { return { type: "listings", title: "New for " + m.client + " · " + m.count, listings: m.listings, total: m.count, client_id: m.client_id }; });
+    await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", "New listings since yesterday that fit " + matches.map(function(m) { return m.client; }).join(", ") + ". Say the word and I'll draft a note to send them.", JSON.stringify(cards), agNow()).run();
+    const total = matches.reduce(function(n, m) { return n + m.count; }, 0);
+    await agPushUser(env, user.id, { title: total + " new listing" + (total === 1 ? "" : "s") + " for your buyers", body: matches.map(function(m) { return m.client + " " + m.count; }).join(" · "), url: "/", tag: "alerts", ttl: 6 * 3600 });
+  }
+  return { connected: true, clients: clients.length, matches: matches };
 }
 
 /* ---------- Microsoft 365 / Outlook through the Entra app "NRG Agent" (Phase 1 step 3, 2026-11-03) ----------
@@ -650,14 +923,16 @@ async function agJobBrief(env, user, local, force) {
   const at = agMinutes(settings.brief_time === "off" ? "07:30" : settings.brief_time), nowM = agMinutes(local.time);
   if (!force && (nowM < at || nowM >= at + 30 || user.last_brief_date === local.date)) return { skipped: "not now" };
   const d = await agTodayData(env, user, local);
-  const items = { date: local.date, weekday: local.weekday, appointments: d.events, overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }),
+  let alerts = { matches: [] };
+  try { alerts = await agJobListingAlerts(env, await agTenantFor(env, user), user, local); } catch (e) { await agLog(env, user.id, "alerts_error", String(e && e.message || e)); }
+  const items = { date: local.date, weekday: local.weekday, appointments: d.events, new_listings_for_buyers: alerts.matches.map(function(m) { return { client: m.client, count: m.count, examples: m.listings.slice(0, 2).map(function(l) { return l.address + " $" + (l.price || 0).toLocaleString("en-CA"); }) }; }), overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }),
     inbox_to_look_at: d.inbox.slice(0, 8).map(function(m) { return { who: m.who, what: m.what, urgency: m.urgency, next_step: m.next_step }; }) };
-  const empty = !d.overdue.length && !d.today.length && !d.followups.length && !d.events.length && !d.inbox.length;
+  const empty = !d.overdue.length && !d.today.length && !d.followups.length && !d.events.length && !d.inbox.length && !alerts.matches.length;
   let text, usage = null;
   if (empty) text = "Nothing is due today and no one is waiting on a follow-up." + (d.upcoming.length ? " Next up: " + d.upcoming[0].title + " on " + d.upcoming[0].due_date + "." : " A good day to reach out to a past client or two.");
   else {
     const res = await callClaudeModel(env, AG_JOB_MODEL.brief,
-      "You write the morning brief for " + (user.name || "a Canadian real estate agent") + ", sent by NRG Agent, their AI assistant. Plain text only, no markdown, no headings, no greeting, no sign-off. Three to eight short lines. Today's appointments first (with times), then overdue items, then today's to-dos in time order (each once, with its time when it has one), then the people waiting on a follow-up by name, then the inbox emails worth a look (who and what, one line each). End with one line suggesting the single best first action. Keep every name and time exactly as given; never invent anything. Canadian spelling.",
+      "You write the morning brief for " + (user.name || "a Canadian real estate agent") + ", sent by NRG Agent, their AI assistant. Plain text only, no markdown, no headings, no greeting, no sign-off. Three to eight short lines. Today's appointments first (with times), then overdue items, then today's to-dos in time order (each once, with its time when it has one), then the people waiting on a follow-up by name, then the inbox emails worth a look (who and what, one line each), then new listings for buyers (client name and count). End with one line suggesting the single best first action. Keep every name and time exactly as given; never invent anything. Canadian spelling.",
       [{ role: "user", content: "Today is " + local.weekday + " " + local.date + ".\n" + JSON.stringify(items) }], 500, { thinking: { type: "disabled" }, effort: "low" });
     text = agClip(res.text, 1500) || "Your to-dos for today are on the Today tab.";
     usage = res;
@@ -771,6 +1046,9 @@ const AG_TOOLS = [
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
   { name: "draft_message", description: "Write an email, text or WhatsApp message for the agent to review. When Outlook is connected, an email draft gets a Send button that the agent taps (you never send). Set reply_to_mail_id when it answers an inbox email from check_inbox.", input_schema: { type: "object", properties: {
     channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" } }, required: ["channel", "body"], additionalProperties: false } },
+  { name: "search_listings", description: "MLS® feed only: search active listings for the agent's area. Returns a card with MLS® numbers, prices, beds, baths and links. Use the client's criteria when they ask what's out there for someone.", input_schema: { type: "object", properties: {
+    area: { type: "string", description: "neighbourhood or city, e.g. Kanata, Barrhaven, Orleans, Nepean, Stittsville, Manotick, downtown, Westboro; or a street/postal code as free text" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land, multi-family, rental" },
+    min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default) or sold" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only listings from the last N days" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
   { name: "check_inbox", description: "Outlook only: list the triaged inbox emails waiting for the agent (who, what, urgency, suggested next step, id). Use it when they ask about email, their inbox, or what someone wrote.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" }, refresh: { type: "boolean", description: "true to pull new mail first" } }, additionalProperties: false } },
   { name: "list_events", description: "Outlook only: the agent's calendar for one day (Toronto time).", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
   { name: "land_transfer_tax", description: "Exact Ontario land transfer tax, with Toronto's municipal tax and first-time buyer rebates.", input_schema: { type: "object", properties: {
@@ -877,6 +1155,13 @@ async function agRunTool(env, user, name, input, cards) {
     cards.push({ type: "draft", channel: channel, to: to, subject: agClip(input.subject, 200), body: agClip(input.body, 4000), reply_to: replyTo || null, can_send: canSend });
     return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
   }
+  if (name === "search_listings") {
+    if (!user._feed) return { error: "No MLS® feed is connected for this account yet. NRGTech connects it during onboarding." };
+    let r; try { r = await agFeedSearch(env, user._tenant, input, null); } catch (e) { return { error: agClip(String(e && e.message || e), 200) }; }
+    if (r.error) return r;
+    cards.push({ type: "listings", title: (input.status === "sold" ? "Sold · " : "") + r.area + (input.type && input.type !== "any" ? " · " + input.type : ""), listings: r.listings, total: r.total, truncated: r.truncated, site: r.site });
+    return { area: r.area, shown: r.listings.length, found: r.total + (r.truncated ? "+" : ""), listings: r.listings.map(function(l) { return { mls: l.mls, address: l.address, area: l.area, price: l.price, beds: l.beds, baths: l.baths, type: l.type, listed: l.listed, dom: l.dom }; }), reply_rule: "The listings are on screen as a card with prices and MLS® numbers. Reply in one or two short sentences (how many, anything notable) without repeating prices or MLS® numbers." };
+  }
   if (name === "check_inbox") {
     if (!user._outlook) return { error: "Outlook isn't connected. The agent can connect it under More." };
     if (input.refresh) { try { await agMailSync(env, user._tenant, user, agLocalParts()); } catch (e) { /* show what we have */ } }
@@ -906,14 +1191,15 @@ async function agRunTool(env, user, name, input, cards) {
 
 function agFirstName(user) { const n = String(user.name || "").trim().split(/\s+/)[0]; return n && !/^journey$/i.test(n) ? n : ""; }
 function agSystemPrompt(user, memory, local) {
-  const outlook = !!user._outlook;
+  const outlook = !!user._outlook, feed = !!user._feed;
   return "You are NRG Agent, the AI personal assistant of a Canadian real estate professional, made by NRGTech. You work for " + (user.name || "the agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ".\n" +
     "Each of the agent's messages starts with an app note saying when it was sent; the latest one is now. Resolve relative dates (tomorrow, Friday, next week) to YYYY-MM-DD yourself, and double-check the weekday.\n\n" +
     "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act.\n" +
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
     "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30) and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
-    (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar. Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts, WhatsApp or MLS® search yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
-      : "WHAT YOU CAN'T DO YET (this is the first version): you can't send emails, texts or WhatsApp messages, read their inbox or calendar, or search MLS®. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
+    (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. Show the MLS® number from the card; never invent listings or prices.\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
+    (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar. Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
+      : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
     "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
     (memory.length ? "\n\nWHAT YOU KNOW ABOUT THIS AGENT:\n" + memory.map(function(m) { return "- " + m; }).join("\n") : "");
@@ -945,6 +1231,7 @@ async function agChat(request, env, user) {
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
   user._tenant = await agTenantFor(env, user);
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; } catch (e) { user._outlook = false; }
+  try { const fd = await agFeedConn(env, user._tenant); user._feed = !!fd; const pr = fd ? agFeedPreset(fd.meta || {}) : null; user._feedAreas = pr ? pr.areas.map(function(a) { return a.label; }).join(", ") : null; } catch (e) { user._feed = false; }
   const cards = [];
   let result;
   try {
@@ -1008,6 +1295,7 @@ function agActionLog(cardsJson) {
     if (c.type === "note") return "saved a note" + (c.client ? " on " + c.client : "");
     if (c.type === "draft") return "wrote and showed a " + c.channel + " draft" + (c.to ? " to " + c.to : "") + (c.can_send ? " with a Send button" : "") + " (it is still on screen; do not write it again unless asked)";
     if (c.type === "mail") return "listed " + c.mail.length + " triaged inbox emails";
+    if (c.type === "listings") return "showed " + c.listings.length + " listings (" + c.title + ")";
     if (c.type === "events") return "listed " + c.events.length + " calendar appointments for " + c.date;
     if (c.type === "calc") return "ran the " + c.title + " calculation and showed its card (do not run it again unless the inputs change)";
     if (c.type === "tasks") return "listed " + c.tasks.length + " to-dos";

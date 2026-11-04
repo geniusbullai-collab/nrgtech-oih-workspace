@@ -350,6 +350,15 @@ function agentAppClient() {
       return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "") + (c.reply_to ? " · reply" : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
         h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? "Connect Outlook under More to send email from here." : "Sending from NRG Agent comes with your messaging connections.")]);
     }
+    if (c.type === "listings") {
+      var rows = c.listings.map(function(l) {
+        var facts = [l.beds != null ? l.beds + " bd" : null, l.baths != null ? l.baths + " ba" : null, l.sqft ? l.sqft.toLocaleString("en-CA") + " sqft" : null, l.type].filter(Boolean).join(" · ");
+        var kids = [l.photo ? h("img", { src: l.photo, alt: "", loading: "lazy", style: "width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface-2)" }) : null,
+          h("div", { class: "grow" }, [h("div", { class: "t" }, (l.price ? "$" + l.price.toLocaleString("en-CA") + " · " : "") + (l.address || "")), h("div", { class: "sub" }, facts), h("div", { class: "sub", style: "font-family:var(--mono);font-size:12px" }, "MLS® " + (l.mls || "") + (l.area ? " · " + l.area : "") + (l.dom != null ? " · " + l.dom + " d" : ""))])];
+        return l.url ? h("a", { class: "item", href: l.url, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
+      });
+      return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + (c.total || c.listings.length) + (c.truncated ? "+" : "")), c.listings.length ? h("div", { class: "list", style: "border:0" }, rows) : h("div", { class: "sub" }, "Nothing matched."), c.site && c.listings.length ? h("div", { class: "sub" }, "Tap a home to open it on " + c.site + ".") : null]);
+    }
     if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
     if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
     if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);

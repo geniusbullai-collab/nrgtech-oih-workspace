@@ -105,6 +105,8 @@ async function handleA5CustomersPage(request, env, session) {
   const mrr = live.reduce(function(a, r) { return a + (Number(r.monthly_total) || 0); }, 0);
   let usageRows = [];
   if (env.DB) { try { usageRows = await agAdminUsageRows(env); } catch (e) { usageRows = []; } }
+  let tenantsHtml = "";
+  if (env.DB) { try { const fq = url.searchParams.get("feed"); tenantsHtml = agAdminTenantsHtml(await agAdminTenantRows(env), fq ? { ok: fq === "ok", text: url.searchParams.get("msg") || "" } : null); } catch (e) { tenantsHtml = ""; } }
   const usageTotal = usageRows.reduce(function(t, r) { return { turns: t.turns + r.turns, cad: t.cad + r.cad }; }, { turns: 0, cad: 0 });
   const usageHtml = `
     <div class="admin-card" style="margin-top:18px;">
@@ -156,7 +158,8 @@ async function handleA5CustomersPage(request, env, session) {
       <thead><tr><th>Customer</th><th>Plan</th><th>Price</th><th>Status</th><th>MLS® feed</th><th>Started</th></tr></thead>
       <tbody>${body}</tbody>
     </table></div></div>
-    ${usageHtml}`;
+    ${usageHtml}
+    ${tenantsHtml}`;
   return new Response(getAdminChrome("Customers — NRGTech Admin", "customers", session, html), { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
 }
 
@@ -198,6 +201,10 @@ async function routeA5Admin(request, env, session, path) {
   if (path === "/admin/customers" && request.method === "GET") return handleA5CustomersPage(request, env, session);
   const w = path.match(/^\/api\/admin\/waitlist\/(\d+)\/status$/);
   if (w && request.method === "POST") return handleA5WaitlistStatus(request, env, w[1]);
+  const f = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/feed$/);
+  if (f && request.method === "POST") return agAdminSetFeed(request, env, parseInt(f[1], 10));
+  const ft = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/feed\/test$/);
+  if (ft && request.method === "GET") return agAdminTestFeed(request, env, parseInt(ft[1], 10));
   const c = path.match(/^\/api\/admin\/customers\/(\d+)\/mls$/);
   if (c && request.method === "POST") return handleA5CustomerMls(request, env, c[1]);
   return null;
