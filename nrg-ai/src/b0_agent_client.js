@@ -278,12 +278,12 @@ function agentAppClient() {
     if (m.text) list.appendChild(h("div", { class: "msg " + (m.role === "user" ? "me" : m.role === "error" ? "err" : "ai") }, m.text));
     if (m.cards && m.cards.length) list.appendChild(h("div", { class: "cards" }, m.cards.map(renderCard)));
   }
-  function send(text, mailId, smsId) {
+  function send(text, mailId, smsId, approvalId) {
     text = String(text || "").trim();
     if (!text || state.busy) return;
     state.messages.push({ role: "user", text: text });
     state.busy = true; render();
-    api("/api/chat", smsId ? { message: text, sms_id: smsId } : mailId ? { message: text, mail_id: mailId } : { message: text }).then(function(d) {
+    api("/api/chat", approvalId ? { message: text, approval_id: approvalId } : smsId ? { message: text, sms_id: smsId } : mailId ? { message: text, mail_id: mailId } : { message: text }).then(function(d) {
       state.busy = false;
       if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
       else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
@@ -341,7 +341,7 @@ function agentAppClient() {
       var sendBtn = c.can_send ? h("button", { class: "btn pri", onclick: function() {
         if (!window.confirm(isText ? "Send this text" + (c.to ? " to " + c.to : "") + " from your NRG Agent number?" : "Send this email" + (c.to ? " to " + c.to : "") + " from your Outlook?")) return;
         sendBtn.disabled = true; note.textContent = "Sending…";
-        (isText ? api("/api/sms/send", { to: c.to, body: c.body, reply_to: c.reply_to_sms || "" }) : api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "" })).then(function(d) {
+        (isText ? api("/api/sms/send", { to: c.to, body: c.body, reply_to: c.reply_to_sms || "" }) : api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "", attach: c.attach || [] })).then(function(d) {
           if (d.ok) { sendBtn.textContent = "Sent"; note.textContent = "Sent to " + (d.to || c.to) + "."; c.sent = true; }
           else { sendBtn.disabled = false; note.textContent = d.error || "Couldn't send."; }
         });
@@ -349,8 +349,16 @@ function agentAppClient() {
       if (sendBtn && c.sent) sendBtn.disabled = true;
       if (c.can_send) copyBtn.className = "btn";
       return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "") + (c.reply_to ? " · reply" : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
+        c.attach && c.attach.length ? h("div", { class: "sub" }, "Attached: " + c.attach.map(function(a) { return a.name; }).join(", ")) : null,
         h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? "Connect Outlook under More to send email from here." : c.channel === "text" ? "Texting from NRG Agent needs your number set up by NRGTech, and the client's mobile on file." : "Sending from NRG Agent comes with your messaging connections.")]);
     }
+    if (c.type === "route") return h("div", { class: "card" }, [h("span", { class: "k" }, "Route · " + c.stops.length + " stops · " + c.total_minutes + " min · " + c.total_km + " km" + (c.reordered ? " · reordered" : "")),
+      h("div", { class: "list", style: "border:0" }, c.stops.map(function(s, i) { var leg = i > 0 ? c.legs[i - 1] : null; return h("div", { class: "item" }, [h("span", { class: "due" }, leg ? "+" + leg.minutes + " min" : "start"), h("div", { class: "grow" }, [h("div", { class: "t" }, (i + 1) + ". " + s), leg ? h("div", { class: "sub" }, leg.km + " km from the previous stop") : null])]); })),
+      h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open in Google Maps")]), c.traffic ? h("div", { class: "sub" }, "Times include current traffic.") : null]);
+    if (c.type === "files") return h("div", { class: "card" }, [h("span", { class: "k" }, "OneDrive · " + c.query + " · " + c.files.length), c.files.length ? h("div", { class: "list", style: "border:0" }, c.files.map(function(f) {
+      var kids = [h("div", { class: "grow" }, [h("div", { class: "t" }, f.name), h("div", { class: "sub" }, [f.folder, f.size ? Math.round(f.size / 1024) + " KB" : null, f.modified].filter(Boolean).join(" · "))])];
+      return f.url ? h("a", { class: "item", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
+    })) : h("div", { class: "sub" }, "Nothing found with that name.")]);
     if (c.type === "texts") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.texts.length), c.texts.length ? h("div", { class: "list", style: "border:0" }, c.texts.map(function(t) { return textRow(t, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
     if (c.type === "__never__") { return null;
     }
@@ -408,6 +416,21 @@ function agentAppClient() {
         view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
       }
       sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+      if (d.approvals && d.approvals.length) {
+        view.appendChild(h("h2", { class: "sec" }, "Waiting for you"));
+        view.appendChild(h("div", { class: "list" }, d.approvals.map(function(a) {
+          var note = h("span", { class: "note" });
+          var sendBtn = h("button", { class: "btn pri", onclick: function() {
+            if (!window.confirm("Send this " + (a.kind === "email" ? "email" : "text") + " to " + (a.client || a.to) + "?")) return;
+            sendBtn.disabled = true; note.textContent = "Sending…";
+            api("/api/approvals/" + a.id + "/send", {}).then(function(r) { if (r.ok) render(); else { sendBtn.disabled = false; note.textContent = r.error || "Couldn't send."; } });
+          } }, "Send");
+          return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (a.kind === "email" ? "Email to " : "Text to ") + (a.client || a.to)), h("div", { class: "sub" }, a.context || ""), a.subject ? h("div", { class: "sub", style: "font-weight:600;margin-top:4px" }, a.subject) : null, h("div", { class: "sub", style: "white-space:pre-wrap;color:var(--ink-2);margin-top:4px" }, a.body)]),
+            h("div", { class: "row-btns", style: "width:100%;margin-top:6px;align-items:center" }, [sendBtn,
+              h("button", { class: "btn", onclick: function() { api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { state.tab = "chat"; render(); send("Rework the reply to " + (a.client || a.to), null, null, a.id); }); } }, "Edit in chat"),
+              h("button", { class: "btn", onclick: function() { if (!window.confirm("Dismiss this draft? The to-do stays.")) return; api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { render(); }); } }, "Dismiss"), note])]);
+        })));
+      }
       if (d.sms) {
         view.appendChild(h("h2", { class: "sec" }, "Texts"));
         view.appendChild(d.texts.length ? h("div", { class: "list" }, d.texts.map(function(t) { return textRow(t, function() { render(); }); })) : h("div", { class: "empty" }, "No new texts."));
@@ -490,6 +513,7 @@ function agentAppClient() {
       : on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { render(); }); } }, "Disconnect")
       : CONNECTABLE[c.kind] ? h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE[c.kind]; } }, err ? "Reconnect" : "Connect")
       : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
+    if (on && c.kind === "microsoft" && /reconnect to add OneDrive/.test(c.account || "")) right = h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE.microsoft; } }, "Reconnect");
     var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.status === "disconnected" ? "Disconnected" : null;
     return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
   }
@@ -530,8 +554,11 @@ function agentAppClient() {
     var sel = h("select", { id: "briefTime", style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit" }, opts.map(function(o) { var e = h("option", { value: o[0] }, o[1]); if (o[0] === cur) e.selected = true; return e; }));
     var note = h("span", { class: "note" });
     sel.onchange = function() { api("/api/settings", { brief_time: sel.value }).then(function(d) { if (d.ok) { u.settings = d.settings; note.textContent = "Saved"; } }); };
+    var wrap = h("input", { type: "checkbox", id: "wrapOn" }); wrap.checked = !(u.settings && u.settings.evening_wrap === false);
+    wrap.onchange = function() { api("/api/settings", { evening_wrap: wrap.checked }).then(function(d) { if (d.ok) { u.settings = d.settings; note.textContent = "Saved"; } }); };
     return h("div", { class: "card" }, [h("div", { class: "body" }, "Every morning NRG Agent writes a short brief of what's overdue, due today and who's waiting on a follow-up. It appears in the chat and as a notification."),
-      h("div", { class: "row-btns", style: "align-items:center" }, [h("label", { for: "briefTime" }, "Send it at"), sel, note])]);
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("label", { for: "briefTime" }, "Send it at"), sel, note]),
+      h("label", { for: "wrapOn", style: "display:flex;gap:10px;align-items:center;margin-top:4px" }, [wrap, h("span", {}, "Evening wrap at 9 pm: what got done, what's still open, tomorrow's first appointment")])]);
   }
   function renderMore(view) {
     var u = state.user;
@@ -561,9 +588,13 @@ function agentAppClient() {
       d.connections.slice().reverse().forEach(function(c) { connList.insertBefore(connectionRow(c), connList.firstChild); });
     });
     view.appendChild(h("h2", { class: "sec" }, "Autopilot"));
+    var ap = h("input", { type: "checkbox", id: "apAfter" }); ap.checked = !!(u.settings && u.settings.autopilot_after_hours);
+    var apNote = h("span", { class: "note" });
+    ap.onchange = function() { api("/api/settings", { autopilot_after_hours: ap.checked }).then(function(d) { if (d.ok) { u.settings = d.settings; apNote.textContent = ap.checked ? "On: between 9 pm and 8 am the first reply to a new web lead goes out by itself." : "Off: every reply waits for your tap."; } }); };
     view.appendChild(h("div", { class: "card" }, [
       h("div", { class: "body" }, "Does on its own: to-dos, notes, client records and drafts.\nAsks first: anything a client would see.\nAlways asks: posts, ads and bulk messages.\nNever: signing, offers or money."),
-      h("div", { class: "sub" }, "Once messaging is connected, you can let it send the first reply to new web leads after 9 pm.")
+      h("label", { for: "apAfter", style: "display:flex;gap:10px;align-items:center;margin-top:6px" }, [ap, h("span", {}, "Send the first reply to a new web lead by itself after 9 pm")]),
+      h("div", { class: "sub" }, "The only automatic client message. It goes out only to leads who wrote in through your site, never to anyone whose consent is none, and it is logged."), apNote
     ]));
     view.appendChild(h("button", { class: "btn block", style: "margin-top:20px", onclick: function() { api("/api/auth/logout", {}).then(function() { state.user = null; state.messages = []; render(); }); } }, "Sign out"));
     view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent beta · by NRGTech"));

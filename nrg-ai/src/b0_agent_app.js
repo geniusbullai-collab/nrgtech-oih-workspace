@@ -24,6 +24,8 @@ const AG_CONNECTION_KINDS = [
   { kind: "microsoft", label: "Outlook mail and calendar", scope: "user", stage: "next" },
   { kind: "google", label: "Google Calendar and Drive", scope: "user", stage: "next" },
   { kind: "fub", label: "Follow Up Boss", scope: "tenant", stage: "beta" },
+  { kind: "website", label: "NRGTech website and CRM", scope: "tenant", stage: "beta" },
+  { kind: "mailchimp", label: "Mailchimp", scope: "tenant", stage: "launch" },
   { kind: "twilio", label: "Text messages (SMS)", scope: "tenant", stage: "beta" },
   { kind: "whatsapp", label: "WhatsApp Business", scope: "tenant", stage: "beta" }
 ];
@@ -70,6 +72,8 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_oauth_states (state TEXT PRIMARY KEY, user_id INTEGER NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS ag_mail (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, received_at TEXT NOT NULL, from_name TEXT, from_email TEXT, subject TEXT, preview TEXT, conversation_id TEXT, web_link TEXT, triage_json TEXT, urgency TEXT, client_matter INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_mail_user ON ag_mail (user_id, status, received_at)",
+    "CREATE TABLE IF NOT EXISTS ag_approvals (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, kind TEXT NOT NULL, to_addr TEXT, subject TEXT, body TEXT, context TEXT, client_id INTEGER, lead_source TEXT, status TEXT NOT NULL DEFAULT 'waiting', auto INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, sent_at TEXT)",
+    "CREATE INDEX IF NOT EXISTS ag_approvals_user ON ag_approvals (user_id, status, created_at)",
     "CREATE TABLE IF NOT EXISTS ag_sms (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, client_id INTEGER, direction TEXT NOT NULL, from_number TEXT, to_number TEXT, body TEXT, status TEXT NOT NULL DEFAULT 'new', reply_to TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_sms_user ON ag_sms (user_id, status, created_at)",
     "CREATE TABLE IF NOT EXISTS ag_listing_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, client_id INTEGER NOT NULL, mls TEXT NOT NULL, mls_id TEXT, address TEXT, price INTEGER, created_at TEXT NOT NULL, UNIQUE (client_id, mls))",
@@ -83,6 +87,7 @@ async function agEnsureTables(env) {
   if (cols.indexOf("tenant_id") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN tenant_id INTEGER").run();
   if (cols.indexOf("role") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN role TEXT").run();
   if (cols.indexOf("last_brief_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_brief_date TEXT").run();
+  if (cols.indexOf("last_wrap_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_wrap_date TEXT").run();
   const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
@@ -198,7 +203,7 @@ function agPublicUser(u, tenant) {
 const AG_BRIEF_TIMES = ["off", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"];
 function agSettings(u) {
   let s = {}; try { s = u.settings_json ? JSON.parse(u.settings_json) : {}; } catch (e) { s = {}; }
-  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30" };
+  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false };
 }
 function agMinutes(hhmm) { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
@@ -267,8 +272,11 @@ function agConnectionPublic(def, row) {
   const preset = def.kind === "simplyrets" && meta.preset && AG_AREA_PRESETS[meta.preset] ? AG_AREA_PRESETS[meta.preset].label : null;
   const fubText = def.kind === "fub" && row ? (row.account || "Follow Up Boss") + " · " + (meta.imported || 0) + " contacts imported" + (meta.cursor && !meta.cursor.full_done ? " (first import running)" : "") : null;
   const smsText = def.kind === "twilio" && row ? "Your number: " + (meta.pretty || row.account) : null;
-  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : def.kind === "fub" ? fubText : def.kind === "twilio" ? smsText : row.account) : null,
-    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null, managed: def.kind === "simplyrets" || def.kind === "fub" || def.kind === "twilio" };
+  const webText = def.kind === "website" && row ? "Leads from " + (meta.label || row.account) + " arrive here with a reply drafted" : null;
+  const mcText = def.kind === "mailchimp" && row ? (meta.list_name ? "Audience \"" + meta.list_name + "\"" + (meta.member_count ? " · " + meta.member_count + " members" : "") + " · consent synced" : "Key saved, audience not chosen yet") : null;
+  const msText = def.kind === "microsoft" && row ? row.account + (agDriveReady(row) ? " · mail, calendar, OneDrive" : " · reconnect to add OneDrive") : null;
+  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : def.kind === "fub" ? fubText : def.kind === "twilio" ? smsText : def.kind === "website" ? webText : def.kind === "microsoft" ? msText : def.kind === "mailchimp" ? mcText : row.account) : null,
+    connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null, managed: def.kind === "simplyrets" || def.kind === "fub" || def.kind === "twilio" || def.kind === "website" || def.kind === "mailchimp" };
 }
 /* Every kind the model knows, with this user's view of its status (tenant-wide rows plus their own mailbox rows). */
 async function agConnectionList(env, tenant, user) {
@@ -483,7 +491,9 @@ async function agAdminTenantRows(env) {
     let fmeta = {}; try { fmeta = fub && fub.meta_json ? JSON.parse(fub.meta_json) : {}; } catch (e) { fmeta = {}; }
     return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
       fub: fub ? { status: fub.status, account: fub.account, imported: fmeta.imported || 0, total: fmeta.total || null, mode: fmeta.stats ? fmeta.stats.mode : null, last_sync_at: fub.last_sync_at, error: fub.error } : null,
-      sms: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "twilio"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, number: r.account, pretty: m.pretty || r.account, friendly: m.friendly || null }; })() };
+      sms: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "twilio"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, number: r.account, pretty: m.pretty || r.account, friendly: m.friendly || null }; })(),
+      website: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "website"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, label: r.account, made_at: m.made_at || null }; })(),
+      mailchimp: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "mailchimp"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, dc: r.account, list_name: m.list_name || null, list_id: m.list_id || null, member_count: m.member_count || null, stats: m.stats || null, last_sync_at: r.last_sync_at, error: r.error }; })() };
   });
 }
 function agAdminTenantsHtml(rows, notice) {
@@ -511,11 +521,22 @@ function agAdminTenantsHtml(rows, notice) {
       (t.sms ? "<div><span class=\"admin-badge won\">" + esc(t.sms.pretty) + "</span><div style=\"font-size:12px;color:#a1a1a6;\">" + esc(t.sms.friendly || "") + "</div></div>" : "<span class=\"admin-badge\">no number</span>") +
       "<input name=\"number\" placeholder=\"+1 343 459 4450\" value=\"" + esc(t.sms ? t.sms.number : (t.id === 1 ? "+13434594450" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\">" + (t.sms ? "Change number" : "Set number") + "</button>" + (t.sms ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Remove this tenant\\'s text number?')\">Remove</button>" : "") + "</div>" +
-      "<div style=\"font-size:11.5px;color:#a1a1a6;\">A number on the NRG Agent Twilio account. Checked with Twilio and its inbound webhook is pointed at the app.</div></form></td></tr>";
-  }).join("") : "<tr><td colspan=\"6\"><div class=\"admin-empty\">No NRG Agent tenants yet.</div></td></tr>";
+      "<div style=\"font-size:11.5px;color:#a1a1a6;\">A number on the NRG Agent Twilio account. Checked with Twilio and its inbound webhook is pointed at the app.</div></form></td>" +
+      "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/website\" style=\"display:grid;gap:6px;min-width:200px;\">" +
+      (t.website ? "<div><span class=\"admin-badge won\">key set</span><div style=\"font-size:12px;color:#a1a1a6;\">" + esc(t.website.label) + (t.website.made_at ? " · made " + esc(String(t.website.made_at).slice(0, 10)) : "") + "</div></div>" : "<span class=\"admin-badge\">no key</span>") +
+      "<input name=\"label\" placeholder=\"Site name, e.g. ottawaidealhomes.ca\" value=\"" + esc(t.website ? t.website.label : (t.id === 1 ? "ottawaidealhomes.ca" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\" onclick=\"return confirm('" + (t.website ? "Rotate the key? The old one stops working at once." : "Make a lead key for this tenant?") + "')\">" + (t.website ? "Rotate key" : "Make lead key") + "</button>" + (t.website ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Remove the website lead key?')\">Remove</button>" : "") + "</div>" +
+      "<div style=\"font-size:11.5px;color:#a1a1a6;\">The site posts each new lead to /api/leads/in with this key. Shown once; keep it in the site's secrets.</div></form></td>" +
+      "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/mailchimp\" style=\"display:grid;gap:6px;min-width:220px;\">" +
+      (t.mailchimp ? "<div>" + (t.mailchimp.list_id ? "<span class=\"admin-badge won\">connected</span>" : "<span class=\"admin-badge\">audience?</span>") + "<div style=\"font-size:12px;color:#a1a1a6;\">" + esc(t.mailchimp.list_name || "no audience chosen") + (t.mailchimp.member_count ? " · " + t.mailchimp.member_count + " members" : "") + (t.mailchimp.stats ? "<br>last pass: " + t.mailchimp.stats.matched + " matched, " + t.mailchimp.stats.created + " added, " + t.mailchimp.stats.express + " express, " + t.mailchimp.stats.none + " unsubscribed" : "") + (t.mailchimp.error ? "<br>" + esc(t.mailchimp.error) : "") + "</div></div>" : "<span class=\"admin-badge\">not connected</span>") +
+      "<input name=\"api_key\" type=\"password\" placeholder=\"Mailchimp API key (…-usNN)\" autocomplete=\"new-password\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<input name=\"list_id\" placeholder=\"Audience id (blank = the only one)\" value=\"" + esc(t.mailchimp && t.mailchimp.list_id ? t.mailchimp.list_id : "") + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
+      "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\">" + (t.mailchimp ? "Update" : "Connect") + "</button>" + (t.mailchimp ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Disconnect Mailchimp for this tenant? Consent records stay.')\">Remove</button><a class=\"admin-btn\" href=\"/api/admin/agent/tenants/" + t.id + "/mailchimp/test?full=1\" target=\"_blank\" rel=\"noopener\">Sync now ↗</a>" : "") + "</div>" +
+      "<div style=\"font-size:11.5px;color:#a1a1a6;\">Read-only: subscribed = CASL express, unsubscribed = none, onto the owner's clients. Nothing is written to Mailchimp.</div></form></td></tr>";
+  }).join("") : "<tr><td colspan=\"8\"><div class=\"admin-empty\">No NRG Agent tenants yet.</div></td></tr>";
   return "<div class=\"admin-card\" style=\"margin-top:18px;\"><h2 style=\"margin:0 0 4px;font-size:17px;\">NRG Agent tenants and MLS® feeds</h2><p style=\"margin:0 0 12px;color:#a1a1a6;font-size:13px;\">Every agent, team or brokerage on NRG Agent is a tenant with its own MLS® feed. Set the feed here when a customer's SimplyRETS access is live; the app's search_listings and listing alerts use it.</p>" +
     (notice ? "<div class=\"admin-badge " + (notice.ok ? "won" : "lost") + "\" style=\"display:inline-block;margin:0 0 12px;\">" + esc(notice.text) + "</div>" : "") +
-    "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>Tenant</th><th>Owner</th><th>MLS® feed</th><th>Set or change the feed</th><th>Follow Up Boss</th><th>Text number</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
+    "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>Tenant</th><th>Owner</th><th>MLS® feed</th><th>Set or change the feed</th><th>Follow Up Boss</th><th>Text number</th><th>Website leads</th><th>Mailchimp</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
 }
 /* Admin: run one real search on a tenant's feed (staff check after connecting it). JSON, never credentials. */
 async function agAdminTestFeed(request, env, tenantId) {
@@ -623,6 +644,150 @@ async function agJobListingAlerts(env, tenant, user, local) {
     await agPushUser(env, user.id, { title: total + " new listing" + (total === 1 ? "" : "s") + " for your buyers", body: matches.map(function(m) { return m.client + " " + m.count; }).join(" · "), url: "/", tag: "alerts", ttl: 6 * 3600 });
   }
   return { connected: true, clients: clients.length, matches: matches };
+}
+
+/* ---------- Website leads and the first reply (Phase 1 step 7, 2026-11-04) ----------
+   A tenant's website (the OIH site, any NRGTech site, or a form tool) posts each new lead to POST /api/leads/in with the tenant's
+   lead key (made by staff in Admin → Customers, shown once). The lead becomes a client + a to-do, Haiku drafts the first reply in
+   the agent's voice, and the draft waits on Today for one tap. Autopilot (off by default, the owner's switch in More) sends the
+   first reply itself only after 9 pm / before 8 am, the one exception the proposal allows. Never a marketing message. */
+const AG_LEAD_MODEL = "claude-haiku-5-5";
+async function agLeadKeyLookup(env, key) {
+  if (!/^nrgl_[a-f0-9]{32}$/.test(key || "")) return null;
+  const hash = await agSha256("lead:" + key);
+  return await env.DB.prepare("SELECT c.*, t.owner_user_id, t.name AS tenant_name FROM ag_connections c JOIN ag_tenants t ON t.id = c.tenant_id WHERE c.kind = 'website' AND c.status = 'connected' AND c.scopes = ?").bind(hash).first();
+}
+function agAfterHours(local) { const m = agMinutes(local.time); return m >= 21 * 60 || m < 8 * 60; }
+/* Haiku writes the first reply: short, warm, one question, no prices or promises. Returns { subject, body } or null. */
+async function agDraftFirstReply(env, user, client, lead, kind) {
+  try {
+    const res = await callClaudeModel(env, AG_LEAD_MODEL,
+      "You write the FIRST reply from " + (user.name || "a real estate agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ", a Canadian real estate agent, to a new lead from their website. Reply with JSON only: {\"subject\": \"…\", \"body\": \"…\"}. The body is in the agent's own voice: warm, plain, no hype, no exclamation marks, Canadian spelling. Thank them, answer or acknowledge exactly what they asked, ask ONE short question that moves things forward (a time to talk, or the one detail you need), and sign off with the agent's first name" + (kind === "text" ? ". It is a TEXT MESSAGE: at most 300 characters, no subject needed (put \"\"), no greeting line breaks." : ". It is an EMAIL: 60 to 120 words, a short subject.") + " Never quote prices, valuations, rates or legal advice; never invent facts. If the lead is a home evaluation, say the report is on its way and offer a quick call to walk through it.",
+      [{ role: "user", content: JSON.stringify({ lead_name: client.name, category: lead.category, source: lead.source, message: lead.message, details: lead.details, email: client.email, phone: client.phone }) }], 500, { thinking: { type: "disabled" }, effort: "low" });
+    await agJobUsage(env, user.id, "lead_reply", res);
+    const m = /\{[\s\S]*\}/.exec(res.text || ""); if (!m) return null;
+    const j = JSON.parse(m[0]);
+    return { subject: agClip(j.subject, 150), body: agClip(j.body, kind === "text" ? 320 : 2000) };
+  } catch (e) { await agLog(env, user.id, "lead_reply_error", String(e && e.message || e)); return null; }
+}
+async function agLeadInbound(request, env) {
+  const auth = request.headers.get("authorization") || "";
+  const key = /^Bearer\s+(\S+)$/i.exec(auth) ? /^Bearer\s+(\S+)$/i.exec(auth)[1] : null;
+  const conn = await agLeadKeyLookup(env, key);
+  if (!conn) return agJson({ ok: false, error: "Unknown lead key." }, 401);
+  let b = {}; try { b = await request.json(); } catch (e) { return agJson({ ok: false, error: "Send JSON." }, 400); }
+  const ownerId = conn.owner_user_id;
+  if (!ownerId) return agJson({ ok: false, error: "Tenant has no owner." }, 409);
+  const user = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(ownerId).first();
+  const lead = { category: agClip(b.category, 60) || "lead", source: agClip(b.source, 120) || (conn.meta && conn.meta.label) || conn.account || "website", message: agClip(b.message, 2000) || "", details: b.details && typeof b.details === "object" ? agClip(JSON.stringify(b.details), 1500) : agClip(b.details, 1500) || "", url: agClip(b.url, 300) || "", consent: b.consent === true, external_id: agClip(b.id, 60) || null };
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(conn.tenant_id).first();
+  const out = await agLeadProcess(env, tenant, user, lead, { name: agClip(b.name, 120), email: agClip(b.email, 160).toLowerCase() || null, phone: agE164(b.phone) || agClip(b.phone, 40) || null });
+  if (out.error) return agJson({ ok: false, error: out.error }, 400);
+  return agJson(Object.assign({ ok: true }, out));
+}
+/* The lead pipeline shared by the website webhook and portal emails: client, to-do, drafted first reply, push, autopilot. */
+async function agLeadProcess(env, tenant, user, lead, contact) {
+  const ownerId = user.id;
+  const email = contact.email || null, phone = contact.phone || null, name = contact.name || (email ? email.split("@")[0] : phone ? "Lead " + agPrettyPhone(phone) : "New lead");
+  if (!email && !phone) return { error: "A lead needs an email or a phone." };
+  const now = agNow(), local = agLocalParts();
+  /* client: match by email, then phone; new ones are leads with the form's consent */
+  let client = email ? await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(email) = ?").bind(ownerId, email).first() : null;
+  if (!client && phone && agDigits(phone).length === 10) client = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND phone IS NOT NULL AND substr(replace(replace(replace(replace(replace(replace(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '+', ''), -10) = ?").bind(ownerId, agDigits(phone)).first();
+  const note = "Web lead " + local.date + " (" + lead.category + " via " + lead.source + ")" + (lead.message ? ": " + agClip(lead.message, 300) : "");
+  if (client) {
+    await env.DB.prepare("UPDATE ag_clients SET email = COALESCE(email, ?), phone = COALESCE(phone, ?), details = ?, consent_type = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN 'express' ELSE consent_type END, consent_note = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_note END, consent_at = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_at END, last_contact_at = ?, updated_at = ? WHERE id = ?")
+      .bind(email, phone, agClip((client.details ? client.details + "\n" : "") + note, 3000), lead.consent ? 1 : 0, lead.consent ? 1 : 0, "Ticked the consent box on the " + lead.source + " form", lead.consent ? 1 : 0, now, now, now, client.id).run();
+    client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(client.id).first();
+  } else {
+    const r = await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, details, consent_type, consent_note, consent_at, last_contact_at, created_at, updated_at, source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(ownerId, name, email, phone, /sell|evaluat|valuation/i.test(lead.category) ? "seller" : /buy|listing|alert|saved|pre_approval/i.test(lead.category) ? "buyer" : "lead", "new", note, lead.consent ? "express" : null, lead.consent ? "Ticked the consent box on the " + lead.source + " form" : "Inquiry via " + lead.source + " (implied consent to reply; no marketing consent recorded)", lead.consent ? now : null, now, now, now, lead.origin || "website").run();
+    client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(r.meta.last_row_id).first();
+  }
+  await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, due_time, client_id, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(ownerId, "Reply to " + client.name + " (" + lead.category.replace(/_/g, " ") + " lead)", agClip(lead.message, 500) || null, local.date, null, client.id, "open", "lead", now).run();
+  await agLog(env, ownerId, "lead_in", lead.source + " · " + client.name);
+  /* the first reply: drafted now, sent by the agent's tap (or by autopilot after hours when the owner switched it on) */
+  const kind = client.email ? "email" : "text";
+  const canSend = kind === "email" ? !!(await agConnectionGet(env, tenant, user, "microsoft")) : !!(await agSmsConn(env, tenant));
+  const draft = await agDraftFirstReply(env, user, client, lead, kind);
+  let approvalId = null, autoSent = false;
+  if (draft && draft.body) {
+    const r = await env.DB.prepare("INSERT INTO ag_approvals (user_id, kind, to_addr, subject, body, context, client_id, lead_source, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(ownerId, kind, kind === "email" ? client.email : client.phone, draft.subject || null, draft.body, agClip(lead.category.replace(/_/g, " ") + " lead from " + lead.source + (lead.message ? ": " + lead.message : ""), 600), client.id, lead.source, "waiting", now, now).run();
+    approvalId = r.meta.last_row_id;
+    const settings = agSettings(user);
+    if (settings.autopilot_after_hours && agAfterHours(local) && canSend && client.consent_type !== "none") {
+      try { await agApprovalSend(env, tenant, user, approvalId, true); autoSent = true; } catch (e) { await agLog(env, ownerId, "autopilot_error", String(e && e.message || e)); }
+    }
+  }
+  await agPushUser(env, ownerId, { title: "New lead: " + client.name, body: autoSent ? "First reply sent on autopilot. " + agClip(lead.message, 80) : (approvalId ? "Reply drafted, tap to send. " : "") + agClip(lead.message || lead.category.replace(/_/g, " "), 100), url: "/?tab=today", tag: "lead-" + client.id, urgency: "high", ttl: 6 * 3600 });
+  return { client_id: client.id, approval_id: approvalId, auto_sent: autoSent };
+}
+/* ---------- Portal lead emails (Phase 1 step 11, 2026-11-04): Realtor.ca and the other portals send leads by email; those become leads too ---------- */
+const AG_PORTAL_RE = /@(?:[a-z0-9.-]*\.)?(realtor\.ca|zillow\.com|point2\.com|point2homes\.com|kijiji\.ca|rew\.ca|zolo\.ca|homes\.com|trulia\.com|ovlg\.com|realtor\.com)$/i;
+const AG_PORTAL_SUBJECT_RE = /new (?:buyer |seller |property )?(?:lead|inquiry|enquiry)|lead from|requested? (?:more )?information|wants? to (?:see|view|book)|showing request|inquiry (?:about|on|for)|contact request/i;
+function agIsPortalLead(m) {
+  const addr = String(m.from && m.from.emailAddress && m.from.emailAddress.address || "").toLowerCase();
+  return AG_PORTAL_RE.test(addr) || (/no-?reply|notification|leads?@|alerts?@/.test(addr) && AG_PORTAL_SUBJECT_RE.test(String(m.subject || "")));
+}
+/* Pulls the full email, has Haiku pull out who the lead is, then runs the lead pipeline. Returns true when a lead was made. */
+async function agPortalLead(env, tenant, user, m) {
+  let text = "";
+  try { const full = await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(m.id) + "?$select=body"); text = String(full.body && full.body.content || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(); } catch (e) { text = String(m.bodyPreview || ""); }
+  text = agClip(text, 6000);
+  let lead = null;
+  try {
+    const res = await callClaudeModel(env, AG_LEAD_MODEL, "An email from a real estate portal (Realtor.ca, Zillow, Point2, Kijiji…) announces a new lead for a Canadian real estate agent. Pull out the lead's details. Reply with JSON only: {\"name\": \"\", \"email\": \"\", \"phone\": \"\", \"message\": \"what they wrote or asked, in their words\", \"property\": \"address or MLS® number they asked about, or empty\", \"category\": \"buyer|seller|renter|other\", \"is_lead\": true}. If the email is not actually a lead (a digest, a stats report, a marketing note), reply {\"is_lead\": false}. Never invent an email or phone: leave them empty when absent.",
+      [{ role: "user", content: "From: " + (m.from.emailAddress.name || "") + " <" + m.from.emailAddress.address + ">\nSubject: " + (m.subject || "") + "\n\n" + text }], 400, { thinking: { type: "disabled" }, effort: "low" });
+    await agJobUsage(env, user.id, "portal_lead", res);
+    const j = /\{[\s\S]*\}/.exec(res.text || ""); lead = j ? JSON.parse(j[0]) : null;
+  } catch (e) { await agLog(env, user.id, "portal_lead_error", String(e && e.message || e)); return false; }
+  if (!lead || lead.is_lead === false) return false;
+  const email = agClip(lead.email, 160).toLowerCase() || null, phone = agE164(lead.phone) || null;
+  if (!email && !phone) return false;
+  const portal = (AG_PORTAL_RE.exec(String(m.from.emailAddress.address || "").toLowerCase()) || [])[1] || agClip(m.from.emailAddress.name, 40) || "portal";
+  const r = await agLeadProcess(env, tenant, user, { category: /sell/i.test(lead.category) ? "seller" : /rent/i.test(lead.category) ? "renter" : "buyer", source: portal.replace(/\.(ca|com)$/, "") + " email", origin: "portal", message: agClip((lead.property ? "About " + lead.property + ". " : "") + (lead.message || ""), 2000), details: "", url: m.webLink || "", consent: false, external_id: m.id }, { name: agClip(lead.name, 120) || null, email: email, phone: phone });
+  return !r.error;
+}
+async function agApprovalList(env, user) {
+  const rows = ((await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id WHERE a.user_id = ? AND a.status = 'waiting' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all()).results) || [];
+  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at }; });
+}
+async function agApprovalSend(env, tenant, user, id, auto) {
+  const a = await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(id, user.id).first();
+  if (!a) return { error: "That draft was already handled." };
+  let r;
+  if (a.kind === "email") r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body });
+  else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body });
+  if (r.error) return r;
+  await env.DB.prepare("UPDATE ag_approvals SET status = 'sent', auto = ?, sent_at = ?, updated_at = ? WHERE id = ?").bind(auto ? 1 : 0, agNow(), agNow(), id).run();
+  await env.DB.prepare("UPDATE ag_tasks SET status = 'done', done_at = ? WHERE user_id = ? AND client_id = ? AND source = 'lead' AND status = 'open'").bind(agNow(), user.id, a.client_id).run();
+  await agLog(env, user.id, auto ? "autopilot_sent" : "approval_sent", a.kind + " to " + a.to_addr);
+  return { ok: true, kind: a.kind, to: a.to_addr, auto: !!auto };
+}
+async function agApprovalsApi(request, env, user, path) {
+  const tenant = await agTenantFor(env, user);
+  if (path === "/api/approvals") return agJson({ ok: true, approvals: await agApprovalList(env, user) });
+  const m = path.match(/^\/api\/approvals\/(\d+)\/(send|dismiss)$/);
+  if (!m || request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  const id = parseInt(m[1], 10);
+  if (m[2] === "dismiss") { await env.DB.prepare("UPDATE ag_approvals SET status = 'dismissed', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(agNow(), id, user.id).run(); return agJson({ ok: true }); }
+  try { const r = await agApprovalSend(env, tenant, user, id, false); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); }
+  catch (e) { return agJson({ ok: false, error: "Couldn't send: " + agClip(String(e && e.message || e), 200) }, 502); }
+}
+/* Admin: make (or rotate / remove) a tenant's website lead key. The key is shown once in the banner and stored only as a hash + sealed copy. */
+async function agAdminSetWebsite(request, env, tenantId) {
+  await agEnsureTables(env);
+  const back = function(ok, text) { return new Response(null, { status: 303, headers: { "Location": "/admin/customers?feed=" + (ok ? "ok" : "error") + "&msg=" + encodeURIComponent(text) } }); };
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return back(false, "No such tenant.");
+  let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
+  if (form.get("remove") === "1") { await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'website'").bind(tenant.id).run(); return back(true, "Website lead key removed for " + tenant.name + "."); }
+  const label = agClip(form.get("label"), 80) || "website";
+  const key = "nrgl_" + agRandomHex(16);
+  await agConnectionSave(env, tenant, { id: null }, "website", { credentials: { key: key }, account: label, scopes: await agSha256("lead:" + key), meta: { label: label, endpoint: "https://" + AG_HOST + "/api/leads/in", made_at: agNow() } });
+  return back(true, "Website lead key for " + tenant.name + " (copy it now, it is shown once): " + key + " · POST JSON to https://" + AG_HOST + "/api/leads/in with header Authorization: Bearer <key>");
 }
 
 /* ---------- Text messages through Twilio (Phase 1 step 6b, 2026-11-04) ----------
@@ -740,6 +905,135 @@ async function agAdminSetSms(request, env, tenantId) {
   try { await agTwilioCall(env, "/IncomingPhoneNumbers/" + found.sid + ".json", { SmsUrl: "https://" + AG_HOST + "/api/sms/twilio", SmsMethod: "POST" }); } catch (e) { hook = "webhook NOT set (" + agClip(String(e && e.message || e), 80) + "); set it in the Twilio console"; }
   await agConnectionSave(env, tenant, { id: null }, "twilio", { credentials: { number: number, sid: found.sid }, account: number, scopes: "sms", meta: { number: number, pretty: agPrettyPhone(number), friendly: agClip(found.friendly_name, 80) || null, sid: found.sid } });
   return back(true, "Texting set for " + tenant.name + " on " + agPrettyPhone(number) + " (" + hook + ").");
+}
+
+/* ---------- Showing routes and drive times through Google's Routes API (Phase 1 step 10, 2026-11-04) ----------
+   Platform secret GOOGLE_MAPS_API_KEY (NRGTech's "NRG Agent" Google Cloud project, Routes API enabled, key restricted to it).
+   Addresses go straight to the API (no geocoding step); the stop order is optimised; the card links to Google Maps for navigation. */
+function agMapsReady(env) { return !!env.GOOGLE_MAPS_API_KEY; }
+function agMapsLink(stops) { const enc = function(s) { return encodeURIComponent(s); }; return "https://www.google.com/maps/dir/?api=1&origin=" + enc(stops[0]) + "&destination=" + enc(stops[stops.length - 1]) + (stops.length > 2 ? "&waypoints=" + stops.slice(1, -1).map(enc).join("%7C") : "") + "&travelmode=driving"; }
+function agMinutesOf(d) { const s = parseInt(String(d || "0s"), 10) || 0; return Math.round(s / 60); }
+/* stops = addresses in the order given; the first is the start, the last the end unless round_trip. */
+async function agPlanRoute(env, input) {
+  const stops = (input.stops || []).map(function(s) { return agClip(s, 160); }).filter(Boolean).slice(0, 10);
+  const start = agClip(input.start, 160) || null;
+  if (stops.length + (start ? 1 : 0) < 2) return { error: "Give at least two places (a start and a stop)." };
+  const all = start ? [start].concat(stops) : stops.slice();
+  const roundTrip = input.round_trip === true && all.length >= 2;
+  const origin = all[0], destination = roundTrip ? all[0] : all[all.length - 1];
+  const middles = roundTrip ? all.slice(1) : all.slice(1, -1);
+  const region = agClip(input.region, 40) || "Ottawa, ON";
+  const addr = function(a) { return { address: /,\s*(on|ontario|qc|quebec|canada)\b/i.test(a) ? a : a + ", " + region }; };
+  const body = { origin: addr(origin), destination: addr(destination), intermediates: middles.map(addr), travelMode: "DRIVE", routingPreference: "TRAFFIC_AWARE", optimizeWaypointOrder: middles.length > 1, languageCode: "en-CA", units: "METRIC" };
+  if (input.depart_at && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(input.depart_at)) { const t = new Date(input.depart_at + (input.depart_at.length <= 16 ? ":00" + agTzOffset(input.depart_at.slice(0, 10)) : "")); if (t.getTime() > Date.now()) body.departureTime = t.toISOString(); }
+  const r = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", { method: "POST", headers: { "content-type": "application/json", "X-Goog-Api-Key": env.GOOGLE_MAPS_API_KEY, "X-Goog-FieldMask": "routes.duration,routes.staticDuration,routes.distanceMeters,routes.optimizedIntermediateWaypointIndex,routes.legs.duration,routes.legs.distanceMeters" }, body: JSON.stringify(body), signal: AbortSignal.timeout(12000) });
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok) throw new Error(agClip((d.error && d.error.message) || ("Routes API HTTP " + r.status), 200));
+  const route = (d.routes || [])[0];
+  if (!route) return { error: "No drivable route found between those places. Check the addresses." };
+  const order = route.optimizedIntermediateWaypointIndex && route.optimizedIntermediateWaypointIndex.length ? route.optimizedIntermediateWaypointIndex.map(function(i) { return middles[i]; }) : middles;
+  const ordered = [origin].concat(order).concat([destination]);
+  const legs = (route.legs || []).map(function(l, i) { return { from: ordered[i], to: ordered[i + 1], minutes: agMinutesOf(l.duration), km: Math.round((Number(l.distanceMeters) || 0) / 100) / 10 }; });
+  return { stops: ordered, legs: legs, total_minutes: agMinutesOf(route.duration), total_km: Math.round((Number(route.distanceMeters) || 0) / 100) / 10, traffic: !!route.staticDuration && route.staticDuration !== route.duration, link: agMapsLink(ordered), reordered: order.length > 1 && order.join("|") !== middles.join("|") };
+}
+
+/* ---------- Mailchimp, read-only audience sync (Phase 1 step 9, 2026-11-04) ----------
+   Tenant-scoped `mailchimp` connection: API key (its "-usNN" suffix names the data centre) + one audience, set by staff in Admin → Customers.
+   Members are mapped onto the tenant owner's clients by email: subscribed → CASL express (the newsletter opt-in is the record), unsubscribed
+   or cleaned → none, pending → unknown. Subscribed members not yet in the app become clients of kind "subscriber" so a later email to them
+   carries the right consent. Nothing is written back to Mailchimp. Every 6 hours (since_last_changed), on connect, and on Sync now. */
+function agMcBase(key) { const m = /-([a-z]{2}\d+)$/.exec(String(key || "")); return m ? "https://" + m[1] + ".api.mailchimp.com/3.0" : null; }
+async function agMcGet(creds, path) {
+  const base = agMcBase(creds.api_key);
+  if (!base) throw new Error("That doesn't look like a Mailchimp API key (it ends with -usNN).");
+  const r = await fetch(base + path, { headers: { "Authorization": "Basic " + btoa("nrg:" + creds.api_key), "Accept": "application/json" }, signal: AbortSignal.timeout(20000) });
+  let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
+  if (!r.ok) { const err = new Error(agClip(d.detail || d.title || ("Mailchimp HTTP " + r.status), 160)); err.status = r.status; throw err; }
+  return d;
+}
+async function agMcConn(env, tenant) { return await agConnectionGet(env, tenant, { id: null }, "mailchimp"); }
+/* One sync pass over the audience. */
+async function agMcSync(env, tenant, opts) {
+  opts = opts || {};
+  const conn = await agMcConn(env, tenant);
+  if (!conn) return { connected: false };
+  const ownerId = tenant.owner_user_id;
+  if (!ownerId) return { connected: true, error: "This tenant has no owner user yet." };
+  const meta = conn.meta || {};
+  if (!meta.list_id) return { connected: true, error: "No audience chosen yet." };
+  const stats = { matched: 0, created: 0, express: 0, none: 0, pending: 0, pages: 0, total: meta.member_count || null };
+  const since = !opts.full && meta.last_changed_seen ? "&since_last_changed=" + encodeURIComponent(meta.last_changed_seen) : "";
+  let offset = 0, newest = meta.last_changed_seen || null;
+  for (let page = 0; page < (opts.maxPages || 6); page++) {
+    const d = await agMcGet(conn.credentials, "/lists/" + meta.list_id + "/members?count=500&offset=" + offset + "&fields=total_items,members.email_address,members.status,members.merge_fields,members.timestamp_opt,members.last_changed,members.tags" + since);
+    stats.pages++; stats.total = d.total_items != null ? d.total_items : stats.total;
+    const members = d.members || [];
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i], email = String(m.email_address || "").toLowerCase();
+      if (!email) continue;
+      if (m.last_changed && (!newest || m.last_changed > newest)) newest = m.last_changed;
+      const consent = m.status === "subscribed" ? "express" : (m.status === "unsubscribed" || m.status === "cleaned") ? "none" : null;
+      const note = m.status === "subscribed" ? "Subscribed to the " + (meta.list_name || "newsletter") + " newsletter in Mailchimp" + (m.timestamp_opt ? " on " + String(m.timestamp_opt).slice(0, 10) : "") : m.status === "unsubscribed" ? "Unsubscribed from the Mailchimp newsletter" : m.status === "cleaned" ? "Email bounced in Mailchimp" : "Pending double opt-in in Mailchimp";
+      const tags = (m.tags || []).map(function(t) { return t.name; }).filter(Boolean);
+      const row = await env.DB.prepare("SELECT id, consent_type, tags FROM ag_clients WHERE user_id = ? AND lower(email) = ?").bind(ownerId, email).first();
+      const now = agNow();
+      if (row) {
+        stats.matched++;
+        /* none always wins (an unsubscribe is a withdrawal); express fills in only where nothing stronger is recorded */
+        const newType = consent === "none" ? "none" : (consent === "express" && row.consent_type !== "express" && row.consent_type !== "none") ? "express" : null;
+        const mergedTags = Array.from(new Set(String(row.tags || "").split(",").map(function(t) { return t.trim(); }).filter(Boolean).concat(m.status === "subscribed" ? ["Newsletter"] : []).concat(tags))).join(", ") || null;
+        if (newType) await env.DB.prepare("UPDATE ag_clients SET consent_type = ?, consent_note = ?, consent_at = ?, tags = ?, updated_at = ? WHERE id = ?").bind(newType, note, now, mergedTags, now, row.id).run();
+        else await env.DB.prepare("UPDATE ag_clients SET tags = ?, updated_at = ? WHERE id = ?").bind(mergedTags, now, row.id).run();
+      } else if (m.status === "subscribed") {
+        const mf = m.merge_fields || {}; const name = agClip([mf.FNAME, mf.LNAME].filter(Boolean).join(" "), 120) || email.split("@")[0];
+        await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, tags, consent_type, consent_note, consent_at, created_at, updated_at, source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(ownerId, name, email, agClip(mf.PHONE, 40) || null, "subscriber", "nurture", Array.from(new Set(["Newsletter"].concat(tags))).join(", "), "express", note, now, now, now, "mailchimp").run();
+        stats.created++;
+      }
+      if (consent === "express") stats.express++; else if (consent === "none") stats.none++; else stats.pending++;
+    }
+    offset += members.length;
+    if (members.length < 500) break;
+  }
+  meta.last_changed_seen = newest; meta.member_count = stats.total; meta.stats = Object.assign({ at: agNow() }, stats);
+  await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: conn.credentials, account: conn.account, scopes: conn.scopes, meta: meta });
+  await agConnectionTouch(env, conn.id);
+  return Object.assign({ connected: true }, stats);
+}
+/* Admin: set the key (and audience), or remove; audiences are listed back when more than one exists. */
+async function agAdminSetMailchimp(request, env, tenantId) {
+  await agEnsureTables(env);
+  const back = function(ok, text) { return new Response(null, { status: 303, headers: { "Location": "/admin/customers?feed=" + (ok ? "ok" : "error") + "&msg=" + encodeURIComponent(text) } }); };
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return back(false, "No such tenant.");
+  let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
+  if (form.get("remove") === "1") { await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'mailchimp'").bind(tenant.id).run(); return back(true, "Mailchimp disconnected for " + tenant.name + " (clients and consent records stay)."); }
+  const existing = await agMcConn(env, tenant);
+  const key = agClip(form.get("api_key"), 120) || (existing ? existing.credentials.api_key : null);
+  const listId = agClip(form.get("list_id"), 40);
+  if (!key) return back(false, "Enter the Mailchimp API key.");
+  let lists;
+  try { lists = (await agMcGet({ api_key: key }, "/lists?count=50&fields=lists.id,lists.name,lists.stats.member_count")).lists || []; }
+  catch (e) { return back(false, "Mailchimp did not accept this key: " + agClip(String(e && e.message || e), 120)); }
+  if (!lists.length) return back(false, "That Mailchimp account has no audiences.");
+  const chosen = listId ? lists.filter(function(l) { return l.id === listId; })[0] : (lists.length === 1 ? lists[0] : null);
+  if (!chosen) {
+    await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: { api_key: key }, account: agMcBase(key).replace(/^https:\/\//, "").split(".")[0], scopes: "lists:read", status: "connected", meta: Object.assign({}, existing ? existing.meta : {}, { vendor: "mailchimp", list_id: null, list_name: null }) });
+    return back(false, "Key saved. This account has " + lists.length + " audiences; paste one Audience id and submit again: " + lists.map(function(l) { return l.name + " = " + l.id + " (" + ((l.stats && l.stats.member_count) || 0) + " members)"; }).join("; "));
+  }
+  await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: { api_key: key }, account: agMcBase(key).replace(/^https:\/\//, "").split(".")[0], scopes: "lists:read", meta: { vendor: "mailchimp", list_id: chosen.id, list_name: agClip(chosen.name, 80), member_count: (chosen.stats && chosen.stats.member_count) || null, last_changed_seen: null } });
+  let first = "";
+  /* one page here so the form answers quickly; the cron (every 6 h) and Sync now take the rest */
+  try { const r = await agMcSync(env, tenant, { full: true, maxPages: 1 }); first = " First page: " + r.matched + " matched, " + r.created + " added, " + r.express + " express, " + r.none + " unsubscribed" + (r.total > 500 ? "; the remaining " + (r.total - 500) + " members follow within the hour" : "") + "."; } catch (e) { first = " First pass failed: " + agClip(String(e && e.message || e), 100); }
+  return back(true, "Mailchimp connected for " + tenant.name + ": audience \"" + chosen.name + "\"." + first);
+}
+async function agAdminTestMailchimp(request, env, tenantId) {
+  await agEnsureTables(env);
+  const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (!tenant) return agJson({ ok: false, error: "No such tenant." }, 404);
+  const started = Date.now();
+  try { const r = await agMcSync(env, tenant, { full: new URL(request.url).searchParams.get("full") === "1", maxPages: 6 }); return agJson(Object.assign({ ok: r.connected && !r.error, tenant: tenant.name, ms: Date.now() - started }, r)); }
+  catch (e) { return agJson({ ok: false, tenant: tenant.name, ms: Date.now() - started, error: agClip(String(e && e.message || e), 300) }, 502); }
 }
 
 /* ---------- Follow Up Boss, read-only import (Phase 1 step 5, 2026-11-04) ----------
@@ -879,7 +1173,41 @@ async function agAdminTestFub(request, env, tenantId) {
    Delegated OAuth (authority common: work, school and personal accounts). Tokens live sealed in ag_connections (kind microsoft,
    per user). Features: inbox triage by Haiku into cards + to-dos, reply/new email sent only when the agent taps Send, calendar read. */
 const AG_MS = { authority: "https://login.microsoftonline.com/common/oauth2/v2.0", graph: "https://graph.microsoft.com/v1.0",
-  scopes: "offline_access openid profile User.Read Mail.ReadWrite Mail.Send Calendars.ReadWrite Contacts.Read" };
+  scopes: "offline_access openid profile User.Read Mail.ReadWrite Mail.Send Calendars.ReadWrite Contacts.Read Files.Read.All" };
+/* ---------- OneDrive through the same Microsoft connection (Phase 1 step 8, 2026-11-04) ----------
+   Files.Read.All was added to the scopes on 2026-11-04; a user connected before that has a token without it and sees
+   "reconnect to add OneDrive" until they tap Reconnect in More. Files ≤ 3 MB go out as real attachments, bigger ones as a view link. */
+const AG_ATTACH_MAX = 3 * 1024 * 1024;
+function agDriveReady(conn) { return !!(conn && /Files\.Read/.test(String(conn.scopes || ""))); }
+async function agDriveSearch(env, tenant, user, query) {
+  const q = agClip(query, 80).replace(/'/g, "''");
+  const d = await agGraph(env, tenant, user, "/me/drive/root/search(q='" + encodeURIComponent(q) + "')?$top=8&$select=id,name,size,webUrl,lastModifiedDateTime,file,folder,parentReference");
+  return (d.value || []).filter(function(f) { return !f.folder; }).map(function(f) { return { id: f.id, name: agClip(f.name, 160), size: Number(f.size) || 0, modified: String(f.lastModifiedDateTime || "").slice(0, 10), url: f.webUrl || null, folder: agClip(f.parentReference && f.parentReference.path ? String(f.parentReference.path).replace(/^\/drive\/root:\/?/, "") : "", 120) || null, type: agClip(f.file && f.file.mimeType, 80) || null }; });
+}
+/* Bytes of a file (Graph answers the content route with a redirect to a pre-authorised download link). */
+async function agDriveContent(env, tenant, user, id) {
+  let t = await agMsAccessToken(env, tenant, user, false);
+  if (!t) throw new Error("Outlook isn't connected.");
+  const r = await fetch(AG_MS.graph + "/me/drive/items/" + encodeURIComponent(id) + "/content", { headers: { "Authorization": "Bearer " + t.token }, redirect: "follow" });
+  if (!r.ok) { const err = new Error("Couldn't read that file (HTTP " + r.status + ")."); err.status = r.status; throw err; }
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function agDriveLink(env, tenant, user, id) {
+  const d = await agGraph(env, tenant, user, "/me/drive/items/" + encodeURIComponent(id) + "/createLink", "POST", { type: "view", scope: "anonymous" });
+  return d.link && d.link.webUrl ? d.link.webUrl : null;
+}
+/* Resolves draft attachments: [{id, name}] -> { attachments: [graph fileAttachment], links: ["name: url"] } */
+async function agAttachmentsFor(env, tenant, user, list) {
+  const out = { attachments: [], links: [] };
+  for (let i = 0; i < (list || []).length && i < 5; i++) {
+    const a = list[i]; if (!a || !a.id) continue;
+    const meta = await agGraph(env, tenant, user, "/me/drive/items/" + encodeURIComponent(a.id) + "?$select=id,name,size,file");
+    const name = agClip(meta.name || a.name, 160), size = Number(meta.size) || 0;
+    if (size > 0 && size <= AG_ATTACH_MAX) { const bytes = await agDriveContent(env, tenant, user, a.id); out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: name, contentType: (meta.file && meta.file.mimeType) || "application/octet-stream", contentBytes: agB64(bytes) }); }
+    else { const link = await agDriveLink(env, tenant, user, a.id); if (link) out.links.push(name + ": " + link); }
+  }
+  return out;
+}
 function agMsRedirect(url) { return url.origin + "/api/connect/microsoft/callback"; }
 /* ---------- Google Calendar through the Google Cloud project "NRG Agent" (Phase 1 step 6, 2026-11-04) ----------
    Same shape as Microsoft: delegated OAuth, tokens sealed per user, refresh on use. The consent screen is in Testing until
@@ -1101,6 +1429,10 @@ async function agMailSync(env, tenant, user, local) {
     const now = agNow();
     for (let i = 0; i < fresh.length; i++) {
       const m = fresh[i], t = byId[m.id] || {}, addr = m.from.emailAddress.address.toLowerCase();
+      if (agIsPortalLead(m)) {
+        let made = false; try { made = await agPortalLead(env, tenant, user, m); } catch (e) { made = false; }
+        if (made) { out.leads = (out.leads || 0) + 1; await env.DB.prepare("INSERT OR IGNORE INTO ag_mail (id, user_id, received_at, from_name, from_email, subject, preview, conversation_id, web_link, triage_json, urgency, client_matter, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(m.id, user.id, m.receivedDateTime, agClip(m.from.emailAddress.name, 120) || null, addr, agClip(m.subject, 200) || "(no subject)", agClip(m.bodyPreview, 320) || null, m.conversationId || null, m.webLink || null, JSON.stringify({ who: "Portal lead", what: "Turned into a lead with a drafted reply (see Waiting for you)", next_step: "" }), "now", 1, "done", agNow(), agNow()).run(); continue; }
+      }
       const pending = !triage;
       const urgency = pending ? "today" : (["now", "today", "this week", "none"].indexOf(t.urgency) >= 0 ? t.urgency : "none");
       const matter = pending || t.client_matter === true || !!byEmail[addr];
@@ -1129,8 +1461,24 @@ async function agMailList(env, user, status) {
 }
 /* Sends an email from the agent's own mailbox: a reply to an inbox message, or a new message. Only ever called by the Send tap. */
 async function agMailSend(env, tenant, user, input) {
-  const body = agClip(input.body, 8000), to = agClip(input.to, 200), subject = agClip(input.subject, 200) || "(no subject)", replyTo = agClip(input.reply_to, 300);
+  let body = agClip(input.body, 8000), to = agClip(input.to, 200), subject = agClip(input.subject, 200) || "(no subject)", replyTo = agClip(input.reply_to, 300);
   if (!body) return { error: "The message is empty." };
+  let files = { attachments: [], links: [] };
+  if (Array.isArray(input.attach) && input.attach.length) {
+    try { files = await agAttachmentsFor(env, tenant, user, input.attach); } catch (e) { return { error: "Couldn't attach the file: " + agClip(String(e && e.message || e), 160) }; }
+    if (files.links.length) body += "\n\n" + files.links.join("\n");
+  }
+  if (replyTo && files.attachments.length) {
+    /* a reply with attachments goes as a new message to the sender (Graph's one-call reply takes no files) */
+    const m = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first();
+    if (!m) return { error: "That email isn't in your triaged inbox any more." };
+    to = m.from_email; subject = /^re:/i.test(m.subject || "") ? m.subject : "Re: " + (m.subject || ""); 
+    await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: { subject: subject, body: { contentType: "HTML", content: agHtmlBody(body) }, toRecipients: [{ emailAddress: { address: to } }], attachments: files.attachments }, saveToSentItems: true });
+    await env.DB.prepare("UPDATE ag_mail SET status = 'done', updated_at = ? WHERE id = ?").bind(agNow(), replyTo).run();
+    await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, String(to).toLowerCase()).run();
+    await agLog(env, user.id, "mail_sent", "reply with " + files.attachments.length + " file(s) to " + to);
+    return { ok: true, to: to, replied: true, attachments: files.attachments.length };
+  }
   if (replyTo) {
     const m = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first();
     if (!m) return { error: "That email isn't in your triaged inbox any more." };
@@ -1141,7 +1489,7 @@ async function agMailSend(env, tenant, user, input) {
     return { ok: true, to: m.from_email, replied: true };
   }
   if (!agEmailOk(to)) return { error: "Add the recipient's email address first." };
-  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: { subject: subject, body: { contentType: "HTML", content: agHtmlBody(body) }, toRecipients: [{ emailAddress: { address: to } }] }, saveToSentItems: true });
+  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: Object.assign({ subject: subject, body: { contentType: "HTML", content: agHtmlBody(body) }, toRecipients: [{ emailAddress: { address: to } }] }, files.attachments.length ? { attachments: files.attachments } : {}), saveToSentItems: true });
   await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, to.toLowerCase()).run();
   await agLog(env, user.id, "mail_sent", "new to " + to);
   return { ok: true, to: to, replied: false };
@@ -1313,8 +1661,9 @@ async function agJobBrief(env, user, local, force) {
   try { alerts = await agJobListingAlerts(env, await agTenantFor(env, user), user, local); } catch (e) { await agLog(env, user.id, "alerts_error", String(e && e.message || e)); }
   const items = { date: local.date, weekday: local.weekday, appointments: d.events, new_listings_for_buyers: alerts.matches.map(function(m) { return { client: m.client, count: m.count, examples: m.listings.slice(0, 2).map(function(l) { return l.address + " $" + (l.price || 0).toLocaleString("en-CA"); }) }; }), overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }),
     inbox_to_look_at: d.inbox.slice(0, 8).map(function(m) { return { who: m.who, what: m.what, urgency: m.urgency, next_step: m.next_step }; }),
-    texts_to_answer: (d.texts || []).slice(0, 6).map(function(t) { return { from: t.client, text: agClip(t.body, 120) }; }) };
-  const empty = !d.overdue.length && !d.today.length && !d.followups.length && !d.events.length && !d.inbox.length && !alerts.matches.length && !(d.texts || []).length;
+    texts_to_answer: (d.texts || []).slice(0, 6).map(function(t) { return { from: t.client, text: agClip(t.body, 120) }; }),
+    replies_waiting_for_a_tap: (d.approvals || []).slice(0, 6).map(function(a) { return { to: a.client || a.to, about: agClip(a.context, 100) }; }) };
+  const empty = !d.overdue.length && !d.today.length && !d.followups.length && !d.events.length && !d.inbox.length && !alerts.matches.length && !(d.texts || []).length && !(d.approvals || []).length;
   let text, usage = null;
   if (empty) text = "Nothing is due today and no one is waiting on a follow-up." + (d.upcoming.length ? " Next up: " + d.upcoming[0].title + " on " + d.upcoming[0].due_date + "." : " A good day to reach out to a past client or two.");
   else {
@@ -1338,6 +1687,37 @@ async function agJobBrief(env, user, local, force) {
   const pushed = await agPushUser(env, user.id, { title: "Your morning brief", body: parts.length ? parts.join(", ") + ". Tap to read it." : "A clear day. Tap for the brief.", url: "/", tag: "brief", ttl: 6 * 3600 });
   return { sent: true, pushed: pushed, ai: !empty, cost_usd: usage ? agCostUsd(AG_JOB_MODEL.brief, usage.usage) : 0 };
 }
+/* Evening wrap at 21:00 (Phase 1 step 12): what got done, what is still open, tomorrow's first appointment, replies waiting. Templated, no AI. */
+async function agJobWrap(env, user, local, force) {
+  const settings = agSettings(user);
+  if (settings.evening_wrap === false && !force) return { skipped: "off" };
+  const nowM = agMinutes(local.time);
+  if (!force && (nowM < 21 * 60 || nowM >= 21 * 60 + 30 || user.last_wrap_date === local.date)) return { skipped: "not now" };
+  const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
+  const dayStart = new Date(local.date + "T00:00:00" + agTzOffset(local.date)).toISOString();
+  const done = await q("SELECT title FROM ag_tasks WHERE user_id = ? AND status = 'done' AND done_at >= ? ORDER BY done_at DESC LIMIT 8", [user.id, dayStart]);
+  const open = await q("SELECT title, due_date FROM ag_tasks WHERE user_id = ? AND status = 'open' AND due_date <= ? ORDER BY due_date LIMIT 8", [user.id, local.date]);
+  const waiting = await q("SELECT COUNT(*) AS c FROM ag_approvals WHERE user_id = ? AND status = 'waiting'", [user.id]);
+  const mail = await q("SELECT COUNT(*) AS c FROM ag_mail WHERE user_id = ? AND status = 'new' AND client_matter = 1", [user.id]);
+  const texts = await q("SELECT COUNT(*) AS c FROM ag_sms WHERE user_id = ? AND direction = 'in' AND status = 'new'", [user.id]);
+  const leads = await q("SELECT COUNT(*) AS c FROM ag_events WHERE user_id = ? AND type = 'lead_in' AND created_at >= ?", [user.id, dayStart]);
+  let first = null;
+  try { const tenant = await agTenantFor(env, user); const tomorrow = agAddDays(local.date, 1); let ev = []; if (await agConnectionGet(env, tenant, user, "microsoft")) ev = ev.concat(await agCalendarDay(env, tenant, user, tomorrow)); if (await agConnectionGet(env, tenant, user, "google")) ev = ev.concat(await agGoogleCalendarDay(env, tenant, user, tomorrow)); ev.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); }); first = ev[0] || null; } catch (e) { first = null; }
+  const lines = [];
+  lines.push(done.length ? "Done today: " + done.map(function(t) { return t.title; }).join("; ") + "." : "Nothing ticked off today.");
+  if (open.length) lines.push("Still open: " + open.map(function(t) { return t.title + (t.due_date < local.date ? " (overdue)" : ""); }).join("; ") + ".");
+  const w = (waiting[0] || {}).c || 0, mc = (mail[0] || {}).c || 0, tc = (texts[0] || {}).c || 0, lc = (leads[0] || {}).c || 0;
+  const pend = [w ? w + " repl" + (w === 1 ? "y" : "ies") + " waiting for your tap" : null, mc ? mc + " email" + (mc === 1 ? "" : "s") + " unanswered" : null, tc ? tc + " text" + (tc === 1 ? "" : "s") + " unanswered" : null].filter(Boolean);
+  if (pend.length) lines.push("Before tomorrow: " + pend.join(", ") + ".");
+  if (lc) lines.push(lc + " new lead" + (lc === 1 ? "" : "s") + " came in today.");
+  lines.push(first ? "Tomorrow starts with " + first.subject + (first.all_day ? " (all day)" : " at " + first.start) + (first.location ? ", " + first.location : "") + "." : "Nothing booked yet for tomorrow morning.");
+  const text = "Evening wrap · " + local.weekday + "\n" + lines.join("\n");
+  await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", text, null, agNow()).run();
+  await env.DB.prepare("UPDATE ag_users SET last_wrap_date = ? WHERE id = ?").bind(local.date, user.id).run();
+  user.last_wrap_date = local.date;
+  const pushed = await agPushUser(env, user.id, { title: "Evening wrap", body: (done.length + " done" + (open.length ? ", " + open.length + " still open" : "") + (pend.length ? ", " + pend.join(", ") : "")) + ".", url: "/", tag: "wrap", ttl: 4 * 3600 });
+  return { sent: true, pushed: pushed };
+}
 /* Runs every job for every real user (or one user, for the test route). Each job is guarded on its own so one failure never stops the rest. */
 async function agRunJobs(env, opts) {
   opts = opts || {};
@@ -1354,12 +1734,15 @@ async function agRunJobs(env, opts) {
     try {
       const tn = await agTenantFor(env, u);
       if (tn.owner_user_id === u.id) {
+        const mc = await agMcConn(env, tn);
+        if (mc && mc.meta && mc.meta.list_id && (!mc.last_sync_at || new Date(mc.last_sync_at).getTime() < Date.now() - 6 * 3600 * 1000)) { const r = await agMcSync(env, tn, { full: !mc.last_sync_at }); if (r.connected && !r.error) out.mailchimp = (r.matched || 0) + (r.created || 0); }
         const fc = await agFubConn(env, tn);
         const due = fc && (!(fc.meta && fc.meta.cursor && fc.meta.cursor.full_done) || !fc.last_sync_at || new Date(fc.last_sync_at).getTime() < Date.now() - 30 * 60 * 1000);
         if (due || opts.force) { const r = await agFubSync(env, tn, {}); if (r.connected && !r.error) out.fub = (out.fub || 0) + r.created + r.updated; }
       }
     } catch (e) { out.errors.push("fub u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
+    try { const r = await agJobWrap(env, u, local, !!opts.force); if (r.sent) { out.wraps = (out.wraps || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("wrap u" + u.id + ": " + String(e && e.message || e)); }
   }
   if (!opts.onlyUserId) {
     const summary = JSON.stringify(out).slice(0, 1000);
@@ -1440,10 +1823,13 @@ const AG_TOOLS = [
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
   { name: "draft_message", description: "Write an email, text or WhatsApp message for the agent to review. When Outlook is connected, an email draft gets a Send button that the agent taps (you never send). Set reply_to_mail_id when it answers an inbox email from check_inbox.", input_schema: { type: "object", properties: {
-    channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address or mobile number when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" }, reply_to_sms_id: { type: "string", description: "id of the text message this replies to" } }, required: ["channel", "body"], additionalProperties: false } },
+    channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address or mobile number when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" }, reply_to_sms_id: { type: "string", description: "id of the text message this replies to" }, attach_file_ids: { type: "array", items: { type: "string" }, description: "OneDrive file ids from find_files to attach (email only)" } }, required: ["channel", "body"], additionalProperties: false } },
   { name: "search_listings", description: "MLS® feed only: search active listings for the agent's area. Returns a card with MLS® numbers, prices, beds, baths and links. Use the client's criteria when they ask what's out there for someone.", input_schema: { type: "object", properties: {
     area: { type: "string", description: "neighbourhood or city, e.g. Kanata, Barrhaven, Orleans, Nepean, Stittsville, Manotick, downtown, Westboro; or a street/postal code as free text" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land, multi-family, rental" },
     min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default) or sold" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only listings from the last N days" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
+  { name: "plan_route", description: "Drive times and the best order for a run of showings or stops (Google Routes). Give the stops as addresses; the first is where they start unless start is set. Returns a card with the order, minutes per leg, the total and a Google Maps link.", input_schema: { type: "object", properties: {
+    stops: { type: "array", items: { type: "string" }, description: "addresses in the order the agent mentioned them" }, start: { type: "string", description: "starting address, e.g. the office or home; omit to start at the first stop" }, round_trip: { type: "boolean", description: "end back at the start" }, depart_at: { type: "string", description: "YYYY-MM-DDTHH:MM Toronto time, for traffic; omit for now" }, region: { type: "string", description: "city/province appended to bare addresses, default Ottawa, ON" } }, required: ["stops"], additionalProperties: false } },
+  { name: "find_files", description: "OneDrive only: search the agent's OneDrive for a document by name or words (forms, guides, listing sheets). Returns files with ids you can attach to an email draft.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false } },
   { name: "check_texts", description: "Texting only: list the new text messages waiting for the agent (who, what they wrote, id). Use it when they ask about texts.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" } }, additionalProperties: false } },
   { name: "check_inbox", description: "Outlook only: list the triaged inbox emails waiting for the agent (who, what, urgency, suggested next step, id). Use it when they ask about email, their inbox, or what someone wrote.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" }, refresh: { type: "boolean", description: "true to pull new mail first" } }, additionalProperties: false } },
   { name: "list_events", description: "The agent's calendar for one day (Toronto time), from Outlook and/or Google Calendar when connected.", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
@@ -1549,7 +1935,11 @@ async function agRunTool(env, user, name, input, cards) {
     const channel = agClip(input.channel, 20), to = agClip(input.to, 160), replyTo = agClip(input.reply_to_mail_id, 300), replySms = agClip(input.reply_to_sms_id, 64);
     const isText = channel === "text" || channel === "sms";
     const canSend = (channel === "email" && !!user._outlook && (!!replyTo || agEmailOk(to))) || (isText && !!user._sms && (!!replySms || !!agE164(to)));
-    cards.push({ type: "draft", channel: isText ? "text" : channel, to: to, subject: agClip(input.subject, 200), body: agClip(input.body, 4000), reply_to: replyTo || null, reply_to_sms: replySms || null, can_send: canSend });
+    let attach = [];
+    if (channel === "email" && Array.isArray(input.attach_file_ids) && input.attach_file_ids.length && user._drive) {
+      for (let i = 0; i < input.attach_file_ids.length && i < 5; i++) { const fid = agClip(input.attach_file_ids[i], 200); const known = (user._files || []).filter(function(f) { return f.id === fid; })[0]; attach.push({ id: fid, name: known ? known.name : "file" }); }
+    }
+    cards.push({ type: "draft", channel: isText ? "text" : channel, to: to, subject: agClip(input.subject, 200), body: agClip(input.body, 4000), reply_to: replyTo || null, reply_to_sms: replySms || null, can_send: canSend, attach: attach });
     return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
   }
   if (name === "search_listings") {
@@ -1558,6 +1948,21 @@ async function agRunTool(env, user, name, input, cards) {
     if (r.error) return r;
     cards.push({ type: "listings", title: (input.status === "sold" ? "Sold · " : "") + r.area + (input.type && input.type !== "any" ? " · " + input.type : ""), listings: r.listings, total: r.total, truncated: r.truncated, site: r.site });
     return { area: r.area, shown: r.listings.length, found: r.total + (r.truncated ? "+" : ""), listings: r.listings.map(function(l) { return { mls: l.mls, address: l.address, area: l.area, price: l.price, beds: l.beds, baths: l.baths, type: l.type, listed: l.listed, dom: l.dom }; }), reply_rule: "The listings are on screen as a card with prices and MLS® numbers. Reply in one or two short sentences (how many, anything notable) without repeating prices or MLS® numbers." };
+  }
+  if (name === "plan_route") {
+    if (!agMapsReady(env)) return { error: "Route planning isn't switched on for the app yet (NRGTech adds the maps key)." };
+    let r; try { r = await agPlanRoute(env, input); } catch (e) { return { error: agClip(String(e && e.message || e), 200) }; }
+    if (r.error) return r;
+    cards.push({ type: "route", stops: r.stops, legs: r.legs, total_minutes: r.total_minutes, total_km: r.total_km, link: r.link, reordered: r.reordered, traffic: r.traffic });
+    return { stops_in_best_order: r.stops, legs: r.legs, total_minutes: r.total_minutes, total_km: r.total_km, reordered: r.reordered, reply_rule: "The route is on screen as a card with every time and the Maps link. Reply in one short sentence (whether the order changed, roughly how long the run is) without repeating the per-leg minutes." };
+  }
+  if (name === "find_files") {
+    if (!user._outlook) return { error: "Outlook isn't connected. The agent can connect it under More." };
+    if (!user._drive) return { error: "OneDrive isn't on this connection yet. The agent taps Reconnect on the Outlook row in More to add it." };
+    let files; try { files = await agDriveSearch(env, user._tenant, user, input.query); } catch (e) { return { error: e.status === 403 ? "OneDrive access is missing; the agent taps Reconnect on the Outlook row in More." : agClip(String(e && e.message || e), 160) }; }
+    user._files = (user._files || []).concat(files);
+    cards.push({ type: "files", query: agClip(input.query, 80), files: files });
+    return { count: files.length, files: files.map(function(f) { return { id: f.id, name: f.name, size_kb: Math.round(f.size / 1024), modified: f.modified, folder: f.folder }; }), reply_rule: "The files are on screen as a card. Reply in one short sentence; to send one, use draft_message with attach_file_ids." };
   }
   if (name === "check_texts") {
     if (!user._sms) return { error: "Texting isn't set up for this account yet (NRGTech assigns the number)." };
@@ -1596,18 +2001,21 @@ async function agRunTool(env, user, name, input, cards) {
 }
 
 function agFirstName(user) { const n = String(user.name || "").trim().split(/\s+/)[0]; return n && !/^journey$/i.test(n) ? n : ""; }
-function agSystemPrompt(user, memory, local) {
+function agSystemPrompt(user, memory, local, env) {
   const outlook = !!user._outlook, feed = !!user._feed;
   return "You are NRG Agent, the AI personal assistant of a Canadian real estate professional, made by NRGTech. You work for " + (user.name || "the agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ".\n" +
     "Each of the agent's messages starts with an app note saying when it was sent; the latest one is now. Resolve relative dates (tomorrow, Friday, next week) to YYYY-MM-DD yourself, and double-check the weekday.\n\n" +
     "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act.\n" +
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
-    "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30) and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
+    "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30), an evening wrap at 9 pm, and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
     (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. Show the MLS® number from the card; never invent listings or prices.\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
+    (agMapsReady(env) ? "ROUTES: plan_route gives drive times and the best order for showings; use it whenever they mention several addresses to visit or ask how long a drive is.\n" : "") +
+    (user._mc ? "MAILCHIMP IS CONNECTED (read-only): clients tagged Newsletter are on the agent's Mailchimp audience; their CASL consent comes from that opt-in or unsubscribe.\n" : "") +
+    (user._web ? "WEBSITE LEADS: new leads from the agent's website arrive on their own with a first reply already drafted and waiting on Today for the agent's tap; you never need to re-draft those unless asked.\n" : "") +
     (user._sms ? "TEXTING IS CONNECTED on " + (user._smsNumber || "the agent's number") + ": new texts show on Today and in check_texts; a text draft (channel text) gets a Send button and the agent sends with a tap. Texts are replies and one-to-one notes only, never marketing; never text anyone whose consent is none.\n" : "") +
     (user._google ? "GOOGLE CALENDAR IS CONNECTED (" + (user._googleAccount || "their Google account") + "): list_events includes it.\n" : "") +
     (user._fub ? "FOLLOW UP BOSS IS CONNECTED (read-only): clients marked from FUB are imported and refreshed from Follow Up Boss, which stays the system of record; anything you save on them lives only in NRG Agent and is never written back.\n" : "") +
-    (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar. Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
+    (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar" + (user._drive ? ", find_files searches their OneDrive and draft_message can attach those files" : "") + ". Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
     "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
@@ -1639,10 +2047,12 @@ async function agChat(request, env, user) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
   user._tenant = await agTenantFor(env, user);
-  try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; } catch (e) { user._outlook = false; }
+  try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; user._drive = agDriveReady(ms); } catch (e) { user._outlook = false; user._drive = false; }
   try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
   try { const gc = await agConnectionGet(env, user._tenant, user, "google"); user._google = !!gc; user._googleAccount = gc ? gc.account : null; } catch (e) { user._google = false; }
   try { const sc = await agSmsConn(env, user._tenant); user._sms = !!sc; user._smsNumber = sc ? (sc.meta && sc.meta.pretty) || sc.account : null; } catch (e) { user._sms = false; }
+  try { user._web = !!(await agConnectionGet(env, user._tenant, { id: null }, "website")); } catch (e) { user._web = false; }
+  try { user._mc = !!(await agMcConn(env, user._tenant)); } catch (e) { user._mc = false; }
   try { const fd = await agFeedConn(env, user._tenant); user._feed = !!fd; const pr = fd ? agFeedPreset(fd.meta || {}) : null; user._feedAreas = pr ? pr.areas.map(function(a) { return a.label; }).join(", ") : null; } catch (e) { user._feed = false; }
   const cards = [];
   let result;
@@ -1650,6 +2060,10 @@ async function agChat(request, env, user) {
     const pick = agPickConfig(user, body, message);
     const cfgKey = pick.key, cfg = AG_CHAT_CONFIGS[cfgKey];
     /* routed turns run on the bigger model, which tends to re-verify and add extras; pin it to the request (not stored, so history stays byte-stable) */
+    if (body.approval_id) {
+      const ap = await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id WHERE a.id = ? AND a.user_id = ?").bind(Number(body.approval_id), user.id).first();
+      if (ap) messages[messages.length - 1].content += "\n(App note: the agent wants to rework the drafted first reply to " + (ap.client_name || ap.to_addr) + " (" + ap.kind + " to " + ap.to_addr + "). Context: " + agClip(ap.context, 300) + " Current draft" + (ap.subject ? ", subject \"" + ap.subject + "\"" : "") + ": " + agClip(ap.body, 1200) + " Rewrite it as asked with draft_message, channel " + ap.kind + ", to " + ap.to_addr + ".)";
+    }
     if (body.sms_id && user._sms) {
       const sm = await env.DB.prepare("SELECT s.*, c.name AS client_name FROM ag_sms s LEFT JOIN ag_clients c ON c.id = s.client_id WHERE s.id = ? AND s.user_id = ?").bind(agClip(body.sms_id, 64), user.id).first();
       if (sm) messages[messages.length - 1].content += "\n(App note: the agent tapped Reply on the text message with id " + sm.id + " from " + (sm.client_name || agPrettyPhone(sm.from_number)) + " (" + sm.from_number + "), which says: " + agClip(sm.body, 300) + " Write the reply with draft_message, channel text, reply_to_sms_id set to that id. Keep it short, like a text.)";
@@ -1659,7 +2073,7 @@ async function agChat(request, env, user) {
       if (mm) messages[messages.length - 1].content += "\n(App note: the agent tapped Reply on the inbox email with id " + mm.id + " from " + (mm.from_name || "") + " <" + mm.from_email + ">, subject \"" + mm.subject + "\". Its preview: " + agClip(mm.preview, 300) + " Write the reply with draft_message, channel email, reply_to_mail_id set to that id.)";
     }
     if (pick.why === "hard" || pick.why === "better") messages[messages.length - 1].content += "\n(App note: this request runs on a more capable model. Everything recorded in earlier app notes is already done and still on screen; do only what this message asks, and create no to-dos or notes unless the agent asks for them.)";
-    result = await runClaudeToolLoop(env, cfg.model, agSystemPrompt(user, memory, agLocalParts()), messages, AG_TOOLS, function(name, input) { return agRunTool(env, user, name, input, cards); }, 1500, { cache: cfg.cache, thinking: cfg.thinking, effort: cfg.effort });
+    result = await runClaudeToolLoop(env, cfg.model, agSystemPrompt(user, memory, agLocalParts(), env), messages, AG_TOOLS, function(name, input) { return agRunTool(env, user, name, input, cards); }, 1500, { cache: cfg.cache, thinking: cfg.thinking, effort: cfg.effort });
     result.cfgKey = cfgKey; result.model = cfg.model; result.routed = pick.why;
   } catch (e) {
     await agLog(env, user.id, "chat_error", String(e && e.message || e));
@@ -1712,6 +2126,8 @@ function agActionLog(cardsJson) {
     if (c.type === "draft") return "wrote and showed a " + c.channel + " draft" + (c.to ? " to " + c.to : "") + (c.can_send ? " with a Send button" : "") + " (it is still on screen; do not write it again unless asked)";
     if (c.type === "mail") return "listed " + c.mail.length + " triaged inbox emails";
     if (c.type === "texts") return "listed " + c.texts.length + " text messages";
+    if (c.type === "files") return "found " + c.files.length + " OneDrive files for \"" + c.query + "\"";
+    if (c.type === "route") return "planned a route of " + c.stops.length + " stops, " + c.total_minutes + " minutes driving (card on screen)";
     if (c.type === "listings") return "showed " + c.listings.length + " listings (" + c.title + ")";
     if (c.type === "events") return "listed " + c.events.length + " calendar appointments for " + c.date;
     if (c.type === "calc") return "ran the " + c.title + " calculation and showed its card (do not run it again unless the inputs change)";
@@ -1736,7 +2152,7 @@ async function agTodayData(env, user, local) {
   const undated = await q(base + "AND t.due_date IS NULL ORDER BY t.id DESC LIMIT 20", [user.id]);
   const stale = await q("SELECT id, name, kind, stage, last_contact_at, created_at FROM ag_clients WHERE user_id = ? AND (stage IS NULL OR stage NOT IN ('closed')) AND kind != 'past client' AND COALESCE(last_contact_at, created_at) < ? ORDER BY COALESCE(last_contact_at, created_at) LIMIT 8", [user.id, new Date(Date.now() - 10 * 86400 * 1000).toISOString()]);
   const counts = (await q("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ?", [user.id]))[0] || { c: 0 };
-  let events = [], inbox = [], texts = [], outlook = false, google = false, sms = false, calendarError = null;
+  let events = [], inbox = [], texts = [], approvals = [], outlook = false, google = false, sms = false, calendarError = null;
   try {
     const tenant = await agTenantFor(env, user);
     outlook = !!(await agConnectionGet(env, tenant, user, "microsoft"));
@@ -1745,6 +2161,7 @@ async function agTodayData(env, user, local) {
     if (google) { try { events = events.concat(await agGoogleCalendarDay(env, tenant, user, local.date)); } catch (e) { calendarError = (calendarError ? calendarError + " · " : "") + agClip(String(e && e.message || e), 160); } }
     sms = !!(await agSmsConn(env, tenant));
     if (sms) texts = await agSmsList(env, user, "new");
+    approvals = await agApprovalList(env, user);
     events.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
   } catch (e) { outlook = false; google = false; }
   const hour = parseInt(local.time, 10);
@@ -1757,10 +2174,11 @@ async function agTodayData(env, user, local) {
   if (events.length) parts.push(events.length + " appointment" + (events.length === 1 ? "" : "s"));
   if (inbox.length) parts.push(inbox.length + " email" + (inbox.length === 1 ? "" : "s") + " to look at");
   if (texts.length) parts.push(texts.length + " text" + (texts.length === 1 ? "" : "s") + " to answer");
+  if (approvals.length) parts.push(approvals.length + " repl" + (approvals.length === 1 ? "y" : "ies") + " waiting for your tap");
   const map = function(t) { return agTaskCard(t, t.client); };
   return { ok: true, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
     overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c,
-    outlook: outlook, google: google, calendar: outlook || google, events: events, calendar_error: calendarError, inbox: inbox, sms: sms, texts: texts };
+    outlook: outlook, google: google, calendar: outlook || google, events: events, calendar_error: calendarError, inbox: inbox, sms: sms, texts: texts, approvals: approvals };
 }
 
 async function agClients(env, user, url) {
@@ -1837,6 +2255,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/auth/verify" && request.method === "POST") return agAuthVerify(request, env);
   const user = await agSessionUser(request, env);
   if (path === "/api/sms/twilio" && request.method === "POST") return agSmsInbound(request, env, url);
+  if (path === "/api/leads/in" && request.method === "POST") return agLeadInbound(request, env);
   const cb = path.match(/^\/api\/connect\/([a-z]+)\/callback$/);
   if (cb && request.method === "GET") return agConnectCallback(env, user, url, cb[1]);
   if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user, await agTenantFor(env, user)) }) : agJson({ ok: false, signed_in: false }, 401);
@@ -1853,6 +2272,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
   if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);
   if (path === "/api/sms" || path.indexOf("/api/sms/") === 0) return agSmsApi(request, env, user, path);
+  if (path === "/api/approvals" || path.indexOf("/api/approvals/") === 0) return agApprovalsApi(request, env, user, path);
   if (path === "/api/fub/sync" && request.method === "POST") {
     try { const r = await agFubSync(env, await agTenantFor(env, user), { maxPages: 5 }); return agJson(Object.assign({ ok: r.connected && !r.error }, r)); }
     catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 502); }
@@ -1861,6 +2281,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
     const cur = agSettings(user);
     if (AG_BRIEF_TIMES.indexOf(b.brief_time) >= 0) cur.brief_time = b.brief_time;
+    if (typeof b.autopilot_after_hours === "boolean") cur.autopilot_after_hours = b.autopilot_after_hours;
+    if (typeof b.evening_wrap === "boolean") cur.evening_wrap = b.evening_wrap;
     await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
     return agJson({ ok: true, settings: cur });
   }
