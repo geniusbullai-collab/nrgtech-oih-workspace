@@ -71,7 +71,11 @@ function a2TierCard(t, pv, opts) {
       <div class="a2-price">${a2PriceHtml(t.monthly, t.annual, mls)}</div>
       <div class="a2-fine">${escapeHtml(fine)}</div>
       <ul class="a2-list">${points}</ul>
-      <a class="btn ${o.featured ? "btn-primary" : "btn-ghost"} a2-card-cta" href="${a2Href("/nrg-agent#waitlist", pv)}">Join the waitlist</a>
+      <form method="post" action="/checkout" class="a2-buy">
+        <input type="hidden" name="segment" value="${t.segment}"><input type="hidden" name="agent" value="${t.id}"><input type="hidden" name="billing" value="monthly" class="a2-bill-input">
+        <button type="submit" class="btn ${o.featured ? "btn-primary" : "btn-ghost"} a2-card-cta">Subscribe</button>
+      </form>
+      <div class="a2-cta-note">Plus tax. Or <a href="${a2Href("/nrg-agent#waitlist", pv)}">start the ${OFFER_2027.terms.trialDays}-day free trial</a> first.</div>
     </div>`;
 }
 
@@ -99,8 +103,8 @@ function a2PackageCard(p, pv) {
       <div class="a2-fine">${p.usesMls ? escapeHtml(a2MlsNote(p.segment)) : "No MLS® data needed."}</div>
       <ul class="a2-list">${hl}</ul>
       ${p.agent
-        ? `<a class="btn ${featured ? "btn-primary" : "btn-ghost"} a2-card-cta" href="${a2Href("/nrg-agent#waitlist", pv)}">Join the waitlist</a>
-      <div class="a2-cta-note">Opens when NRG Agent launches. <a href="/nrg-ai?package=${encodeURIComponent(p.id)}">Ask NRG AI</a></div>`
+        ? `<a class="btn ${featured ? "btn-primary" : "btn-ghost"} a2-card-cta" href="${a2Href("/nrg-agent#waitlist", pv)}">Start free trial</a>
+      <div class="a2-cta-note">Start with the NRG Agent trial; we set the bundle up with you after. <a href="/nrg-ai?package=${encodeURIComponent(p.id)}">Ask NRG AI</a></div>`
         : `<form method="post" action="/checkout" class="a2-buy">
         <input type="hidden" name="segment" value="${p.segment}"><input type="hidden" name="package" value="${p.id}"><input type="hidden" name="billing" value="monthly" class="a2-bill-input">
         <button type="submit" class="btn ${featured ? "btn-primary" : "btn-ghost"} a2-card-cta">Subscribe</button>
@@ -288,7 +292,7 @@ function a2Header(pv) {
       ${nav}
     </nav>
     <div class="header-actions">
-      <a href="${a2Href("/nrg-agent#waitlist", pv)}" class="btn btn-primary btn-sm a2-wl-btn">Join the waitlist</a>
+      <a href="${a2Href("/nrg-agent#waitlist", pv)}" class="btn btn-primary btn-sm a2-wl-btn">Start free trial</a>
       <button class="hamburger" id="hamburgerBtn" aria-label="Open menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -329,7 +333,7 @@ function a2Footer(pv, light) {
         <a href="${a2Href("/nrg-agent", pv)}">Overview</a>
         <a href="${a2Href("/pricing", pv)}">Plans &amp; pricing</a>
         <a href="${a2Href("/teams-and-brokerages", pv)}">Teams &amp; Brokerages</a>
-        <a href="${a2Href("/nrg-agent#waitlist", pv)}">Join the waitlist</a>
+        <a href="${a2Href("/nrg-agent#waitlist", pv)}">Start free trial</a>
       </div>
       <div class="footer-col">
         <h4>Digital Foundation</h4>
@@ -413,7 +417,7 @@ function renderA2HomePage(pv) {
       <h1 class="a2-h1">Meet <span class="a2-accent">NRG Agent</span>, your real estate assistant on the move.</h1>
       <p class="a2-lede">NRG Agent answers your leads, briefs you every morning, drafts your follow-ups and pulls live MLS® data, all from your phone. Underneath it sits the digital foundation we build and run for Canadian agents, teams and brokerages.</p>
       <div class="a2-ctas">
-        <a class="btn btn-primary" href="${a2Href("/nrg-agent#waitlist", pv)}">Join the NRG Agent waitlist</a>
+        <a class="btn btn-primary" href="${a2Href("/nrg-agent#waitlist", pv)}">Start your free trial</a>
         <a class="btn btn-ghost" href="${a2Href("/pricing", pv)}">See pricing</a>
       </div>
       <p class="a2-trust">${OFFER_2027.terms.trialDays}-day free trial, no card needed · From ${a2Money(OFFER_2027.agentTiers[0].monthly)}/mo · Priced in CAD</p>
@@ -428,7 +432,7 @@ ${a2Section("Plans", "Start with NRG Agent.", "Assist works without MLS® data. 
 ${a2Section("Digital Foundation", "Real Estate's Digital Foundation.", "Eleven solutions, run by our team, that NRG Agent plugs into. Take one, or let us run all of it.", a2DfGridHtml(pv))}
 ${a2Section("Packages", "NRG Agent and your foundation, one monthly price.", "Solo agent prices shown. Team and brokerage packages are on the pricing page.", '<div class="a2-grid a2-grid-5">' + pkgCards + "</div>")}
 ${quotes ? a2Section("Proof", "Agents who already run on NRGTech.", "", '<div class="a2-grid a2-grid-2">' + quotes + '</div><p class="a2-note"><a href="/case-studies">Read the case studies</a></p>') : ""}
-${a2FinalCta("Your real estate PA, in your pocket.", "Founding members lock " + a2Money(OFFER_2027.terms.foundingMembers.lockedPrice) + "/mo for as long as they stay. " + OFFER_2027.terms.foundingMembers.seats + " solo seats.", a2Href("/nrg-agent#waitlist", pv), "Join the waitlist")}`;
+${a2FinalCta("Your real estate PA, in your pocket.", "Founding members lock " + a2Money(OFFER_2027.terms.foundingMembers.lockedPrice) + "/mo for as long as they stay. " + OFFER_2027.terms.foundingMembers.seats + " solo seats.", a2Href("/nrg-agent#waitlist", pv), "Start your free trial")}`;
   return a2Chrome("NRGTech · Makers of NRG Agent", "NRG Agent is the AI real estate PA in your pocket, built on NRGTech's Digital Foundation for Canadian agents, teams and brokerages.", body, { preview: pv, path: "/" });
 }
 
@@ -440,7 +444,7 @@ function renderA2NrgAgentPage(pv) {
     ["Approve and go", "Every message is a draft you approve with one tap, until you choose to let it send on its own."]
   ].map(function(s, i) { return `<div class="a2-step"><span class="a2-num">0${i + 1}</span><h3>${s[0]}</h3><p>${escapeHtml(s[1])}</p></div>`; }).join("");
   const faq = a2Faq([
-    ["When can I use NRG Agent?", "We are building NRG Agent now with our founding members. Join the waitlist and we will invite you as seats open, starting with the first " + OFFER_2027.terms.foundingMembers.seats + " solo agents."],
+    ["When can I use NRG Agent?", "Now. Start the " + OFFER_2027.terms.trialDays + "-day free trial and you are in within minutes, no card needed. The first " + OFFER_2027.terms.foundingMembers.seats + " solo agents."],
     ["Do I need MLS® data?", "No. Assist works without it. Pro adds live listings, sold data and valuations through your own " + OFFER_2027.mlsData.provider + " feed, which costs " + a2Money(a2Mls("solo")) + "/mo and is already in the Pro price."],
     ["Is there a contract?", "NRG Agent is month to month, with a " + OFFER_2027.terms.trialDays + "-day free trial and no card needed. Pay yearly and you get 2 months free on our part of the price."],
     ["Will it send messages without me?", "Not unless you allow it. Everything starts as a draft you approve."],
@@ -455,7 +459,7 @@ function renderA2NrgAgentPage(pv) {
       <h1 class="a2-h1">Your real estate <span class="a2-accent">PA</span>, in your pocket.</h1>
       <p class="a2-lede">NRG Agent is an AI assistant for realtors on the move. It answers your leads, briefs you every morning, drafts your follow-ups across email, text and WhatsApp, and pulls live MLS® data while you're between showings.</p>
       <div class="a2-ctas">
-        <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+        <a class="btn btn-primary" href="#waitlist">Start your free trial</a>
         <a class="btn btn-ghost" href="${a2Href("/pricing", pv)}">See plans</a>
       </div>
       <p class="a2-trust">From ${a2Money(OFFER_2027.agentTiers[0].monthly)}/mo · ${OFFER_2027.terms.trialDays}-day free trial, no card · Made in Canada</p>
@@ -474,7 +478,7 @@ ${a2Section("Questions", "Good to know.", "", faq)}
     <div class="a2-wl">
       <div>
         <div class="eyebrow">Founding members</div>
-        <h2>Join the NRG Agent waitlist.</h2>
+        <h2>Start your free ${OFFER_2027.terms.trialDays}-day trial.</h2>
         <p>The first ${OFFER_2027.terms.foundingMembers.seats} solo agents lock ${a2Money(OFFER_2027.terms.foundingMembers.lockedPrice)}/mo for as long as they stay subscribed, and help shape what NRG Agent learns next.</p>
       </div>
       <form id="a2Waitlist" class="a2-form" novalidate>
@@ -484,8 +488,8 @@ ${a2Section("Questions", "Good to know.", "", faq)}
           <select name="segment"><option value="solo">A solo agent</option><option value="team">On a team</option><option value="brokerage">A broker or brokerage</option></select>
         </label>
         <label><span>Brokerage or team <em>(optional)</em></span><input name="company" autocomplete="organization" maxlength="160"></label>
-        <label class="a2-check"><input type="checkbox" name="consent" value="yes"> Yes, NRGTech may email me about NRG Agent early access and founding-member pricing. I can unsubscribe at any time.</label>
-        <button type="submit" class="btn btn-primary">Join the waitlist</button>
+        <label class="a2-check"><input type="checkbox" name="consent" value="yes"> ${escapeHtml(A2_CONSENT_TEXT)}</label>
+        <button type="submit" class="btn btn-primary">Start free trial</button>
         <div class="a2-form-msg" id="a2WaitlistMsg" role="status"></div>
       </form>
     </div>
@@ -586,7 +590,7 @@ function renderA2PricingPage(pv, url, calendly) {
     return `<div class="a2-seg" data-seg="${s}">
       <div class="a2-tab" data-tab="agent">
         ${a2PanelHead(s, "agent")}
-        <div class="a2-callout">NRG Agent is in development with our founding members. Join the waitlist to lock your price and get early access.</div>
+        <div class="a2-callout">NRG Agent is live. Start the free ${OFFER_2027.terms.trialDays}-day trial, no card needed, or subscribe today; founding members lock their price for as long as they stay.</div>
         <div class="a2-grid ${tiers.length + (s === "brokerage" ? 1 : 0) > 1 ? "a2-grid-2" : "a2-grid-1"} a2-narrow">${agentCards}</div>
         <p class="a2-note">${escapeHtml(seatNote)}</p>
       </div>
@@ -751,15 +755,15 @@ function a2WaitlistClient() {
     };
     msg.className = "a2-form-msg";
     if (!data.name || !data.email) { msg.textContent = "Please add your name and email."; msg.className = "a2-form-msg error"; return; }
-    if (!data.consent) { msg.textContent = "Please tick the box so we can email you when your seat opens."; msg.className = "a2-form-msg error"; return; }
+    if (!data.consent) { msg.textContent = "Please tick the box so we can email you your sign-in details."; msg.className = "a2-form-msg error"; return; }
     btn.disabled = true;
-    msg.textContent = "Adding you to the list...";
-    fetch("/api/nrg-agent/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
+    msg.textContent = "Starting your trial...";
+    fetch("/api/nrg-agent/trial", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
       .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, d: d }; }); })
       .then(function(res) {
         btn.disabled = false;
         if (res.ok && res.d.ok) {
-          msg.textContent = res.d.already ? "You're already on the list. We've updated your details." : "You're on the list. We'll email you when your seat opens.";
+          msg.textContent = res.d.converted ? "You already have an NRG Agent subscription. Open app.nrgtech.ca and sign in with this email." : res.d.already ? "Your trial is already running. Open app.nrgtech.ca and sign in with this email; we've re-sent nothing, your code arrives when you ask for it there." : "Your trial has started. Check your email, then open app.nrgtech.ca on your phone and sign in with this address.";
           msg.className = "a2-form-msg success";
           form.reset();
         } else {
@@ -776,7 +780,50 @@ function a2WaitlistClient() {
 }
 
 /* ---------- waitlist API ---------- */
-const A2_CONSENT_TEXT = "Yes, NRGTech may email me about NRG Agent early access and founding-member pricing. I can unsubscribe at any time.";
+const A2_CONSENT_TEXT = "Yes, NRGTech may email me about my NRG Agent trial, tips and founding-member pricing. I can unsubscribe at any time.";
+/* Go-live (2026-11-05): the 14-day no-card trial. A trial row lives in nrg_agent_waitlist with status "trial" and trial_ends; the app's
+   gate (agAccess) lets it in until then. Converting (Stripe webhook) flips the row to "converted" with the plan. */
+async function ensureNrgAgentTrialColumns(env) {
+  await ensureNrgAgentWaitlistTable(env);
+  for (const col of [["trial_ends", "TEXT"], ["plan", "TEXT"], ["reminder_json", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_agent_waitlist ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
+}
+async function startNrgAgentTrial(env, ctx, input) {
+  const name = String(input.name || "").trim().slice(0, 120), email = String(input.email || "").trim().toLowerCase().slice(0, 200);
+  const segment = OFFER_2027.segments[input.segment] ? input.segment : "solo", company = String(input.company || "").trim().slice(0, 160);
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Please add your name and a valid email address." };
+  if (!env.DB) return { ok: false, error: "Sign-up isn't available right now.", status: 503 };
+  const now = new Date().toISOString(), isTest = email === "journey-test@nrgtech.ca";
+  await ensureNrgAgentTrialColumns(env);
+  const ends = new Date(Date.now() + OFFER_2027.terms.trialDays * 86400 * 1000).toISOString();
+  const existing = await env.DB.prepare("SELECT id, status, trial_ends FROM nrg_agent_waitlist WHERE email = ?").bind(email).first();
+  if (existing && existing.status === "converted") return { ok: true, already: true, converted: true, app_url: "https://app.nrgtech.ca" };
+  if (existing && existing.status === "trial" && existing.trial_ends && existing.trial_ends > now) return { ok: true, already: true, app_url: "https://app.nrgtech.ca", trial_ends: existing.trial_ends };
+  if (existing && existing.status === "trial") return { ok: false, status: 409, error: "Your free trial has already run. Pick a plan at nrgtech.ca/pricing and you're back in within minutes." };
+  if (existing) await env.DB.prepare("UPDATE nrg_agent_waitlist SET updated_at = ?, name = ?, segment = ?, company = COALESCE(?, company), consent_text = ?, consent_at = ?, status = ?, trial_ends = ?, plan = 'trial', reminder_json = NULL WHERE id = ?").bind(now, name, segment, company || null, A2_CONSENT_TEXT, now, isTest ? "test" : "trial", ends, existing.id).run();
+  else await env.DB.prepare("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, company, source, consent_text, consent_at, country, status, trial_ends, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(now, now, email, name, segment, company || null, String(input.source || "").slice(0, 120) || null, A2_CONSENT_TEXT, now, String(input.country || "").slice(0, 8) || null, isTest ? "test" : "trial", ends, "trial").run();
+  if (!isTest && env.RESEND_API_KEY) {
+    const first = name.split(/\s+/)[0];
+    const send = function(to, subject, html, from) { return fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + env.RESEND_API_KEY }, body: JSON.stringify({ from: from, to: [to], subject: subject, html: html, reply_to: "info@nrgtech.ca" }) }).catch(function() {}); };
+    const html = "<div style=\"font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#13131a;max-width:560px\"><p>Hi " + escapeHtml(first) + ",</p>" +
+      "<p>Your NRG Agent trial has started. You have " + OFFER_2027.terms.trialDays + " days, no card needed.</p>" +
+      "<p><b>Open it on your phone:</b> go to <a href=\"https://app.nrgtech.ca\">app.nrgtech.ca</a>, enter this email address, and we send you a 6-digit code. On iPhone, tap Share, then Add to Home Screen, and turn on notifications from the More tab so the morning brief and reminders reach you.</p>" +
+      "<p><b>Three things to try first:</b><br>1. Tell it about a client: \"Met Priya Shah at the open house, buyer in Kanata, 600 to 700K.\"<br>2. Ask for a to-do: \"Remind me to call the Hendersons Friday at 10.\"<br>3. Connect your Outlook or Google calendar in More, and the morning brief starts tomorrow at 7:30.</p>" +
+      "<p>Every message to a client stays a draft until you tap Send. Reply to this email with any question; a person answers.</p><p style=\"color:#676a76\">NRG Agent by NRGTech · Ottawa</p></div>";
+    const work = Promise.all([
+      send(email, "Your NRG Agent trial has started", html, env.RESEND_FROM_VISITOR || "NRGTech <hello@send.nrgtech.ca>"),
+      send(env.NOTIFY_EMAIL || "info@nrgtech.ca", "NRG Agent trial: " + name + " (" + OFFER_2027.segments[segment].label + ")", "<p><b>" + escapeHtml(name) + "</b> started a " + OFFER_2027.terms.trialDays + "-day NRG Agent trial.</p><p>Email: " + escapeHtml(email) + "<br>Segment: " + escapeHtml(OFFER_2027.segments[segment].label) + (company ? "<br>Brokerage: " + escapeHtml(company) : "") + "<br>Ends: " + ends.slice(0, 10) + "</p>", env.RESEND_FROM_INTERNAL || "NRG AI <ai@send.nrgtech.ca>")
+    ]);
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(work); else await work;
+  }
+  return { ok: true, already: false, app_url: "https://app.nrgtech.ca", trial_ends: ends };
+}
+async function handleNrgAgentTrial(request, env, ctx) {
+  const json = function(obj, status) { return new Response(JSON.stringify(obj), { status: status || 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); };
+  let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: "Invalid request." }, 400); }
+  if (body.consent !== true) return json({ ok: false, error: "Please tick the consent box so we can email you your sign-in details." }, 400);
+  const r = await startNrgAgentTrial(env, ctx, { name: body.name, email: body.email, segment: body.segment, company: body.company, source: body.source, country: request.headers.get("cf-ipcountry") || "" });
+  return r.ok ? json(r) : json({ ok: false, error: r.error }, r.status || 400);
+}
 
 async function ensureNrgAgentWaitlistTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS nrg_agent_waitlist (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, email TEXT NOT NULL UNIQUE, name TEXT, segment TEXT, company TEXT, source TEXT, consent_text TEXT, consent_at TEXT, country TEXT, status TEXT NOT NULL DEFAULT 'waiting', notes TEXT)").run();
@@ -847,6 +894,7 @@ async function a2SitemapXml(env) {
 async function routeA2Site(request, env, ctx, url) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (path === "/api/nrg-agent/waitlist" && request.method === "POST") return handleNrgAgentWaitlist(request, env, ctx);
+  if (path === "/api/nrg-agent/trial" && request.method === "POST") return handleNrgAgentTrial(request, env, ctx);
   const calendly = env.CALENDLY_EVENT_URL || "";
   const html = function(s, pv) {
     const h = { "content-type": "text/html; charset=UTF-8" };

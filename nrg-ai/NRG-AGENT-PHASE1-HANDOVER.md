@@ -102,6 +102,8 @@ and on Narges's phone, record cost from the meter, update `project_nrgtech_offer
 
 ## 4b. Progress log
 
+- **GO-LIVE build (free 14-day trial replaces the waitlist, NRG Agent tiers purchasable, app access gate + paywall + "Your plan" card, trial reminder emails, admin trial view): BUILT + locally verified 2026-11-05, AWAITING `deploy_worker.sh` (no new secrets).** Details in `project_nrgtech_offer_2027.md` section "GO-LIVE build". Launch-tier OIH connections (GBP, Canva, Instagram/Facebook, DocuSign, task sync, Slack) and WhatsApp (after Meta) come next.
+
 - **Steps 10 (routes), 11 (portal lead emails), 12 (evening wrap): LIVE 2026-11-04 (routes verified live)** (memory "Phase 1 step 10" and "steps 11 + 12"). After these: Launch-tier connections (GBP, Canva, Instagram/Facebook, DocuSign, tasks sync, Slack), then go-live work. (memory "Phase 1 step 10").
 - **Step 9 (Mailchimp consent sync): LIVE 2026-11-04, awaiting Narges's Mailchimp API key in Admin → Customers** (memory "Phase 1 step 9"). Next: 10 Google Maps routes, 11 Realtor.ca lead emails, 12 evening wrap, then Launch-tier.
 - **Step 8 (OneDrive: find_files + email attachments): LIVE 2026-11-04; needs Files.Read.All on the Entra app + Narges's Reconnect** (memory "Phase 1 step 8").

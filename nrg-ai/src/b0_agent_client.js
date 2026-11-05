@@ -132,7 +132,7 @@ const AG_APP_HTML = `<!DOCTYPE html>
 
 function agentAppClient() {
   var window = globalThis, document = window.document, navigator = window.navigator;
-  var state = { user: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
+  var state = { user: null, access: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
   (function() {
     try {
       var q = new URLSearchParams(window.location.search);
@@ -170,6 +170,7 @@ function agentAppClient() {
     return fetch(path, opts).then(function(r) {
       return r.json().catch(function() { return { ok: false, error: "Unexpected reply (" + r.status + ")." }; }).then(function(d) {
         if (r.status === 401 && path !== "/api/me" && path.indexOf("/api/auth/") !== 0) { state.user = null; render(); }
+        if (r.status === 402 && d.paywall) { state.access = d.access; render(); }
         return d;
       });
     }).catch(function() { return { ok: false, error: "You seem to be offline. Check your connection and try again." }; });
@@ -199,9 +200,9 @@ function agentAppClient() {
     app.appendChild(h("div", { class: "auth" }, [
       h("div", { class: "logo", html: MESH }),
       h("h1", { html: "Your real estate PA, <span>in your pocket.</span>" }),
-      h("p", {}, "Sign in with the email on your NRG Agent invitation. We'll send you a 6-digit code."),
+      h("p", {}, "Sign in with the email you used for your trial or subscription. We'll send you a 6-digit code."),
       form,
-      h("p", { class: "note" }, "NRG Agent is in a private beta for founding members. Not invited yet? Join the waitlist at nrgtech.ca/nrg-agent.")
+      h("p", { class: "note" }, "New here? Start the free 14-day trial at nrgtech.ca/nrg-agent, no card needed.")
     ]));
     email.focus();
   }
@@ -213,7 +214,7 @@ function agentAppClient() {
       e.preventDefault(); err.textContent = ""; btn.disabled = true;
       api("/api/auth/verify", { email: email, code: code.value }).then(function(d) {
         btn.disabled = false;
-        if (d.ok) { state.user = d.user; state.tab = "chat"; loadHistory(); } else err.textContent = d.error || "Something went wrong.";
+        if (d.ok) { state.user = d.user; state.access = d.access || null; state.tab = "chat"; if (d.access && d.access.allowed === false) render(); else loadHistory(); } else err.textContent = d.error || "Something went wrong.";
       });
     } }, [h("div", { class: "field" }, [h("label", { for: "code" }, "6-digit code"), code]), err, btn]);
     app.innerHTML = "";
@@ -228,8 +229,43 @@ function agentAppClient() {
   }
 
   /* ---------- shell ---------- */
+  function renderPaywall() {
+    var a = state.access || {};
+    var ended = a.reason === "trial_ended", sub = a.reason === "subscription_ended";
+    var busy = h("span", { class: "note" });
+    app.innerHTML = "";
+    app.appendChild(h("div", { class: "auth" }, [
+      h("div", { class: "logo", html: MESH }),
+      h("h1", { html: ended ? "Your free trial <span>has ended.</span>" : sub ? "Your subscription <span>has ended.</span>" : "This account <span>isn't active.</span>" }),
+      h("p", {}, ended ? "Pick a plan and you're back in within minutes. Everything you added is kept for 30 days: clients, notes, to-dos, drafts and your connections."
+        : sub ? "Restart your plan and everything is still here: clients, notes, to-dos, drafts and your connections."
+        : "Start the free 14-day trial at nrgtech.ca/nrg-agent or pick a plan, and sign in again with this email."),
+      h("a", { class: "btn pri block", href: a.pricing_url || "https://nrgtech.ca/pricing?tab=agent", target: "_blank", rel: "noopener" }, "See the plans"),
+      h("button", { class: "btn block", style: "margin-top:10px", onclick: function() { busy.textContent = "Checking…"; api("/api/me?recheck=1").then(function(d) { if (d.ok && d.access && d.access.allowed) { state.access = d.access; state.user = d.user || state.user; loadHistory(); } else busy.textContent = "Not active yet. If you just subscribed, give it a minute and tap again."; }); } }, "I've subscribed, let me in"),
+      busy,
+      h("p", { class: "note", style: "margin-top:14px" }, [sub ? h("a", { href: a.billing_url || "https://nrgtech.ca/billing", target: "_blank", rel: "noopener" }, "Manage billing") : "Questions? Email info@nrgtech.ca", " · ", h("a", { href: "#", onclick: function(e) { e.preventDefault(); api("/api/auth/logout", {}).then(function() { state.user = null; state.access = null; render(); }); } }, "Sign out")])
+    ]));
+  }
+  function planCard() {
+    var a = state.access || {};
+    var u = state.user || {};
+    var until = a.until ? new Date(a.until).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" }) : "";
+    var line = a.plan === "trial" ? "Free trial · " + (a.days_left || 1) + (a.days_left === 1 ? " day" : " days") + " left" + (until ? " (ends " + until + ")" : "")
+      : a.plan === "internal" ? "NRGTech account · all features"
+      : a.via_owner ? (a.label || "Plan") + " · seat on " + ((u.tenant && u.tenant.name) || a.via_owner)
+      : a.status === "canceling" || a.status === "canceled" ? (a.label || "Plan") + " · ends " + (until || "at the end of this period")
+      : (a.label || "Plan") + (a.billing === "annual" ? " · yearly" : a.billing === "monthly" ? " · monthly" : "");
+    var kids = [h("div", { class: "t" }, line), h("div", { class: "sub" }, a.mls ? "Includes the MLS® feed: listing search and alerts." : "No MLS® feed on this plan. NRG Agent Pro adds listing search and alerts.")];
+    var btns = [];
+    if (a.plan === "trial") btns.push(h("a", { class: "btn pri", href: a.pricing_url, target: "_blank", rel: "noopener" }, "Choose a plan"));
+    else if (a.plan && a.plan !== "internal" && a.plan !== "invited" && !a.via_owner) btns.push(h("a", { class: "btn", href: a.billing_url, target: "_blank", rel: "noopener" }, "Manage billing"));
+    if (a.plan === "trial" || (a.plan && !a.mls)) btns.push(h("a", { class: "btn", href: a.pricing_url, target: "_blank", rel: "noopener" }, a.plan === "trial" ? "Compare plans" : "Upgrade"));
+    if (btns.length) kids.push(h("div", { class: "row-btns", style: "margin-top:8px" }, btns));
+    return h("div", { class: "card" }, kids);
+  }
   function render() {
     if (!state.user) { renderAuth(); return; }
+    if (state.access && state.access.allowed === false) { renderPaywall(); return; }
     app.innerHTML = "";
     var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
     app.appendChild(h("div", { class: "top" }, [
@@ -574,6 +610,8 @@ function agentAppClient() {
       h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
       h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
     ]));
+    view.appendChild(h("h2", { class: "sec" }, "Your plan"));
+    view.appendChild(planCard());
     view.appendChild(h("h2", { class: "sec" }, "Notifications"));
     view.appendChild(notificationsCard());
     view.appendChild(h("h2", { class: "sec" }, "Morning brief"));
@@ -597,7 +635,7 @@ function agentAppClient() {
       h("div", { class: "sub" }, "The only automatic client message. It goes out only to leads who wrote in through your site, never to anyone whose consent is none, and it is logged."), apNote
     ]));
     view.appendChild(h("button", { class: "btn block", style: "margin-top:20px", onclick: function() { api("/api/auth/logout", {}).then(function() { state.user = null; state.messages = []; render(); }); } }, "Sign out"));
-    view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent beta · by NRGTech"));
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent · by NRGTech"));
   }
 
   /* ---------- install ---------- */
@@ -615,5 +653,5 @@ function agentAppClient() {
   window.addEventListener("beforeinstallprompt", function(e) { e.preventDefault(); state.installEvt = e; });
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function() { /* app works without it */ });
-  api("/api/me").then(function(d) { if (d.ok) { state.user = d.user; loadHistory(); } else render(); });
+  api("/api/me").then(function(d) { if (d.ok) { state.user = d.user; state.access = d.access || null; if (d.access && d.access.allowed === false) render(); else loadHistory(); } else render(); });
 }

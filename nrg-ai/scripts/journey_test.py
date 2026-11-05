@@ -168,7 +168,7 @@ def portal_2027():
         q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
         q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
 step("2027 proposal: portal confirm opens a subscription checkout (no deposit)", portal_2027)
-step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent Waitlist", "founding solo seats"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub", "/api/admin/agent/tenants/1/sms", "/api/admin/agent/tenants/1/website", "/api/admin/agent/tenants/1/mailchimp"]))
+step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent sign-ups", "founding solo seats", "on trial / trial ended"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub", "/api/admin/agent/tenants/1/sms", "/api/admin/agent/tenants/1/website", "/api/admin/agent/tenants/1/mailchimp"]))
 step("legacy inquiry shows its pricing model", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Pricing model: legacy"]))
 # ---------- final phase, client ----------
 step("client portal renders (final proposal + Confirm)", lambda: expect_page(http("GET", "/portal", CL), must=["Final proposal", 'id="portalConfirmBtn"']))
@@ -259,6 +259,15 @@ def agent_app():
     # Phase 1 step 1: every user has a tenant, OIH is tenant 1, connections list + sealed-credential round trip work live
     me = call("GET", "/api/me", cookie=cookie).json()
     if not (me.get("ok") and (me.get("user") or {}).get("tenant", {}).get("id")): raise AssertionError("no tenant on /api/me: %s" % me)
+    # go-live: /api/me carries the plan; the journey account is internal, an unknown email is refused with a reason, the public trial sign-up works end to end
+    if not ((me.get("access") or {}).get("allowed") and me["access"].get("plan") == "internal" and me["access"].get("mls")): raise AssertionError("access on /api/me: %s" % me.get("access"))
+    if gate.json().get("reason") != "no_account": raise AssertionError("gate reason: %s" % gate.body[:160])
+    tr = http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": em, "segment": "solo", "consent": True, "source": "journey"})
+    if tr.status != 200 or not tr.json().get("ok") or not tr.json().get("trial_ends"): raise AssertionError("trial sign-up: HTTP %d %s" % (tr.status, tr.body[:160]))
+    wl = q("SELECT status, trial_ends, plan FROM nrg_agent_waitlist WHERE email = ?", [em])
+    if not wl or wl[0]["status"] != "test" or not wl[0]["trial_ends"]: raise AssertionError("trial row: %s" % wl)
+    nc = http("POST", "/api/nrg-agent/trial", "", {"name": "x", "email": "nobody@example.com", "segment": "solo", "consent": False})
+    if nc.status != 400: raise AssertionError("trial without consent should be 400, got %d" % nc.status)
     oih = q("SELECT id, name, owner_user_id FROM ag_tenants WHERE id = 1")
     if not oih or oih[0]["name"] != "Ottawa Ideal Homes": raise AssertionError("tenant 1 is not Ottawa Ideal Homes: %s" % oih)
     cx = call("GET", "/api/connections", cookie=cookie).json()

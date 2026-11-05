@@ -88,6 +88,7 @@ async function agEnsureTables(env) {
   if (cols.indexOf("role") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN role TEXT").run();
   if (cols.indexOf("last_brief_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_brief_date TEXT").run();
   if (cols.indexOf("last_wrap_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_wrap_date TEXT").run();
+  if (cols.indexOf("access_json") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN access_json TEXT").run();
   const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
@@ -126,21 +127,69 @@ async function agLog(env, userId, type, detail) {
 }
 
 /* ---------- auth: 6-digit code by email (works inside an installed app, unlike magic links on iPhone) ---------- */
-async function agIsAllowed(env, email) {
-  if (AG_ALWAYS_ALLOWED.indexOf(email) >= 0) return true;
-  try {
-    await ensureNrgAgentWaitlistTable(env);
-    const r = await env.DB.prepare("SELECT status FROM nrg_agent_waitlist WHERE email = ?").bind(email).first();
-    return !!(r && (r.status === "invited" || r.status === "converted"));
-  } catch (e) { return false; }
+/* ---------- access (go-live 2026-11-05): who may use the app, on which plan ----------
+   internal (NRGTech + OIH), a paid NRG Agent tier (nrg_customers.agent_tier, from Stripe), a member of a tenant whose owner pays,
+   a 14-day trial (nrg_agent_waitlist.status = trial, trial_ends), or a grandfathered invited/converted row. Everything else is blocked
+   with a reason the client turns into a screen. The MLS® feed (search + alerts) belongs to Pro and up, trials and internal. */
+const AG_PLAN_LABELS = { internal: "NRGTech", trial: "Free trial", invited: "Founding member", "solo-assist": "NRG Agent Assist", "solo-pro": "NRG Agent Pro", team: "NRG Agent Team", brokerage: "NRG Agent Brokerage" };
+const AG_PLANS_WITH_MLS = ["internal", "trial", "invited", "solo-pro", "team", "brokerage"];
+function agAccessShape(plan, reason, until, extra) {
+  const allowed = !reason;
+  return Object.assign({ allowed: allowed, plan: allowed ? plan : null, label: allowed ? (AG_PLAN_LABELS[plan] || plan) : null, reason: reason || null, until: until || null,
+    mls: allowed && AG_PLANS_WITH_MLS.indexOf(plan) >= 0, checked_at: agNow() }, extra || {});
 }
+async function agAccess(env, email, depth) {
+  email = String(email || "").toLowerCase();
+  if (AG_ALWAYS_ALLOWED.indexOf(email) >= 0) return agAccessShape("internal");
+  const now = agNow();
+  let cust = null;
+  try { await ensureNrgCustomersTable(env); cust = await env.DB.prepare("SELECT agent_tier, status, period_end, billing FROM nrg_customers WHERE email = ? AND agent_tier IS NOT NULL AND agent_tier <> '' AND status <> 'checkout_started' ORDER BY id DESC LIMIT 1").bind(email).first(); } catch (e) { cust = null; }
+  if (cust) {
+    if (cust.status === "canceled" && !(cust.period_end && cust.period_end > now)) return agAccessShape(null, "subscription_ended", cust.period_end, { plan_was: cust.agent_tier });
+    return agAccessShape(cust.agent_tier, null, cust.status === "canceling" || cust.status === "canceled" ? cust.period_end : null, { billing: cust.billing || "monthly", status: cust.status, renews: cust.status === "active" || cust.status === "trialing" || cust.status === "past_due" });
+  }
+  /* a member of a tenant whose owner holds the plan (Team and Brokerage seats) */
+  if (!depth) {
+    try {
+      const u = await env.DB.prepare("SELECT u.id, t.owner_user_id, o.email AS owner_email FROM ag_users u JOIN ag_tenants t ON t.id = u.tenant_id JOIN ag_users o ON o.id = t.owner_user_id WHERE u.email = ?").bind(email).first();
+      if (u && u.owner_email && u.owner_email !== email) { const o = await agAccess(env, u.owner_email, 1); if (o.allowed && (o.plan === "team" || o.plan === "brokerage" || o.plan === "internal")) return agAccessShape(o.plan, null, o.until, { via_owner: u.owner_email }); }
+    } catch (e) { /* no tenant yet */ }
+  }
+  let w = null;
+  try { await ensureNrgAgentTrialColumns(env); w = await env.DB.prepare("SELECT status, trial_ends, plan FROM nrg_agent_waitlist WHERE email = ?").bind(email).first(); } catch (e) { w = null; }
+  if (w && w.status === "trial") {
+    if (w.trial_ends && w.trial_ends > now) return agAccessShape("trial", null, w.trial_ends, { days_left: Math.max(1, Math.ceil((new Date(w.trial_ends).getTime() - Date.now()) / 86400000)) });
+    return agAccessShape(null, "trial_ended", w.trial_ends);
+  }
+  if (w && (w.status === "invited" || w.status === "converted" || w.status === "test")) return agAccessShape("invited");
+  return agAccessShape(null, "no_account");
+}
+/* cached on ag_users.access_json for an hour; recheck=true after a payment or an admin change */
+async function agAccessFor(env, user, recheck) {
+  let a = null; try { a = user.access_json ? JSON.parse(user.access_json) : null; } catch (e) { a = null; }
+  if (a && !recheck && a.checked_at && new Date(a.checked_at).getTime() > Date.now() - 3600 * 1000 && !(a.until && a.until < agNow() && a.allowed)) { user._access = a; return a; }
+  a = await agAccess(env, user.email);
+  user.access_json = JSON.stringify(a); user._access = a;
+  try { await env.DB.prepare("UPDATE ag_users SET access_json = ? WHERE id = ?").bind(user.access_json, user.id).run(); } catch (e) { /* cache only */ }
+  return a;
+}
+function agAccessPublic(a) {
+  if (!a) return null;
+  return { allowed: a.allowed, plan: a.plan, label: a.label, reason: a.reason, until: a.until, days_left: a.days_left || null, mls: !!a.mls, billing: a.billing || null, renews: !!a.renews, status: a.status || null, via_owner: a.via_owner || null,
+    pricing_url: "https://nrgtech.ca/pricing?tab=agent", billing_url: "https://nrgtech.ca/billing", trial_url: "https://nrgtech.ca/nrg-agent#waitlist" };
+}
+async function agIsAllowed(env, email) { return (await agAccess(env, email)).allowed; }
 
 async function agAuthStart(request, env) {
   let body = {}; try { body = await request.json(); } catch (e) { return agJson({ ok: false, error: "Invalid request." }, 400); }
   const email = agClip(body.email, 200).toLowerCase();
   if (!agEmailOk(email)) return agJson({ ok: false, error: "Enter a valid email address." }, 400);
-  if (!(await agIsAllowed(env, email))) {
-    return agJson({ ok: false, waitlist: true, error: "NRG Agent is in a private beta. Join the waitlist at nrgtech.ca/nrg-agent and we'll invite you as seats open." }, 403);
+  const access = await agAccess(env, email);
+  if (!access.allowed) {
+    const msg = access.reason === "trial_ended" ? "Your free trial has ended. Pick a plan at nrgtech.ca/nrg-agent and you're back in within minutes; everything you added is still here."
+      : access.reason === "subscription_ended" ? "Your NRG Agent subscription has ended. Restart it at nrgtech.ca/nrg-agent and sign in again."
+      : "We don't have an NRG Agent account for this email. Start the free " + OFFER_2027.terms.trialDays + "-day trial at nrgtech.ca/nrg-agent, no card needed.";
+    return agJson({ ok: false, waitlist: true, reason: access.reason, error: msg }, 403);
   }
   const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
   const recent = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_login_codes WHERE email = ? AND created_at > ?").bind(email, hourAgo).first();
@@ -184,8 +233,9 @@ async function agAuthVerify(request, env) {
   await env.DB.prepare("INSERT INTO ag_sessions (token_hash, user_id, created_at, expires_at, user_agent) VALUES (?,?,?,?,?)")
     .bind(await agSha256(token), user.id, agNow(), new Date(Date.now() + 90 * 86400 * 1000).toISOString(), agClip(request.headers.get("user-agent"), 200)).run();
   const tenant = await agTenantFor(env, user);
-  await agLog(env, user.id, "signed_in", "tenant " + tenant.id);
-  return agJson({ ok: true, user: agPublicUser(user, tenant) }, 200, { "set-cookie": "ag_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + (90 * 86400) });
+  const access = await agAccessFor(env, user, true);
+  await agLog(env, user.id, "signed_in", "tenant " + tenant.id + " plan " + (access.plan || access.reason));
+  return agJson({ ok: true, user: agPublicUser(user, tenant), access: agAccessPublic(access) }, 200, { "set-cookie": "ag_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + (90 * 86400) });
 }
 
 async function agSessionUser(request, env) {
@@ -1727,8 +1777,10 @@ async function agRunJobs(env, opts) {
   const users = opts.onlyUserId
     ? [await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(opts.onlyUserId).first()].filter(Boolean)
     : ((await env.DB.prepare("SELECT * FROM ag_users WHERE email <> 'journey-test@nrgtech.ca'").all()).results) || [];
+  if (!opts.onlyUserId) { try { const r = await agJobTrialMail(env); if (r.sent) out.trial_mail = r.sent; } catch (e) { out.errors.push("trial_mail: " + String(e && e.message || e)); } }
   for (let i = 0; i < users.length; i++) {
     const u = users[i]; out.users++;
+    try { if (!(await agAccessFor(env, u, false)).allowed) { out.blocked = (out.blocked || 0) + 1; continue; } } catch (e) { /* on doubt, keep serving */ }
     try { const r = await agJobReminders(env, u, local); out.reminders += r.due; out.pushes += r.pushed; } catch (e) { out.errors.push("reminders u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agMailSync(env, await agTenantFor(env, u), u, local); if (r.connected) { out.mail = (out.mail || 0) + r.new; out.pushes += r.pushed || 0; } } catch (e) { out.errors.push("mail u" + u.id + ": " + String(e && e.message || e)); }
     try {
@@ -1751,6 +1803,33 @@ async function agRunJobs(env, opts) {
   }
   return out;
 }
+/* Trial reminder emails (go-live): "4 days left", "last day" and "ended" once each, tracked in nrg_agent_waitlist.reminder_json. Converted rows never get them. */
+async function agJobTrialMail(env) {
+  const out = { sent: 0 };
+  if (!env.RESEND_API_KEY) return out;
+  await ensureNrgAgentTrialColumns(env);
+  const rows = ((await env.DB.prepare("SELECT id, email, name, trial_ends, reminder_json FROM nrg_agent_waitlist WHERE status = 'trial' AND trial_ends IS NOT NULL AND trial_ends > ? LIMIT 200").bind(new Date(Date.now() - 3 * 86400000).toISOString()).all()).results) || [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; let sent = {}; try { sent = r.reminder_json ? JSON.parse(r.reminder_json) : {}; } catch (e) { sent = {}; }
+    const left = (new Date(r.trial_ends).getTime() - Date.now()) / 86400000;
+    const key = left <= 0 ? "ended" : left <= 1 ? "last_day" : left <= 4 ? "four_days" : null;
+    if (!key || sent[key]) continue;
+    const first = String(r.name || "").split(/\s+/)[0] || "there", days = Math.max(1, Math.ceil(left));
+    const subject = key === "ended" ? "Your NRG Agent trial has ended" : key === "last_day" ? "Last day of your NRG Agent trial" : days + " days left on your NRG Agent trial";
+    const lead = key === "ended" ? "Your free trial ended today. Everything you added (clients, notes, to-dos, drafts) is kept for 30 days, and a plan brings it all back the moment you subscribe."
+      : key === "last_day" ? "Your free trial ends today. Pick a plan now and nothing changes: same sign-in, same clients, same morning brief tomorrow."
+      : "You have " + days + " days left on your free trial. Pick a plan before it ends and nothing changes: same sign-in, same clients, same morning brief.";
+    const html = "<div style=\"font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#13131a;max-width:560px\"><p>Hi " + agEsc(first) + ",</p><p>" + lead + "</p>" +
+      "<p><a href=\"https://nrgtech.ca/pricing?tab=agent\" style=\"display:inline-block;background:#1f7d90;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600\">See the plans</a></p>" +
+      "<p>NRG Agent Assist from " + agMoneyShort(OFFER_2027.agentTiers[0].monthly) + "/month, NRG Agent Pro with your MLS® feed, Team and Brokerage for more than one agent. No contract, cancel any time.</p>" +
+      "<p>Questions or something didn't work the way you expected? Reply to this email; a person answers.</p><p style=\"color:#676a76\">NRG Agent by NRGTech · Ottawa</p></div>";
+    const resp = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + env.RESEND_API_KEY },
+      body: JSON.stringify({ from: env.RESEND_FROM_VISITOR || "NRGTech <hello@send.nrgtech.ca>", to: [r.email], reply_to: "info@nrgtech.ca", subject: subject, html: html }) }).catch(function() { return null; });
+    if (resp && resp.ok) { sent[key] = agNow(); out.sent++; await env.DB.prepare("UPDATE nrg_agent_waitlist SET reminder_json = ? WHERE id = ?").bind(JSON.stringify(sent), r.id).run(); }
+  }
+  return out;
+}
+function agMoneyShort(n) { const x = Number(n) || 0; return "$" + x.toLocaleString("en-CA", { minimumFractionDigits: Math.abs(x % 1) > 0.001 ? 2 : 0, maximumFractionDigits: 2 }); }
 /* Cron entry point (the Worker's scheduled handler, wired in by scripts/patch_b0_agent.py). Everything is caught: a failing job can never surface as an error. */
 async function agScheduled(event, env) {
   if (!env.DB) return;
@@ -1943,6 +2022,7 @@ async function agRunTool(env, user, name, input, cards) {
     return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
   }
   if (name === "search_listings") {
+    if (user._access && !user._access.mls) return { error: "The MLS® feed isn't part of the " + (user._access.label || "current") + " plan. Moving to NRG Agent Pro at nrgtech.ca/billing adds it; tell the agent that in one line and offer to help another way." };
     if (!user._feed) return { error: "No MLS® feed is connected for this account yet. NRGTech connects it during onboarding." };
     let r; try { r = await agFeedSearch(env, user._tenant, input, null); } catch (e) { return { error: agClip(String(e && e.message || e), 200) }; }
     if (r.error) return r;
@@ -2258,8 +2338,10 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/leads/in" && request.method === "POST") return agLeadInbound(request, env);
   const cb = path.match(/^\/api\/connect\/([a-z]+)\/callback$/);
   if (cb && request.method === "GET") return agConnectCallback(env, user, url, cb[1]);
-  if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user, await agTenantFor(env, user)) }) : agJson({ ok: false, signed_in: false }, 401);
+  if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user, await agTenantFor(env, user)), access: agAccessPublic(await agAccessFor(env, user, url.searchParams.get("recheck") === "1")) }) : agJson({ ok: false, signed_in: false }, 401);
   if (!user) return agJson({ ok: false, error: "Please sign in again.", signed_in: false }, 401);
+  const access = await agAccessFor(env, user, false);
+  if (!access.allowed && path !== "/api/auth/logout") return agJson({ ok: false, paywall: true, access: agAccessPublic(access), error: access.reason === "trial_ended" ? "Your free trial has ended." : access.reason === "subscription_ended" ? "Your subscription has ended." : "This account isn't active." }, 402);
   if (path === "/api/auth/logout" && request.method === "POST") {
     const m = /(?:^|;\s*)ag_session=([a-f0-9]{64})/.exec(request.headers.get("cookie") || "");
     if (m) await env.DB.prepare("DELETE FROM ag_sessions WHERE token_hash = ?").bind(await agSha256(m[1])).run();

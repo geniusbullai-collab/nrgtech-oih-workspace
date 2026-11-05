@@ -1,6 +1,13 @@
 /* A5 (2026-10-27): admin Waitlist and Customers tabs, MLS® feed onboarding tracker, 2027 price card on inquiries.
    Source: nrg-ai/src/a5_admin.js, inserted by scripts/patch_a5_admin.py. Routes run inside the authenticated admin block. */
-const A5_WAITLIST_STATUSES = ["waiting", "invited", "converted", "removed", "test"];
+const A5_WAITLIST_STATUSES = ["waiting", "invited", "trial", "converted", "removed", "test"];
+function a5TrialCell(r) {
+  if (r.status === "converted") return `<span style="color:#30d158;">Subscribed</span>${r.plan ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.plan)}</div>` : ""}`;
+  if (r.status !== "trial" || !r.trial_ends) return `<span style="color:#a1a1a6;">—</span>`;
+  const left = (new Date(r.trial_ends).getTime() - Date.now()) / 86400000;
+  const label = left <= 0 ? `<span style="color:#ff6b6b;">Ended ${a5Date(r.trial_ends)}</span>` : `<span style="color:${left <= 4 ? "#ffd60a" : "#30d158"};">${Math.ceil(left)} day${Math.ceil(left) === 1 ? "" : "s"} left</span><div style="font-size:12px;color:#a1a1a6;">ends ${a5Date(r.trial_ends)}</div>`;
+  return `${label}<form method="POST" action="/api/admin/waitlist/${r.id}/extend" style="margin-top:4px;"><button class="admin-btn" style="padding:3px 8px;font-size:12px;">+7 days</button></form>`;
+}
 const A5_MLS_STEPS = [
   ["not_started", "Not started"],
   ["board_application", "Board IDX/VOW application sent"],
@@ -45,28 +52,35 @@ async function handleA5WaitlistPage(request, env, session) {
     const opts = A5_WAITLIST_STATUSES.map(function(s) { return `<option value="${s}" ${s === r.status ? "selected" : ""}>${s}</option>`; }).join("");
     return `<tr>
       <td><b>${a5Esc(r.name)}</b><div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.email)}</div></td>
+      <td>${a5TrialCell(r)}</td>
       <td>${a5Esc(OFFER_2027.segments[r.segment] ? OFFER_2027.segments[r.segment].label : r.segment)}${r.company ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.company)}</div>` : ""}</td>
       <td>${a5Esc(r.source || "")}<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.country || "")}</div></td>
       <td><details><summary style="cursor:pointer;font-size:12.5px;">${a5Date(r.consent_at)}</summary><div style="font-size:12px;color:#a1a1a6;max-width:320px;margin-top:6px;">${a5Esc(r.consent_text)}</div></details></td>
       <td>${a5Date(r.created_at)}</td>
       <td><form method="POST" action="/api/admin/waitlist/${r.id}/status" style="display:flex;gap:6px;align-items:center;"><select name="status" onchange="this.form.submit()" style="background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:5px 8px;">${opts}</select></form></td>
     </tr>`;
-  }).join("") : `<tr><td colspan="6"><div class="admin-empty">Nobody on the waitlist yet. Sign-ups from nrgtech.ca/nrg-agent and the NRG AI chat appear here.</div></td></tr>`;
+  }).join("") : `<tr><td colspan="7"><div class="admin-empty">No sign-ups yet. Free trials from nrgtech.ca/nrg-agent, subscriptions from Stripe and NRG AI chat sign-ups appear here.</div></td></tr>`;
+  const nowIso = new Date().toISOString();
+  const onTrial = real.filter(function(r) { return r.status === "trial" && r.trial_ends && r.trial_ends > nowIso; }).length;
+  const endedTrial = real.filter(function(r) { return r.status === "trial" && !(r.trial_ends && r.trial_ends > nowIso); }).length;
+  const converted = real.filter(function(r) { return r.status === "converted"; }).length;
   const html = `
     <div class="admin-header">
-      <div><h1>NRG Agent Waitlist</h1><p>Sign-ups from the NRG Agent page and the NRG AI chat, each with its email-consent record.</p></div>
+      <div><h1>NRG Agent sign-ups</h1><p>Free trials, subscribers and earlier waitlist sign-ups, each with its email-consent record. A trial can be extended by a week; set a row to "invited" to open the app without a plan.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;"><a class="admin-btn" href="/admin/waitlist/export.csv">Export CSV</a><a class="admin-btn" href="/admin/waitlist${showTests ? "" : "?tests=1"}">${showTests ? "Hide test entries" : "Show test entries"}</a></div>
     </div>
     <div class="admin-card" style="display:flex;gap:28px;flex-wrap:wrap;">
-      <div><div style="font-size:28px;font-weight:700;">${real.length}</div><div style="font-size:12.5px;color:#a1a1a6;">on the list</div></div>
+      <div><div style="font-size:28px;font-weight:700;">${real.length}</div><div style="font-size:12.5px;color:#a1a1a6;">sign-ups</div></div>
+      <div><div style="font-size:28px;font-weight:700;">${onTrial} / ${endedTrial}</div><div style="font-size:12.5px;color:#a1a1a6;">on trial / trial ended</div></div>
+      <div><div style="font-size:28px;font-weight:700;">${converted}</div><div style="font-size:12.5px;color:#a1a1a6;">subscribed</div></div>
       <div><div style="font-size:28px;font-weight:700;">${count("solo")} / ${count("team")} / ${count("brokerage")}</div><div style="font-size:12.5px;color:#a1a1a6;">solo / team / brokerage</div></div>
       <div><div style="font-size:28px;font-weight:700;">${Math.min(founding, seats)} of ${seats}</div><div style="font-size:12.5px;color:#a1a1a6;">founding solo seats claimed (${a5Esc(offerMoney(OFFER_2027.terms.foundingMembers.lockedPrice))}/mo)</div></div>
     </div>
     <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table">
-      <thead><tr><th>Name</th><th>Segment</th><th>Source</th><th>Consent</th><th>Joined</th><th>Status</th></tr></thead>
+      <thead><tr><th>Name</th><th>Trial / plan</th><th>Segment</th><th>Source</th><th>Consent</th><th>Joined</th><th>Status</th></tr></thead>
       <tbody>${body}</tbody>
     </table></div></div>`;
-  return new Response(getAdminChrome("Waitlist — NRGTech Admin", "waitlist", session, html), { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
+  return new Response(getAdminChrome("NRG Agent sign-ups — NRGTech Admin", "waitlist", session, html), { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
 }
 
 async function handleA5WaitlistStatus(request, env, id) {
@@ -74,6 +88,18 @@ async function handleA5WaitlistStatus(request, env, id) {
   const status = String(f.get("status") || "");
   if (A5_WAITLIST_STATUSES.indexOf(status) < 0 || !env.DB) return a5Redirect("/admin/waitlist");
   await env.DB.prepare("UPDATE nrg_agent_waitlist SET status = ?, updated_at = ? WHERE id = ?").bind(status, new Date().toISOString(), id).run();
+  try { await env.DB.prepare("UPDATE ag_users SET access_json = NULL WHERE email = (SELECT email FROM nrg_agent_waitlist WHERE id = ?)").bind(id).run(); } catch (e) { /* the app rechecks within the hour anyway */ }
+  return a5Redirect("/admin/waitlist");
+}
+async function handleA5WaitlistExtend(env, id) {
+  if (!env.DB) return a5Redirect("/admin/waitlist");
+  await ensureNrgAgentTrialColumns(env);
+  const r = await env.DB.prepare("SELECT trial_ends FROM nrg_agent_waitlist WHERE id = ?").bind(id).first();
+  if (r) {
+    const base = Math.max(Date.now(), r.trial_ends ? new Date(r.trial_ends).getTime() : 0);
+    await env.DB.prepare("UPDATE nrg_agent_waitlist SET trial_ends = ?, status = 'trial', updated_at = ? WHERE id = ?").bind(new Date(base + 7 * 86400000).toISOString(), new Date().toISOString(), id).run();
+    try { await env.DB.prepare("UPDATE ag_users SET access_json = NULL WHERE email = (SELECT email FROM nrg_agent_waitlist WHERE id = ?)").bind(id).run(); } catch (e) { /* rechecked within the hour */ }
+  }
   return a5Redirect("/admin/waitlist");
 }
 
@@ -201,6 +227,8 @@ async function routeA5Admin(request, env, session, path) {
   if (path === "/admin/customers" && request.method === "GET") return handleA5CustomersPage(request, env, session);
   const w = path.match(/^\/api\/admin\/waitlist\/(\d+)\/status$/);
   if (w && request.method === "POST") return handleA5WaitlistStatus(request, env, w[1]);
+  const wx = path.match(/^\/api\/admin\/waitlist\/(\d+)\/extend$/);
+  if (wx && request.method === "POST") return handleA5WaitlistExtend(env, wx[1]);
   const f = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/feed$/);
   if (f && request.method === "POST") return agAdminSetFeed(request, env, parseInt(f[1], 10));
   const mc = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/mailchimp$/);
