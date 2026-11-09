@@ -102,7 +102,11 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
     if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
     if (/^https:\/\/[a-z]{2}\d+\.api\.mailchimp\.com\/3\.0\//.test(url)) {
       if (url.includes("/3.0/lists?") || url.endsWith("/3.0/lists")) return jsonRes({ lists: [{ id: "list1", name: "Local Audience", stats: { member_count: 2 } }, { id: "list2", name: "Second Audience", stats: { member_count: 0 } }] });
-      if (/\/3\.0\/lists\/[^/]+\/members/.test(url)) return jsonRes({ members: [{ email_address: "priya.shah@example.com", status: "subscribed", merge_fields: { FNAME: "Priya", LNAME: "Shah" }, last_changed: "2026-11-01T00:00:00+00:00" }], total_items: 1 });
+      if (/\/3\.0\/lists\/[^/]+\/members/.test(url)) return jsonRes({ members: [
+        { email_address: "priya.shah@example.com", status: "subscribed", merge_fields: { FNAME: "Priya", LNAME: "Shah" }, last_changed: "2026-11-01T00:00:00+00:00" },
+        { email_address: "Mark.Lalonde@Example.com", status: "subscribed", merge_fields: { FNAME: "Mark", LNAME: "Lalonde" }, last_changed: "2026-11-02T00:00:00+00:00" },
+        { email_address: " mark.lalonde@example.com ", status: "subscribed", merge_fields: { FNAME: "Mark", LNAME: "Lalonde" }, last_changed: "2026-11-02T00:00:01+00:00" }
+      ], total_items: 3 });
       return jsonRes({ title: "mock mailchimp: no route" }, 404);
     }
     if (url.startsWith("https://api.twilio.com/2010-04-01/")) {

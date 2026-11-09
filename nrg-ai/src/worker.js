@@ -4750,7 +4750,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-11-09T16:30:19Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-11-09T16:45:07Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* NRG Agent app, Track B Phase 0 (started 2026-10-28). Served on app.nrgtech.ca by this same Worker (hostname routing).
    Source: nrg-ai/src/b0_agent_app.js + b0_agent_client.js, inserted by scripts/patch_b0_agent.py.
    Phase 0 = installable web app, email-code sign-in (beta gate = waitlist "invited"), chat with tools (tasks, clients, notes,
@@ -5936,16 +5936,25 @@ async function agMcSync(env, tenant, opts) {
   if (!ownerId) return { connected: true, error: "This tenant has no owner user yet." };
   const meta = conn.meta || {};
   if (!meta.list_id) return { connected: true, error: "No audience chosen yet." };
-  const stats = { matched: 0, created: 0, express: 0, none: 0, pending: 0, pages: 0, total: meta.member_count || null };
+  /* Brief C (2026-11-09): one run at a time per tenant (the Connect pass and the cron walk once overlapped and inserted a member twice,
+     160 ms apart), and every address is normalised and remembered for the run so case/whitespace variants cannot become two clients. */
+  if (meta.running_since && new Date(meta.running_since).getTime() > Date.now() - 10 * 60000 && !opts.force) return { connected: true, skipped: "running", since: meta.running_since };
+  meta.running_since = agNow();
+  await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: conn.credentials, account: conn.account, scopes: conn.scopes, meta: meta });
+  const stats = { matched: 0, created: 0, express: 0, none: 0, pending: 0, pages: 0, duplicates: 0, total: meta.member_count || null };
   const since = !opts.full && meta.last_changed_seen ? "&since_last_changed=" + encodeURIComponent(meta.last_changed_seen) : "";
   let offset = 0, newest = meta.last_changed_seen || null;
+  const seen = new Set();
+  try {
   for (let page = 0; page < (opts.maxPages || 6); page++) {
     const d = await agMcGet(conn.credentials, "/lists/" + meta.list_id + "/members?count=500&offset=" + offset + "&fields=total_items,members.email_address,members.status,members.merge_fields,members.timestamp_opt,members.last_changed,members.tags" + since);
     stats.pages++; stats.total = d.total_items != null ? d.total_items : stats.total;
     const members = d.members || [];
     for (let i = 0; i < members.length; i++) {
-      const m = members[i], email = String(m.email_address || "").toLowerCase();
+      const m = members[i], email = String(m.email_address || "").trim().toLowerCase();
       if (!email) continue;
+      if (seen.has(email)) { stats.duplicates++; continue; }
+      seen.add(email);
       if (m.last_changed && (!newest || m.last_changed > newest)) newest = m.last_changed;
       const consent = m.status === "subscribed" ? "express" : (m.status === "unsubscribed" || m.status === "cleaned") ? "none" : null;
       const note = m.status === "subscribed" ? "Subscribed to the " + (meta.list_name || "newsletter") + " newsletter in Mailchimp" + (m.timestamp_opt ? " on " + String(m.timestamp_opt).slice(0, 10) : "") : m.status === "unsubscribed" ? "Unsubscribed from the Mailchimp newsletter" : m.status === "cleaned" ? "Email bounced in Mailchimp" : "Pending double opt-in in Mailchimp";
@@ -5970,6 +5979,7 @@ async function agMcSync(env, tenant, opts) {
     offset += members.length;
     if (members.length < 500) break;
   }
+  } finally { delete meta.running_since; }
   meta.last_changed_seen = newest; meta.member_count = stats.total; meta.stats = Object.assign({ at: agNow() }, stats);
   await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: conn.credentials, account: conn.account, scopes: conn.scopes, meta: meta });
   await agConnectionTouch(env, conn.id);
