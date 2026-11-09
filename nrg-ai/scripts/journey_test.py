@@ -155,14 +155,14 @@ def portal_2027():
         q("UPDATE proposals SET proposal_json = ?, project_stage = 'meeting_done', proposal_phase = 'final' WHERE id = ?", [json.dumps(p), PID])
         q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
         expect_page(http("GET", "/portal", CL), must=["Your monthly subscription is calculated", 'id="portalConfirmBtn"'])
-        expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["2027 pricing", "$197.99/mo"])
+        expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["2027 pricing", "$168.99/mo"])
         expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 1, 2]}))
         st = stage()["project_stage"]
         if st != "client_confirmed": raise AssertionError("stage %s, want client_confirmed (2027 must not auto-settle)" % st)
-        expect_page(http("GET", "/portal", CL), must=["Start Your Subscription", "$197.99/mo", "starts when NRG Agent launches"])
+        expect_page(http("GET", "/portal", CL), must=["Start Your Subscription", "$168.99/mo", "starts when NRG Agent launches"])
         d = expect_json(http("POST", "/api/portal/checkout", CL))
         if not str(d.get("url", "")).startswith("https://checkout.stripe.com"): raise AssertionError("expected a Stripe subscription checkout URL, got %s" % d)
-        return "confirm -> $197.99/mo subscription checkout (Presence + Local SEO + MLS; NRG Agent Pro waits for launch)"
+        return "confirm -> $168.99/mo subscription checkout (Presence + Local SEO + MLS; NRG Agent Pro waits for launch)"
     finally:
         q("UPDATE proposals SET proposal_json = ?, project_stage = ?, proposal_phase = ? WHERE id = ?", [orig, row["project_stage"], row["proposal_phase"], PID])
         q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
@@ -274,6 +274,15 @@ def agent_app():
     if call("POST", "/api/setup/sms", {"area_code": "000"}, cookie=cookie).status != 400: raise AssertionError("setup sms should refuse a bad area code")
     if call("POST", "/api/setup/feed", {"board": ""}, cookie=cookie).status != 400: raise AssertionError("setup feed should require a board")
     if not call("POST", "/api/setup/dismiss", {"hidden": False}, cookie=cookie).json().get("ok"): raise AssertionError("setup dismiss failed")
+    # go-live step 3: export works, deletion demands the exact email (and refuses the internal journey account), support needs text, honeypot swallows bots
+    ex = call("GET", "/api/account/export", cookie=cookie)
+    if ex.status != 200 or "attachment" not in (ex.headers.get("Content-Disposition") or ex.headers.get("content-disposition") or "") or ex.json().get("profile", {}).get("email") != em: raise AssertionError("account export: HTTP %d" % ex.status)
+    if call("POST", "/api/account/delete", {"confirm": "wrong"}, cookie=cookie).status != 400: raise AssertionError("delete with a wrong confirmation should be 400")
+    dl = call("POST", "/api/account/delete", {"confirm": em}, cookie=cookie)
+    if dl.status != 400 or "NRGTech-managed" not in dl.body: raise AssertionError("internal account deletion should be refused: HTTP %d %s" % (dl.status, dl.body[:120]))
+    if call("POST", "/api/support", {"message": ""}, cookie=cookie).status != 400: raise AssertionError("support with no text should be 400")
+    hp = http("POST", "/api/nrg-agent/trial", "", {"name": "Bot", "email": "journey-honeypot@example.com", "segment": "solo", "consent": True, "website": "spam"})
+    if hp.status != 200 or q("SELECT COUNT(*) AS c FROM nrg_agent_waitlist WHERE email = ?", ["journey-honeypot@example.com"])[0]["c"] != 0: raise AssertionError("honeypot should answer ok and store nothing")
     oih = q("SELECT id, name, owner_user_id FROM ag_tenants WHERE id = 1")
     if not oih or oih[0]["name"] != "Ottawa Ideal Homes": raise AssertionError("tenant 1 is not Ottawa Ideal Homes: %s" % oih)
     cx = call("GET", "/api/connections", cookie=cookie).json()

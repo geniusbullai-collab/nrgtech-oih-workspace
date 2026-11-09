@@ -742,6 +742,23 @@ function agentAppClient() {
       h("label", { for: "apAfter", style: "display:flex;gap:10px;align-items:center;margin-top:6px" }, [ap, h("span", {}, "Send the first reply to a new web lead by itself after 9 pm")]),
       h("div", { class: "sub" }, "The only automatic client message. It goes out only to leads who wrote in through your site, never to anyone whose consent is none, and it is logged."), apNote
     ]));
+    view.appendChild(h("h2", { class: "sec" }, "Help"));
+    var helpTa = h("textarea", { rows: "3", placeholder: "What happened, or what do you need? A person answers by email.", style: "width:100%;font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" });
+    var helpNote = h("div", { class: "note", role: "status" }), helpBtn = h("button", { class: "btn pri" }, "Send to NRGTech");
+    helpBtn.onclick = function() { helpBtn.disabled = true; helpNote.textContent = "Sending…"; api("/api/support", { message: helpTa.value.trim() }).then(function(d) { helpBtn.disabled = false; helpNote.textContent = d.text || d.error || ""; if (d.ok) helpTa.value = ""; }); };
+    view.appendChild(h("div", { class: "card" }, [helpTa, h("div", { class: "row-btns", style: "align-items:center" }, [helpBtn, helpNote]), h("div", { class: "sub" }, "Or email info@nrgtech.ca. Replies come to " + u.email + ".")]));
+    view.appendChild(h("h2", { class: "sec" }, "Your data"));
+    var delNote = h("div", { class: "note", role: "status" });
+    view.appendChild(h("div", { class: "card" }, [
+      h("div", { class: "sub" }, "Everything you add belongs to you. Export it as a file any time, or delete the account and all of it" + (u.tenant && u.tenant.role === "owner" ? ", including your connections, texting number and any teammates" : "") + ". A deleted account cancels its subscription at the end of the paid period."),
+      h("div", { class: "row-btns", style: "margin-top:6px" }, [
+        h("a", { class: "btn", href: "/api/account/export", download: "" }, "Export my data"),
+        h("button", { class: "btn", style: "color:var(--red)", onclick: function() {
+          var typed = window.prompt("This deletes your NRG Agent account and all its data" + (u.tenant && u.tenant.role === "owner" ? ", including teammates," : "") + " and cannot be undone. Type your email address to confirm:");
+          if (typed === null) return;
+          delNote.textContent = "Deleting…";
+          api("/api/account/delete", { confirm: typed.trim() }).then(function(d) { if (d.ok) { state.user = null; state.access = null; state.setup = null; state.messages = []; render(); window.alert("Your account has been deleted. Thank you for trying NRG Agent."); } else delNote.textContent = d.error || "Couldn't delete."; });
+        } }, "Delete my account")]), delNote]));
     view.appendChild(h("button", { class: "btn block", style: "margin-top:20px", onclick: function() { api("/api/auth/logout", {}).then(function() { state.user = null; state.messages = []; render(); }); } }, "Sign out"));
     view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent · by NRGTech"));
   }

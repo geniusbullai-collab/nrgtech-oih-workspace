@@ -488,6 +488,7 @@ ${a2Section("Questions", "Good to know.", "", faq)}
           <select name="segment"><option value="solo">A solo agent</option><option value="team">On a team</option><option value="brokerage">A broker or brokerage</option></select>
         </label>
         <label><span>Brokerage or team <em>(optional)</em></span><input name="company" autocomplete="organization" maxlength="160"></label>
+        <label class="a2-hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
         <label class="a2-check"><input type="checkbox" name="consent" value="yes"> ${escapeHtml(A2_CONSENT_TEXT)}</label>
         <button type="submit" class="btn btn-primary">Start free trial</button>
         <div class="a2-form-msg" id="a2WaitlistMsg" role="status"></div>
@@ -750,6 +751,7 @@ function a2WaitlistClient() {
       email: form.elements.email.value.trim(),
       segment: form.elements.segment.value,
       company: form.elements.company.value.trim(),
+      website: form.elements.website ? form.elements.website.value : "",
       consent: form.elements.consent.checked,
       source: window.location.pathname
     };
@@ -785,7 +787,7 @@ const A2_CONSENT_TEXT = "Yes, NRGTech may email me about my NRG Agent trial, tip
    gate (agAccess) lets it in until then. Converting (Stripe webhook) flips the row to "converted" with the plan. */
 async function ensureNrgAgentTrialColumns(env) {
   await ensureNrgAgentWaitlistTable(env);
-  for (const col of [["trial_ends", "TEXT"], ["plan", "TEXT"], ["reminder_json", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_agent_waitlist ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
+  for (const col of [["trial_ends", "TEXT"], ["plan", "TEXT"], ["reminder_json", "TEXT"], ["ip_hash", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_agent_waitlist ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
 }
 async function startNrgAgentTrial(env, ctx, input) {
   const name = String(input.name || "").trim().slice(0, 120), email = String(input.email || "").trim().toLowerCase().slice(0, 200);
@@ -794,13 +796,18 @@ async function startNrgAgentTrial(env, ctx, input) {
   if (!env.DB) return { ok: false, error: "Sign-up isn't available right now.", status: 503 };
   const now = new Date().toISOString(), isTest = email === "journey-test@nrgtech.ca";
   await ensureNrgAgentTrialColumns(env);
+  const ipHash = input.ip ? (await agSha256("trial:" + input.ip)).slice(0, 32) : null;
+  if (ipHash && !isTest) {
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS c FROM nrg_agent_waitlist WHERE ip_hash = ? AND created_at > ? AND email <> ?").bind(ipHash, new Date(Date.now() - 86400 * 1000).toISOString(), email).first();
+    if (recent && recent.c >= 3) return { ok: false, status: 429, error: "Too many sign-ups from this connection today. Email info@nrgtech.ca and we set you up by hand." };
+  }
   const ends = new Date(Date.now() + OFFER_2027.terms.trialDays * 86400 * 1000).toISOString();
   const existing = await env.DB.prepare("SELECT id, status, trial_ends FROM nrg_agent_waitlist WHERE email = ?").bind(email).first();
   if (existing && existing.status === "converted") return { ok: true, already: true, converted: true, app_url: "https://app.nrgtech.ca" };
   if (existing && existing.status === "trial" && existing.trial_ends && existing.trial_ends > now) return { ok: true, already: true, app_url: "https://app.nrgtech.ca", trial_ends: existing.trial_ends };
   if (existing && existing.status === "trial") return { ok: false, status: 409, error: "Your free trial has already run. Pick a plan at nrgtech.ca/pricing and you're back in within minutes." };
   if (existing) await env.DB.prepare("UPDATE nrg_agent_waitlist SET updated_at = ?, name = ?, segment = ?, company = COALESCE(?, company), consent_text = ?, consent_at = ?, status = ?, trial_ends = ?, plan = 'trial', reminder_json = NULL WHERE id = ?").bind(now, name, segment, company || null, A2_CONSENT_TEXT, now, isTest ? "test" : "trial", ends, existing.id).run();
-  else await env.DB.prepare("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, company, source, consent_text, consent_at, country, status, trial_ends, plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(now, now, email, name, segment, company || null, String(input.source || "").slice(0, 120) || null, A2_CONSENT_TEXT, now, String(input.country || "").slice(0, 8) || null, isTest ? "test" : "trial", ends, "trial").run();
+  else await env.DB.prepare("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, company, source, consent_text, consent_at, country, status, trial_ends, plan, ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(now, now, email, name, segment, company || null, String(input.source || "").slice(0, 120) || null, A2_CONSENT_TEXT, now, String(input.country || "").slice(0, 8) || null, isTest ? "test" : "trial", ends, "trial", ipHash).run();
   if (!isTest && env.RESEND_API_KEY) {
     const first = name.split(/\s+/)[0];
     const send = function(to, subject, html, from) { return fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + env.RESEND_API_KEY }, body: JSON.stringify({ from: from, to: [to], subject: subject, html: html, reply_to: "info@nrgtech.ca" }) }).catch(function() {}); };
@@ -821,7 +828,9 @@ async function handleNrgAgentTrial(request, env, ctx) {
   const json = function(obj, status) { return new Response(JSON.stringify(obj), { status: status || 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); };
   let body; try { body = await request.json(); } catch (e) { return json({ ok: false, error: "Invalid request." }, 400); }
   if (body.consent !== true) return json({ ok: false, error: "Please tick the consent box so we can email you your sign-in details." }, 400);
-  const r = await startNrgAgentTrial(env, ctx, { name: body.name, email: body.email, segment: body.segment, company: body.company, source: body.source, country: request.headers.get("cf-ipcountry") || "" });
+  /* honeypot: the hidden "website" field is filled only by bots; answer success and do nothing */
+  if (String(body.website || "").trim()) return json({ ok: true, already: false, app_url: "https://app.nrgtech.ca" });
+  const r = await startNrgAgentTrial(env, ctx, { name: body.name, email: body.email, segment: body.segment, company: body.company, source: body.source, country: request.headers.get("cf-ipcountry") || "", ip: request.headers.get("cf-connecting-ip") || "" });
   return r.ok ? json(r) : json({ ok: false, error: r.error }, r.status || 400);
 }
 
@@ -1199,6 +1208,7 @@ const A2_CSS = `
   .a2-form label em { font-style: normal; font-weight: 400; color: var(--text-muted); }
   .a2-form input:not([type=checkbox]), .a2-form select { font: 500 15px var(--font-sans); color: var(--text); background: var(--bg); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; outline: none; width: 100%; }
   .a2-form input:focus, .a2-form select:focus { border-color: var(--accent); }
+  .a2-form .a2-hp { position: absolute !important; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
   .a2-form .a2-check { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; line-height: 1.5; }
   .a2-form .a2-check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
   .a2-form .btn { grid-column: 1 / -1; justify-self: start; }

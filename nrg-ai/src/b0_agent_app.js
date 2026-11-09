@@ -665,7 +665,14 @@ async function agResend(env, to, subject, html, from) {
 /* ---------- Set up (go-live step 1, 2026-11-05): the owner connects everything themselves ----------
    GET /api/setup = checklist; POST /api/setup/{fub,mailchimp,sms,website,feed,dismiss,team/invite,team/remove}; GET /api/setup/team. Owner only. */
 function agIsOwner(tenant, user) { return !!(tenant && user && (tenant.owner_user_id === user.id || user.role === "owner")); }
+/* A self-serve tenant starts as "solo"; once its owner pays for Team or Brokerage, the tenant follows the plan (seats, pricing labels). */
+async function agTenantSegmentSync(env, tenant, access) {
+  const want = access && (access.plan === "team" || access.plan === "brokerage") ? access.plan : null;
+  if (want && tenant.segment !== want && tenant.id !== 1) { tenant.segment = want; await env.DB.prepare("UPDATE ag_tenants SET segment = ?, updated_at = ? WHERE id = ?").bind(want, agNow(), tenant.id).run(); }
+  return tenant;
+}
 async function agSetupState(env, tenant, user, access) {
+  await agTenantSegmentSync(env, tenant, access);
   const conns = await agConnectionList(env, tenant, user);
   const on = function(k) { const c = conns.filter(function(x) { return x.kind === k; })[0]; return !!(c && c.status === "connected"); };
   const ts = agTenantSettings(tenant);
@@ -731,6 +738,7 @@ async function agSetupApi(request, env, user, path, url) {
   if (path === "/api/setup/team/invite") {
     const email = agClip(b.email, 200).toLowerCase(), name = agClip(b.name, 120);
     if (!agEmailOk(email)) return agJson({ ok: false, text: "Enter a valid email address." }, 400);
+    await agTenantSegmentSync(env, tenant, access);
     const seg = OFFER_2027.segments[tenant.segment] || OFFER_2027.segments.solo;
     const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
     if (seg.maxAgents <= 1) return agJson({ ok: false, text: "Seats are part of the Team and Brokerage plans. Change plan at nrgtech.ca/billing and the invite button appears." }, 400);
@@ -968,10 +976,10 @@ async function agWebsiteKeyMake(env, tenant, labelIn) {
 const AG_TWILIO_API = "https://api.twilio.com/2010-04-01";
 function agTwilioReady(env) { return !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN); }
 function agTwilioAuth(env) { return "Basic " + btoa(env.TWILIO_ACCOUNT_SID + ":" + env.TWILIO_AUTH_TOKEN); }
-async function agTwilioCall(env, path, form) {
-  const r = await fetch(AG_TWILIO_API + "/Accounts/" + env.TWILIO_ACCOUNT_SID + path, { method: form ? "POST" : "GET", headers: Object.assign({ "Authorization": agTwilioAuth(env), "Accept": "application/json" }, form ? { "content-type": "application/x-www-form-urlencoded" } : {}), body: form ? new URLSearchParams(form).toString() : undefined, signal: AbortSignal.timeout(15000) });
+async function agTwilioCall(env, path, form, method) {
+  const r = await fetch(AG_TWILIO_API + "/Accounts/" + env.TWILIO_ACCOUNT_SID + path, { method: method || (form ? "POST" : "GET"), headers: Object.assign({ "Authorization": agTwilioAuth(env), "Accept": "application/json" }, form ? { "content-type": "application/x-www-form-urlencoded" } : {}), body: form ? new URLSearchParams(form).toString() : undefined, signal: AbortSignal.timeout(15000) });
   let d = {}; try { d = await r.json(); } catch (e) { d = {}; }
-  if (!r.ok) { const err = new Error(agClip(d.message || ("Twilio HTTP " + r.status), 200)); err.status = r.status; throw err; }
+  if (!r.ok && r.status !== 204) { const err = new Error(agClip(d.message || ("Twilio HTTP " + r.status), 200)); err.status = r.status; throw err; }
   return d;
 }
 function agE164(v) { const d = String(v || "").replace(/\D/g, ""); return d.length === 10 ? "+1" + d : d.length === 11 && d[0] === "1" ? "+" + d : null; }
@@ -1933,6 +1941,7 @@ async function agRunJobs(env, opts) {
     ? [await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(opts.onlyUserId).first()].filter(Boolean)
     : ((await env.DB.prepare("SELECT * FROM ag_users WHERE email <> 'journey-test@nrgtech.ca'").all()).results) || [];
   if (!opts.onlyUserId) { try { const r = await agJobTrialMail(env); if (r.sent) out.trial_mail = r.sent; } catch (e) { out.errors.push("trial_mail: " + String(e && e.message || e)); } }
+  if (!opts.onlyUserId) { try { const r = await agJobPurge(env); if (r.purged) out.purged = r.purged; } catch (e) { out.errors.push("purge: " + String(e && e.message || e)); } }
   for (let i = 0; i < users.length; i++) {
     const u = users[i]; out.users++;
     try { if (!(await agAccessFor(env, u, false)).allowed) { out.blocked = (out.blocked || 0) + 1; continue; } } catch (e) { /* on doubt, keep serving */ }
@@ -1983,6 +1992,113 @@ async function agJobTrialMail(env) {
     if (resp && resp.ok) { sent[key] = agNow(); out.sent++; await env.DB.prepare("UPDATE nrg_agent_waitlist SET reminder_json = ? WHERE id = ?").bind(JSON.stringify(sent), r.id).run(); }
   }
   return out;
+}
+const AG_CAPS = { trial_day: 150, paid_day: 600, trial_usd: 5, support_day: 10, purge_days: 30 };
+/* ---------- Account (go-live step 3): export, delete, 30-day purge, support ---------- */
+async function agAccountExport(env, user, tenant) {
+  const rows = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
+  const conns = (await agConnectionList(env, tenant, user)).filter(function(c) { return c.status === "connected"; }).map(function(c) { return { kind: c.kind, label: c.label, account: c.account, connected_at: c.connected_at, last_sync_at: c.last_sync_at }; });
+  return {
+    exported_at: agNow(), format: "NRG Agent export v1",
+    profile: { email: user.email, name: user.name, brokerage: user.brokerage, segment: user.segment, created_at: user.created_at, settings: agSettings(user), role: user.role || "member" },
+    tenant: { id: tenant.id, name: tenant.name, segment: tenant.segment },
+    clients: await rows("SELECT * FROM ag_clients WHERE user_id = ? ORDER BY id", [user.id]),
+    notes: await rows("SELECT id, client_id, text, created_at FROM ag_notes WHERE user_id = ? ORDER BY id", [user.id]),
+    tasks: await rows("SELECT * FROM ag_tasks WHERE user_id = ? ORDER BY id", [user.id]),
+    memory: await rows("SELECT id, text, created_at FROM ag_memory WHERE user_id = ? ORDER BY id", [user.id]),
+    messages: await rows("SELECT id, role, text, created_at FROM ag_messages WHERE user_id = ? ORDER BY id", [user.id]),
+    drafts: await rows("SELECT id, kind, to_addr, subject, body, status, created_at FROM ag_approvals WHERE user_id = ? ORDER BY id", [user.id]),
+    texts: await rows("SELECT id, direction, from_number, to_number, body, status, created_at FROM ag_sms WHERE user_id = ? ORDER BY created_at", [user.id]),
+    listing_alerts: await rows("SELECT * FROM ag_listing_alerts WHERE user_id = ? ORDER BY id", [user.id]),
+    connections: conns
+  };
+}
+async function agDeleteUserData(env, userId) {
+  const tables = ["ag_clients", "ag_notes", "ag_tasks", "ag_memory", "ag_messages", "ag_approvals", "ag_sms", "ag_listing_alerts", "ag_mail", "ag_push_subscriptions", "ag_sessions", "ag_oauth_states"];
+  for (let i = 0; i < tables.length; i++) { try { await env.DB.prepare("DELETE FROM " + tables[i] + " WHERE user_id = ?").bind(userId).run(); } catch (e) { /* table may not exist locally */ } }
+  await env.DB.prepare("DELETE FROM ag_connections WHERE user_id = ?").bind(userId).run();
+  await env.DB.prepare("DELETE FROM ag_events WHERE user_id = ? AND type <> 'chat_usage' AND type <> 'job_usage'").bind(userId).run(); /* usage totals stay for billing, anonymised by the user row going away */
+}
+/* Deletes an account. A member loses only their own data; an owner takes the tenant, its connections (Twilio number released, Stripe cancelled at period end) and every teammate with it. Internal accounts are never deleted here. */
+async function agAccountDelete(env, user, tenant, reason) {
+  if (AG_ALWAYS_ALLOWED.indexOf(user.email) >= 0) return { ok: false, text: "This is an NRGTech-managed account; email info@nrgtech.ca to close it." };
+  const owner = agIsOwner(tenant, user), out = { ok: true, owner: owner, users: 0, number_released: false, subscription: null };
+  const users = owner ? (((await env.DB.prepare("SELECT id, email FROM ag_users WHERE tenant_id = ?").bind(tenant.id).all()).results) || []) : [{ id: user.id, email: user.email }];
+  if (owner) {
+    try { const sms = await agSmsConn(env, tenant); if (sms && sms.credentials && sms.credentials.sid && agTwilioReady(env)) { await agTwilioCall(env, "/IncomingPhoneNumbers/" + sms.credentials.sid + ".json", null, "DELETE"); out.number_released = true; } } catch (e) { out.number_error = agClip(String(e && e.message || e), 120); }
+    try {
+      const cust = await env.DB.prepare("SELECT id, stripe_subscription_id, status FROM nrg_customers WHERE email = ? AND agent_tier IS NOT NULL AND status IN ('active','past_due','trialing') ORDER BY id DESC LIMIT 1").bind(user.email).first();
+      if (cust && cust.stripe_subscription_id && env.STRIPE_SECRET_KEY) {
+        const r = await a4Stripe(env, "POST", "subscriptions/" + cust.stripe_subscription_id, new URLSearchParams({ cancel_at_period_end: "true" }));
+        out.subscription = r.ok ? "cancels at period end" : "cancel failed: " + agClip(JSON.stringify(r.data || {}), 120);
+        await env.DB.prepare("UPDATE nrg_customers SET status = 'canceling', updated_at = ?, notes = COALESCE(notes, '') || ' account deleted by user' WHERE id = ?").bind(agNow(), cust.id).run();
+      }
+    } catch (e) { out.subscription = "cancel error: " + agClip(String(e && e.message || e), 120); }
+    await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ?").bind(tenant.id).run();
+  }
+  for (let i = 0; i < users.length; i++) {
+    await agDeleteUserData(env, users[i].id);
+    await env.DB.prepare("DELETE FROM ag_users WHERE id = ?").bind(users[i].id).run();
+    try { await env.DB.prepare("UPDATE nrg_agent_waitlist SET status = 'removed', updated_at = ?, plan = NULL WHERE email = ? AND status <> 'test'").bind(agNow(), users[i].email).run(); } catch (e) { /* optional */ }
+    out.users++;
+  }
+  if (owner && tenant.id !== 1) await env.DB.prepare("DELETE FROM ag_tenants WHERE id = ?").bind(tenant.id).run();
+  await agLog(env, null, "account_deleted", JSON.stringify({ reason: reason || "user", owner: owner, tenant: tenant.id, users: out.users, email_hash: (await agSha256(user.email)).slice(0, 12) }));
+  try { await agResend(env, env.NOTIFY_EMAIL || "info@nrgtech.ca", "NRG Agent account deleted (" + (reason || "by the user") + ")", "<p>" + agEsc(user.email) + " (" + agEsc(tenant.name) + ", tenant " + tenant.id + ") was deleted: " + out.users + " user" + (out.users === 1 ? "" : "s") + (out.number_released ? ", texting number released" : "") + (out.subscription ? ", Stripe: " + agEsc(out.subscription) : "") + ".</p>", env.RESEND_FROM_INTERNAL || "NRG AI <ai@send.nrgtech.ca>"); } catch (e) { /* notify only */ }
+  return out;
+}
+/* Once a day: accounts whose trial or subscription ended more than 30 days ago are deleted, as the privacy policy says. */
+async function agJobPurge(env) {
+  const today = agNow().slice(0, 10);
+  const j = await env.DB.prepare("SELECT last_run_at FROM ag_jobs WHERE name = 'purge'").first();
+  if (j && String(j.last_run_at || "").slice(0, 10) === today) return { skipped: true };
+  await env.DB.prepare("INSERT INTO ag_jobs (name, last_run_at, runs) VALUES ('purge', ?, 1) ON CONFLICT(name) DO UPDATE SET last_run_at = excluded.last_run_at, runs = ag_jobs.runs + 1").bind(agNow()).run();
+  const cutoff = new Date(Date.now() - AG_CAPS.purge_days * 86400000).toISOString();
+  const users = ((await env.DB.prepare("SELECT * FROM ag_users WHERE email <> 'journey-test@nrgtech.ca'").all()).results) || [];
+  const out = { checked: users.length, purged: 0 };
+  for (let i = 0; i < users.length; i++) {
+    const u = users[i];
+    if (AG_ALWAYS_ALLOWED.indexOf(u.email) >= 0) continue;
+    let a; try { a = await agAccess(env, u.email); } catch (e) { continue; }
+    if (a.allowed) continue;
+    const ended = a.reason === "trial_ended" || a.reason === "subscription_ended" ? a.until : (a.reason === "no_account" ? (u.last_seen_at || u.created_at) : null);
+    if (!ended || ended > cutoff) continue;
+    const tenant = await agTenantFor(env, u);
+    const r = await agAccountDelete(env, u, tenant, "purge after " + AG_CAPS.purge_days + " days");
+    if (r.ok) out.purged++;
+  }
+  await env.DB.prepare("UPDATE ag_jobs SET last_ok_at = ?, last_result = ? WHERE name = 'purge'").bind(agNow(), JSON.stringify(out)).run();
+  return out;
+}
+async function agAccountApi(request, env, user, path) {
+  const tenant = await agTenantFor(env, user);
+  if (path === "/api/account/export" && request.method === "GET") {
+    const data = await agAccountExport(env, user, tenant);
+    await agLog(env, user.id, "account_exported", String(data.clients.length) + " clients");
+    return new Response(JSON.stringify(data, null, 2), { headers: { "content-type": "application/json", "content-disposition": "attachment; filename=\"nrg-agent-export-" + agNow().slice(0, 10) + ".json\"", "cache-control": "no-store" } });
+  }
+  let b = {}; if (request.method === "POST") { try { b = await request.json(); } catch (e) { b = {}; } }
+  if (path === "/api/account/delete" && request.method === "POST") {
+    if (String(b.confirm || "").trim().toLowerCase() !== user.email) return agJson({ ok: false, error: "Type your email address exactly to confirm." }, 400);
+    const r = await agAccountDelete(env, user, tenant, "user");
+    if (!r.ok) return agJson({ ok: false, error: r.text }, 400);
+    return agJson({ ok: true, deleted: r.users, owner: r.owner, subscription: r.subscription }, 200, { "set-cookie": "ag_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0" });
+  }
+  if (path === "/api/support" && request.method === "POST") {
+    const text = agClip(b.message, 3000);
+    if (!text || text.length < 5) return agJson({ ok: false, error: "Tell us what happened, in a sentence or two." }, 400);
+    const n = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_events WHERE user_id = ? AND type = 'support' AND created_at >= ?").bind(user.id, agNow().slice(0, 10) + "T00:00:00.000Z").first();
+    if (n && n.c >= AG_CAPS.support_day) return agJson({ ok: false, error: "That's enough for today; we have your earlier messages and will reply by email." }, 429);
+    const access = user._access || {};
+    const errs = ((await env.DB.prepare("SELECT type, detail, created_at FROM ag_events WHERE user_id = ? AND type LIKE '%error%' ORDER BY id DESC LIMIT 5").bind(user.id).all()).results) || [];
+    const html = "<p><b>" + agEsc(user.name || user.email) + "</b> &lt;" + agEsc(user.email) + "&gt; wrote from NRG Agent:</p><blockquote style=\"border-left:3px solid #1f7d90;margin:0;padding:6px 12px;white-space:pre-wrap\">" + agEsc(text) + "</blockquote>" +
+      "<p style=\"color:#676a76;font-size:13px\">Plan: " + agEsc(access.label || access.plan || "?") + " · tenant " + tenant.id + " (" + agEsc(tenant.name) + ") · " + agEsc(agClip(request.headers.get("user-agent"), 160)) + (errs.length ? "<br>Recent errors: " + errs.map(function(e) { return agEsc(e.type + " " + String(e.created_at).slice(0, 16) + " " + agClip(e.detail, 120)); }).join("; ") : "") + "</p><p style=\"color:#676a76;font-size:13px\">Reply to this email to answer them directly.</p>";
+    const sent = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + (env.RESEND_API_KEY || "") },
+      body: JSON.stringify({ from: env.RESEND_FROM_INTERNAL || "NRG AI <ai@send.nrgtech.ca>", to: [env.NOTIFY_EMAIL || "info@nrgtech.ca"], reply_to: user.email, subject: "NRG Agent help: " + agClip(text.split(/\n/)[0], 60), html: html }) }).then(function(r) { return r.ok; }).catch(function() { return false; });
+    await agLog(env, user.id, "support", agClip(text, 500));
+    return agJson({ ok: true, sent: sent || !env.RESEND_API_KEY, text: "Sent. A person replies to " + user.email + ", usually within one business day." });
+  }
+  return agJson({ ok: false, error: "Not found." }, 404);
 }
 function agMoneyShort(n) { const x = Number(n) || 0; return "$" + x.toLocaleString("en-CA", { minimumFractionDigits: Math.abs(x % 1) > 0.001 ? 2 : 0, maximumFractionDigits: 2 }); }
 /* Cron entry point (the Worker's scheduled handler, wired in by scripts/patch_b0_agent.py). Everything is caught: a failing job can never surface as an error. */
@@ -2263,6 +2379,17 @@ async function agChat(request, env, user) {
   if (!message) return agJson({ ok: false, error: "Type a message first." }, 400);
   if (!env.ANTHROPIC_API_KEY) return agJson({ ok: false, error: "The assistant isn't configured yet." }, 503);
   const now = agNow();
+  /* fair use (go-live step 3): trials get 150 messages a day and US$5 of AI in total; paid seats 600 a day. Stops a runaway or abusive account, never a working agent. */
+  const access = user._access || await agAccessFor(env, user, false);
+  if (access.plan !== "internal") {
+    const dayCap = access.plan === "trial" ? AG_CAPS.trial_day : AG_CAPS.paid_day;
+    const todayN = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_messages WHERE user_id = ? AND role = 'user' AND created_at >= ?").bind(user.id, now.slice(0, 10) + "T00:00:00.000Z").first();
+    if (todayN && todayN.c >= dayCap) { await agLog(env, user.id, "cap_hit", "day " + dayCap); return agJson({ ok: false, cap: true, error: access.plan === "trial" ? "You've used today's " + dayCap + " trial messages. They reset at midnight, or pick a plan at nrgtech.ca/pricing for more." : "You've hit today's limit of " + dayCap + " messages. It resets at midnight; email info@nrgtech.ca if you need more." }, 429); }
+    if (access.plan === "trial") {
+      const spent = await env.DB.prepare("SELECT COALESCE(SUM(json_extract(detail, '$.cost_usd')), 0) AS usd FROM ag_events WHERE user_id = ? AND type = 'chat_usage'").bind(user.id).first();
+      if (spent && Number(spent.usd) >= AG_CAPS.trial_usd) { await agLog(env, user.id, "cap_hit", "trial usd"); return agJson({ ok: false, cap: true, error: "Your trial has used its included AI allowance. Pick a plan at nrgtech.ca/pricing and you're back in minutes." }, 429); }
+    }
+  }
   await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, created_at) VALUES (?,?,?,?)").bind(user.id, "user", message, now).run();
   const hist = ((await env.DB.prepare("SELECT role, text, cards_json, created_at FROM ag_messages WHERE user_id = ? ORDER BY id DESC LIMIT 24").bind(user.id).all()).results || []).reverse();
   const messages = [];
@@ -2505,6 +2632,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   ctx && ctx.waitUntil && ctx.waitUntil(env.DB.prepare("UPDATE ag_users SET last_seen_at = ? WHERE id = ?").bind(agNow(), user.id).run().catch(function() {}));
   if (path.indexOf("/api/connections") === 0) return agConnectionsApi(request, env, user, path);
   if (path === "/api/setup" || path.indexOf("/api/setup/") === 0) return agSetupApi(request, env, user, path, url);
+  if (path.indexOf("/api/account/") === 0 || path === "/api/support") return agAccountApi(request, env, user, path);
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
@@ -2524,7 +2652,11 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
     return agJson({ ok: true, settings: cur });
   }
-  if (path === "/api/cron/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true })));
+  if (path === "/api/cron/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") {
+    let cb = {}; try { cb = await request.clone().json(); } catch (e) { cb = {}; }
+    if (cb.purge === true) { await env.DB.prepare("DELETE FROM ag_jobs WHERE name = 'purge'").run(); return agJson(Object.assign({ ok: true }, await agJobPurge(env))); }
+    return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true })));
+  }
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user);
