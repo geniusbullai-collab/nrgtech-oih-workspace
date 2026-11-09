@@ -280,7 +280,7 @@ function a2Header(pv) {
     if (i !== 0) return link;
     return link + `<div class="a2-dd"><a href="${a2Href("/digital-foundation", pv)}">Digital Foundation <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a><div class="a2-dd-menu"><div class="a2-dd-panel">${dd}</div></div></div>`;
   }).join("\n      ");
-  const mobile = [[a2Href("/", pv), "Home"], [a2Href("/nrg-agent", pv), "NRG Agent"], [a2Href("/digital-foundation", pv), "Digital Foundation"], [a2Href("/pricing", pv), "Pricing"], [a2Href("/teams-and-brokerages", pv), "Teams &amp; Brokerages"], ["/case-studies", "Case Studies"], ["/about", "About"], ["/blog", "Blog"], [a2Href("/nrg-agent#waitlist", pv), "Join the NRG Agent waitlist"]]
+  const mobile = [[a2Href("/", pv), "Home"], [a2Href("/nrg-agent", pv), "NRG Agent"], [a2Href("/digital-foundation", pv), "Digital Foundation"], [a2Href("/pricing", pv), "Pricing"], [a2Href("/teams-and-brokerages", pv), "Teams &amp; Brokerages"], ["/case-studies", "Case Studies"], ["/about", "About"], ["/blog", "Blog"], [a2Href("/nrg-agent#waitlist", pv), "Start your free NRG Agent trial"]]
     .map(function(x) { return `<a href="${x[0]}">${x[1]}</a>`; }).join("\n    ");
   return `<header class="site a2-header">
   <div class="wrap header-row">
@@ -895,6 +895,8 @@ async function routeA2Site(request, env, ctx, url) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (path === "/api/nrg-agent/waitlist" && request.method === "POST") return handleNrgAgentWaitlist(request, env, ctx);
   if (path === "/api/nrg-agent/trial" && request.method === "POST") return handleNrgAgentTrial(request, env, ctx);
+  /* Microsoft publisher-domain verification (Entra → Branding → Publisher domain → nrgtech.ca); the app id comes from the Worker secret, never from source. */
+  if (path === "/.well-known/microsoft-identity-association.json") return new Response(JSON.stringify({ associatedApplications: [{ applicationId: String(env.MS_CLIENT_ID || "") }] }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
   const calendly = env.CALENDLY_EVENT_URL || "";
   const html = function(s, pv) {
     const h = { "content-type": "text/html; charset=UTF-8" };

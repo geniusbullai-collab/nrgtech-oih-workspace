@@ -102,6 +102,7 @@ and on Narges's phone, record cost from the meter, update `project_nrgtech_offer
 
 ## 4b. Progress log
 
+- **Go-live LIVE 2026-11-05 (commit 91c5e29).** Step 2 (OAuth verification) is the owner's: `NRG-AGENT-STEP2-VERIFICATION-GUIDE.md`. **Step 1 (self-serve onboarding checklist + connections: FUB, Mailchimp, texting number purchase, website lead key, MLS® feed request, team invites) BUILT + locally verified 2026-11-05, AWAITING deploy** together with the rewritten /privacy and /terms. Details in `project_nrgtech_offer_2027.md` "Step 1".
 - **GO-LIVE build (free 14-day trial replaces the waitlist, NRG Agent tiers purchasable, app access gate + paywall + "Your plan" card, trial reminder emails, admin trial view): BUILT + locally verified 2026-11-05, AWAITING `deploy_worker.sh` (no new secrets).** Details in `project_nrgtech_offer_2027.md` section "GO-LIVE build". Launch-tier OIH connections (GBP, Canva, Instagram/Facebook, DocuSign, task sync, Slack) and WhatsApp (after Meta) come next.
 
 - **Steps 10 (routes), 11 (portal lead emails), 12 (evening wrap): LIVE 2026-11-04 (routes verified live)** (memory "Phase 1 step 10" and "steps 11 + 12"). After these: Launch-tier connections (GBP, Canva, Instagram/Facebook, DocuSign, tasks sync, Slack), then go-live work. (memory "Phase 1 step 10").

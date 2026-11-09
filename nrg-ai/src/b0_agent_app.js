@@ -24,7 +24,7 @@ const AG_CONNECTION_KINDS = [
   { kind: "microsoft", label: "Outlook mail and calendar", scope: "user", stage: "next" },
   { kind: "google", label: "Google Calendar and Drive", scope: "user", stage: "next" },
   { kind: "fub", label: "Follow Up Boss", scope: "tenant", stage: "beta" },
-  { kind: "website", label: "NRGTech website and CRM", scope: "tenant", stage: "beta" },
+  { kind: "website", label: "Website leads", scope: "tenant", stage: "beta" },
   { kind: "mailchimp", label: "Mailchimp", scope: "tenant", stage: "launch" },
   { kind: "twilio", label: "Text messages (SMS)", scope: "tenant", stage: "beta" },
   { kind: "whatsapp", label: "WhatsApp Business", scope: "tenant", stage: "beta" }
@@ -152,7 +152,7 @@ async function agAccess(env, email, depth) {
   if (!depth) {
     try {
       const u = await env.DB.prepare("SELECT u.id, t.owner_user_id, o.email AS owner_email FROM ag_users u JOIN ag_tenants t ON t.id = u.tenant_id JOIN ag_users o ON o.id = t.owner_user_id WHERE u.email = ?").bind(email).first();
-      if (u && u.owner_email && u.owner_email !== email) { const o = await agAccess(env, u.owner_email, 1); if (o.allowed && (o.plan === "team" || o.plan === "brokerage" || o.plan === "internal")) return agAccessShape(o.plan, null, o.until, { via_owner: u.owner_email }); }
+      if (u && u.owner_email && u.owner_email !== email) { const o = await agAccess(env, u.owner_email, 1); if (o.allowed && (o.plan === "team" || o.plan === "brokerage" || o.plan === "internal" || o.plan === "trial")) return agAccessShape(o.plan, null, o.until, { via_owner: u.owner_email, days_left: o.days_left || null }); }
     } catch (e) { /* no tenant yet */ }
   }
   let w = null;
@@ -253,7 +253,7 @@ function agPublicUser(u, tenant) {
 const AG_BRIEF_TIMES = ["off", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"];
 function agSettings(u) {
   let s = {}; try { s = u.settings_json ? JSON.parse(u.settings_json) : {}; } catch (e) { s = {}; }
-  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false };
+  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false, setup_hidden: s.setup_hidden === true };
 }
 function agMinutes(hhmm) { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
@@ -382,9 +382,14 @@ async function agConnectionDisconnect(env, tenant, user, kind) {
 /* GET /api/connections, POST /api/connections/<kind>/disconnect, and the test account's seal/unseal self-test (run live by the journey test). */
 async function agConnectionsApi(request, env, user, path) {
   const tenant = await agTenantFor(env, user);
-  if (path === "/api/connections") return agJson({ ok: true, encryption: !!env.AG_TOKEN_KEY, tenant: { id: tenant.id, name: tenant.name, segment: tenant.segment, role: user.role || "member" }, connections: await agConnectionList(env, tenant, user) });
+  if (path === "/api/connections") {
+    const list = await agConnectionList(env, tenant, user), ts = agTenantSettings(tenant);
+    list.forEach(function(c) { if (c.kind === "simplyrets" && c.status !== "connected" && ts.feed_request && !ts.feed_request.done_at) c.requested = { board: ts.feed_request.board, at: ts.feed_request.at }; });
+    return agJson({ ok: true, encryption: !!env.AG_TOKEN_KEY, owner: agIsOwner(tenant, user), tenant: { id: tenant.id, name: tenant.name, segment: tenant.segment, role: user.role || "member" }, connections: list });
+  }
   const m = path.match(/^\/api\/connections\/([a-z]+)\/(disconnect|selftest)$/);
   if (!m || request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  if (m[2] === "disconnect" && agKindDef(m[1]) && agKindDef(m[1]).scope === "tenant" && !agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can disconnect this." }, 403);
   if (m[2] === "disconnect") return agJson({ ok: await agConnectionDisconnect(env, tenant, user, m[1]) });
   if (user.email !== "journey-test@nrgtech.ca") return agJson({ ok: false, error: "Not found." }, 404);
   const probe = { token: agRandomHex(16), at: agNow() };
@@ -539,7 +544,8 @@ async function agAdminTenantRows(env) {
     const fub = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "fub"; })[0] || null;
     let meta = {}; try { meta = feed && feed.meta_json ? JSON.parse(feed.meta_json) : {}; } catch (e) { meta = {}; }
     let fmeta = {}; try { fmeta = fub && fub.meta_json ? JSON.parse(fub.meta_json) : {}; } catch (e) { fmeta = {}; }
-    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
+    let tset = {}; try { tset = t.settings_json ? JSON.parse(t.settings_json) : {}; } catch (e) { tset = {}; }
+    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed_request: tset.feed_request && !tset.feed_request.done_at ? tset.feed_request : null, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
       fub: fub ? { status: fub.status, account: fub.account, imported: fmeta.imported || 0, total: fmeta.total || null, mode: fmeta.stats ? fmeta.stats.mode : null, last_sync_at: fub.last_sync_at, error: fub.error } : null,
       sms: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "twilio"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, number: r.account, pretty: m.pretty || r.account, friendly: m.friendly || null }; })(),
       website: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "website"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, label: r.account, made_at: m.made_at || null }; })(),
@@ -551,7 +557,7 @@ function agAdminTenantsHtml(rows, notice) {
   const presetOpts = function(cur) { return "<option value=\"\"" + (!cur ? " selected" : "") + ">No area preset (free-text areas only)</option>" + Object.keys(AG_AREA_PRESETS).map(function(k) { return "<option value=\"" + k + "\"" + (cur === k ? " selected" : "") + ">" + esc(AG_AREA_PRESETS[k].label) + "</option>"; }).join(""); };
   const body = rows.length ? rows.map(function(t) {
     const f = t.feed;
-    const status = !f ? "<span class=\"admin-badge\">no feed</span>" : f.status === "connected" ? "<span class=\"admin-badge won\">connected</span>" : "<span class=\"admin-badge lost\">" + esc(f.status) + "</span>";
+    const status = !f ? (t.feed_request ? "<span class=\"admin-badge lost\">REQUESTED " + esc(String(t.feed_request.at || "").slice(0, 10)) + "</span><div style=\"font-size:12px;color:#ffd60a;\">" + esc(t.feed_request.board) + (t.feed_request.notes ? " · " + esc(t.feed_request.notes) : "") + "</div>" : "<span class=\"admin-badge\">no feed</span>") : f.status === "connected" ? "<span class=\"admin-badge won\">connected</span>" : "<span class=\"admin-badge lost\">" + esc(f.status) + "</span>";
     return "<tr><td><b>" + esc(t.name) + "</b><div style=\"font-size:12px;color:#a1a1a6;\">#" + t.id + " · " + esc(t.segment) + " · " + t.users + " user" + (t.users === 1 ? "" : "s") + "</div></td><td>" + esc(t.owner_email || "—") + "</td>" +
       "<td>" + status + (f ? "<div style=\"font-size:12px;color:#a1a1a6;\">key …" + esc(String(f.account || "").slice(-4)) + (f.preset ? " · " + esc((AG_AREA_PRESETS[f.preset] || {}).label || f.preset) : "") + (f.error ? "<br>" + esc(f.error) : "") + "</div>" : "") + "</td>" +
       "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/feed\" style=\"display:grid;gap:6px;min-width:300px;\">" +
@@ -637,10 +643,120 @@ async function agAdminSetFeed(request, env, tenantId) {
     return back(true, "Feed settings updated for " + tenant.name + ".");
   }
   if (!key || !secret) return back(false, "Enter both the key and the secret.");
+  const r = await agFeedConnect(env, tenant, key, secret, meta);
+  if (r.ok) { try { const ts = agTenantSettings(tenant); if (ts.feed_request) { ts.feed_request.done_at = agNow(); await agTenantSettingsSave(env, tenant, ts); } } catch (e) { /* cosmetic */ } }
+  return back(r.ok, r.text);
+}
+async function agFeedConnect(env, tenant, key, secret, meta) {
   try { const probe = await agFeedPage({ key: key, secret: secret }, new URLSearchParams({ limit: "1" }), { spent: 0, max: 2 }); if (!Array.isArray(probe)) throw new Error("Unexpected answer from the feed."); }
-  catch (e) { return back(false, "SimplyRETS did not accept these credentials: " + agClip(String(e && e.message || e), 120)); }
-  await agConnectionSave(env, tenant, staff, "simplyrets", { credentials: { key: key, secret: secret }, account: key, scopes: "properties", meta: meta });
-  return back(true, "MLS® feed connected for " + tenant.name + ".");
+  catch (e) { return { ok: false, text: "SimplyRETS did not accept these credentials: " + agClip(String(e && e.message || e), 120) }; }
+  await agConnectionSave(env, tenant, { id: null }, "simplyrets", { credentials: { key: key, secret: secret }, account: key, scopes: "properties", meta: meta || { vendor: "simplyrets", preset: "ottawa", listing_url: null, site_label: null } });
+  return { ok: true, text: "MLS® feed connected for " + tenant.name + "." };
+}
+function agTenantSettings(tenant) { let s = {}; try { s = tenant.settings_json ? JSON.parse(tenant.settings_json) : {}; } catch (e) { s = {}; } return s; }
+async function agTenantSettingsSave(env, tenant, s) { tenant.settings_json = JSON.stringify(s); await env.DB.prepare("UPDATE ag_tenants SET settings_json = ?, updated_at = ? WHERE id = ?").bind(tenant.settings_json, agNow(), tenant.id).run(); }
+async function agResend(env, to, subject, html, from) {
+  if (!env.RESEND_API_KEY) return false;
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + env.RESEND_API_KEY },
+    body: JSON.stringify({ from: from || "NRG Agent <hello@send.nrgtech.ca>", to: [to], reply_to: "info@nrgtech.ca", subject: subject, html: html }) }).catch(function() { return null; });
+  return !!(r && r.ok);
+}
+
+/* ---------- Set up (go-live step 1, 2026-11-05): the owner connects everything themselves ----------
+   GET /api/setup = checklist; POST /api/setup/{fub,mailchimp,sms,website,feed,dismiss,team/invite,team/remove}; GET /api/setup/team. Owner only. */
+function agIsOwner(tenant, user) { return !!(tenant && user && (tenant.owner_user_id === user.id || user.role === "owner")); }
+async function agSetupState(env, tenant, user, access) {
+  const conns = await agConnectionList(env, tenant, user);
+  const on = function(k) { const c = conns.filter(function(x) { return x.kind === k; })[0]; return !!(c && c.status === "connected"); };
+  const ts = agTenantSettings(tenant);
+  const clients = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ?").bind(user.id).first();
+  const push = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_push_subscriptions WHERE user_id = ?").bind(user.id).first();
+  const members = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
+  const seg = OFFER_2027.segments[tenant.segment] || OFFER_2027.segments.solo;
+  const owner = agIsOwner(tenant, user), mls = !access || access.mls !== false;
+  const items = [
+    { key: "profile", label: "Your name and brokerage", why: "They go on every draft and in your morning brief.", done: !!(user.name && user.brokerage), go: "more" },
+    { key: "notify", label: "Turn on notifications", why: "The 7:30 morning brief and reminders arrive as notifications.", done: (push && push.c) > 0, go: "more" },
+    { key: "calendar", label: "Connect your mail and calendar", why: "Outlook or Google: your day on the Today tab, new mail sorted, replies drafted.", done: on("microsoft") || on("google"), go: "more" },
+    { key: "client", label: "Tell NRG Agent about a client", why: "Type it the way you'd say it; a record is created.", done: (clients && clients.c) > 0, go: "chat", prompt: "Met a new buyer at the open house: " },
+    owner ? { key: "sms", label: "Get your texting number", why: "A local number clients can text; replies land on Today with a drafted answer.", done: on("twilio"), go: "setup:sms" } : null,
+    owner ? { key: "crm", label: "Import your Follow Up Boss contacts", why: "Read-only import; your CRM stays the system of record.", done: on("fub"), go: "setup:fub", optional: true } : null,
+    owner ? { key: "leads", label: "Send your website leads here", why: "New leads arrive with a first reply drafted; after 9 pm it can send itself.", done: on("website"), go: "setup:website", optional: true } : null,
+    owner && mls ? { key: "mls", label: "Request your MLS® feed", why: "Listing search and alerts need your board's feed; we set it up within one business day.", done: on("simplyrets"), pending: !on("simplyrets") && !!(ts.feed_request && !ts.feed_request.done_at), go: "setup:feed" } : null,
+    owner ? { key: "mailchimp", label: "Connect Mailchimp", why: "Keeps each client's email consent current.", done: on("mailchimp"), go: "setup:mailchimp", optional: true } : null,
+    owner && seg.maxAgents > 1 ? { key: "team", label: "Invite your team", why: seg.seatsIncluded + " seats included on your plan.", done: (members && members.c) > 1, go: "setup:team" } : null
+  ].filter(Boolean);
+  const required = items.filter(function(i) { return !i.optional; });
+  const done = items.filter(function(i) { return i.done; }).length;
+  const settings = agSettings(user);
+  return { ok: true, items: items, done: done, total: items.length, complete: required.every(function(i) { return i.done || i.pending; }), hidden: !!settings.setup_hidden, owner: owner, segment: tenant.segment, seats: { included: seg.seatsIncluded, max: seg.maxAgents, used: (members && members.c) || 1 } };
+}
+async function agSetupApi(request, env, user, path, url) {
+  const tenant = await agTenantFor(env, user);
+  const access = user._access || null;
+  if (path === "/api/setup" && request.method === "GET") return agJson(await agSetupState(env, tenant, user, access));
+  let b = {}; if (request.method === "POST") { try { b = await request.json(); } catch (e) { b = {}; } }
+  if (path === "/api/setup/dismiss" && request.method === "POST") {
+    const cur = agSettings(user); cur.setup_hidden = b.hidden !== false;
+    await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
+    return agJson({ ok: true, hidden: cur.setup_hidden });
+  }
+  if (path === "/api/setup/team" && request.method === "GET") {
+    const rows = ((await env.DB.prepare("SELECT id, email, name, role, last_seen_at, created_at FROM ag_users WHERE tenant_id = ? ORDER BY id").bind(tenant.id).all()).results) || [];
+    return agJson({ ok: true, members: rows.map(function(r) { return { id: r.id, email: r.email, name: r.name || "", role: r.role || "member", last_seen_at: r.last_seen_at || null, me: r.id === user.id }; }) });
+  }
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can change connections." }, 403);
+  if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  if (path === "/api/setup/fub") { const r = await agFubConnect(env, tenant, b.api_key); await agLog(env, user.id, "setup_fub", r.ok ? "ok" : r.text); return agJson(r, r.ok ? 200 : 400); }
+  if (path === "/api/setup/mailchimp") { const r = await agMcConnect(env, tenant, b.api_key, b.list_id); await agLog(env, user.id, "setup_mailchimp", r.ok ? "ok" : r.text); return agJson(r, r.ok || r.choose ? 200 : 400); }
+  if (path === "/api/setup/sms") { const r = await agSmsBuy(env, tenant, b.area_code); return agJson(r, r.ok ? 200 : 400); }
+  if (path === "/api/setup/website") { const r = await agWebsiteKeyMake(env, tenant, b.label); await agLog(env, user.id, "setup_website", r.label); return agJson(r); }
+  if (path === "/api/setup/feed") {
+    const key = agClip(b.key, 200), secret = agClip(b.secret, 200);
+    if (key || secret) {
+      if (!key || !secret) return agJson({ ok: false, text: "Enter both the SimplyRETS key and secret." }, 400);
+      const r = await agFeedConnect(env, tenant, key, secret, { vendor: "simplyrets", preset: AG_AREA_PRESETS[b.preset] ? b.preset : "ottawa", listing_url: null, site_label: null });
+      return agJson(r, r.ok ? 200 : 400);
+    }
+    const board = agClip(b.board, 80), notes = agClip(b.notes, 500);
+    if (!board) return agJson({ ok: false, text: "Tell us which real estate board you belong to." }, 400);
+    const ts = agTenantSettings(tenant);
+    ts.feed_request = { board: board, notes: notes || null, at: agNow(), by: user.email };
+    await agTenantSettingsSave(env, tenant, ts);
+    await agLog(env, user.id, "feed_requested", board);
+    const html = "<p><b>" + agEsc(user.name || user.email) + "</b> (" + agEsc(user.email) + ", " + agEsc(tenant.name) + ", tenant " + tenant.id + ") requested an MLS® feed.</p><p>Board: " + agEsc(board) + (notes ? "<br>Notes: " + agEsc(notes) : "") + (user.brokerage ? "<br>Brokerage: " + agEsc(user.brokerage) : "") + "</p><p>Set it up in nrgtech.ca/admin → Customers → NRG Agent tenants → MLS® feed.</p>";
+    await agResend(env, env.NOTIFY_EMAIL || "info@nrgtech.ca", "MLS® feed request: " + (user.name || user.email) + " (" + board + ")", html, env.RESEND_FROM_INTERNAL || "NRG AI <ai@send.nrgtech.ca>");
+    return agJson({ ok: true, text: "Request sent. NRGTech sets your feed up within one business day and emails you when listing search is on.", requested: ts.feed_request });
+  }
+  if (path === "/api/setup/team/invite") {
+    const email = agClip(b.email, 200).toLowerCase(), name = agClip(b.name, 120);
+    if (!agEmailOk(email)) return agJson({ ok: false, text: "Enter a valid email address." }, 400);
+    const seg = OFFER_2027.segments[tenant.segment] || OFFER_2027.segments.solo;
+    const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
+    if (seg.maxAgents <= 1) return agJson({ ok: false, text: "Seats are part of the Team and Brokerage plans. Change plan at nrgtech.ca/billing and the invite button appears." }, 400);
+    if (count.c >= seg.maxAgents) return agJson({ ok: false, text: "This plan holds up to " + seg.maxAgents + " agents. Email info@nrgtech.ca for more." }, 400);
+    const existing = await env.DB.prepare("SELECT id, tenant_id FROM ag_users WHERE email = ?").bind(email).first();
+    if (existing && existing.tenant_id && existing.tenant_id !== tenant.id) return agJson({ ok: false, text: "That email already has its own NRG Agent account. They can email info@nrgtech.ca to move it." }, 400);
+    if (existing) await env.DB.prepare("UPDATE ag_users SET tenant_id = ?, role = 'member', name = COALESCE(name, ?), access_json = NULL WHERE id = ?").bind(tenant.id, name || null, existing.id).run();
+    else await env.DB.prepare("INSERT INTO ag_users (email, name, segment, brokerage, settings_json, created_at, tenant_id, role) VALUES (?,?,?,?,?,?,?,?)").bind(email, name || null, tenant.segment, user.brokerage || null, "{}", agNow(), tenant.id, "member").run();
+    const html = "<div style=\"font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#13131a;max-width:560px\"><p>Hi " + agEsc(name.split(/\s+/)[0] || "there") + ",</p><p>" + agEsc(user.name || user.email) + " added you to <b>" + agEsc(tenant.name) + "</b> on NRG Agent, the real estate assistant that lives on your phone.</p>" +
+      "<p><b>To start:</b> open <a href=\"https://app.nrgtech.ca\">app.nrgtech.ca</a>, enter this email address (" + agEsc(email) + "), and we send you a 6-digit code. On iPhone tap Share, then Add to Home Screen, and turn on notifications in More.</p>" +
+      "<p>Then connect your own Outlook or Google calendar in More, and tell it about a client in Chat.</p><p style=\"color:#676a76\">NRG Agent by NRGTech · Ottawa</p></div>";
+    const sent = email === "journey-test@nrgtech.ca" ? true : await agResend(env, email, (user.name || "Your team") + " added you to NRG Agent", html);
+    await agLog(env, user.id, "team_invited", email);
+    return agJson({ ok: true, text: "Added " + (name || email) + (sent ? " and emailed them their sign-in steps." : ". Tell them to sign in at app.nrgtech.ca with this email.") });
+  }
+  if (path === "/api/setup/team/remove") {
+    const id = Number(b.user_id) || 0;
+    if (!id || id === user.id) return agJson({ ok: false, text: "Pick a teammate to remove." }, 400);
+    const row = await env.DB.prepare("SELECT id, email FROM ag_users WHERE id = ? AND tenant_id = ?").bind(id, tenant.id).first();
+    if (!row) return agJson({ ok: false, text: "Not on your team." }, 404);
+    await env.DB.prepare("DELETE FROM ag_sessions WHERE user_id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE ag_users SET tenant_id = NULL, role = NULL, access_json = NULL WHERE id = ?").bind(id).run();
+    await agLog(env, user.id, "team_removed", row.email);
+    return agJson({ ok: true, text: row.email + " removed. Their records stay with your account." });
+  }
+  return agJson({ ok: false, error: "Not found." }, 404);
 }
 /* Listing alerts: a buyer client's areas and budget (free text) become search criteria; new listings since yesterday are remembered per client. */
 function agMoney(text) {
@@ -834,10 +950,14 @@ async function agAdminSetWebsite(request, env, tenantId) {
   if (!tenant) return back(false, "No such tenant.");
   let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
   if (form.get("remove") === "1") { await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'website'").bind(tenant.id).run(); return back(true, "Website lead key removed for " + tenant.name + "."); }
-  const label = agClip(form.get("label"), 80) || "website";
+  const r = await agWebsiteKeyMake(env, tenant, form.get("label"));
+  return back(true, "Website lead key for " + tenant.name + " (copy it now, it is shown once): " + r.key + " · POST JSON to " + r.endpoint + " with header Authorization: Bearer <key>");
+}
+async function agWebsiteKeyMake(env, tenant, labelIn) {
+  const label = agClip(labelIn, 80) || "website";
   const key = "nrgl_" + agRandomHex(16);
   await agConnectionSave(env, tenant, { id: null }, "website", { credentials: { key: key }, account: label, scopes: await agSha256("lead:" + key), meta: { label: label, endpoint: "https://" + AG_HOST + "/api/leads/in", made_at: agNow() } });
-  return back(true, "Website lead key for " + tenant.name + " (copy it now, it is shown once): " + key + " · POST JSON to https://" + AG_HOST + "/api/leads/in with header Authorization: Bearer <key>");
+  return { ok: true, key: key, endpoint: "https://" + AG_HOST + "/api/leads/in", label: label };
 }
 
 /* ---------- Text messages through Twilio (Phase 1 step 6b, 2026-11-04) ----------
@@ -945,8 +1065,13 @@ async function agAdminSetSms(request, env, tenantId) {
   if (!tenant) return back(false, "No such tenant.");
   let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
   if (form.get("remove") === "1") { await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'twilio'").bind(tenant.id).run(); return back(true, "Text number removed for " + tenant.name + "."); }
+  const r = await agSmsAttach(env, tenant, form.get("number"));
+  return back(r.ok, r.text);
+}
+async function agSmsAttach(env, tenant, numberIn) {
+  const back = function(ok, text) { return { ok: ok, text: text }; };
   if (!agTwilioReady(env)) return back(false, "TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN are not set on the Worker yet.");
-  const number = agE164(form.get("number"));
+  const number = agE164(numberIn);
   if (!number) return back(false, "Enter the number as +1 followed by 10 digits.");
   let found;
   try { const d = await agTwilioCall(env, "/IncomingPhoneNumbers.json?PhoneNumber=" + encodeURIComponent(number)); found = (d.incoming_phone_numbers || [])[0]; } catch (e) { return back(false, "Twilio refused the lookup: " + agClip(String(e && e.message || e), 120)); }
@@ -955,6 +1080,25 @@ async function agAdminSetSms(request, env, tenantId) {
   try { await agTwilioCall(env, "/IncomingPhoneNumbers/" + found.sid + ".json", { SmsUrl: "https://" + AG_HOST + "/api/sms/twilio", SmsMethod: "POST" }); } catch (e) { hook = "webhook NOT set (" + agClip(String(e && e.message || e), 80) + "); set it in the Twilio console"; }
   await agConnectionSave(env, tenant, { id: null }, "twilio", { credentials: { number: number, sid: found.sid }, account: number, scopes: "sms", meta: { number: number, pretty: agPrettyPhone(number), friendly: agClip(found.friendly_name, 80) || null, sid: found.sid } });
   return back(true, "Texting set for " + tenant.name + " on " + agPrettyPhone(number) + " (" + hook + ").");
+}
+/* Self-serve: buy a Canadian local number on the NRG Agent Twilio account (about US$1.15/month each) and point its webhook here. */
+const AG_CA_AREA_CODES = ["613", "343", "416", "647", "437", "905", "289", "365", "519", "226", "548", "705", "249", "807", "514", "438", "450", "579", "819", "873", "604", "778", "236", "250", "403", "587", "825", "780", "306", "639", "204", "431", "902", "782", "506", "709"];
+async function agSmsBuy(env, tenant, areaCodeIn) {
+  if (!agTwilioReady(env)) return { ok: false, text: "Texting isn't available right now. Email info@nrgtech.ca and we set your number up." };
+  const area = String(areaCodeIn || "").replace(/\D/g, "");
+  if (AG_CA_AREA_CODES.indexOf(area) < 0) return { ok: false, text: "Pick a Canadian area code." };
+  if (await agSmsConn(env, tenant)) return { ok: false, text: "This account already has a texting number." };
+  let avail;
+  try { avail = ((await agTwilioCall(env, "/AvailablePhoneNumbers/CA/Local.json?AreaCode=" + area + "&SmsEnabled=true&PageSize=5")).available_phone_numbers) || []; }
+  catch (e) { return { ok: false, text: "Couldn't look up numbers: " + agClip(String(e && e.message || e), 120) }; }
+  if (!avail.length) return { ok: false, text: "No " + area + " numbers are available right now. Try another area code." };
+  let bought;
+  try { bought = await agTwilioCall(env, "/IncomingPhoneNumbers.json", { PhoneNumber: avail[0].phone_number, SmsUrl: "https://" + AG_HOST + "/api/sms/twilio", SmsMethod: "POST", FriendlyName: agClip("NRG Agent - " + tenant.name, 60) }); }
+  catch (e) { return { ok: false, text: "Twilio refused the purchase: " + agClip(String(e && e.message || e), 120) }; }
+  const number = bought.phone_number;
+  await agConnectionSave(env, tenant, { id: null }, "twilio", { credentials: { number: number, sid: bought.sid }, account: number, scopes: "sms", meta: { number: number, pretty: agPrettyPhone(number), friendly: agClip(bought.friendly_name, 80) || null, sid: bought.sid, bought_at: agNow() } });
+  await agLog(env, null, "sms_number_bought", "tenant " + tenant.id + " " + number);
+  return { ok: true, text: "Your texting number is " + agPrettyPhone(number) + ". Give it to clients; replies land on your Today tab.", number: number, pretty: agPrettyPhone(number) };
 }
 
 /* ---------- Showing routes and drive times through Google's Routes API (Phase 1 step 10, 2026-11-04) ----------
@@ -1058,19 +1202,24 @@ async function agAdminSetMailchimp(request, env, tenantId) {
   if (!tenant) return back(false, "No such tenant.");
   let form; try { form = await request.formData(); } catch (e) { return back(false, "Bad form."); }
   if (form.get("remove") === "1") { await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'mailchimp'").bind(tenant.id).run(); return back(true, "Mailchimp disconnected for " + tenant.name + " (clients and consent records stay)."); }
+  const r = await agMcConnect(env, tenant, form.get("api_key"), form.get("list_id"));
+  return back(r.ok, r.text + (r.lists ? " " + r.lists.map(function(l) { return l.name + " = " + l.id + " (" + l.members + " members)"; }).join("; ") : ""));
+}
+async function agMcConnect(env, tenant, apiKey, listIdIn) {
   const existing = await agMcConn(env, tenant);
-  const key = agClip(form.get("api_key"), 120) || (existing ? existing.credentials.api_key : null);
-  const listId = agClip(form.get("list_id"), 40);
-  if (!key) return back(false, "Enter the Mailchimp API key.");
+  const key = agClip(apiKey, 120) || (existing ? existing.credentials.api_key : null);
+  const listId = agClip(listIdIn, 40);
+  if (!key) return { ok: false, text: "Enter the Mailchimp API key." };
   let lists;
   try { lists = (await agMcGet({ api_key: key }, "/lists?count=50&fields=lists.id,lists.name,lists.stats.member_count")).lists || []; }
-  catch (e) { return back(false, "Mailchimp did not accept this key: " + agClip(String(e && e.message || e), 120)); }
-  if (!lists.length) return back(false, "That Mailchimp account has no audiences.");
+  catch (e) { return { ok: false, text: "Mailchimp did not accept this key: " + agClip(String(e && e.message || e), 120) }; }
+  if (!lists.length) return { ok: false, text: "That Mailchimp account has no audiences." };
   const chosen = listId ? lists.filter(function(l) { return l.id === listId; })[0] : (lists.length === 1 ? lists[0] : null);
   if (!chosen) {
     await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: { api_key: key }, account: agMcBase(key).replace(/^https:\/\//, "").split(".")[0], scopes: "lists:read", status: "connected", meta: Object.assign({}, existing ? existing.meta : {}, { vendor: "mailchimp", list_id: null, list_name: null }) });
-    return back(false, "Key saved. This account has " + lists.length + " audiences; paste one Audience id and submit again: " + lists.map(function(l) { return l.name + " = " + l.id + " (" + ((l.stats && l.stats.member_count) || 0) + " members)"; }).join("; "));
+    return { ok: false, choose: true, text: "Key accepted. This account has " + lists.length + " audiences; pick the one with your clients.", lists: lists.map(function(l) { return { id: l.id, name: l.name, members: (l.stats && l.stats.member_count) || 0 }; }) };
   }
+  const back = function(ok, text) { return { ok: ok, text: text }; };
   await agConnectionSave(env, tenant, { id: null }, "mailchimp", { credentials: { api_key: key }, account: agMcBase(key).replace(/^https:\/\//, "").split(".")[0], scopes: "lists:read", meta: { vendor: "mailchimp", list_id: chosen.id, list_name: agClip(chosen.name, 80), member_count: (chosen.stats && chosen.stats.member_count) || null, last_changed_seen: null } });
   let first = "";
   /* one page here so the form answers quickly; the cron (every 6 h) and Sync now take the rest */
@@ -1197,12 +1346,18 @@ async function agAdminSetFub(request, env, tenantId) {
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'fub'").bind(tenant.id).run();
     return back(true, "Follow Up Boss disconnected for " + tenant.name + " (imported clients stay).");
   }
-  const key = agClip(form.get("api_key"), 200);
-  if (!key) return back(false, "Enter the Follow Up Boss API key.");
+  const r = await agFubConnect(env, tenant, form.get("api_key"));
+  return back(r.ok, r.text);
+}
+/* Shared by Admin → Customers and the owner's own Set up screen in the app. */
+async function agFubConnect(env, tenant, apiKey) {
+  const key = agClip(apiKey, 200);
+  if (!key) return { ok: false, text: "Enter the Follow Up Boss API key." };
   let ident;
-  try { ident = await agFubGet({ api_key: key }, "/identity"); } catch (e) { return back(false, "Follow Up Boss did not accept this key: " + agClip(String(e && e.message || e), 120)); }
+  try { ident = await agFubGet({ api_key: key }, "/identity"); } catch (e) { return { ok: false, text: "Follow Up Boss did not accept this key: " + agClip(String(e && e.message || e), 120) }; }
   const acct = ident.account || {};
   const domain = agClip(acct.domain || acct.name || ident.domain || "", 80) || null;
+  const back = function(ok, text) { return { ok: ok, text: text, account: domain }; };
   await agConnectionSave(env, tenant, { id: null }, "fub", { credentials: { api_key: key }, account: domain || "Follow Up Boss", scopes: "people:read", meta: { vendor: "fub", domain: domain, account_name: agClip(acct.name, 120) || null, user: agClip(ident.name || (ident.user && ident.user.name), 120) || null, cursor: { full_done: false, next: null } } });
   return back(true, "Follow Up Boss connected for " + tenant.name + (domain ? " (" + domain + ")" : "") + ". The first import runs within 5 minutes.");
 }
@@ -2349,6 +2504,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   }
   ctx && ctx.waitUntil && ctx.waitUntil(env.DB.prepare("UPDATE ag_users SET last_seen_at = ? WHERE id = ?").bind(agNow(), user.id).run().catch(function() {}));
   if (path.indexOf("/api/connections") === 0) return agConnectionsApi(request, env, user, path);
+  if (path === "/api/setup" || path.indexOf("/api/setup/") === 0) return agSetupApi(request, env, user, path, url);
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
@@ -2379,7 +2535,10 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (tm && request.method === "POST") return agTaskAction(request, env, user, parseInt(tm[1], 10));
   if (path === "/api/profile" && request.method === "POST") {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
-    await env.DB.prepare("UPDATE ag_users SET name = ?, brokerage = ? WHERE id = ?").bind(agClip(b.name, 120) || user.name, agClip(b.brokerage, 160) || null, user.id).run();
+    const newName = agClip(b.name, 120) || user.name;
+    await env.DB.prepare("UPDATE ag_users SET name = ?, brokerage = ? WHERE id = ?").bind(newName, agClip(b.brokerage, 160) || null, user.id).run();
+    /* a self-serve tenant is named after its owner until they give it a name of its own */
+    if (newName) await env.DB.prepare("UPDATE ag_tenants SET name = ?, updated_at = ? WHERE owner_user_id = ? AND id = ? AND id <> 1 AND (name = ? OR name = ?)").bind(newName, agNow(), user.id, user.tenant_id || 0, user.email, user.name || "").run();
     return agJson({ ok: true });
   }
   return agJson({ ok: false, error: "Not found." }, 404);

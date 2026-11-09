@@ -99,9 +99,16 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
     }
     if (url.startsWith("https://routes.googleapis.com/directions/v2:computeRoutes")) { const b = JSON.parse(init.body); const n = (b.intermediates || []).length; const legs = []; for (let i = 0; i <= n; i++) legs.push({ duration: (600 + i * 240) + "s", distanceMeters: 5000 + i * 2100 }); return jsonRes({ routes: [{ duration: legs.reduce((s, l) => s + parseInt(l.duration), 0) + "s", staticDuration: "1500s", distanceMeters: legs.reduce((s, l) => s + l.distanceMeters, 0), optimizedIntermediateWaypointIndex: n > 1 ? Array.from({ length: n }, (_, i) => n - 1 - i) : [], legs }] }); }
     if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
+    if (/^https:\/\/[a-z]{2}\d+\.api\.mailchimp\.com\/3\.0\//.test(url)) {
+      if (url.includes("/3.0/lists?") || url.endsWith("/3.0/lists")) return jsonRes({ lists: [{ id: "list1", name: "Local Audience", stats: { member_count: 2 } }, { id: "list2", name: "Second Audience", stats: { member_count: 0 } }] });
+      if (/\/3\.0\/lists\/[^/]+\/members/.test(url)) return jsonRes({ members: [{ email_address: "priya.shah@example.com", status: "subscribed", merge_fields: { FNAME: "Priya", LNAME: "Shah" }, last_changed: "2026-11-01T00:00:00+00:00" }], total_items: 1 });
+      return jsonRes({ title: "mock mailchimp: no route" }, 404);
+    }
     if (url.startsWith("https://api.twilio.com/2010-04-01/")) {
       const auth = (init && init.headers && init.headers.Authorization) || "";
       if (auth !== "Basic " + Buffer.from("ACLOCAL000:local-twilio-token").toString("base64")) return jsonRes({ message: "Authenticate" }, 401);
+      if (url.includes("/AvailablePhoneNumbers/CA/Local.json")) { const a = new URL(url).searchParams.get("AreaCode") || "613"; return jsonRes({ available_phone_numbers: a === "999" ? [] : [{ phone_number: "+1" + a + "5550" + String(Date.now()).slice(-3), friendly_name: "(" + a + ") 555-0100" }] }); }
+      if (url.endsWith("/IncomingPhoneNumbers.json") && method === "POST") { const f = new URLSearchParams(init.body); sent.push({ path: "twilio-buy", body: init.body }); return jsonRes({ sid: "PNBOUGHT" + Date.now(), phone_number: f.get("PhoneNumber"), friendly_name: f.get("FriendlyName"), sms_url: f.get("SmsUrl") }, 201); }
       if (url.includes("/IncomingPhoneNumbers.json")) { const n = new URL(url).searchParams.get("PhoneNumber"); return jsonRes({ incoming_phone_numbers: n === "+13434594450" ? [{ sid: "PNLOCAL", phone_number: n, friendly_name: "NRG Agent - Ottawa Ideal Homes" }] : [] }); }
       if (/\/IncomingPhoneNumbers\/PN[^/]+\.json$/.test(url) && method === "POST") { sent.push({ path: "twilio-webhook", body: init.body }); return jsonRes({ sid: "PNLOCAL", sms_url: "set" }); }
       if (url.endsWith("/Messages.json") && method === "POST") { sent.push({ path: "twilio-sms", body: init.body }); return jsonRes({ sid: "SMLOCAL" + Date.now(), status: "queued" }, 201); }
