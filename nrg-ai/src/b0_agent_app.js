@@ -1960,6 +1960,8 @@ async function agRunJobs(env, opts) {
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobWrap(env, u, local, !!opts.force); if (r.sent) { out.wraps = (out.wraps || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("wrap u" + u.id + ": " + String(e && e.message || e)); }
   }
+  if (!opts.onlyUserId && out.errors.length) { try { await agAlert(env, "cron_errors", "cron errors: " + out.errors.length, "<p>The 5-minute job run at " + started + " hit " + out.errors.length + " error" + (out.errors.length === 1 ? "" : "s") + ":</p><ul>" + out.errors.map(function(e) { return "<li>" + agEsc(e) + "</li>"; }).join("") + "</ul>", 60); } catch (e) { /* alerting never breaks the run */ } }
+  if (!opts.onlyUserId) { try { const usd = await agTodayUsd(env, null); if (usd >= AG_CAPS.platform_day_usd) await agAlert(env, "cost_platform", "AI spend today US$" + usd.toFixed(2) + " across all agents", "<p>Total chat + job spend since midnight UTC is US$" + usd.toFixed(2) + ", above the US$" + AG_CAPS.platform_day_usd + " daily watch line. Check the usage card in Admin → Customers for who is driving it.</p>", 24 * 60); } catch (e) { /* watch only */ } }
   if (!opts.onlyUserId) {
     const summary = JSON.stringify(out).slice(0, 1000);
     await env.DB.prepare("INSERT INTO ag_jobs (name, last_run_at, last_ok_at, last_error, last_result, runs) VALUES ('cron', ?, ?, ?, ?, 1) ON CONFLICT(name) DO UPDATE SET last_run_at = excluded.last_run_at, last_ok_at = COALESCE(excluded.last_ok_at, ag_jobs.last_ok_at), last_error = excluded.last_error, last_result = excluded.last_result, runs = ag_jobs.runs + 1")
@@ -1993,7 +1995,40 @@ async function agJobTrialMail(env) {
   }
   return out;
 }
-const AG_CAPS = { trial_day: 150, paid_day: 600, trial_usd: 5, support_day: 10, purge_days: 30 };
+const AG_CAPS = { trial_day: 150, paid_day: 600, trial_usd: 5, support_day: 10, purge_days: 30, day_usd: 2, platform_day_usd: 25, cron_stale_s: 20 * 60, chat_errors_15m: 3 };
+/* ---------- Reliability watch (go-live step 4): deduped alert emails + a public health endpoint for an external uptime monitor ---------- */
+async function agAlert(env, key, subject, html, cooldownMin) {
+  const name = "alert:" + key, now = agNow();
+  const j = await env.DB.prepare("SELECT last_run_at FROM ag_jobs WHERE name = ?").bind(name).first();
+  if (j && j.last_run_at && new Date(j.last_run_at).getTime() > Date.now() - (cooldownMin || 60) * 60000) return false;
+  await env.DB.prepare("INSERT INTO ag_jobs (name, last_run_at, runs) VALUES (?, ?, 1) ON CONFLICT(name) DO UPDATE SET last_run_at = excluded.last_run_at, runs = ag_jobs.runs + 1").bind(name, now).run();
+  await agLog(env, null, "alert", key + ": " + agClip(subject, 200));
+  return await agResend(env, env.NOTIFY_EMAIL || "info@nrgtech.ca", "[NRG Agent] " + subject, html + "<p style=\"color:#676a76;font-size:13px\">Sent at most once per " + (cooldownMin || 60) + " min for this condition. Health: https://app.nrgtech.ca/api/health · Admin: https://nrgtech.ca/admin/customers</p>", env.RESEND_FROM_INTERNAL || "NRG AI <ai@send.nrgtech.ca>");
+}
+async function agTodayUsd(env, userId) {
+  const since = agNow().slice(0, 10) + "T00:00:00.000Z";
+  const r = userId
+    ? await env.DB.prepare("SELECT COALESCE(SUM(json_extract(detail, '$.cost_usd')), 0) AS usd FROM ag_events WHERE user_id = ? AND type IN ('chat_usage','job_usage') AND created_at >= ?").bind(userId, since).first()
+    : await env.DB.prepare("SELECT COALESCE(SUM(json_extract(detail, '$.cost_usd')), 0) AS usd FROM ag_events WHERE type IN ('chat_usage','job_usage') AND created_at >= ?").bind(since).first();
+  return (r && Number(r.usd)) || 0;
+}
+async function agHealth(env) {
+  const out = { ok: true, at: agNow(), db: false, cron_age_s: null, cron_error: null, chat_errors_15m: 0, problems: [] };
+  try {
+    const c = await env.DB.prepare("SELECT last_run_at, last_error FROM ag_jobs WHERE name = 'cron'").first();
+    out.db = true;
+    if (!c || !c.last_run_at) out.problems.push("cron has never run");
+    else { out.cron_age_s = Math.round((Date.now() - new Date(c.last_run_at).getTime()) / 1000); if (out.cron_age_s > AG_CAPS.cron_stale_s) out.problems.push("cron stale " + out.cron_age_s + "s"); }
+    if (c && c.last_error) out.cron_error = agClip(c.last_error, 200);
+    const e = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_events WHERE type = 'chat_error' AND created_at >= ?").bind(new Date(Date.now() - 15 * 60000).toISOString()).first();
+    out.chat_errors_15m = (e && e.c) || 0;
+    if (out.chat_errors_15m >= AG_CAPS.chat_errors_15m) out.problems.push(out.chat_errors_15m + " chat errors in 15 min");
+  } catch (err) { out.problems.push("db: " + agClip(String(err && err.message || err), 120)); }
+  if (!env.ANTHROPIC_API_KEY) out.problems.push("ANTHROPIC_API_KEY missing");
+  if (!env.AG_TOKEN_KEY) out.problems.push("AG_TOKEN_KEY missing");
+  out.ok = out.problems.length === 0;
+  return agJson(out, out.ok ? 200 : 503, { "cache-control": "no-store" });
+}
 /* ---------- Account (go-live step 3): export, delete, 30-day purge, support ---------- */
 async function agAccountExport(env, user, tenant) {
   const rows = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
@@ -2385,6 +2420,12 @@ async function agChat(request, env, user) {
     const dayCap = access.plan === "trial" ? AG_CAPS.trial_day : AG_CAPS.paid_day;
     const todayN = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_messages WHERE user_id = ? AND role = 'user' AND created_at >= ?").bind(user.id, now.slice(0, 10) + "T00:00:00.000Z").first();
     if (todayN && todayN.c >= dayCap) { await agLog(env, user.id, "cap_hit", "day " + dayCap); return agJson({ ok: false, cap: true, error: access.plan === "trial" ? "You've used today's " + dayCap + " trial messages. They reset at midnight, or pick a plan at nrgtech.ca/pricing for more." : "You've hit today's limit of " + dayCap + " messages. It resets at midnight; email info@nrgtech.ca if you need more." }, 429); }
+    const todayUsd = await agTodayUsd(env, user.id);
+    if (todayUsd >= AG_CAPS.day_usd) {
+      await agLog(env, user.id, "cap_hit", "day usd " + todayUsd.toFixed(2));
+      try { await agAlert(env, "cost_day:" + user.id, (user.name || user.email) + " hit the daily AI ceiling (US$" + todayUsd.toFixed(2) + ")", "<p>" + agEsc(user.email) + " (plan " + agEsc(access.label || access.plan || "?") + ") spent US$" + todayUsd.toFixed(2) + " today, above the US$" + AG_CAPS.day_usd + " per-agent daily ceiling. Chat is paused for them until midnight UTC. Normal use is a few cents a day; look at their last messages in Admin → Customers → usage.</p>", 24 * 60); } catch (e) { /* watch only */ }
+      return agJson({ ok: false, cap: true, error: "NRG Agent has done an unusual amount of work for you today and is pausing until midnight. If this is normal for your day, email info@nrgtech.ca and we raise the limit." }, 429);
+    }
     if (access.plan === "trial") {
       const spent = await env.DB.prepare("SELECT COALESCE(SUM(json_extract(detail, '$.cost_usd')), 0) AS usd FROM ag_events WHERE user_id = ? AND type = 'chat_usage'").bind(user.id).first();
       if (spent && Number(spent.usd) >= AG_CAPS.trial_usd) { await agLog(env, user.id, "cap_hit", "trial usd"); return agJson({ ok: false, cap: true, error: "Your trial has used its included AI allowance. Pick a plan at nrgtech.ca/pricing and you're back in minutes." }, 429); }
@@ -2439,6 +2480,10 @@ async function agChat(request, env, user) {
     result.cfgKey = cfgKey; result.model = cfg.model; result.routed = pick.why;
   } catch (e) {
     await agLog(env, user.id, "chat_error", String(e && e.message || e));
+    try {
+      const n = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_events WHERE type = 'chat_error' AND created_at >= ?").bind(new Date(Date.now() - 15 * 60000).toISOString()).first();
+      if (n && n.c >= AG_CAPS.chat_errors_15m) await agAlert(env, "chat_errors", n.c + " chat errors in 15 minutes", "<p>The assistant failed " + n.c + " times in the last 15 minutes. Latest: " + agEsc(agClip(String(e && e.message || e), 300)) + "</p><p>Usual causes: Anthropic key or outage (check status.anthropic.com), or a tool throwing. Agents see \"I couldn't finish that just now\".</p>", 60);
+    } catch (e2) { /* watch only */ }
     return agJson({ ok: false, error: "I couldn't finish that just now. Please try again in a moment." }, 502);
   }
   const reply = agClip(String(result.text || "").replace(/^\s*[(\[](?:App note|Actions (?:taken|done))[^)\]]*[)\]]\s*$/gim, "").trim() || "Done.", 6000);
@@ -2613,6 +2658,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   await agEnsureTables(env);
   const sameOrigin = request.method === "GET" || !request.headers.get("origin") || request.headers.get("origin") === url.origin;
   if (!sameOrigin) return agJson({ ok: false, error: "Forbidden." }, 403);
+  if (path === "/api/health" && request.method === "GET") return agHealth(env);
   if (path === "/api/auth/start" && request.method === "POST") return agAuthStart(request, env);
   if (path === "/api/auth/verify" && request.method === "POST") return agAuthVerify(request, env);
   const user = await agSessionUser(request, env);

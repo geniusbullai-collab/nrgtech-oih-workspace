@@ -53,7 +53,7 @@ const ct = await signin(tem, "445568");
 const cid = sql("SELECT id FROM ag_users WHERE email='" + tem + "'")[0].id;
 for (let i = 0; i < 150; i++) sql("INSERT INTO ag_messages (user_id, role, text, created_at) VALUES (" + cid + ",'user','m','" + new Date().toISOString() + "')");
 r = await j(APP, "/api/chat", { message: "one more" }, ct.cookie); ok(r.status === 429 && r.d.cap && /150 trial messages/.test(r.d.error), "cap: 151st trial message of the day refused", r.d);
-sql("DELETE FROM ag_messages WHERE user_id=" + cid); sql("INSERT INTO ag_events (user_id, type, detail, created_at) VALUES (" + cid + ",'chat_usage','{\"cost_usd\":5.5}','" + new Date().toISOString() + "')");
+sql("DELETE FROM ag_messages WHERE user_id=" + cid); sql("INSERT INTO ag_events (user_id, type, detail, created_at) VALUES (" + cid + ",'chat_usage','{\"cost_usd\":5.5}','" + new Date(Date.now() - 3 * 86400000).toISOString() + "')"); /* dated 3 days ago so the daily ceiling does not fire first */
 r = await j(APP, "/api/chat", { message: "hello" }, ct.cookie); ok(r.status === 429 && /AI allowance/.test(r.d.error), "cap: trial over US$5 refused", r.d);
 sql("DELETE FROM ag_events WHERE user_id=" + cid + " AND type='chat_usage'");
 r = await j(APP, "/api/chat", { message: "hello" }, ct.cookie); ok(r.d.ok, "cap: cleared trial chats again");

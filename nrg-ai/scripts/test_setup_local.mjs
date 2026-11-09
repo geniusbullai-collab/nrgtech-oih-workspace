@@ -62,7 +62,7 @@ r = await j("/api/me", null, M); ok(r.status === 401, "removed member's session 
 r = await j("/api/setup/dismiss", { hidden: true }, C); ok(r.d.ok && r.d.hidden, "checklist hidden");
 r = await j("/api/setup", null, C); ok(r.d.hidden === true, "checklist reports hidden");
 // solo trial owner: no invites, no sms yet
-r = await j("/api/setup/team/invite", { email: "a@example.com", name: "A" }, (await (async () => { sql("UPDATE ag_tenants SET segment = 'solo' WHERE owner_user_id = (SELECT id FROM ag_users WHERE email = '" + em + "')"); return C; })())); ok(r.status === 400 && /Team and Brokerage/.test(r.d.text), "solo tenant cannot invite", r.d);
+r = await j("/api/setup/team/invite", { email: "a@example.com", name: "A" }, (await (async () => { sql("UPDATE ag_tenants SET segment = 'solo' WHERE owner_user_id = (SELECT id FROM ag_users WHERE email = '" + em + "')"); sql("UPDATE nrg_customers SET agent_tier = 'solo-pro' WHERE email = '" + em + "'"); sql("UPDATE ag_users SET access_json = NULL WHERE email = '" + em + "'"); return C; })())); ok(r.status === 400 && /Team and Brokerage/.test(r.d.text), "solo tenant (solo plan) cannot invite", r.d);
 // app bundle
 const js = await (await fetch(APP + "/app.js")).text(); ok(/renderSetup/.test(js) && /Get my number/.test(js) && /Request my feed/.test(js) && /Add teammate/.test(js), "client has the set-up view and forms");
 console.log(fails ? "\n" + fails + " FAILED" : "\nALL PASSED"); process.exit(fails ? 1 : 0);

@@ -246,6 +246,8 @@ def agent_app():
     bad = scripts_ok("<script>" + js.body + "</script>") + scripts_ok("<script>" + call("GET", "/sw.js").body + "</script>")
     if bad: raise AssertionError("app script broken: " + "; ".join(bad)[:200])
     if call("GET", "/api/me").status != 401: raise AssertionError("/api/me should be 401 when signed out")
+    hz = call("GET", "/api/health")
+    if hz.status != 200 or not hz.json().get("ok") or not isinstance(hz.json().get("cron_age_s"), int): raise AssertionError("health endpoint: HTTP %d %s" % (hz.status, hz.body[:160]))
     gate = call("POST", "/api/auth/start", {"email": "not-invited-journey@example.com"})
     if gate.status != 403 or not gate.json().get("waitlist"): raise AssertionError("beta gate open: HTTP %d %s" % (gate.status, gate.body[:120]))
     em = "journey-test@nrgtech.ca"; code = "135790"
