@@ -1291,8 +1291,16 @@ function agFubShape(p, preset) {
   const consentTag = tags.filter(function(t) { return /casl|consent|express|opt(ed)?[- ]?in/i.test(t); })[0] || null;
   const extras = { stage: p.stage || null, source: p.source || null, assigned_to: p.assignedTo || null, price: p.price || null, tags: tags, address: (function() { const a = (p.addresses || [])[0]; return a ? [a.street, a.city, a.state, a.code].filter(Boolean).join(", ") : null; })(), created: p.created || null, last_activity: p.lastActivity || null, custom: {} };
   Object.keys(p).forEach(function(k) { if (/^custom/.test(k) && p[k] != null && p[k] !== "" && !(Array.isArray(p[k]) && !p[k].length)) extras.custom[k.replace(/^custom/, "")] = typeof p[k] === "object" ? JSON.stringify(p[k]) : String(p[k]); });
+  /* Brief B (2026-11-09): FUB "price" is a budget only for people who are looking (lead, buyer, investor, tenant). For sphere, past clients,
+     sellers and landlords it is usually the price of a listing they viewed or were sent (kvCore), so it becomes an "interest price" in the
+     details and the CRM data, never a budget the drafts could quote. */
+  const priceNum = Number(p.price) || 0, priceStr = priceNum > 0 ? "$" + priceNum.toLocaleString("en-CA") : null;
+  const budgetKind = /buyer|lead|investor|tenant|renter/.test(kind);
+  const budget = !priceStr ? null : budgetKind ? (priceNum >= 50000 ? priceStr : (/tenant|renter/.test(kind) ? priceStr + "/mo" : null)) : null;
+  const interestNote = priceStr && !budgetKind && priceNum >= 50000 ? "Interested around " + priceStr + " (from FUB" + (p.source ? ", " + agClip(String(p.source), 40) : "") + ")" : null;
+  if (interestNote) { extras.interest_price = priceStr; extras.price_meaning = "price of a listing they viewed or were sent, not a budget"; }
   return { fub_id: p.id, name: agClip(p.name || [p.firstName, p.lastName].filter(Boolean).join(" "), 120) || ("FUB contact " + p.id), email: email ? agClip(email.value, 160).toLowerCase() : null, phone: phone ? agClip(phone.value, 40) : null,
-    kind: kind, stage: stage, tags: tags.join(", ") || null, budget: Number(p.price) >= 50000 ? "$" + Number(p.price).toLocaleString("en-CA") : (Number(p.price) > 0 && /tenant|renter/.test(kind) ? "$" + Number(p.price).toLocaleString("en-CA") + "/mo" : null), areas: areas.length ? areas.join(", ") : null,
+    kind: kind, stage: stage, tags: tags.join(", ") || null, budget: budget, interest_note: interestNote, areas: areas.length ? areas.join(", ") : null,
     consent: unsub ? { type: "none", note: "Unsubscribed in Follow Up Boss" } : consentTag ? { type: "express", note: "Follow Up Boss tag: " + consentTag } : null,
     last_contact_at: p.lastActivity || null, updated: p.updated || null, extras: extras };
 }
@@ -1310,12 +1318,13 @@ async function agFubUpsert(env, userId, c) {
     const consentNote = consentType !== row.consent_type ? (c.consent ? c.consent.note : row.consent_note) : row.consent_note;
     const consentAt = consentType !== row.consent_type ? now : row.consent_at;
     const last = c.last_contact_at && (!row.last_contact_at || c.last_contact_at > row.last_contact_at) ? c.last_contact_at : row.last_contact_at;
-    await env.DB.prepare("UPDATE ag_clients SET fub_id = ?, source = 'fub', name = ?, email = COALESCE(?, email), phone = COALESCE(?, phone), kind = ?, stage = ?, tags = ?, budget = COALESCE(?, budget), areas = COALESCE(areas, ?), consent_type = ?, consent_note = ?, consent_at = ?, last_contact_at = ?, fub_updated = ?, fub_json = ?, updated_at = ? WHERE id = ?")
-      .bind(c.fub_id, c.name, c.email, c.phone, c.kind, c.stage, c.tags, c.budget, c.areas, consentType, consentNote || null, consentAt || null, last || null, c.updated, extras, now, row.id).run();
+    const details = c.interest_note && !(row.details || "").includes("Interested around") ? ((row.details ? row.details + "\n" : "") + c.interest_note).slice(0, 4000) : row.details;
+    await env.DB.prepare("UPDATE ag_clients SET fub_id = ?, source = 'fub', name = ?, email = COALESCE(?, email), phone = COALESCE(?, phone), kind = ?, stage = ?, tags = ?, budget = COALESCE(?, budget), areas = COALESCE(areas, ?), details = ?, consent_type = ?, consent_note = ?, consent_at = ?, last_contact_at = ?, fub_updated = ?, fub_json = ?, updated_at = ? WHERE id = ?")
+      .bind(c.fub_id, c.name, c.email, c.phone, c.kind, c.stage, c.tags, c.budget, c.areas, details || null, consentType, consentNote || null, consentAt || null, last || null, c.updated, extras, now, row.id).run();
     return "updated";
   }
   await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, areas, budget, details, consent_type, consent_note, consent_at, last_contact_at, created_at, updated_at, fub_id, source, tags, fub_updated, fub_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(userId, c.name, c.email, c.phone, c.kind, c.stage, c.areas, c.budget, null, c.consent ? c.consent.type : null, c.consent ? c.consent.note : "Imported from Follow Up Boss; no consent record there", c.consent ? now : null, c.last_contact_at, now, now, c.fub_id, "fub", c.tags, c.updated, extras).run();
+    .bind(userId, c.name, c.email, c.phone, c.kind, c.stage, c.areas, c.budget, c.interest_note || null, c.consent ? c.consent.type : null, c.consent ? c.consent.note : "Imported from Follow Up Boss; no consent record there", c.consent ? now : null, c.last_contact_at, now, now, c.fub_id, "fub", c.tags, c.updated, extras).run();
   return "created";
 }
 /* One sync pass. First run walks the whole list (up to maxPages per pass, cursor kept in meta); later runs read newest-updated first and stop at the last sync. */
