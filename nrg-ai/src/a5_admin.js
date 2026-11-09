@@ -1,6 +1,23 @@
 /* A5 (2026-10-27): admin Waitlist and Customers tabs, MLS® feed onboarding tracker, 2027 price card on inquiries.
    Source: nrg-ai/src/a5_admin.js, inserted by scripts/patch_a5_admin.py. Routes run inside the authenticated admin block. */
 const A5_WAITLIST_STATUSES = ["waiting", "invited", "trial", "converted", "removed", "test"];
+function a5Attrib(utmJson) {
+  let a = null; try { a = utmJson ? JSON.parse(utmJson) : null; } catch (e) { a = null; }
+  if (!a) return "";
+  const bits = ["utm_medium", "utm_term", "utm_content"].filter(function(k) { return a[k]; }).map(function(k) { return k.replace("utm_", "") + "=" + a[k]; });
+  if (a.landing) bits.push("landed " + a.landing); if (a.referrer) bits.push("from " + a.referrer.replace(/^https?:\/\//, "").slice(0, 40));
+  return bits.length ? "<br>" + a5Esc(bits.join(" · ")) : "";
+}
+/* Marketing assets (OG images, app screenshots) live in the FILES bucket under assets/ and are served at nrgtech.ca/assets/<name>. Upload: POST the raw file here from an admin session (scripts/upload_assets.py). */
+async function handleA5AssetUpload(request, env, name) {
+  if (!env.FILES) return new Response(JSON.stringify({ ok: false, error: "No FILES bucket bound." }), { status: 503, headers: { "content-type": "application/json" } });
+  if (!/^[a-z0-9][a-z0-9._-]{0,80}$/i.test(name)) return new Response(JSON.stringify({ ok: false, error: "Bad name." }), { status: 400, headers: { "content-type": "application/json" } });
+  const type = request.headers.get("content-type") || "application/octet-stream";
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return new Response(JSON.stringify({ ok: false, error: "Empty or over 8 MB." }), { status: 400, headers: { "content-type": "application/json" } });
+  await env.FILES.put("assets/" + name, buf, { httpMetadata: { contentType: type } });
+  return new Response(JSON.stringify({ ok: true, name: name, bytes: buf.byteLength, url: "https://nrgtech.ca/assets/" + name }), { headers: { "content-type": "application/json" } });
+}
 function a5TrialCell(r) {
   if (r.status === "converted") return `<span style="color:#30d158;">Subscribed</span>${r.plan ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.plan)}</div>` : ""}`;
   if (r.status !== "trial" || !r.trial_ends) return `<span style="color:#a1a1a6;">—</span>`;
@@ -54,7 +71,7 @@ async function handleA5WaitlistPage(request, env, session) {
       <td><b>${a5Esc(r.name)}</b><div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.email)}</div></td>
       <td>${a5TrialCell(r)}</td>
       <td>${a5Esc(OFFER_2027.segments[r.segment] ? OFFER_2027.segments[r.segment].label : r.segment)}${r.company ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.company)}</div>` : ""}</td>
-      <td>${a5Esc(r.source || "")}<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.country || "")}</div></td>
+      <td>${a5Esc(r.source || "")}<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.country || "")}${a5Attrib(r.utm_json)}</div></td>
       <td><details><summary style="cursor:pointer;font-size:12.5px;">${a5Date(r.consent_at)}</summary><div style="font-size:12px;color:#a1a1a6;max-width:320px;margin-top:6px;">${a5Esc(r.consent_text)}</div></details></td>
       <td>${a5Date(r.created_at)}</td>
       <td><form method="POST" action="/api/admin/waitlist/${r.id}/status" style="display:flex;gap:6px;align-items:center;"><select name="status" onchange="this.form.submit()" style="background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:5px 8px;">${opts}</select></form></td>
@@ -225,6 +242,8 @@ async function routeA5Admin(request, env, session, path) {
   if (path === "/admin/waitlist" && request.method === "GET") return handleA5WaitlistPage(request, env, session);
   if (path === "/admin/waitlist/export.csv") return handleA5WaitlistCsv(env);
   if (path === "/admin/customers" && request.method === "GET") return handleA5CustomersPage(request, env, session);
+  const up = path.match(/^\/api\/admin\/assets\/([a-z0-9][a-z0-9._-]{0,80})$/i);
+  if (up && request.method === "PUT") return handleA5AssetUpload(request, env, up[1]);
   const w = path.match(/^\/api\/admin\/waitlist\/(\d+)\/status$/);
   if (w && request.method === "POST") return handleA5WaitlistStatus(request, env, w[1]);
   const wx = path.match(/^\/api\/admin\/waitlist\/(\d+)\/extend$/);

@@ -2694,6 +2694,14 @@ function a2Icon(name) {
 }
 
 /* ---------- shared sections ---------- */
+function a2ShotsHtml() {
+  const shots = [
+    ["shot-chat.webp", "Chat", "Tell it about a client, ask for a to-do, a draft or the land transfer tax. It keeps the record."],
+    ["shot-today.webp", "Today", "Your calendar, what's overdue, what's waiting for your tap, and the texts and emails that came in."],
+    ["shot-setup.webp", "Set up", "Connect your mail, calendar, CRM and texting number yourself, one tap each."]
+  ];
+  return '<div class="a2-shots">' + shots.map(function(s) { return '<figure class="a2-shot"><img src="/assets/' + s[0] + '" width="375" height="812" loading="lazy" alt="NRG Agent ' + s[1] + ' screen"><figcaption><b>' + s[1] + '</b> ' + escapeHtml(s[2]) + '</figcaption></figure>'; }).join("") + '</div>';
+}
 function a2PhoneHtml() {
   return `<div class="a2-phone" aria-label="Example NRG Agent conversation" role="img">
     <div class="a2-screen">
@@ -2904,6 +2912,26 @@ function a2Footer(pv, light) {
 ${bits.script}`;
 }
 
+/* Ad attribution (go-live step 5): remember how a visitor first arrived (utm_*, gclid, fbclid, ref, landing page, referrer) for 90 days and hand it
+   to the trial form and every /checkout form, so each sign-up and subscription says which ad brought it. Nothing personal is stored. */
+function a2AttribClient() {
+  var window = globalThis, document = window.document;
+  var KEY = "a2_attrib";
+  function read() { try { var v = JSON.parse(window.localStorage.getItem(KEY) || "null"); return v && v.ts && Date.now() - v.ts < 90 * 86400000 ? v : null; } catch (e) { return null; } }
+  var cur = read();
+  var p = new URLSearchParams(window.location.search), touch = {};
+  ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid", "fbclid", "ref"].forEach(function(k) { var v = p.get(k); if (v) touch[k] = String(v).slice(0, 120); });
+  if (!cur && (Object.keys(touch).length || document.referrer)) {
+    cur = { ts: Date.now(), landing: window.location.pathname.slice(0, 120), referrer: (document.referrer || "").slice(0, 200) };
+    Object.keys(touch).forEach(function(k) { cur[k] = touch[k]; });
+    try { window.localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* private mode */ }
+  } else if (cur && Object.keys(touch).length && !cur.utm_source && !cur.gclid && !cur.fbclid) {
+    Object.keys(touch).forEach(function(k) { cur[k] = touch[k]; }); try { window.localStorage.setItem(KEY, JSON.stringify(cur)); } catch (e) { /* ignore */ }
+  }
+  window.a2Attrib = function() { var v = read(); return v ? JSON.stringify(v).slice(0, 600) : ""; };
+  var val = window.a2Attrib();
+  if (val) document.querySelectorAll('form[action="/checkout"]').forEach(function(f) { if (!f.elements.attrib) { var i = document.createElement("input"); i.type = "hidden"; i.name = "attrib"; i.value = val; f.appendChild(i); } });
+}
 function a2Chrome(title, description, body, opts) {
   const o = opts || {};
   const pv = !!o.preview;
@@ -2919,6 +2947,16 @@ ${pv ? '<meta name="robots" content="noindex, nofollow">' : (o.path ? '<link rel
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
 <title>${title}</title>
 <meta name="description" content="${description}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NRGTech">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+${o.path ? '<meta property="og:url" content="https://nrgtech.ca' + o.path + '">' : ""}
+<meta property="og:image" content="https://nrgtech.ca/assets/${o.image || "og-nrgtech.png"}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nrgtech.ca/assets/${o.image || "og-nrgtech.png"}">
+${o.head || ""}
 <meta name="theme-color" content="${o.light ? "#f6f7f9" : "#000000"}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2931,6 +2969,7 @@ ${a2Header(pv)}
 ${body}
 ${a2Footer(pv, o.light)}
 ${HEADER_SCRIPT}
+<script>(${a2AttribClient.toString()})();</script>
 ${String(title).indexOf("NRG AI") === 0 ? "" : NRG_AI_LAUNCHER_HTML}
 </body>
 </html>`;
@@ -2972,7 +3011,35 @@ ${a2FinalCta("Your real estate PA, in your pocket.", "Founding members lock " + 
   return a2Chrome("NRGTech · Makers of NRG Agent", "NRG Agent is the AI real estate PA in your pocket, built on NRGTech's Digital Foundation for Canadian agents, teams and brokerages.", body, { preview: pv, path: "/" });
 }
 
-function renderA2NrgAgentPage(pv) {
+/* The page a new trial lands on: next steps + the ad platforms' conversion hooks (set GOOGLE_ADS_CONVERSION "AW-xxxx/label" and/or META_PIXEL_ID as Worker secrets; nothing fires until they exist). */
+function renderA2TrialStartedPage(env, seg) {
+  const segment = OFFER_2027.segments[seg] ? seg : "solo";
+  const gads = String((env && env.GOOGLE_ADS_CONVERSION) || "").trim(), pixel = String((env && env.META_PIXEL_ID) || "").replace(/\D/g, "");
+  const tagId = gads.split("/")[0];
+  let head = '<meta name="robots" content="noindex, nofollow">';
+  head += '<script>window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: "trial_started", segment: "' + segment + '" });</script>';
+  if (/^AW-\d+\/[A-Za-z0-9_-]+$/.test(gads)) head += '<script async src="https://www.googletagmanager.com/gtag/js?id=' + escapeHtml(tagId) + '"></script><script>function gtag(){dataLayer.push(arguments);} gtag("js", new Date()); gtag("config", "' + escapeHtml(tagId) + '"); gtag("event", "conversion", { send_to: "' + escapeHtml(gads) + '" });</script>';
+  if (pixel) head += '<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init","' + pixel + '");fbq("track","PageView");fbq("track","StartTrial");</script>';
+  const steps = [
+    ["Check your email", "Your welcome email is on its way (look in Junk the first time). It has everything below in case you lose this page."],
+    ["Open the app", "Go to <a href=\"https://app.nrgtech.ca\">app.nrgtech.ca</a> on your phone, enter the email you just used, and type the 6-digit code we send you."],
+    ["Add it to your home screen", "iPhone: tap Share, then Add to Home Screen. Android: menu, then Install app. Then turn on notifications from the More tab so your 7:30 brief arrives."],
+    ["Say something", "Try: \"Met Priya Shah at the open house, buyer in Kanata, 600 to 700K.\" A client record appears. Then connect your calendar in More."]
+  ].map(function(s, i) { return '<div class="a2-step"><span class="a2-num">0' + (i + 1) + '</span><h3>' + s[0] + '</h3><p>' + s[1] + '</p></div>'; }).join("");
+  const body = `<section class="hero a2-hero" style="padding-bottom:20px">
+  <div class="hero-aurora"></div>
+  <div class="wrap" style="max-width:860px">
+    <div class="eyebrow">NRG Agent · Free ${OFFER_2027.terms.trialDays}-day trial</div>
+    <h1 class="a2-h1">Your trial <span class="a2-accent">has started.</span></h1>
+    <p class="a2-lede">No card, nothing to install from an app store. Four small steps and your PA is working.</p>
+    <div class="a2-steps a2-steps-4" style="margin-top:28px">${steps}</div>
+    <div class="a2-ctas" style="margin-top:28px"><a class="btn btn-primary" href="https://app.nrgtech.ca">Open NRG Agent</a><a class="btn btn-ghost" href="/nrg-agent">Back to NRG Agent</a></div>
+    <p class="a2-trust">Questions? Reply to the welcome email or write to info@nrgtech.ca; a person answers.</p>
+  </div>
+</section>`;
+  return a2Chrome("Your NRG Agent trial has started — NRGTech", "Next steps for your free NRG Agent trial: open app.nrgtech.ca, sign in with your email, add it to your home screen.", body, { light: true, head: head, image: "og-nrg-agent.png" });
+}
+function renderA2NrgAgentPage(pv, env) {
   const tiers = OFFER_2027.agentTiers.map(function(t) { return a2TierCard(t, pv, { featured: t.id === "solo-pro" }); }).join("");
   const steps = [
     ["Connect", "Link your email, calendar, CRM and, on Pro, your own MLS® feed. We help with the board approval for the feed."],
@@ -3004,6 +3071,7 @@ function renderA2NrgAgentPage(pv) {
   </div>
 </section>
 ${a2Section("A day with NRG Agent", "Your PA, from 7:30 to 9 pm.", "", a2DayHtml())}
+${a2Section("See it", "The real app, not a mock-up.", "Three screens from NRG Agent as it runs today.", a2ShotsHtml())}
 ${a2Section("How it works", "Three steps, then it works with you.", "", '<div class="a2-steps">' + steps + "</div>")}
 ${a2Section("Integrations", "Connected to everything you work in.", "", a2IntegrationsHtml())}
 ${a2Section("Canadian by design", "Grounded in Canadian rules and real local data.", "Not a generic chatbot.", a2PillarsHtml())}
@@ -3033,7 +3101,7 @@ ${a2Section("Questions", "Good to know.", "", faq)}
   </div>
 </section>
 <script>(${a2WaitlistClient.toString()})();</script>`;
-  return a2Chrome("NRG Agent · Your real estate PA, in your pocket", "NRG Agent is the AI assistant for Canadian realtors on the move: lead replies, morning briefs, follow-ups and live MLS® data from your phone.", body, { preview: pv, light: true, path: "/nrg-agent" });
+  return a2Chrome("NRG Agent · Your real estate PA, in your pocket", "NRG Agent is the AI assistant for Canadian realtors on the move: lead replies, morning briefs, follow-ups and live MLS® data from your phone.", body, { preview: pv, light: true, path: "/nrg-agent", image: "og-nrg-agent.png" });
 }
 
 function renderA2DigitalFoundationPage(pv) {
@@ -3289,7 +3357,8 @@ function a2WaitlistClient() {
       company: form.elements.company.value.trim(),
       website: form.elements.website ? form.elements.website.value : "",
       consent: form.elements.consent.checked,
-      source: window.location.pathname
+      source: window.location.pathname,
+      attrib: window.a2Attrib ? window.a2Attrib() : ""
     };
     msg.className = "a2-form-msg";
     if (!data.name || !data.email) { msg.textContent = "Please add your name and email."; msg.className = "a2-form-msg error"; return; }
@@ -3300,6 +3369,7 @@ function a2WaitlistClient() {
       .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, d: d }; }); })
       .then(function(res) {
         btn.disabled = false;
+        if (res.ok && res.d.ok && !res.d.already) { window.location.href = "/nrg-agent/started?seg=" + encodeURIComponent(data.segment); return; }
         if (res.ok && res.d.ok) {
           msg.textContent = res.d.converted ? "You already have an NRG Agent subscription. Open app.nrgtech.ca and sign in with this email." : res.d.already ? "Your trial is already running. Open app.nrgtech.ca and sign in with this email; we've re-sent nothing, your code arrives when you ask for it there." : "Your trial has started. Check your email, then open app.nrgtech.ca on your phone and sign in with this address.";
           msg.className = "a2-form-msg success";
@@ -3323,7 +3393,7 @@ const A2_CONSENT_TEXT = "Yes, NRGTech may email me about my NRG Agent trial, tip
    gate (agAccess) lets it in until then. Converting (Stripe webhook) flips the row to "converted" with the plan. */
 async function ensureNrgAgentTrialColumns(env) {
   await ensureNrgAgentWaitlistTable(env);
-  for (const col of [["trial_ends", "TEXT"], ["plan", "TEXT"], ["reminder_json", "TEXT"], ["ip_hash", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_agent_waitlist ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
+  for (const col of [["trial_ends", "TEXT"], ["plan", "TEXT"], ["reminder_json", "TEXT"], ["ip_hash", "TEXT"], ["utm_json", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_agent_waitlist ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
 }
 async function startNrgAgentTrial(env, ctx, input) {
   const name = String(input.name || "").trim().slice(0, 120), email = String(input.email || "").trim().toLowerCase().slice(0, 200);
@@ -3338,12 +3408,15 @@ async function startNrgAgentTrial(env, ctx, input) {
     if (recent && recent.c >= 3) return { ok: false, status: 429, error: "Too many sign-ups from this connection today. Email info@nrgtech.ca and we set you up by hand." };
   }
   const ends = new Date(Date.now() + OFFER_2027.terms.trialDays * 86400 * 1000).toISOString();
+  let attrib = null; try { attrib = input.attrib ? JSON.parse(String(input.attrib).slice(0, 600)) : null; if (attrib && typeof attrib !== "object") attrib = null; } catch (e) { attrib = null; }
+  const utmJson = attrib ? JSON.stringify(attrib).slice(0, 600) : null;
+  const source = (attrib && (attrib.utm_source ? attrib.utm_source + (attrib.utm_campaign ? " / " + attrib.utm_campaign : "") : attrib.gclid ? "google ads" : attrib.fbclid ? "meta ads" : attrib.ref ? "ref " + attrib.ref : null)) || String(input.source || "").slice(0, 120) || null;
   const existing = await env.DB.prepare("SELECT id, status, trial_ends FROM nrg_agent_waitlist WHERE email = ?").bind(email).first();
   if (existing && existing.status === "converted") return { ok: true, already: true, converted: true, app_url: "https://app.nrgtech.ca" };
   if (existing && existing.status === "trial" && existing.trial_ends && existing.trial_ends > now) return { ok: true, already: true, app_url: "https://app.nrgtech.ca", trial_ends: existing.trial_ends };
   if (existing && existing.status === "trial") return { ok: false, status: 409, error: "Your free trial has already run. Pick a plan at nrgtech.ca/pricing and you're back in within minutes." };
-  if (existing) await env.DB.prepare("UPDATE nrg_agent_waitlist SET updated_at = ?, name = ?, segment = ?, company = COALESCE(?, company), consent_text = ?, consent_at = ?, status = ?, trial_ends = ?, plan = 'trial', reminder_json = NULL WHERE id = ?").bind(now, name, segment, company || null, A2_CONSENT_TEXT, now, isTest ? "test" : "trial", ends, existing.id).run();
-  else await env.DB.prepare("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, company, source, consent_text, consent_at, country, status, trial_ends, plan, ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(now, now, email, name, segment, company || null, String(input.source || "").slice(0, 120) || null, A2_CONSENT_TEXT, now, String(input.country || "").slice(0, 8) || null, isTest ? "test" : "trial", ends, "trial", ipHash).run();
+  if (existing) await env.DB.prepare("UPDATE nrg_agent_waitlist SET updated_at = ?, name = ?, segment = ?, company = COALESCE(?, company), consent_text = ?, consent_at = ?, status = ?, trial_ends = ?, plan = 'trial', reminder_json = NULL, utm_json = COALESCE(?, utm_json) WHERE id = ?").bind(now, name, segment, company || null, A2_CONSENT_TEXT, now, isTest ? "test" : "trial", ends, utmJson, existing.id).run();
+  else await env.DB.prepare("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, company, source, consent_text, consent_at, country, status, trial_ends, plan, ip_hash, utm_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(now, now, email, name, segment, company || null, source, A2_CONSENT_TEXT, now, String(input.country || "").slice(0, 8) || null, isTest ? "test" : "trial", ends, "trial", ipHash, utmJson).run();
   if (!isTest && env.RESEND_API_KEY) {
     const first = name.split(/\s+/)[0];
     const send = function(to, subject, html, from) { return fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + env.RESEND_API_KEY }, body: JSON.stringify({ from: from, to: [to], subject: subject, html: html, reply_to: "info@nrgtech.ca" }) }).catch(function() {}); };
@@ -3366,7 +3439,7 @@ async function handleNrgAgentTrial(request, env, ctx) {
   if (body.consent !== true) return json({ ok: false, error: "Please tick the consent box so we can email you your sign-in details." }, 400);
   /* honeypot: the hidden "website" field is filled only by bots; answer success and do nothing */
   if (String(body.website || "").trim()) return json({ ok: true, already: false, app_url: "https://app.nrgtech.ca" });
-  const r = await startNrgAgentTrial(env, ctx, { name: body.name, email: body.email, segment: body.segment, company: body.company, source: body.source, country: request.headers.get("cf-ipcountry") || "", ip: request.headers.get("cf-connecting-ip") || "" });
+  const r = await startNrgAgentTrial(env, ctx, { name: body.name, email: body.email, segment: body.segment, company: body.company, source: body.source, attrib: body.attrib, country: request.headers.get("cf-ipcountry") || "", ip: request.headers.get("cf-connecting-ip") || "" });
   return r.ok ? json(r) : json({ ok: false, error: r.error }, r.status || 400);
 }
 
@@ -3448,6 +3521,16 @@ async function routeA2Site(request, env, ctx, url) {
     if (pv) { h["X-Robots-Tag"] = "noindex, nofollow"; h["cache-control"] = "no-store"; }
     return new Response(s, { headers: h });
   };
+  if (path === "/nrg-agent/started") return html(renderA2TrialStartedPage(env, url.searchParams.get("seg") || "solo"));
+  const asset = path.match(/^\/assets\/([a-z0-9][a-z0-9._-]{0,80})$/i);
+  if (asset && request.method === "GET") {
+    if (!env.FILES) return new Response("Not found", { status: 404 });
+    const obj = await env.FILES.get("assets/" + asset[1]);
+    if (!obj) return new Response("Not found", { status: 404 });
+    const ext = asset[1].split(".").pop().toLowerCase();
+    const type = (obj.httpMetadata && obj.httpMetadata.contentType) || ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", gif: "image/gif", mp4: "video/mp4", pdf: "application/pdf" }[ext] || "application/octet-stream");
+    return new Response(obj.body, { headers: { "content-type": type, "cache-control": "public, max-age=86400, stale-while-revalidate=604800", "etag": obj.httpEtag || "" } });
+  }
   if (path === "/preview") return Response.redirect(url.origin + "/preview/home", 302);
   if (path.indexOf("/preview/") === 0) {
     const sub = path.slice("/preview".length);
@@ -3462,7 +3545,7 @@ async function routeA2Site(request, env, ctx, url) {
   if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /admin\nDisallow: /portal\nDisallow: /preview/\nDisallow: /api/\nDisallow: /checkout\nDisallow: /welcome\nSitemap: https://nrgtech.ca/sitemap.xml\n", { headers: { "content-type": "text/plain; charset=UTF-8" } });
   if (path === "/sitemap.xml") return new Response(await a2SitemapXml(env), { headers: { "content-type": "application/xml; charset=UTF-8", "cache-control": "public, max-age=3600" } });
   if (path === "/") return html(renderA2HomePage(false));
-  if (path === "/nrg-agent") return html(renderA2NrgAgentPage(false));
+  if (path === "/nrg-agent") return html(renderA2NrgAgentPage(false, env));
   if (path === "/digital-foundation") return html(renderA2DigitalFoundationPage(false));
   if (path === "/pricing") return html(renderA2PricingPage(false, url, calendly));
   if (path === "/teams-and-brokerages") return html(renderA2TeamsPage(false, calendly));
@@ -3552,6 +3635,12 @@ const A2_CSS = `
   @media (max-width: 900px) { .a2-hero-grid { grid-template-columns: 1fr; gap: 44px; } .a2-hero { padding-top: 56px; } }
 
   /* ---------- A2: phone mockup ---------- */
+  .a2-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: start; }
+  .a2-shot { margin: 0; text-align: center; }
+  .a2-shot img { width: 100%; max-width: 300px; height: auto; border-radius: 34px; border: 8px solid #0b0b0e; background: #0b0b0e; box-shadow: 0 24px 50px -14px rgba(19,19,26,.35); }
+  .a2-shot figcaption { margin-top: 14px; font-size: 14.5px; color: var(--text-secondary); line-height: 1.5; }
+  .a2-shot figcaption b { color: var(--text); display: block; margin-bottom: 2px; }
+  @media (max-width: 760px) { .a2-shots { grid-template-columns: 1fr; gap: 36px; } }
   .a2-phone { justify-self: center; width: 310px; max-width: 100%; border-radius: 46px; background: #0b0b0e; padding: 11px; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.55); }
   .a2-screen { position: relative; border-radius: 36px; background: var(--surface); min-height: 580px; padding: 50px 14px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
   .a2-screen::before { content: ""; position: absolute; top: 12px; left: 50%; width: 92px; height: 26px; margin-left: -46px; border-radius: 16px; background: #0b0b0e; }
@@ -3973,7 +4062,7 @@ async function a4EnsureProducts(env, lines) {
 
 async function ensureNrgCustomersTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS nrg_customers (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, email TEXT, name TEXT, segment TEXT, billing TEXT, package_id TEXT, service_ids TEXT, monthly_total REAL, period_total REAL, minimum_months INTEGER, stripe_session_id TEXT UNIQUE, stripe_customer_id TEXT, stripe_subscription_id TEXT, livemode INTEGER, status TEXT NOT NULL DEFAULT 'checkout_started', notes TEXT)").run();
-  for (const col of [["agent_tier", "TEXT"], ["period_end", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_customers ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
+  for (const col of [["agent_tier", "TEXT"], ["period_end", "TEXT"], ["attrib", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_customers ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
 }
 
 /* POST /checkout (form) or /api/checkout/subscribe (JSON). Creates a Stripe subscription Checkout Session. */
@@ -3987,14 +4076,14 @@ async function handleA4Checkout(request, env, asJson) {
     if (asJson) input = await request.json();
     else {
       const f = await request.formData();
-      input = { segment: f.get("segment"), billing: f.get("billing"), packageId: f.get("package") || null, serviceIds: f.getAll("service"), email: f.get("email") || "", agentTier: f.get("agent") || null };
+      input = { segment: f.get("segment"), billing: f.get("billing"), packageId: f.get("package") || null, serviceIds: f.getAll("service"), email: f.get("email") || "", agentTier: f.get("agent") || null, attrib: f.get("attrib") || "" };
     }
   } catch (e) { return fail("We couldn't read that request. Please try again."); }
   const built = a4CheckoutLines(String(input.segment || "solo"), String(input.billing || "monthly"), input.packageId ? String(input.packageId) : null, (input.serviceIds || []).map(String), input.agentTier ? String(input.agentTier) : null);
   if (!built.ok) return fail(built.error);
   if (!env.STRIPE_SECRET_KEY) return fail("Online checkout isn't available right now. Please email info@nrgtech.ca and we'll set you up.", 503);
   const email = String(input.email || "").trim().toLowerCase().slice(0, 200);
-  const r = await a4CreateCheckoutSession(env, built, { email: email, cancelUrl: "https://nrgtech.ca/pricing?seg=" + built.segment + "&bill=" + built.billing + "&tab=" + (built.packageId ? "packages" : "services") });
+  const r = await a4CreateCheckoutSession(env, built, { email: email, attrib: input.attrib || "", cancelUrl: "https://nrgtech.ca/pricing?seg=" + built.segment + "&bill=" + built.billing + "&tab=" + (built.packageId ? "packages" : "services") });
   if (!r.ok) return fail(r.error, r.status || 502);
   if (asJson) return new Response(JSON.stringify({ ok: true, url: r.url }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
   return new Response(null, { status: 303, headers: { "Location": r.url, "cache-control": "no-store" } });
@@ -4027,7 +4116,7 @@ async function a4CreateCheckoutSession(env, built, opts) {
     params.set("line_items[" + i + "][price_data][tax_behavior]", "exclusive");
     params.set("line_items[" + i + "][quantity]", "1");
   });
-  const meta = Object.assign({ kind: "nrg27_subscription", segment: built.segment, billing: built.billing, package_id: built.packageId || "", agent_tier: built.agentTier || "", service_ids: built.serviceIds.join(",").slice(0, 480), minimum_months: String(minimum), offer_version: OFFER_2027.version }, opts.extraMeta || {});
+  const meta = Object.assign({ kind: "nrg27_subscription", segment: built.segment, billing: built.billing, package_id: built.packageId || "", agent_tier: built.agentTier || "", attrib: String((opts && opts.attrib) || "").slice(0, 450), service_ids: built.serviceIds.join(",").slice(0, 480), minimum_months: String(minimum), offer_version: OFFER_2027.version }, opts.extraMeta || {});
   Object.keys(meta).forEach(function(k) { params.set("metadata[" + k + "]", meta[k]); params.set("subscription_data[metadata][" + k + "]", meta[k]); });
   params.set("custom_text[submit][message]", "Prices are in Canadian dollars; tax is added for your province. " + (minimum ? "Website, branding and CRM plans have a " + minimum + "-month minimum on monthly billing. " : "") + "By subscribing you agree to our Terms of Service at nrgtech.ca/terms.");
   let r = await a4Stripe(env, "POST", "checkout/sessions", params);
@@ -4079,6 +4168,7 @@ async function a4HandleWebhookEvent(env, event, ctx) {
       await env.DB.prepare("INSERT INTO nrg_customers (created_at, updated_at, email, name, segment, billing, package_id, service_ids, monthly_total, period_total, minimum_months, stripe_session_id, stripe_customer_id, stripe_subscription_id, livemode, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(now, now, email, cd.name || null, obj.metadata.segment, obj.metadata.billing, obj.metadata.package_id || null, obj.metadata.service_ids || "", rebuilt.ok ? rebuilt.quote.monthlyTotal : null, obj.amount_subtotal != null ? obj.amount_subtotal / 100 : null, parseInt(obj.metadata.minimum_months, 10) || 0, obj.id, obj.customer || null, obj.subscription || null, obj.livemode ? 1 : 0, isTest ? "test" : "active", planNames).run();
     }
+    if (obj.metadata.attrib) { try { await env.DB.prepare("UPDATE nrg_customers SET attrib = ? WHERE stripe_session_id = ?").bind(String(obj.metadata.attrib).slice(0, 450), obj.id).run(); } catch (e) { /* cosmetic */ } }
     if (obj.metadata.agent_tier) {
       /* an NRG Agent plan: remember the tier and open the app to this email (the app's gate reads both tables) */
       await env.DB.prepare("UPDATE nrg_customers SET agent_tier = ? WHERE stripe_session_id = ?").bind(obj.metadata.agent_tier, obj.id).run();
@@ -4391,6 +4481,23 @@ async function a4bPortalCheckout(env, session, cp, row) {
 /* A5 (2026-10-27): admin Waitlist and Customers tabs, MLS® feed onboarding tracker, 2027 price card on inquiries.
    Source: nrg-ai/src/a5_admin.js, inserted by scripts/patch_a5_admin.py. Routes run inside the authenticated admin block. */
 const A5_WAITLIST_STATUSES = ["waiting", "invited", "trial", "converted", "removed", "test"];
+function a5Attrib(utmJson) {
+  let a = null; try { a = utmJson ? JSON.parse(utmJson) : null; } catch (e) { a = null; }
+  if (!a) return "";
+  const bits = ["utm_medium", "utm_term", "utm_content"].filter(function(k) { return a[k]; }).map(function(k) { return k.replace("utm_", "") + "=" + a[k]; });
+  if (a.landing) bits.push("landed " + a.landing); if (a.referrer) bits.push("from " + a.referrer.replace(/^https?:\/\//, "").slice(0, 40));
+  return bits.length ? "<br>" + a5Esc(bits.join(" · ")) : "";
+}
+/* Marketing assets (OG images, app screenshots) live in the FILES bucket under assets/ and are served at nrgtech.ca/assets/<name>. Upload: POST the raw file here from an admin session (scripts/upload_assets.py). */
+async function handleA5AssetUpload(request, env, name) {
+  if (!env.FILES) return new Response(JSON.stringify({ ok: false, error: "No FILES bucket bound." }), { status: 503, headers: { "content-type": "application/json" } });
+  if (!/^[a-z0-9][a-z0-9._-]{0,80}$/i.test(name)) return new Response(JSON.stringify({ ok: false, error: "Bad name." }), { status: 400, headers: { "content-type": "application/json" } });
+  const type = request.headers.get("content-type") || "application/octet-stream";
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return new Response(JSON.stringify({ ok: false, error: "Empty or over 8 MB." }), { status: 400, headers: { "content-type": "application/json" } });
+  await env.FILES.put("assets/" + name, buf, { httpMetadata: { contentType: type } });
+  return new Response(JSON.stringify({ ok: true, name: name, bytes: buf.byteLength, url: "https://nrgtech.ca/assets/" + name }), { headers: { "content-type": "application/json" } });
+}
 function a5TrialCell(r) {
   if (r.status === "converted") return `<span style="color:#30d158;">Subscribed</span>${r.plan ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.plan)}</div>` : ""}`;
   if (r.status !== "trial" || !r.trial_ends) return `<span style="color:#a1a1a6;">—</span>`;
@@ -4444,7 +4551,7 @@ async function handleA5WaitlistPage(request, env, session) {
       <td><b>${a5Esc(r.name)}</b><div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.email)}</div></td>
       <td>${a5TrialCell(r)}</td>
       <td>${a5Esc(OFFER_2027.segments[r.segment] ? OFFER_2027.segments[r.segment].label : r.segment)}${r.company ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.company)}</div>` : ""}</td>
-      <td>${a5Esc(r.source || "")}<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.country || "")}</div></td>
+      <td>${a5Esc(r.source || "")}<div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.country || "")}${a5Attrib(r.utm_json)}</div></td>
       <td><details><summary style="cursor:pointer;font-size:12.5px;">${a5Date(r.consent_at)}</summary><div style="font-size:12px;color:#a1a1a6;max-width:320px;margin-top:6px;">${a5Esc(r.consent_text)}</div></details></td>
       <td>${a5Date(r.created_at)}</td>
       <td><form method="POST" action="/api/admin/waitlist/${r.id}/status" style="display:flex;gap:6px;align-items:center;"><select name="status" onchange="this.form.submit()" style="background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:5px 8px;">${opts}</select></form></td>
@@ -4615,6 +4722,8 @@ async function routeA5Admin(request, env, session, path) {
   if (path === "/admin/waitlist" && request.method === "GET") return handleA5WaitlistPage(request, env, session);
   if (path === "/admin/waitlist/export.csv") return handleA5WaitlistCsv(env);
   if (path === "/admin/customers" && request.method === "GET") return handleA5CustomersPage(request, env, session);
+  const up = path.match(/^\/api\/admin\/assets\/([a-z0-9][a-z0-9._-]{0,80})$/i);
+  if (up && request.method === "PUT") return handleA5AssetUpload(request, env, up[1]);
   const w = path.match(/^\/api\/admin\/waitlist\/(\d+)\/status$/);
   if (w && request.method === "POST") return handleA5WaitlistStatus(request, env, w[1]);
   const wx = path.match(/^\/api\/admin\/waitlist\/(\d+)\/extend$/);

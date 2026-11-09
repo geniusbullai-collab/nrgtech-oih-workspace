@@ -64,7 +64,7 @@ async function a4EnsureProducts(env, lines) {
 
 async function ensureNrgCustomersTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS nrg_customers (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, email TEXT, name TEXT, segment TEXT, billing TEXT, package_id TEXT, service_ids TEXT, monthly_total REAL, period_total REAL, minimum_months INTEGER, stripe_session_id TEXT UNIQUE, stripe_customer_id TEXT, stripe_subscription_id TEXT, livemode INTEGER, status TEXT NOT NULL DEFAULT 'checkout_started', notes TEXT)").run();
-  for (const col of [["agent_tier", "TEXT"], ["period_end", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_customers ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
+  for (const col of [["agent_tier", "TEXT"], ["period_end", "TEXT"], ["attrib", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_customers ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
 }
 
 /* POST /checkout (form) or /api/checkout/subscribe (JSON). Creates a Stripe subscription Checkout Session. */
@@ -78,14 +78,14 @@ async function handleA4Checkout(request, env, asJson) {
     if (asJson) input = await request.json();
     else {
       const f = await request.formData();
-      input = { segment: f.get("segment"), billing: f.get("billing"), packageId: f.get("package") || null, serviceIds: f.getAll("service"), email: f.get("email") || "", agentTier: f.get("agent") || null };
+      input = { segment: f.get("segment"), billing: f.get("billing"), packageId: f.get("package") || null, serviceIds: f.getAll("service"), email: f.get("email") || "", agentTier: f.get("agent") || null, attrib: f.get("attrib") || "" };
     }
   } catch (e) { return fail("We couldn't read that request. Please try again."); }
   const built = a4CheckoutLines(String(input.segment || "solo"), String(input.billing || "monthly"), input.packageId ? String(input.packageId) : null, (input.serviceIds || []).map(String), input.agentTier ? String(input.agentTier) : null);
   if (!built.ok) return fail(built.error);
   if (!env.STRIPE_SECRET_KEY) return fail("Online checkout isn't available right now. Please email info@nrgtech.ca and we'll set you up.", 503);
   const email = String(input.email || "").trim().toLowerCase().slice(0, 200);
-  const r = await a4CreateCheckoutSession(env, built, { email: email, cancelUrl: "https://nrgtech.ca/pricing?seg=" + built.segment + "&bill=" + built.billing + "&tab=" + (built.packageId ? "packages" : "services") });
+  const r = await a4CreateCheckoutSession(env, built, { email: email, attrib: input.attrib || "", cancelUrl: "https://nrgtech.ca/pricing?seg=" + built.segment + "&bill=" + built.billing + "&tab=" + (built.packageId ? "packages" : "services") });
   if (!r.ok) return fail(r.error, r.status || 502);
   if (asJson) return new Response(JSON.stringify({ ok: true, url: r.url }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
   return new Response(null, { status: 303, headers: { "Location": r.url, "cache-control": "no-store" } });
@@ -118,7 +118,7 @@ async function a4CreateCheckoutSession(env, built, opts) {
     params.set("line_items[" + i + "][price_data][tax_behavior]", "exclusive");
     params.set("line_items[" + i + "][quantity]", "1");
   });
-  const meta = Object.assign({ kind: "nrg27_subscription", segment: built.segment, billing: built.billing, package_id: built.packageId || "", agent_tier: built.agentTier || "", service_ids: built.serviceIds.join(",").slice(0, 480), minimum_months: String(minimum), offer_version: OFFER_2027.version }, opts.extraMeta || {});
+  const meta = Object.assign({ kind: "nrg27_subscription", segment: built.segment, billing: built.billing, package_id: built.packageId || "", agent_tier: built.agentTier || "", attrib: String((opts && opts.attrib) || "").slice(0, 450), service_ids: built.serviceIds.join(",").slice(0, 480), minimum_months: String(minimum), offer_version: OFFER_2027.version }, opts.extraMeta || {});
   Object.keys(meta).forEach(function(k) { params.set("metadata[" + k + "]", meta[k]); params.set("subscription_data[metadata][" + k + "]", meta[k]); });
   params.set("custom_text[submit][message]", "Prices are in Canadian dollars; tax is added for your province. " + (minimum ? "Website, branding and CRM plans have a " + minimum + "-month minimum on monthly billing. " : "") + "By subscribing you agree to our Terms of Service at nrgtech.ca/terms.");
   let r = await a4Stripe(env, "POST", "checkout/sessions", params);
@@ -170,6 +170,7 @@ async function a4HandleWebhookEvent(env, event, ctx) {
       await env.DB.prepare("INSERT INTO nrg_customers (created_at, updated_at, email, name, segment, billing, package_id, service_ids, monthly_total, period_total, minimum_months, stripe_session_id, stripe_customer_id, stripe_subscription_id, livemode, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(now, now, email, cd.name || null, obj.metadata.segment, obj.metadata.billing, obj.metadata.package_id || null, obj.metadata.service_ids || "", rebuilt.ok ? rebuilt.quote.monthlyTotal : null, obj.amount_subtotal != null ? obj.amount_subtotal / 100 : null, parseInt(obj.metadata.minimum_months, 10) || 0, obj.id, obj.customer || null, obj.subscription || null, obj.livemode ? 1 : 0, isTest ? "test" : "active", planNames).run();
     }
+    if (obj.metadata.attrib) { try { await env.DB.prepare("UPDATE nrg_customers SET attrib = ? WHERE stripe_session_id = ?").bind(String(obj.metadata.attrib).slice(0, 450), obj.id).run(); } catch (e) { /* cosmetic */ } }
     if (obj.metadata.agent_tier) {
       /* an NRG Agent plan: remember the tier and open the app to this email (the app's gate reads both tables) */
       await env.DB.prepare("UPDATE nrg_customers SET agent_tier = ? WHERE stripe_session_id = ?").bind(obj.metadata.agent_tier, obj.id).run();
