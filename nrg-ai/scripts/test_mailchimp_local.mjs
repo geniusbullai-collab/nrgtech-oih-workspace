@@ -14,6 +14,7 @@ const row = sql("SELECT email, name, consent_type FROM ag_clients WHERE user_id=
 ok(row.email === "mark.lalonde@example.com" && row.name === "Mark Lalonde" && row.consent_type === "express", "stored normalised (lowercase, trimmed) with express consent", row);
 const meta = JSON.parse(sql("SELECT meta_json FROM ag_connections WHERE tenant_id=" + tid + " AND kind='mailchimp'")[0].meta_json);
 ok(meta.stats && meta.stats.duplicates === 1 && !meta.running_since, "run stats count the duplicate; lock released", meta.stats);
+ok(sql("SELECT COUNT(*) c FROM ag_clients WHERE user_id=" + uid + " AND email LIKE '%@kvleads.com'")[0].c === 0 && meta.stats.placeholders === 1, "kvCore placeholder member becomes no client (brief D)", meta.stats);
 // overlapping run is skipped while a run is marked in progress
 sql("UPDATE ag_connections SET meta_json = json_set(meta_json, '$.running_since', '" + new Date().toISOString() + "') WHERE tenant_id=" + tid + " AND kind='mailchimp'");
 r = await j("/api/setup/mailchimp", { api_key: "localkey-us18", list_id: "list1" }, C);

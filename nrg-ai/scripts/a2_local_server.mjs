@@ -105,8 +105,9 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       if (/\/3\.0\/lists\/[^/]+\/members/.test(url)) return jsonRes({ members: [
         { email_address: "priya.shah@example.com", status: "subscribed", merge_fields: { FNAME: "Priya", LNAME: "Shah" }, last_changed: "2026-11-01T00:00:00+00:00" },
         { email_address: "Mark.Lalonde@Example.com", status: "subscribed", merge_fields: { FNAME: "Mark", LNAME: "Lalonde" }, last_changed: "2026-11-02T00:00:00+00:00" },
-        { email_address: " mark.lalonde@example.com ", status: "subscribed", merge_fields: { FNAME: "Mark", LNAME: "Lalonde" }, last_changed: "2026-11-02T00:00:01+00:00" }
-      ], total_items: 3 });
+        { email_address: " mark.lalonde@example.com ", status: "subscribed", merge_fields: { FNAME: "Mark", LNAME: "Lalonde" }, last_changed: "2026-11-02T00:00:01+00:00" },
+        { email_address: "6478045602@kvleads.com", status: "subscribed", merge_fields: { FNAME: "Kv", LNAME: "Placeholder" }, last_changed: "2026-11-03T00:00:00+00:00" }
+      ], total_items: 4 });
       return jsonRes({ title: "mock mailchimp: no route" }, 404);
     }
     if (url.startsWith("https://api.twilio.com/2010-04-01/")) {

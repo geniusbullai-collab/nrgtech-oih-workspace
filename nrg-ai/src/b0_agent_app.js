@@ -115,7 +115,11 @@ async function agSha256(s) {
 }
 function agRandomHex(bytes) { const a = new Uint8Array(bytes); crypto.getRandomValues(a); return Array.from(a).map(function(b) { return b.toString(16).padStart(2, "0"); }).join(""); }
 function agClip(v, n) { return String(v == null ? "" : v).trim().slice(0, n); }
-function agEmailOk(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function agEmailOk(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !agPlaceholderEmail(e); }
+/* Brief D (2026-11-09): kvCore (and a few CRMs) fill the email field with a placeholder such as 6478045602@kvleads.com. It is not a mailbox:
+   never a client email, never a draft recipient, never a send. */
+function agPlaceholderEmail(e) { return /@(kvleads\.com|kvcore\.com|placeholder\.(com|email)|[a-z0-9.-]+\.invalid)\s*$/i.test(String(e || "").trim()) || /^(no|none|na|n\/a|unknown)[-_.]?e?mail@/i.test(String(e || "").trim()); }
+const AG_PLACEHOLDER_NOTE = "is a CRM placeholder (kvCore fills the email field with it), not a real mailbox. Ask for their email, or text them instead.";
 function agLocalParts(d) {
   const f = new Intl.DateTimeFormat("en-CA", { timeZone: AG_TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false, weekday: "long" });
   const p = {}; f.formatToParts(d || new Date()).forEach(function(x) { p[x.type] = x.value; });
@@ -882,8 +886,8 @@ async function agLeadInbound(request, env) {
 /* The lead pipeline shared by the website webhook and portal emails: client, to-do, drafted first reply, push, autopilot. */
 async function agLeadProcess(env, tenant, user, lead, contact) {
   const ownerId = user.id;
-  const email = contact.email || null, phone = contact.phone || null, name = contact.name || (email ? email.split("@")[0] : phone ? "Lead " + agPrettyPhone(phone) : "New lead");
-  if (!email && !phone) return { error: "A lead needs an email or a phone." };
+  const email = contact.email && !agPlaceholderEmail(contact.email) ? contact.email : null, phone = contact.phone || null, name = contact.name || (email ? email.split("@")[0] : phone ? "Lead " + agPrettyPhone(phone) : "New lead");
+  if (!email && !phone) return { error: contact.email ? "A lead needs a real email or a phone; " + contact.email + " is a CRM placeholder." : "A lead needs an email or a phone." };
   const now = agNow(), local = agLocalParts();
   /* client: match by email, then phone; new ones are leads with the form's consent */
   let client = email ? await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(email) = ?").bind(ownerId, email).first() : null;
@@ -951,6 +955,7 @@ async function agApprovalList(env, user) {
 async function agApprovalSend(env, tenant, user, id, auto) {
   const a = await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(id, user.id).first();
   if (!a) return { error: "That draft was already handled." };
+  if (a.kind === "email" && agPlaceholderEmail(a.to_addr)) return { error: (a.to_addr || "That address") + " " + AG_PLACEHOLDER_NOTE };
   let r;
   if (a.kind === "email") r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body });
   else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body });
@@ -1201,6 +1206,7 @@ async function agMcSync(env, tenant, opts) {
       const m = members[i], email = String(m.email_address || "").trim().toLowerCase();
       if (!email) continue;
       if (seen.has(email)) { stats.duplicates++; continue; }
+      if (agPlaceholderEmail(email)) { stats.placeholders = (stats.placeholders || 0) + 1; continue; }
       seen.add(email);
       if (m.last_changed && (!newest || m.last_changed > newest)) newest = m.last_changed;
       const consent = m.status === "subscribed" ? "express" : (m.status === "unsubscribed" || m.status === "cleaned") ? "none" : null;
@@ -1309,7 +1315,7 @@ function agFubShape(p, preset) {
   const budget = !priceStr ? null : budgetKind ? (priceNum >= 50000 ? priceStr : (/tenant|renter/.test(kind) ? priceStr + "/mo" : null)) : null;
   const interestNote = priceStr && !budgetKind && priceNum >= 50000 ? "Interested around " + priceStr + " (from FUB" + (p.source ? ", " + agClip(String(p.source), 40) : "") + ")" : null;
   if (interestNote) { extras.interest_price = priceStr; extras.price_meaning = "price of a listing they viewed or were sent, not a budget"; }
-  return { fub_id: p.id, name: agClip(p.name || [p.firstName, p.lastName].filter(Boolean).join(" "), 120) || ("FUB contact " + p.id), email: email ? agClip(email.value, 160).toLowerCase() : null, phone: phone ? agClip(phone.value, 40) : null,
+  return { fub_id: p.id, name: agClip(p.name || [p.firstName, p.lastName].filter(Boolean).join(" "), 120) || ("FUB contact " + p.id), email: email && !agPlaceholderEmail(email.value) ? agClip(email.value, 160).toLowerCase() : null, phone: phone ? agClip(phone.value, 40) : null,
     kind: kind, stage: stage, tags: tags.join(", ") || null, budget: budget, interest_note: interestNote, areas: areas.length ? areas.join(", ") : null,
     consent: unsub ? { type: "none", note: "Unsubscribed in Follow Up Boss" } : consentTag ? { type: "express", note: "Follow Up Boss tag: " + consentTag } : null,
     last_contact_at: p.lastActivity || null, updated: p.updated || null, extras: extras };
@@ -1715,6 +1721,7 @@ async function agMailList(env, user, status) {
 async function agMailSend(env, tenant, user, input) {
   let body = agClip(input.body, 8000), to = agClip(input.to, 200), subject = agClip(input.subject, 200) || "(no subject)", replyTo = agClip(input.reply_to, 300);
   if (!body) return { error: "The message is empty." };
+  if (to && agPlaceholderEmail(to)) return { error: to + " " + AG_PLACEHOLDER_NOTE };
   let files = { attachments: [], links: [] };
   if (Array.isArray(input.attach) && input.attach.length) {
     try { files = await agAttachmentsFor(env, tenant, user, input.attach); } catch (e) { return { error: "Couldn't attach the file: " + agClip(String(e && e.message || e), 160) }; }
@@ -2419,6 +2426,7 @@ async function agRunTool(env, user, name, input, cards) {
   if (name === "draft_message") {
     const channel = agClip(input.channel, 20), to = agClip(input.to, 160), replyTo = agClip(input.reply_to_mail_id, 300), replySms = agClip(input.reply_to_sms_id, 64);
     const isText = channel === "text" || channel === "sms";
+    if (channel === "email" && to && agPlaceholderEmail(to)) return { error: to + " " + AG_PLACEHOLDER_NOTE + " Tell the agent this in one line." };
     const canSend = (channel === "email" && !!user._outlook && (!!replyTo || agEmailOk(to))) || (isText && !!user._sms && (!!replySms || !!agE164(to)));
     let attach = [];
     if (channel === "email" && Array.isArray(input.attach_file_ids) && input.attach_file_ids.length && user._drive) {
