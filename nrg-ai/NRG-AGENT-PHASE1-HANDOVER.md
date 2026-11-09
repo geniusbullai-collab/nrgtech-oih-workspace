@@ -102,6 +102,7 @@ and on Narges's phone, record cost from the meter, update `project_nrgtech_offer
 
 ## 4b. Progress log
 
+- **Step 5 LIVE + committed 2026-11-09 (297ff53); pre-ads build steps 1, 3, 4, 5 all live.** Owner items open: step 2 Parts B–D, UptimeRobot monitors, ad-platform secrets when campaigns start, Stripe live checkout test.
 - **Step 4 LIVE + committed 2026-11-09 (847a95a). Step 5 (ad attribution on trials + subscriptions, /nrg-agent/started conversion page with optional Google Ads / Meta pixel secrets, Open Graph images, real app screenshots on /nrg-agent via /assets from R2) BUILT 2026-11-09, AWAITING deploy + `scripts/upload_assets.py`.** Details in `project_nrgtech_offer_2027.md` "Step 5".
 - **Step 3 LIVE + committed 2026-11-09 (1e6ed42). Step 4 (health endpoint /api/health for an external uptime monitor; deduped alert emails for cron errors, chat errors, per-agent US$2/day and platform US$25/day AI spend) BUILT + locally verified 2026-11-09, AWAITING deploy; owner then adds UptimeRobot monitors.** Details in `project_nrgtech_offer_2027.md` "Step 4".
 - **Step 1 LIVE + committed 2026-11-05 (d601c2a). Step 3 (export, delete, 30-day purge, trial caps, sign-up honeypot + IP limit, in-app Help) BUILT + locally verified 2026-11-09, AWAITING deploy.** Details in `project_nrgtech_offer_2027.md` "Step 3". Step 2 (Google/Microsoft verification) is with the owner.
