@@ -4750,7 +4750,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-11-09T16:08:40Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-11-09T16:17:47Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* NRG Agent app, Track B Phase 0 (started 2026-10-28). Served on app.nrgtech.ca by this same Worker (hostname routing).
    Source: nrg-ai/src/b0_agent_app.js + b0_agent_client.js, inserted by scripts/patch_b0_agent.py.
    Phase 0 = installable web app, email-code sign-in (beta gate = waitlist "invited"), chat with tools (tasks, clients, notes,
@@ -6645,10 +6645,14 @@ async function agJobBrief(env, user, local, force) {
   const d = await agTodayData(env, user, local);
   let alerts = { matches: [] };
   try { alerts = await agJobListingAlerts(env, await agTenantFor(env, user), user, local); } catch (e) { await agLog(env, user.id, "alerts_error", String(e && e.message || e)); }
+  let occ = { items: [] };
+  try { occ = await agOccasions(env, user, 7, local); } catch (e) { await agLog(env, user.id, "occasions_error", String(e && e.message || e)); }
+  const occLine = agOccasionsLine(occ.items);
   const items = { date: local.date, weekday: local.weekday, appointments: d.events, new_listings_for_buyers: alerts.matches.map(function(m) { return { client: m.client, count: m.count, examples: m.listings.slice(0, 2).map(function(l) { return l.address + " $" + (l.price || 0).toLocaleString("en-CA"); }) }; }), overdue: d.overdue, today: d.today, upcoming: d.upcoming.slice(0, 5), waiting_on_follow_up: d.followups.map(function(c) { return { name: c.name, kind: c.kind, stage: c.stage, last_contact: c.last_contact_at || c.created_at }; }),
     inbox_to_look_at: d.inbox.slice(0, 8).map(function(m) { return { who: m.who, what: m.what, urgency: m.urgency, next_step: m.next_step }; }),
     texts_to_answer: (d.texts || []).slice(0, 6).map(function(t) { return { from: t.client, text: agClip(t.body, 120) }; }),
-    replies_waiting_for_a_tap: (d.approvals || []).slice(0, 6).map(function(a) { return { to: a.client || a.to, about: agClip(a.context, 100) }; }) };
+    replies_waiting_for_a_tap: (d.approvals || []).slice(0, 6).map(function(a) { return { to: a.client || a.to, about: agClip(a.context, 100) }; }),
+    occasions_this_week: occ.items.map(function(o) { return { client: o.name, kind: o.kind, date: o.date, years: o.years }; }) };
   const empty = !d.overdue.length && !d.today.length && !d.followups.length && !d.events.length && !d.inbox.length && !alerts.matches.length && !(d.texts || []).length && !(d.approvals || []).length;
   let text, usage = null;
   if (empty) text = "Nothing is due today and no one is waiting on a follow-up." + (d.upcoming.length ? " Next up: " + d.upcoming[0].title + " on " + d.upcoming[0].due_date + "." : " A good day to reach out to a past client or two.");
@@ -6660,6 +6664,7 @@ async function agJobBrief(env, user, local, force) {
     usage = res;
     await agJobUsage(env, user.id, "brief", res);
   }
+  if (occLine && text.indexOf("This week:") < 0) text += "\n" + occLine;
   const now = agNow();
   await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", agBriefHeading(local) + "\n" + text, null, now).run();
   await env.DB.prepare("UPDATE ag_users SET last_brief_date = ? WHERE id = ?").bind(local.date, user.id).run();
@@ -6670,6 +6675,7 @@ async function agJobBrief(env, user, local, force) {
   if (d.followups.length) parts.push(d.followups.length + " follow-up" + (d.followups.length === 1 ? "" : "s") + " waiting");
   if (d.events.length) parts.push(d.events.length + " appointment" + (d.events.length === 1 ? "" : "s"));
   if (d.inbox.length) parts.push(d.inbox.length + " email" + (d.inbox.length === 1 ? "" : "s"));
+  if (occ.items.length) parts.push(occ.items.length + " occasion" + (occ.items.length === 1 ? "" : "s") + " this week");
   const pushed = await agPushUser(env, user.id, { title: "Your morning brief", body: parts.length ? parts.join(", ") + ". Tap to read it." : "A clear day. Tap for the brief.", url: "/", tag: "brief", ttl: 6 * 3600 });
   return { sent: true, pushed: pushed, ai: !empty, cost_usd: usage ? agCostUsd(AG_JOB_MODEL.brief, usage.usage) : 0 };
 }
@@ -6977,6 +6983,7 @@ const AG_TOOLS = [
     stage: { type: "string", description: "new, active, under contract, closed, nurture" }, areas: { type: "string" }, budget: { type: "string" }, details: { type: "string", description: "facts worth remembering about this person" },
     consent_type: { type: "string", description: "express, implied or none" }, consent_note: { type: "string", description: "how and when consent was given" } }, required: ["name"], additionalProperties: false } },
   { name: "find_clients", description: "Search the agent's clients by name, area, kind or stage. Empty query lists the most recent.", input_schema: { type: "object", properties: { query: { type: "string" } }, additionalProperties: false } },
+  { name: "upcoming_occasions", description: "Birthdays and closing (home) anniversaries coming up across ALL the agent's clients, from the dates their CRM holds (Follow Up Boss custom fields). Use for any question like who has a birthday this week / this month, whose anniversary is coming, who to send a card to. Returns name, kind, date, how many years, and the CRM link.", input_schema: { type: "object", properties: { days: { type: "integer", description: "how many days ahead to look (default 7, max 366)" } }, additionalProperties: false } },
   { name: "add_note", description: "Save a note, optionally about a client (meeting notes, showing feedback, call notes). Also marks the client as contacted today when it records a conversation.", input_schema: { type: "object", properties: {
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
@@ -7005,6 +7012,55 @@ async function agFindClient(env, userId, name) {
 }
 function agTaskCard(t, clientName) { return { id: t.id, title: t.title, due_date: t.due_date, due_time: t.due_time, status: t.status, client: clientName || null }; }
 
+/* Brief A (2026-11-09): birthdays and closing anniversaries across all clients, from fub_json.custom (ISO dates; the year is the birth/closing year).
+   Month/day match in the next N days from the agent's local date; 29 Feb counts as 28 Feb in non-leap years. */
+function agNextOccurrence(iso, fromDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "").trim());
+  if (!m) return null;
+  const y0 = parseInt(m[1], 10), mo = parseInt(m[2], 10), d0 = parseInt(m[3], 10);
+  if (!(mo >= 1 && mo <= 12 && d0 >= 1 && d0 <= 31) || y0 < 1900 || y0 > 2100) return null;
+  const fromY = parseInt(fromDate.slice(0, 4), 10);
+  for (let y = fromY; y <= fromY + 1; y++) {
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const day = mo === 2 && d0 === 29 && !leap ? 28 : d0;
+    const cand = y + "-" + String(mo).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+    if (cand >= fromDate) return { date: cand, years: y - y0, days_until: Math.round((Date.parse(cand + "T12:00:00Z") - Date.parse(fromDate + "T12:00:00Z")) / 86400000) };
+  }
+  return null;
+}
+function agOccasionKind(key) {
+  const k = String(key || "");
+  if (/birth/i.test(k)) return "birthday";
+  if (/clos/i.test(k) && /anniv/i.test(k)) return "closing anniversary";
+  if (/anniv/i.test(k)) return k.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().trim();
+  return null;
+}
+async function agOccasions(env, user, days, local) {
+  const rows = ((await env.DB.prepare("SELECT id, name, fub_id, fub_json FROM ag_clients WHERE user_id = ? AND fub_json LIKE '%\"custom\"%'").bind(user.id).all()).results) || [];
+  let domain = null; try { const fc = await agFubConn(env, await agTenantFor(env, user)); domain = fc && fc.meta ? fc.meta.domain : null; } catch (e) { domain = null; }
+  const to = agAddDays(local.date, days), items = []; let scanned = 0;
+  rows.forEach(function(c) {
+    let custom = null; try { custom = (JSON.parse(c.fub_json || "{}") || {}).custom || null; } catch (e) { custom = null; }
+    if (!custom) return;
+    let any = false;
+    Object.keys(custom).forEach(function(k) {
+      const kind = agOccasionKind(k); if (!kind) return;
+      const nxt = agNextOccurrence(custom[k], local.date); if (!nxt) return;
+      any = true;
+      if (nxt.date <= to) items.push({ client_id: c.id, name: c.name, kind: kind, date: nxt.date, days_until: nxt.days_until, years: nxt.years, original: String(custom[k]).slice(0, 10), link: domain && c.fub_id ? "https://" + domain + ".followupboss.com/2/people/view/" + c.fub_id : null });
+    });
+    if (any) scanned++;
+  });
+  items.sort(function(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name); });
+  return { from: local.date, to: to, items: items, scanned: scanned };
+}
+function agOccasionsLine(items) {
+  if (!items.length) return "";
+  const groups = {};
+  items.forEach(function(o) { (groups[o.kind] = groups[o.kind] || []).push(o); });
+  const wd = function(date) { return new Date(date + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", timeZone: "UTC" }); };
+  return "This week: " + Object.keys(groups).map(function(k) { const g = groups[k]; return g.length + " " + (g.length === 1 ? k : (k === "birthday" ? "birthdays" : k.replace(/y$/, "ies"))) + " (" + g.map(function(o) { return o.name + " " + wd(o.date) + (o.kind === "birthday" ? "" : ", " + o.years + " yr" + (o.years === 1 ? "" : "s")); }).join(", ") + ")"; }).join(", ") + ".";
+}
 async function agRunTool(env, user, name, input, cards) {
   const uid = user.id, now = agNow();
   if (name === "add_task") {
@@ -7070,6 +7126,11 @@ async function agRunTool(env, user, name, input, cards) {
     const c = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(id).first();
     cards.push({ type: "client", client: { id: c.id, name: c.name, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, consent: c.consent_type || "unknown" } });
     return { ok: true, client_id: id, created: !existing };
+  }
+  if (name === "upcoming_occasions") {
+    const days = Math.min(366, Math.max(1, parseInt(input.days, 10) || 7));
+    const r = await agOccasions(env, user, days, agLocalParts());
+    return { days: days, from: r.from, to: r.to, count: r.items.length, occasions: r.items, clients_with_dates: r.scanned, note: r.items.length ? "Dates come from the agent's CRM; years = age for birthdays, years since closing for anniversaries." : (r.scanned ? "No birthday or anniversary falls in the next " + days + " days among the " + r.scanned + " clients whose CRM record has dates." : "No client record carries a birthday or anniversary date yet (they come from Follow Up Boss custom fields).") };
   }
   if (name === "find_clients") {
     const q = agClip(input.query, 80);
@@ -7169,6 +7230,7 @@ function agSystemPrompt(user, memory, local, env) {
     "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30), an evening wrap at 9 pm, and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
     (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. Show the MLS® number from the card; never invent listings or prices.\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
     (agMapsReady(env) ? "ROUTES: plan_route gives drive times and the best order for showings; use it whenever they mention several addresses to visit or ask how long a drive is.\n" : "") +
+    "OCCASIONS: for any birthday or anniversary question (this week, this month, who to send a card to) call upcoming_occasions; the dates come from the agent's CRM. When it returns none, say so plainly instead of guessing.\n" +
     (user._mc ? "MAILCHIMP IS CONNECTED (read-only): clients tagged Newsletter are on the agent's Mailchimp audience; their CASL consent comes from that opt-in or unsubscribe.\n" : "") +
     (user._web ? "WEBSITE LEADS: new leads from the agent's website arrive on their own with a first reply already drafted and waiting on Today for the agent's tap; you never need to re-draft those unless asked.\n" : "") +
     (user._sms ? "TEXTING IS CONNECTED on " + (user._smsNumber || "the agent's number") + ": new texts show on Today and in check_texts; a text draft (channel text) gets a Send button and the agent sends with a tap. Texts are replies and one-to-one notes only, never marketing; never text anyone whose consent is none.\n" : "") +
@@ -7470,6 +7532,12 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     if (typeof b.evening_wrap === "boolean") cur.evening_wrap = b.evening_wrap;
     await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
     return agJson({ ok: true, settings: cur });
+  }
+  if (path === "/api/tools/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") {
+    let tb = {}; try { tb = await request.json(); } catch (e) { tb = {}; }
+    if (!AG_TOOLS.some(function(t) { return t.name === tb.name; })) return agJson({ ok: false, error: "Unknown tool." }, 400);
+    user._tenant = await agTenantFor(env, user); user._feed = await agFeedConn(env, user._tenant); user._fub = await agFubConn(env, user._tenant);
+    return agJson({ ok: true, name: tb.name, result: await agRunTool(env, user, tb.name, tb.input || {}, []) });
   }
   if (path === "/api/cron/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") {
     let cb = {}; try { cb = await request.clone().json(); } catch (e) { cb = {}; }

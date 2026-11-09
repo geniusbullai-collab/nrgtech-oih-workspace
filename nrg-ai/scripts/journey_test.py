@@ -287,6 +287,9 @@ def agent_app():
     if call("POST", "/api/setup/sms", {"area_code": "000"}, cookie=cookie).status != 400: raise AssertionError("setup sms should refuse a bad area code")
     if call("POST", "/api/setup/feed", {"board": ""}, cookie=cookie).status != 400: raise AssertionError("setup feed should require a board")
     if not call("POST", "/api/setup/dismiss", {"hidden": False}, cookie=cookie).json().get("ok"): raise AssertionError("setup dismiss failed")
+    # brief A (2026-11-09): the occasions tool answers (the journey account has no CRM dates, so count is 0 with a truthful note)
+    oc = call("POST", "/api/tools/run", {"name": "upcoming_occasions", "input": {"days": 30}}, cookie=cookie).json()
+    if not (oc.get("ok") and oc["result"].get("count") == 0 and "No client record" in (oc["result"].get("note") or "")): raise AssertionError("occasions tool: %s" % str(oc)[:200])
     # go-live step 3: export works, deletion demands the exact email (and refuses the internal journey account), support needs text, honeypot swallows bots
     ex = call("GET", "/api/account/export", cookie=cookie)
     if ex.status != 200 or "attachment" not in (ex.headers.get("Content-Disposition") or ex.headers.get("content-disposition") or "") or ex.json().get("profile", {}).get("email") != em: raise AssertionError("account export: HTTP %d" % ex.status)
