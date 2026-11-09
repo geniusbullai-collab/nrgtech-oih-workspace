@@ -4750,6 +4750,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
+const AG_BUILD = "2026-11-09T16:08:40Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* NRG Agent app, Track B Phase 0 (started 2026-10-28). Served on app.nrgtech.ca by this same Worker (hostname routing).
    Source: nrg-ai/src/b0_agent_app.js + b0_agent_client.js, inserted by scripts/patch_b0_agent.py.
    Phase 0 = installable web app, email-code sign-in (beta gate = waitlist "invited"), chat with tools (tasks, clients, notes,
@@ -5291,7 +5292,8 @@ async function agAdminTenantRows(env) {
   await agEnsureTables(env);
   const tenants = ((await env.DB.prepare("SELECT t.*, (SELECT COUNT(*) FROM ag_users u WHERE u.tenant_id = t.id) AS users, (SELECT email FROM ag_users o WHERE o.id = t.owner_user_id) AS owner_email FROM ag_tenants t ORDER BY t.id").all()).results) || [];
   const conns = ((await env.DB.prepare("SELECT tenant_id, kind, status, account, meta_json, last_sync_at, error FROM ag_connections WHERE user_id IS NULL").all()).results) || [];
-  return tenants.map(function(t) {
+  let leadEvents = []; try { leadEvents = ((await env.DB.prepare("SELECT user_id, type, detail, created_at FROM ag_events WHERE type IN ('lead_in','lead_refused') ORDER BY id DESC LIMIT 300").all()).results) || []; } catch (e) { leadEvents = []; }
+  const out = tenants.map(function(t) {
     const feed = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "simplyrets"; })[0] || null;
     const fub = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "fub"; })[0] || null;
     let meta = {}; try { meta = feed && feed.meta_json ? JSON.parse(feed.meta_json) : {}; } catch (e) { meta = {}; }
@@ -5300,9 +5302,22 @@ async function agAdminTenantRows(env) {
     return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed_request: tset.feed_request && !tset.feed_request.done_at ? tset.feed_request : null, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
       fub: fub ? { status: fub.status, account: fub.account, imported: fmeta.imported || 0, total: fmeta.total || null, mode: fmeta.stats ? fmeta.stats.mode : null, last_sync_at: fub.last_sync_at, error: fub.error } : null,
       sms: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "twilio"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, number: r.account, pretty: m.pretty || r.account, friendly: m.friendly || null }; })(),
-      website: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "website"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, label: r.account, made_at: m.made_at || null }; })(),
+      website: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "website"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; }
+        const lastIn = leadEvents.filter(function(e) { return e.type === "lead_in" && e.user_id === t.owner_user_id; })[0] || null;
+        const lastRef = leadEvents.filter(function(e) { return e.type === "lead_refused" && new RegExp("tenant " + t.id + "$").test(e.detail || ""); })[0] || null;
+        return { status: r.status, label: r.account, made_at: m.made_at || null, last_lead: lastIn ? { at: lastIn.created_at, detail: lastIn.detail } : null, last_refusal: lastRef ? { at: lastRef.created_at, detail: lastRef.detail } : null }; })(),
       mailchimp: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "mailchimp"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, dc: r.account, list_name: m.list_name || null, list_id: m.list_id || null, member_count: m.member_count || null, stats: m.stats || null, last_sync_at: r.last_sync_at, error: r.error }; })() };
   });
+  const unknown = leadEvents.filter(function(e) { return e.type === "lead_refused" && !/tenant \d+$/.test(e.detail || ""); })[0] || null;
+  if (unknown) out.lastRefused = unknown;
+  return out;
+}
+/* One-time values (lead keys nrgl_…, Mailchimp audience ids, phone numbers) must copy exactly as stored: the .admin-badge class uppercases its
+   text (that is how OIH's first lead key was pasted as NRGL_… and every lead 401'd for five days), so the notice overrides the transform and
+   wraps each key/id in a selectable monospace <code>. */
+function agAdminNoticeHtml(text) {
+  const esc = function(v) { return String(v == null ? "" : v).replace(/[&<>"]/g, function(c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); };
+  return esc(text).replace(/(nrgl_[a-f0-9]{32}|\b[a-f0-9]{10}\b|\+1\d{10})/g, function(m) { return "<code style=\"text-transform:none;font-family:ui-monospace,Menlo,monospace;font-size:13px;letter-spacing:0;user-select:all;-webkit-user-select:all;background:#000;color:#fff;padding:2px 7px;border-radius:6px;\">" + m + "</code>"; });
 }
 function agAdminTenantsHtml(rows, notice) {
   const esc = agEsc;
@@ -5331,7 +5346,9 @@ function agAdminTenantsHtml(rows, notice) {
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\">" + (t.sms ? "Change number" : "Set number") + "</button>" + (t.sms ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Remove this tenant\\'s text number?')\">Remove</button>" : "") + "</div>" +
       "<div style=\"font-size:11.5px;color:#a1a1a6;\">A number on the NRG Agent Twilio account. Checked with Twilio and its inbound webhook is pointed at the app.</div></form></td>" +
       "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/website\" style=\"display:grid;gap:6px;min-width:200px;\">" +
-      (t.website ? "<div><span class=\"admin-badge won\">key set</span><div style=\"font-size:12px;color:#a1a1a6;\">" + esc(t.website.label) + (t.website.made_at ? " · made " + esc(String(t.website.made_at).slice(0, 10)) : "") + "</div></div>" : "<span class=\"admin-badge\">no key</span>") +
+      (t.website ? "<div><span class=\"admin-badge won\">key set</span><div style=\"font-size:12px;color:#a1a1a6;\">" + esc(t.website.label) + (t.website.made_at ? " · made " + esc(String(t.website.made_at).slice(0, 10)) : "") + "</div>" +
+        "<div style=\"font-size:12px;color:" + (t.website.last_lead ? "#30d158" : "#a1a1a6") + ";\">" + (t.website.last_lead ? "Last lead " + esc(String(t.website.last_lead.at).slice(0, 16).replace("T", " ")) + " UTC · " + esc(agClip(t.website.last_lead.detail, 60)) : "No lead received yet") + "</div>" +
+        (t.website.last_refusal ? "<div style=\"font-size:12px;color:#ffd60a;\">Last refusal " + esc(String(t.website.last_refusal.at).slice(0, 16).replace("T", " ")) + " UTC · " + esc(agClip(t.website.last_refusal.detail, 80)) + "</div>" : "") + "</div>" : "<span class=\"admin-badge\">no key</span>") +
       "<input name=\"label\" placeholder=\"Site name, e.g. ottawaidealhomes.ca\" value=\"" + esc(t.website ? t.website.label : (t.id === 1 ? "ottawaidealhomes.ca" : "")) + "\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
       "<div style=\"display:flex;gap:8px;flex-wrap:wrap;\"><button class=\"admin-btn primary\" type=\"submit\" onclick=\"return confirm('" + (t.website ? "Rotate the key? The old one stops working at once." : "Make a lead key for this tenant?") + "')\">" + (t.website ? "Rotate key" : "Make lead key") + "</button>" + (t.website ? "<button class=\"admin-btn\" type=\"submit\" name=\"remove\" value=\"1\" onclick=\"return confirm('Remove the website lead key?')\">Remove</button>" : "") + "</div>" +
       "<div style=\"font-size:11.5px;color:#a1a1a6;\">The site posts each new lead to /api/leads/in with this key. Shown once; keep it in the site's secrets.</div></form></td>" +
@@ -5343,7 +5360,8 @@ function agAdminTenantsHtml(rows, notice) {
       "<div style=\"font-size:11.5px;color:#a1a1a6;\">Read-only: subscribed = CASL express, unsubscribed = none, onto the owner's clients. Nothing is written to Mailchimp.</div></form></td></tr>";
   }).join("") : "<tr><td colspan=\"8\"><div class=\"admin-empty\">No NRG Agent tenants yet.</div></td></tr>";
   return "<div class=\"admin-card\" style=\"margin-top:18px;\"><h2 style=\"margin:0 0 4px;font-size:17px;\">NRG Agent tenants and MLS® feeds</h2><p style=\"margin:0 0 12px;color:#a1a1a6;font-size:13px;\">Every agent, team or brokerage on NRG Agent is a tenant with its own MLS® feed. Set the feed here when a customer's SimplyRETS access is live; the app's search_listings and listing alerts use it.</p>" +
-    (notice ? "<div class=\"admin-badge " + (notice.ok ? "won" : "lost") + "\" style=\"display:inline-block;margin:0 0 12px;\">" + esc(notice.text) + "</div>" : "") +
+    (notice ? "<div class=\"admin-badge " + (notice.ok ? "won" : "lost") + "\" style=\"display:inline-block;margin:0 0 12px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;line-height:1.7;white-space:normal;max-width:100%;\">" + agAdminNoticeHtml(notice.text) + "</div>" : "") +
+    (rows.lastRefused ? "<div style=\"font-size:12.5px;color:#ffd60a;margin:0 0 12px;\">Last refused lead: " + esc(String(rows.lastRefused.created_at).slice(0, 16).replace("T", " ")) + " UTC · " + esc(rows.lastRefused.detail) + "</div>" : "") +
     "<div class=\"admin-table-wrap\"><table class=\"admin-table\"><thead><tr><th>Tenant</th><th>Owner</th><th>MLS® feed</th><th>Set or change the feed</th><th>Follow Up Boss</th><th>Text number</th><th>Website leads</th><th>Mailchimp</th></tr></thead><tbody>" + body + "</tbody></table></div></div>";
 }
 /* Admin: run one real search on a tenant's feed (staff check after connecting it). JSON, never credentials. */
@@ -5579,7 +5597,8 @@ async function agJobListingAlerts(env, tenant, user, local) {
    first reply itself only after 9 pm / before 8 am, the one exception the proposal allows. Never a marketing message. */
 const AG_LEAD_MODEL = "claude-haiku-5-5";
 async function agLeadKeyLookup(env, key) {
-  if (!/^nrgl_[a-f0-9]{32}$/.test(key || "")) return null;
+  key = String(key || "").trim().toLowerCase(); /* an uppercased or padded paste still works */
+  if (!/^nrgl_[a-f0-9]{32}$/.test(key)) return null;
   const hash = await agSha256("lead:" + key);
   return await env.DB.prepare("SELECT c.*, t.owner_user_id, t.name AS tenant_name FROM ag_connections c JOIN ag_tenants t ON t.id = c.tenant_id WHERE c.kind = 'website' AND c.status = 'connected' AND c.scopes = ?").bind(hash).first();
 }
@@ -5600,15 +5619,17 @@ async function agLeadInbound(request, env) {
   const auth = request.headers.get("authorization") || "";
   const key = /^Bearer\s+(\S+)$/i.exec(auth) ? /^Bearer\s+(\S+)$/i.exec(auth)[1] : null;
   const conn = await agLeadKeyLookup(env, key);
-  if (!conn) return agJson({ ok: false, error: "Unknown lead key." }, 401);
-  let b = {}; try { b = await request.json(); } catch (e) { return agJson({ ok: false, error: "Send JSON." }, 400); }
+  const keyTag = key ? String(key).trim().slice(0, 9) + "… (" + String(key).trim().length + " chars)" : "no key";
+  const refuse = async function(status, reason, tenantId) { await agLog(env, null, "lead_refused", reason + " · " + keyTag + (tenantId ? " · tenant " + tenantId : "")); return agJson({ ok: false, error: reason }, status); };
+  if (!conn) return refuse(401, "Unknown lead key.");
+  let b = {}; try { b = await request.json(); } catch (e) { return refuse(400, "Send JSON.", conn.tenant_id); }
   const ownerId = conn.owner_user_id;
-  if (!ownerId) return agJson({ ok: false, error: "Tenant has no owner." }, 409);
+  if (!ownerId) return refuse(409, "Tenant has no owner.", conn.tenant_id);
   const user = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(ownerId).first();
   const lead = { category: agClip(b.category, 60) || "lead", source: agClip(b.source, 120) || (conn.meta && conn.meta.label) || conn.account || "website", message: agClip(b.message, 2000) || "", details: b.details && typeof b.details === "object" ? agClip(JSON.stringify(b.details), 1500) : agClip(b.details, 1500) || "", url: agClip(b.url, 300) || "", consent: b.consent === true, external_id: agClip(b.id, 60) || null };
   const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(conn.tenant_id).first();
   const out = await agLeadProcess(env, tenant, user, lead, { name: agClip(b.name, 120), email: agClip(b.email, 160).toLowerCase() || null, phone: agE164(b.phone) || agClip(b.phone, 40) || null });
-  if (out.error) return agJson({ ok: false, error: out.error }, 400);
+  if (out.error) return refuse(400, out.error, conn.tenant_id);
   return agJson(Object.assign({ ok: true }, out));
 }
 /* The lead pipeline shared by the website webhook and portal emails: client, to-do, drafted first reply, push, autopilot. */
@@ -6593,7 +6614,7 @@ async function agPushApi(request, env, user, path) {
 }
 
 /* ---------- background jobs (cron every 5 minutes; state in D1, never KV) ---------- */
-const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5" }; /* per-job model map: Haiku for everything in the background */
+const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5", lead_reply: AG_LEAD_MODEL, portal_lead: AG_LEAD_MODEL }; /* per-job model map: Haiku for everything in the background; lead jobs metered too (they were unpriced until 2026-11-09) */
 async function agJobUsage(env, userId, job, res) {
   const u = Object.assign({ job: job, model: AG_JOB_MODEL[job] }, res.usage || {});
   u.cost_usd = agCostUsd(AG_JOB_MODEL[job], res.usage);
@@ -6765,7 +6786,7 @@ async function agTodayUsd(env, userId) {
   return (r && Number(r.usd)) || 0;
 }
 async function agHealth(env) {
-  const out = { ok: true, at: agNow(), db: false, cron_age_s: null, cron_error: null, chat_errors_15m: 0, problems: [] };
+  const out = { ok: true, at: agNow(), build: typeof AG_BUILD === "string" ? AG_BUILD : null, db: false, cron_age_s: null, cron_error: null, chat_errors_15m: 0, problems: [] };
   try {
     const c = await env.DB.prepare("SELECT last_run_at, last_error FROM ag_jobs WHERE name = 'cron'").first();
     out.db = true;

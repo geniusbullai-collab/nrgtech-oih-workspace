@@ -233,13 +233,24 @@ step("admin inquiry page renders at the end", lambda: expect_page(http("GET", "/
 def agent_app():
     import hashlib, urllib.request
     A = "https://app.nrgtech.ca"
-    def call(method, path, body=None, cookie=""):
+    def call(method, path, body=None, cookie="", headers=None):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(A + path, data=data, method=method, headers={"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie})
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
         try:
             r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
         except urllib.error.HTTPError as e:
             return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    # wait until app.nrgtech.ca serves the build we just uploaded (the colo answering us has lagged a new version by minutes before)
+    want = re.search(r'const AG_BUILD = "([^"]+)"', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "worker.js"), encoding="utf-8").read())
+    if want:
+        live = None
+        for attempt in range(30):
+            try: live = call("GET", "/api/health").json().get("build")
+            except Exception: live = None
+            if live == want.group(1): break
+            time.sleep(5)
+        if live != want.group(1): raise AssertionError("app host still serves build %s after 150 s; uploaded %s" % (live, want.group(1)))
     home = call("GET", "/")
     if home.status != 200 or "NRG Agent" not in home.body: raise AssertionError("app home HTTP %d" % home.status)
     js = call("GET", "/app.js")
@@ -305,6 +316,22 @@ def agent_app():
     if not [c for c in cx["connections"] if c["kind"] == "website"][0].get("managed"): raise AssertionError("Website row should be staff-managed")
     bad = call("POST", "/api/leads/in", {"name": "x", "email": "x@example.com"}, cookie="")
     if bad.status != 401: raise AssertionError("lead intake without a key should be 401, got %d" % bad.status)
+    # brief G (2026-11-09): a key pasted UPPERCASED must still work; refusals are logged and shown in Admin → Customers
+    tenant_id = (me.get("user") or {}).get("tenant", {}).get("id")
+    mk = http("POST", "/api/admin/agent/tenants/%d/website" % tenant_id, AD, raw=b"label=journey-site", ctype="application/x-www-form-urlencoded")
+    loc = mk.headers.get("Location") or mk.headers.get("location") or ""
+    km = re.search(r"nrgl_[a-f0-9]{32}", urllib.parse.unquote(loc))
+    if mk.status != 303 or not km: raise AssertionError("make lead key: HTTP %d %s" % (mk.status, loc[:120]))
+    up = None
+    for attempt in range(8):  # the app host can lag the new version by up to a minute right after an upload (edge propagation); the old code has no lowercase step
+        up = call("POST", "/api/leads/in", {"name": "Journey Lead", "email": "journey-lead@example.com", "message": "journey"}, cookie="", headers={"Authorization": "Bearer " + km.group(0).upper()})
+        if up.status == 200: break
+        time.sleep(5)
+    if up.status != 200 or not up.json().get("ok"): raise AssertionError("uppercased lead key refused after retries: HTTP %d %s" % (up.status, up.body[:160]))
+    wrong = call("POST", "/api/leads/in", {"name": "x", "email": "x@example.com"}, cookie="", headers={"Authorization": "Bearer nrgl_" + "f" * 32})
+    if wrong.status != 401: raise AssertionError("wrong lead key should be 401, got %d" % wrong.status)
+    if not q("SELECT id FROM ag_events WHERE type = 'lead_refused' AND detail LIKE 'Unknown lead key.%' ORDER BY id DESC LIMIT 1"): raise AssertionError("no lead_refused event logged")
+    expect_page(http("GET", "/admin/customers?view=test", AD), must=["Last refused lead", "Last lead "])
     # the public Twilio webhook must refuse an unsigned post (403 once the Twilio secrets are set; 503 before)
     tw = call("POST", "/api/sms/twilio", None, cookie="")
     req = urllib.request.Request(A + "/api/sms/twilio", data=b"MessageSid=SMx&From=%2B16135550100&To=%2B13434594450&Body=hi", method="POST", headers={"User-Agent": UA, "content-type": "application/x-www-form-urlencoded"})
