@@ -283,6 +283,13 @@ def agent_app():
     dl = call("POST", "/api/account/delete", {"confirm": em}, cookie=cookie)
     if dl.status != 400 or "NRGTech-managed" not in dl.body: raise AssertionError("internal account deletion should be refused: HTTP %d %s" % (dl.status, dl.body[:120]))
     if call("POST", "/api/support", {"message": ""}, cookie=cookie).status != 400: raise AssertionError("support with no text should be 400")
+    # go-live step 5: the trial-started landing page, the assets route and attribution on the trial row
+    st = http("GET", "/nrg-agent/started?seg=solo", "")
+    if st.status != 200 or "Your trial" not in st.body or "noindex" not in st.body or 'event: "trial_started"' not in st.body: raise AssertionError("trial started page: HTTP %d" % st.status)
+    if http("GET", "/assets/does-not-exist.png", "").status != 404: raise AssertionError("missing asset should be 404")
+    tr2 = http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": em, "segment": "solo", "consent": True, "source": "journey", "attrib": json.dumps({"ts": 1, "utm_source": "journey", "utm_campaign": "gate", "landing": "/nrg-agent"})})
+    if tr2.status != 200 or not tr2.json().get("ok"): raise AssertionError("trial re-post with attribution: HTTP %d" % tr2.status)
+    if "journey" not in (q("SELECT utm_json FROM nrg_agent_waitlist WHERE email = ?", [em])[0]["utm_json"] or ""): raise AssertionError("utm_json not stored on the trial row")
     hp = http("POST", "/api/nrg-agent/trial", "", {"name": "Bot", "email": "journey-honeypot@example.com", "segment": "solo", "consent": True, "website": "spam"})
     if hp.status != 200 or q("SELECT COUNT(*) AS c FROM nrg_agent_waitlist WHERE email = ?", ["journey-honeypot@example.com"])[0]["c"] != 0: raise AssertionError("honeypot should answer ok and store nothing")
     oih = q("SELECT id, name, owner_user_id FROM ag_tenants WHERE id = 1")

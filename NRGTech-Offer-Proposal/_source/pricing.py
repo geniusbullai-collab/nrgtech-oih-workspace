@@ -41,8 +41,8 @@ def mls_cost(seg):
     mo, once = SR[seg]; return round(mo * FX + once * FX / 12, 2)
 def uses_mls(agent, items): return bool(agent) or ("idx" in items)
 B = {
- "Launch":     {"agent": False, "items": ["web_start","comp"], "price": 19.99},
- "Presence":   {"agent": False, "items": ["web_pro","idx","comp","care"], "price": 79.00},
+ "Launch":     {"agent": False, "items": ["web_pro","comp"], "price": 49.99},   # 2026-11-09: Website Pro instead of Website Starter
+ "Presence":   {"agent": False, "items": ["web_pro","idx","comp","care"], "price": 50.00},   # 2026-11-09: $129 shown incl. the $79 MLS data connection (was $79 -> $158)
  "Essentials": {"agent": True,  "items": ["web_pro","idx","crm","comp","care"], "price": 99.00},
  "Growth":     {"agent": True,  "items": ["web_pro","idx","crm","comp","care","auto","lseo","geo","blog","social12","market","dash"], "price": 249.00},
  "Complete":   {"agent": True,  "items": ["web_pro","idx","crm","comp","prio","auto","lseo","geo","blog","social20","market","dash","ads1","brand","news"], "price": 499.00},

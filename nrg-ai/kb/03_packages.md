@@ -23,7 +23,7 @@ NRGTech's prices are public at nrgtech.ca/pricing, in Canadian dollars per month
 
 ## Packages (solo, team and brokerage versions of each)
 
-- Launch: website only (Website Starter + Compliance Pack). For an agent who just needs to be found.
+- Launch: website only (Website Pro + Compliance Pack). For an agent who just needs to be found.
 - Presence: designed website with MLS(R) listing search, no NRG Agent.
 - Essentials: NRG Agent plus the website and CRM it works from.
 - Growth: Essentials plus the marketing engine (automation, local SEO and Google Business Profile, GEO, blog, social, market reports, dashboard). The usual pick for agents who want leads coming in.

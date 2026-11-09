@@ -152,22 +152,22 @@
  },
  "bundles": {
   "Launch": {
-   "price": 19.99,
-   "annual": 199,
-   "alacarte": 29.98,
-   "save_pct": 33,
+   "price": 49.99,
+   "annual": 499,
+   "alacarte": 59.98,
+   "save_pct": 17,
    "mls": 0,
-   "total": 19.99,
-   "total_annual": 199
+   "total": 49.99,
+   "total_annual": 499
   },
   "Presence": {
-   "price": 79.0,
-   "annual": 790,
+   "price": 50.0,
+   "annual": 500,
    "alacarte": 104.96,
-   "save_pct": 14,
+   "save_pct": 30,
    "mls": 79.0,
-   "total": 158.0,
-   "total_annual": 1738
+   "total": 129.0,
+   "total_annual": 1448
   },
   "Essentials": {
    "price": 99.0,

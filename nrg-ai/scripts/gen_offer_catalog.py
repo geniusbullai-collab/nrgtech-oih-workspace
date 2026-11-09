@@ -34,7 +34,7 @@ for seg in ("team", "brokerage"):
         packages[seg].append({"id": seg + "-" + name.lower(), "segment": seg, "name": name, "displayName": seg.capitalize() + " " + name, "monthly": price,
                               "annual": annual(price), "agent": agent, "usesMls": bool(agent) or "idx" in items, "services": items, "tagline": tag, "description": desc, "highlights": hl})
 offer = {
-  "version": "2026-10-27b", "currency": "CAD", "annualMonthsCharged": 10,
+  "version": "2026-11-09", "currency": "CAD", "annualMonthsCharged": 10,
   "segments": {
     "solo": {"label": "Solo agent", "seatsIncluded": 1, "extraSeat": None, "maxAgents": 1},
     "team": {"label": "Team", "seatsIncluded": 5, "extraSeat": SEAT["team"], "maxAgents": 15},

@@ -45,7 +45,7 @@ for i, (cat, items) in enumerate(cats, 1):
             ("<th rowspan=%d class=cat><span class=n>%d</span>%s</th>" % (len(items), i, e(cat))) if j == 0 else "",
             e(name), e(INC[k]), e(incl), m(price), ann(price))
 BUNDLE_DESC = {
- "Launch": ("Website only", "A professional site for an agent who just needs to be found.", ["Website Starter", "Compliance Pack", "Hosting and security"]),
+ "Launch": ("Website only", "A professional site for an agent who just needs to be found.", ["Website Pro", "Compliance Pack", "Hosting and security"]),
  "Presence": ("Website + listings", "A full site with MLS® search, without NRG Agent.", ["Website Pro", "Listing Search (MLS®)", "Compliance Pack", "Care Plan"]),
  "Essentials": ("NRG Agent + your foundation", "NRG Agent plus the website and CRM it works from.", ["NRG Agent Pro", "Website Pro", "Listing Search (MLS®)", "NRGTech CRM", "Compliance Pack", "Care Plan"]),
  "Growth": ("The agent + a marketing engine", "For agents who want leads coming in, not just a place to send them.", ["Everything in Essentials", "Automation", "Local SEO + Google Business Profile", "GEO: AI-answer visibility", "Blog, 4 posts/month", "Social, 12 posts/month", "Market reports", "Performance dashboard"]),
