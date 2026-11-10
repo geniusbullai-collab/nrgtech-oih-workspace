@@ -74,8 +74,8 @@ CONTENTS = [
     ("Nine steps to move and buy", "First call to keys in hand, free tools"),
 ]
 GLANCE = [
-    ("$678,512", "average sale price, October 2026"),
-    ("4", "publicly funded school boards"),
+    ("$678,512", "average sale price, October 2026, down 4.5% y/y"),
+    ("4.4", "months of inventory, a balanced market"),
     ("~146,000", "federal employees in the region, March 2026"),
     ("25–45 min", "typical suburb-to-downtown trip, off-peak"),
 ]
@@ -170,18 +170,21 @@ WINTER_TIP = ("Ottawa winters are long. Ask about the age of the furnace, roof, 
 
 PRICES_LEAD = ("The average Ottawa home sold for $678,512 in October 2026, down 4.5% from a year earlier, which makes "
                "this a more balanced market for buyers than the last few years.")
-PRICES_TABLE = (["Measure", "Figure", "Period"], [
-    ["Average residential sale price", "$678,512", "October 2026"],
-    ["Median residential sale price", "$622,000", "October 2026"],
-    ["Median single-detached price", "$770,000", "Q3 2026"],
-    ["Median condo apartment price", "$379,500", "Q2 2026"],
-    ["Sale price vs. list price", "97.5%", "October 2026"],
-    ["Median days on market", "25.5 days", "October 2026"],
+PRICES_TABLE = (["Measure (October 2026)", "Figure", "vs. a year earlier"], [
+    ["Average residential sale price", "$678,512", "down 4.5%"],
+    ["Median residential sale price", "$622,000", "down 3.9%"],
+    ["Benchmark price, single-family home", "$699,200", "down 0.8%"],
+    ["Benchmark price, townhouse", "$539,800", "down 4.3%"],
+    ["Benchmark price, apartment", "$377,500", "down 5.3%"],
+    ["Homes sold", "1,048", "down 10.7%"],
+    ["Sale price vs. list price", "97.5%", "97.9% a year earlier"],
+    ["Median days on market", "25.5 days", "25 a year earlier"],
+    ["Months of inventory", "4.4", "3.7 a year earlier"],
 ])
-PRICES_SOURCE = "Source: Ottawa Real Estate Board (oreb.ca) and CREA MLS® statistics (creastats.crea.ca)."
-PRICES_MEANING = ("Homes are selling slightly under asking, and buyers have more time to decide than in 2021–2022. "
-                  "Prices vary a lot by neighbourhood. Ask me for a free, up-to-date snapshot of the areas you're "
-                  "considering, or try the Home Evaluation and Mortgage Calculator tools at ottawaidealhomes.ca.")
+PRICES_SOURCE = "Source: Ottawa Real Estate Board (OREB) Market Update, October 2026 (oreb.ca). Benchmarks are the MLS® Home Price Index."
+PRICES_MEANING = ("Homes are selling slightly under asking after about three and a half weeks on the market, buyers have more "
+                  "choice than a year ago, and apartments face the most competition. Prices vary a lot by neighbourhood. Ask me for a free, "
+                  "up-to-date snapshot of the areas you're considering, or try the Home Evaluation and Mortgage Calculator tools at ottawaidealhomes.ca.")
 
 SCHOOLS_LEAD = ("In Ottawa, your home address decides which public school your child attends, so choose the school "
                 "and the house together.")
@@ -787,7 +790,7 @@ def build(path, total=None):
 
     Flow(d, "OTTAWA PRICES  ·  05", "Ottawa real estate prices", "What homes actually sold for this autumn").add(
         Lead(PRICES_LEAD),
-        Table(*PRICES_TABLE, cols=[2.4, 1.2, 1.4]), Spacer(2),
+        Table(*PRICES_TABLE, cols=[2.4, 1.1, 1.5]), Spacer(2),
         Para(PRICES_SOURCE, 8, 11, GREY), Spacer(4),
         Tip(PRICES_MEANING, "What this means for you"),
         Tip(CLOSING_TIP, "Budget beyond the price"),

@@ -2123,7 +2123,7 @@ const DOC_LIBRARY = [
   {"id": "form-sign-in", "title": "Sign-in Form", "category": "Client forms", "filename": "Sign-in Form - Ottawa Ideal Homes.pdf", "bytes": 143416, "pages": 1},
   {"id": "form-rental-application", "title": "Rental Application \u2014 Residential (OREA Form 410)", "category": "Client forms", "filename": "Rental Application - OREA Form 410.pdf", "bytes": 189228, "pages": 2},
   {"id": "guide-ottawa-first-time-buyer", "title": "Ottawa First-Time Buyer Guide (Ideal Buyer Program)", "category": "Buying", "filename": "Ottawa First-Time Buyer Guide - Ottawa Ideal Homes.pdf", "bytes": 813639, "pages": 6},
-  {"id": "guide-ultimate-ottawa", "title": "The Ultimate Ottawa Guide (relocation guide)", "category": "Buying", "filename": "The Ultimate Ottawa Guide - Ottawa Ideal Homes.pdf", "bytes": 819604, "pages": 10},
+  {"id": "guide-ultimate-ottawa", "title": "The Ultimate Ottawa Guide (relocation guide)", "category": "Buying", "filename": "The Ultimate Ottawa Guide - Ottawa Ideal Homes.pdf", "bytes": 819896, "pages": 10},
   {"id": "checklist-01-buyer-checklist", "title": "Buyer Checklist", "category": "Buying", "filename": "Buyer Checklist - Ottawa Ideal Homes.pdf", "bytes": 54445, "pages": 1},
   {"id": "checklist-02-seller-checklist", "title": "Seller Checklist", "category": "Selling", "filename": "Seller Checklist - Ottawa Ideal Homes.pdf", "bytes": 54399, "pages": 1},
   {"id": "checklist-03-pre-listing-checklist", "title": "Pre-Listing Checklist", "category": "Selling", "filename": "Pre-Listing Checklist - Ottawa Ideal Homes.pdf", "bytes": 54313, "pages": 1},
@@ -9414,12 +9414,19 @@ const HAIPA_DRAFT_MAILCHIMP_CONTACT_CHANGE_TOOL = {
   },
 };
 
+const HAIPA_GET_MARKET_UPDATE_TOOL = {
+  name: "get_market_update",
+  description: "Get the latest saved Ottawa market update (OREB monthly figures: average/median prices, benchmarks by home type, sales, listings, months of inventory, days on market, sale-to-list ratio) plus the summary published on the Ottawa Guide page. Use it for any question about current Ottawa market conditions or when drafting market commentary.",
+  input_schema: { type: "object", properties: {}, required: [] },
+};
+
 const HAIPA_TOOLS = [
   HAIPA_GET_INQUIRIES_TOOL,
   HAIPA_GET_CONTACT_HISTORY_TOOL,
   HAIPA_GET_CALENDAR_TOOL,
   HAIPA_GET_ANALYTICS_SNAPSHOT_TOOL,
   HAIPA_GET_PENDING_DRAFTS_TOOL,
+  HAIPA_GET_MARKET_UPDATE_TOOL,
   HAIPA_SEARCH_MLS_LISTINGS_TOOL,
   HAIPA_GET_MORTGAGE_PAYMENT_TOOL,
   HAIPA_GET_PRE_APPROVAL_ESTIMATE_TOOL,
@@ -9539,6 +9546,10 @@ async function runHaipaTool(env, admin, name, input) {
       return { content: { range: input.range || "today", events } };
     }
 
+    if (name === "get_market_update") {
+      const mu = await loadMarketUpdate(env);
+      return { content: { month: mu.label, source: mu.source, builtIn: !!mu.isDefault, headline: mu.headline, summary: mu.summary, buyerTakeaway: mu.buyerTakeaway, sellerTakeaway: mu.sellerTakeaway, figures: Object.fromEntries(MARKET_UPDATE_FIELDS.map((f) => [f.key, mu.stats[f.key]])), fieldLabels: Object.fromEntries(MARKET_UPDATE_FIELDS.map((f) => [f.key, f.label])), pageUrl: `${SITE_URL}/resources/ottawa-guide`, howToUpdate: "Admin → Market Update: attach the OREB report, let HAIPA draft, check, Save." } };
+    }
     if (name === "get_analytics_snapshot") {
       if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID) return { content: { error: "Web analytics is not connected." } };
       const traffic = await fetchTrafficSnapshot(env);
@@ -10182,6 +10193,7 @@ function haipaStepLabel(name, input) {
   if (name === "draft_gbp_post") return "Drafting a Google Business post…";
   if (name === "get_calendar") return "Checking the calendar…";
   if (name === "get_analytics_snapshot") return "Pulling traffic and stats…";
+  if (name === "get_market_update") return "Reading the latest market update…";
   if (name === "get_pending_drafts") return "Checking pending drafts…";
   if (name === "search_mls_listings") return "Searching MLS listings…";
   if (name === "get_mortgage_payment") return "Calculating mortgage payment…";
@@ -24723,7 +24735,7 @@ const LISTING_MEDIA_CHUNKED = { "l-251-tofino-private-reel.mp4": { size: 3683050
 // reads both keys back so the caller can prove the upload without an admin session.
 const DOCLIB_SEED_HASHES = {
   "guide-ottawa-first-time-buyer": "ddf5630aff70b0893dc443cb4467c385395f98c92ce0b567ace8a667e74d0cd2",  // 2026-11-10 Welcome Home Gift wording
-  "guide-ultimate-ottawa": "0b0517f01ec567b4a0ae82f07aceb0cf7e9986dabfd89712d7eac07b5ab244ae",
+  "guide-ultimate-ottawa": "3c3444ac5d36a071579cca2c0906658ed35c01c68291c6f7b57de73836f54374",
 };
 async function sha256Hex(buf) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -25054,6 +25066,7 @@ const ADMIN_DASHBOARD_JS = `<script>
       if (name === 'googleAds') loadGoogleAds();
       if (name === 'metaAds') loadMetaAds();
       if (name === 'videoStudio') vsInit();
+      if (name === 'marketUpdate') loadMarketUpdatePanel();
       if (name === 'googleBusiness') loadGbp();
       if (name === 'integrations') { checkWpOauthStatus(); checkHaipaIntegStatus(); }
       if (name === 'account') {
@@ -28313,6 +28326,148 @@ const ADMIN_DASHBOARD_JS = `<script>
           + ' <span id="occ-digest-status" style="color:#6e6e73;"></span>');
     return '<p class="panel-sub" id="occ-digest-line" style="margin-bottom:14px;line-height:2;">&#9993; ' + inner + '</p>';
   }
+  // Market Update tab (2026-11-10): the OREB monthly figures behind /resources/ottawa-guide. HAIPA
+  // drafts from the attached report; nothing is published until Save. No template literals here
+  // (this script lives inside a template literal in worker.js).
+  var muData = null;
+  var muHaipaCfg = { inputId: 'mu-haipa-notes', wrapId: 'mu-haipa-out', state: { attachments: [] }, attachBtnId: 'mu-haipa-attach', fileInputId: 'mu-haipa-file', chipsId: 'mu-haipa-chips' };
+  var MU_INPUT = 'border:1px solid #d2d2d7;border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit;width:100%;box-sizing:border-box;';
+  var MU_BTN = 'border:1px solid #1d1d1f;background:#1d1d1f;color:#fff;border-radius:980px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit;';
+  var MU_BTN2 = 'border:1px solid #d2d2d7;background:#fff;color:#1d1d1f;border-radius:980px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit;';
+  function muAttachments() { return (muHaipaCfg.state.attachments || []).filter(function (x) { return x.status === 'ready' && x.id; }).map(function (x) { return { id: x.id, name: x.name }; }); }
+  function muUploading() { return (muHaipaCfg.state.attachments || []).some(function (x) { return x.status === 'uploading'; }); }
+  function loadMarketUpdatePanel() {
+    var box = document.getElementById('mu-body'); if (!box) return;
+    fetch('/api/admin/market-update').then(function (r) { return r.json(); })
+      .then(function (d) { muData = d; renderMarketUpdatePanel(null, null); })
+      .catch(function () { box.innerHTML = '<div class="empty-state">Could not load the market update — please refresh.</div>'; });
+  }
+  function muFmt(kind, v) {
+    if (v == null || v === '') return '—';
+    if (kind === 'money') return '$' + Math.round(v).toLocaleString('en-CA');
+    if (kind === 'pct') return v.toLocaleString('en-CA', { maximumFractionDigits: 1 }) + '%';
+    return v.toLocaleString('en-CA', { maximumFractionDigits: 1 });
+  }
+  function renderMarketUpdatePanel(draft, draftNote) {
+    var box = document.getElementById('mu-body'); if (!box || !muData) return;
+    var d = muData;
+    if (!d.ok) { box.innerHTML = '<div class="empty-state">' + escHtmlAdmin(d.detail || 'Could not load.') + '</div>'; return; }
+    var rec = draft || d.current || {};
+    var stats = rec.stats || {};
+    var html = '';
+    // status line
+    var cur = d.current || {};
+    html += '<p class="panel-sub" style="margin:0 0 14px 0;">&#128197; Live on the page now: <strong>' + escHtmlAdmin(cur.label || '') + '</strong>'
+      + (cur.isDefault ? ' (the built-in numbers from the October 2026 report; nothing saved yet)' : ' — saved ' + (cur.savedAt ? fmtDate(cur.savedAt) : '') + (cur.savedBy ? ' by ' + escHtmlAdmin(cur.savedBy) : ''))
+      + ' &middot; <a href="' + escHtmlAdmin(d.pageUrl) + '" target="_blank" rel="noopener">View the Ottawa Guide page</a></p>';
+    // HAIPA box
+    html += '<div class="integ-card" style="margin-bottom:16px;">'
+      + '<p class="integ-name" style="margin:0 0 4px 0;">Read the OREB report with HAIPA</p>'
+      + '<p class="panel-sub" style="margin:0 0 8px 0;">Attach the OREB Market Update email or PDF (or paste its text below). HAIPA fills in the figures and drafts the summary; nothing is published until you check it and press Save.</p>'
+      + '<textarea id="mu-haipa-notes" rows="2" style="' + MU_INPUT + 'resize:vertical;" placeholder="Optional: paste the report text here, or tell HAIPA anything to keep in mind."></textarea>'
+      + '<div class="haipa-attach-row" id="mu-haipa-chips" style="display:none;padding:8px 0 0;"></div>'
+      + '<div class="item-actions" style="margin:8px 0 0 0;align-items:center;"><button type="button" class="haipa-attach-btn" id="mu-haipa-attach" title="Attach the OREB report (PDF or image)" aria-label="Attach files">+</button>'
+      + '<input type="file" id="mu-haipa-file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.eml,application/pdf,image/*,text/*" style="display:none;" />'
+      + '<button type="button" id="mu-haipa-run" style="' + MU_BTN2 + '"' + (d.haipa ? '' : ' disabled') + '>Read the report with HAIPA</button>'
+      + '<span id="mu-haipa-status" style="font-size:12.5px;color:#6e6e73;align-self:center;"></span></div>'
+      + '<div id="mu-haipa-out"></div>'
+      + '</div>';
+    // form
+    html += '<div class="integ-card" style="margin-bottom:16px;">';
+    if (draftNote) html += '<p style="margin:0 0 12px 0;padding:10px 12px;border-radius:10px;background:#fff6e5;color:#7a4b00;font-size:13px;">' + escHtmlAdmin(draftNote) + '</p>';
+    html += '<div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:end;margin-bottom:12px;">'
+      + '<label style="font-size:12.5px;color:#6e6e73;">Report month<input type="month" id="mu-month" value="' + escHtmlAdmin(rec.month || '') + '" style="' + MU_INPUT + 'margin-top:4px;" /></label>'
+      + '<label style="font-size:12.5px;color:#6e6e73;">Source line shown on the page<input type="text" id="mu-source" value="' + escHtmlAdmin(rec.source || '') + '" style="' + MU_INPUT + 'margin-top:4px;" /></label>'
+      + '</div>';
+    (d.textFields || []).forEach(function (f) {
+      html += '<label style="display:block;font-size:12.5px;color:#6e6e73;margin-bottom:10px;">' + escHtmlAdmin(f.label)
+        + '<textarea id="mu-t-' + f.key + '" rows="' + f.rows + '" style="' + MU_INPUT + 'margin-top:4px;resize:vertical;">' + escHtmlAdmin(rec[f.key] || '') + '</textarea></label>';
+    });
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 14px;margin:6px 0 14px 0;">';
+    (d.fields || []).forEach(function (f) {
+      var v = stats[f.key];
+      html += '<label style="font-size:12px;color:#6e6e73;">' + escHtmlAdmin(f.label)
+        + '<input type="text" inputmode="decimal" id="mu-s-' + f.key + '" data-kind="' + f.kind + '" value="' + (v == null ? '' : escHtmlAdmin(String(v))) + '" placeholder="' + (f.kind === 'money' ? 'e.g. 678512' : f.kind === 'pct' ? 'e.g. -4.5' : 'e.g. 25.5') + '" style="' + MU_INPUT + 'margin-top:3px;" /></label>';
+    });
+    html += '</div>';
+    html += '<div class="item-actions" style="align-items:center;gap:10px;">'
+      + '<button type="button" id="mu-save" style="' + MU_BTN + '">Save &amp; publish to the Ottawa Guide page</button>'
+      + (cur.isDefault ? '' : '<button type="button" id="mu-clear" style="' + MU_BTN2 + '">Back to the built-in numbers</button>')
+      + '<span id="mu-save-status" style="font-size:12.5px;color:#6e6e73;"></span></div>';
+    html += '</div>';
+    // history
+    var hist = d.history || [];
+    html += '<div class="integ-card"><p class="integ-name" style="margin:0 0 8px 0;">Saved months</p>';
+    if (!hist.length) html += '<p class="panel-sub" style="margin:0;">Nothing saved yet. Each Save keeps a copy of that month here.</p>';
+    else {
+      html += '<table class="admin-table"><thead><tr><th>Month</th><th>Average price</th><th>Median days</th><th>Saved</th><th></th></tr></thead><tbody>';
+      hist.forEach(function (h) {
+        html += '<tr><td>' + escHtmlAdmin(h.label || h.month) + '</td><td>' + muFmt('money', h.avgPrice) + '</td><td>' + muFmt('num', h.medianDom) + '</td><td>' + (h.savedAt ? fmtDate(h.savedAt) : '') + (h.savedBy ? ' · ' + escHtmlAdmin(h.savedBy) : '') + '</td>'
+          + '<td><button type="button" class="back-link" style="margin:0;" data-mu-load="' + escHtmlAdmin(h.month) + '">Open</button></td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+    muHaipaCfg.state.attachments = muHaipaCfg.state.attachments || [];
+    if (typeof haipaWireAttachments === 'function') haipaWireAttachments(function () { return muHaipaCfg; });
+    if (typeof haipaRenderChips === 'function') haipaRenderChips(muHaipaCfg);
+    wireMarketUpdateControls();
+  }
+  function muCollect() {
+    var rec = { month: (document.getElementById('mu-month') || {}).value || '', source: (document.getElementById('mu-source') || {}).value || '', stats: {} };
+    (muData.textFields || []).forEach(function (f) { var el = document.getElementById('mu-t-' + f.key); rec[f.key] = el ? el.value : ''; });
+    (muData.fields || []).forEach(function (f) { var el = document.getElementById('mu-s-' + f.key); var v = el ? el.value.trim() : ''; rec.stats[f.key] = v === '' ? null : v; });
+    return rec;
+  }
+  function wireMarketUpdateControls() {
+    var save = document.getElementById('mu-save'), clear = document.getElementById('mu-clear'), run = document.getElementById('mu-haipa-run');
+    var saveStatus = document.getElementById('mu-save-status'), haipaStatus = document.getElementById('mu-haipa-status');
+    if (save) save.addEventListener('click', function () {
+      saveStatus.textContent = 'Saving…';
+      fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'save', record: muCollect() }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) { saveStatus.textContent = (d && d.detail) || 'Could not save.'; return; }
+          muData.current = d.current; muData.history = d.history || muData.history;
+          renderMarketUpdatePanel(null, null);
+          var s2 = document.getElementById('mu-save-status'); if (s2) s2.textContent = 'Saved. The Ottawa Guide page now shows ' + (d.current.label || '') + '.';
+        })
+        .catch(function () { saveStatus.textContent = 'Could not save.'; });
+    });
+    if (clear) clear.addEventListener('click', function () {
+      if (!confirm('Go back to the built-in October 2026 numbers on the page? Saved months stay in the list.')) return;
+      fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.ok) { muData.current = d.current; renderMarketUpdatePanel(null, null); } });
+    });
+    if (run) run.addEventListener('click', function () {
+      if (muUploading()) { haipaStatus.textContent = 'Wait for the upload to finish.'; return; }
+      var notes = (document.getElementById('mu-haipa-notes') || {}).value || '';
+      var atts = muAttachments();
+      if (!atts.length && !notes.trim()) { haipaStatus.textContent = 'Attach the OREB report or paste its text first.'; return; }
+      run.disabled = true; haipaStatus.textContent = 'HAIPA is reading the report…';
+      fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'haipa', attachments: atts, notes: notes }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          run.disabled = false;
+          if (!d || !d.ok) { haipaStatus.textContent = (d && d.detail) || 'HAIPA could not read that.'; return; }
+          var kept = muHaipaCfg.state.attachments;
+          renderMarketUpdatePanel(d.draft, 'Drafted by HAIPA from ' + ((d.attachments || []).join(', ') || 'your notes') + '. Check every figure against the report, edit anything that is off, then press Save to publish.');
+          muHaipaCfg.state.attachments = kept; if (typeof haipaRenderChips === 'function') haipaRenderChips(muHaipaCfg);
+          var box = document.getElementById('mu-body'); if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        })
+        .catch(function () { run.disabled = false; haipaStatus.textContent = 'HAIPA could not be reached.'; });
+    });
+    Array.prototype.slice.call(document.querySelectorAll('[data-mu-load]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'load', month: btn.getAttribute('data-mu-load') }) })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && d.ok) renderMarketUpdatePanel(d.record, 'Opened the saved ' + (d.record.label || d.record.month) + ' record. Press Save to make it the live month again.'); });
+      });
+    });
+  }
+
   function loadOccDigest() {
     fetch('/api/admin/occasions/digest').then(function (r) { return r.json(); }).then(function (d) { occDigest = d && d.ok ? d : { configured: false }; })
       .catch(function () { occDigest = { configured: false }; })
@@ -32053,6 +32208,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
         <button class="admin-nav-item" type="button" data-panel="livechat">Live Chat<span class="admin-nav-badge" id="livechat-nav-badge"></span></button>
         <button class="admin-nav-item" type="button" data-panel="subscribers">Subscribers<span class="admin-nav-badge" id="occasions-nav-badge" title="Birthdays and anniversaries in the next 7 days"></span></button>
         <button class="admin-nav-item" type="button" data-panel="soldListings">Sold Listings</button>
+        <button class="admin-nav-item" type="button" data-panel="marketUpdate">Market Update</button>
         <button class="admin-nav-item" type="button" data-panel="blog">Blog</button>
         <button class="admin-nav-item" type="button" data-panel="calendar">Calendar</button>
         <button class="admin-nav-item" type="button" data-panel="analytics">Analytics</button>
@@ -32400,6 +32556,10 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
         </div>
       </div>
 
+      <div class="admin-panel" data-panel-content="marketUpdate">
+        <div class="panel-header"><h1 class="panel-title">Market Update</h1><p class="panel-sub">The monthly Ottawa Real Estate Board numbers behind the Ottawa Guide page. Attach the OREB report, let HAIPA draft the figures, check them, then Save to publish.</p></div>
+        <div id="mu-body"><div class="empty-state">Loading&hellip;</div></div>
+      </div>
       <div class="admin-panel" data-panel-content="blog">
         <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h1 class="panel-title">Blog</h1><p class="panel-sub">Write, edit, and manage every post — plus comments.</p></div><button type="button" class="haipa-page-btn" data-haipa-page="blog" style="border-radius:980px;padding:8px 18px;font-size:13px;font-weight:600;background:#1d1d1f;color:#fff;border:none;cursor:pointer;white-space:nowrap;">HAIPA</button></div>
         <div id="blog-list-view">
@@ -43101,13 +43261,275 @@ const RENOVATION_HUB_CONTENT = {
 // the PDF too (OIH/Marketing/Ottawa-Guide/_source/build_ottawa_guide.py mirrors the same approved
 // draft); change both together. Escaped fields take literal Unicode only; feature/mosaic bodies are
 // raw HTML like every other hub.
+// --- Monthly market update (2026-11-10) ----------------------------------------------------------
+// The Ottawa Real Estate Board (OREB) emails Narges a market update in the first week of every
+// month. Admin → Market Update: she attaches that report, HAIPA reads it and drafts the figures
+// plus a short summary, she checks the numbers against the report and presses Save, and the Ottawa
+// Guide hub page (/resources/ottawa-guide: stats strip, market note, step 3) renders the saved
+// month. Nothing reaches the public page without her Save (drafts-only rule). Records live in D1
+// app_state: market_update:current, one market_update:<YYYY-MM> per month, and a small history
+// index. OTTAWA_MARKET_DEFAULT is the October 2026 report typed in by hand; it renders until the
+// first save and is what the PDF guide was built from.
+const MARKET_UPDATE_KEY = "market_update:current";
+const MARKET_UPDATE_HISTORY_KEY = "market_update:history";
+const MARKET_UPDATE_FIELDS = [
+  { key: "avgPrice", label: "Average sale price", kind: "money" },
+  { key: "avgPriceYoY", label: "Average price vs. a year earlier (%)", kind: "pct" },
+  { key: "medianPrice", label: "Median sale price", kind: "money" },
+  { key: "medianPriceYoY", label: "Median price vs. a year earlier (%)", kind: "pct" },
+  { key: "hpiBenchmark", label: "HPI composite benchmark price", kind: "money" },
+  { key: "hpiYoY", label: "HPI benchmark vs. a year earlier (%)", kind: "pct" },
+  { key: "sales", label: "Residential sales (units)", kind: "int" },
+  { key: "salesYoY", label: "Sales vs. a year earlier (%)", kind: "pct" },
+  { key: "newListings", label: "New listings", kind: "int" },
+  { key: "activeListings", label: "Active listings at month end", kind: "int" },
+  { key: "monthsInventory", label: "Months of inventory", kind: "num" },
+  { key: "salesToNewListings", label: "Sales-to-new-listings ratio (%)", kind: "pct" },
+  { key: "saleToList", label: "Sale price as % of list price", kind: "pct" },
+  { key: "medianDom", label: "Median days on market", kind: "num" },
+  { key: "singleFamilyBenchmark", label: "Single-family benchmark price", kind: "money" },
+  { key: "singleFamilyYoY", label: "Single-family vs. a year earlier (%)", kind: "pct" },
+  { key: "townhouseBenchmark", label: "Townhouse benchmark price", kind: "money" },
+  { key: "townhouseYoY", label: "Townhouse vs. a year earlier (%)", kind: "pct" },
+  { key: "apartmentBenchmark", label: "Apartment benchmark price", kind: "money" },
+  { key: "apartmentYoY", label: "Apartment vs. a year earlier (%)", kind: "pct" },
+];
+const MARKET_UPDATE_TEXT_FIELDS = [
+  { key: "headline", label: "Headline (OREB's title, or your own)", rows: 1, max: 160 },
+  { key: "summary", label: "Summary shown on the page (2–3 plain sentences)", rows: 3, max: 700 },
+  { key: "buyerTakeaway", label: "What this means for buyers (1–2 sentences)", rows: 2, max: 400 },
+  { key: "sellerTakeaway", label: "What this means for sellers (1–2 sentences)", rows: 2, max: 400 },
+];
+const OTTAWA_MARKET_DEFAULT = {
+  month: "2026-10",
+  source: "Ottawa Real Estate Board (OREB) Market Update, October 2026",
+  headline: "Ottawa home sales edge higher in October as new listings ease",
+  summary: "Ottawa's housing market continued to lean in buyers' favour in October. Sales rose modestly from September while fewer new listings came onto the market, which eased some pressure on sellers, but sales and prices were still below last year's levels and buyers continue to have considerable choice.",
+  buyerTakeaway: "Homes are selling slightly under asking after about three and a half weeks on the market, and there are more active listings than a year ago, so you have time to compare and room to negotiate.",
+  sellerTakeaway: "Price to recent sales in your own neighbourhood and property type: apartments face the most competition, suburban single-family homes the least.",
+  stats: { avgPrice: 678512, avgPriceYoY: -4.5, medianPrice: 622000, medianPriceYoY: -3.9, hpiBenchmark: 616900, hpiYoY: -1.3, sales: 1048, salesYoY: -10.7, newListings: 2382, activeListings: 4582, monthsInventory: 4.4, salesToNewListings: 44.0, saleToList: 97.5, medianDom: 25.5, singleFamilyBenchmark: 699200, singleFamilyYoY: -0.8, townhouseBenchmark: 539800, townhouseYoY: -4.3, apartmentBenchmark: 377500, apartmentYoY: -5.3 },
+};
+const MARKET_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function marketMonthLabel(month) {
+  const m = /^(\d{4})-(\d{2})$/.exec(String(month || ""));
+  if (!m) return String(month || "");
+  const idx = parseInt(m[2], 10) - 1;
+  return MARKET_MONTHS[idx] ? `${MARKET_MONTHS[idx]} ${m[1]}` : String(month);
+}
+const MARKET_BANNED_WORDS = ["cash back", "cashback", "free money", "guaranteed", "appraisal"];
+// Validates one record. Returns { ok, record } or { ok: false, error }. Numbers that are missing
+// stay null (the page skips what it does not have); text is trimmed and capped; the OIH banned
+// words are refused so HAIPA cannot sneak one onto a public page.
+function normalizeMarketUpdate(raw) {
+  if (!raw || typeof raw !== "object") return { ok: false, error: "No record." };
+  const month = String(raw.month || "").trim();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { ok: false, error: "The month must look like 2026-10." };
+  const stats = {};
+  const src = raw.stats && typeof raw.stats === "object" ? raw.stats : {};
+  for (const f of MARKET_UPDATE_FIELDS) {
+    let v = src[f.key];
+    if (typeof v === "string") v = Number(v.replace(/[$,%\s]/g, ""));
+    if (v == null || v === "" || !Number.isFinite(v)) { stats[f.key] = null; continue; }
+    stats[f.key] = f.kind === "int" ? Math.round(v) : Math.round(v * 100) / 100;
+  }
+  const record = { month, label: marketMonthLabel(month), source: String(raw.source || `Ottawa Real Estate Board (OREB) Market Update, ${marketMonthLabel(month)}`).trim().slice(0, 200), stats };
+  for (const f of MARKET_UPDATE_TEXT_FIELDS) {
+    const t = String(raw[f.key] || "").replace(/\s+/g, " ").trim().slice(0, f.max);
+    const low = t.toLowerCase();
+    const bad = MARKET_BANNED_WORDS.find((w) => low.includes(w));
+    if (bad) return { ok: false, error: `"${bad}" cannot appear on the public page (${f.label}).` };
+    record[f.key] = t;
+  }
+  if (record.stats.avgPrice == null && record.stats.medianPrice == null) return { ok: false, error: "At least the average or the median sale price is needed." };
+  return { ok: true, record };
+}
+function marketUpdateDefaultRecord() {
+  const n = normalizeMarketUpdate(OTTAWA_MARKET_DEFAULT);
+  return Object.assign({ isDefault: true }, n.record);
+}
+async function loadMarketUpdate(env) {
+  const raw = await appStateGet(env, MARKET_UPDATE_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      const n = normalizeMarketUpdate(parsed);
+      if (n.ok) return Object.assign({ isDefault: false, savedAt: parsed.savedAt || null, savedBy: parsed.savedBy || null }, n.record);
+    } catch (err) { /* fall through to the built-in month */ }
+  }
+  return marketUpdateDefaultRecord();
+}
+async function loadMarketUpdateHistory(env) {
+  const raw = await appStateGet(env, MARKET_UPDATE_HISTORY_KEY);
+  if (!raw) return [];
+  try { const list = JSON.parse(raw); return Array.isArray(list) ? list.slice(0, 36) : []; } catch (err) { return []; }
+}
+function fmtMarketMoney(n) { return n == null ? null : "$" + Math.round(n).toLocaleString("en-CA"); }
+function fmtMarketPct(n) { return n == null ? null : `${Math.abs(n).toLocaleString("en-CA", { maximumFractionDigits: 1 })}%`; }
+function fmtMarketYoY(n) {
+  if (n == null) return "";
+  if (Math.abs(n) < 0.05) return "unchanged from a year earlier";
+  return `${n < 0 ? "down" : "up"} ${fmtMarketPct(n)} from a year earlier`;
+}
+function fmtMarketNum(n, unit) { return n == null ? null : `${n.toLocaleString("en-CA", { maximumFractionDigits: 1 })}${unit || ""}`; }
+// The four tiles on the Ottawa Guide page (escaped by the stats renderer).
+function marketStatTiles(mu) {
+  const s = mu.stats, tiles = [];
+  if (s.avgPrice != null) tiles.push({ value: fmtMarketMoney(s.avgPrice), label: `Average residential sale price, ${fmtMarketYoY(s.avgPriceYoY) || mu.label}` });
+  else if (s.medianPrice != null) tiles.push({ value: fmtMarketMoney(s.medianPrice), label: `Median residential sale price, ${fmtMarketYoY(s.medianPriceYoY) || mu.label}` });
+  if (s.medianDom != null) tiles.push({ value: fmtMarketNum(s.medianDom, " days"), label: "Median time on market" });
+  if (s.saleToList != null) tiles.push({ value: fmtMarketPct(s.saleToList), label: "Sale price as a share of list price" });
+  if (s.monthsInventory != null) tiles.push({ value: fmtMarketNum(s.monthsInventory, ""), label: "Months of inventory (4 to 6 is a balanced market)" });
+  if (tiles.length < 4 && s.sales != null) tiles.push({ value: s.sales.toLocaleString("en-CA"), label: `Homes sold in ${mu.label}` });
+  if (tiles.length < 4 && s.activeListings != null) tiles.push({ value: s.activeListings.toLocaleString("en-CA"), label: "Active listings at month end" });
+  return tiles.slice(0, 4);
+}
+// The note under the tiles: OREB's headline, the saved summary, the benchmarks by home type, source.
+function marketNoteHtml(mu) {
+  const s = mu.stats;
+  const bench = [["Single-family", s.singleFamilyBenchmark, s.singleFamilyYoY], ["Townhouse", s.townhouseBenchmark, s.townhouseYoY], ["Apartment", s.apartmentBenchmark, s.apartmentYoY]]
+    .filter((b) => b[1] != null).map((b) => `<span class="rh-stats-bench"><strong>${escapeHtml(b[0])}</strong> ${escapeHtml(fmtMarketMoney(b[1]))}${b[2] != null ? `<em>${escapeHtml(fmtMarketYoY(b[2]).replace(" from a year earlier", " y/y"))}</em>` : ""}</span>`).join("");
+  return `<div class="rh-stats-note">
+      ${mu.headline ? `<h3>${escapeHtml(mu.headline)}</h3>` : ""}
+      ${mu.summary ? `<p>${escapeHtml(mu.summary)}</p>` : ""}
+      ${bench ? `<p class="rh-stats-benchline"><span class="rh-stats-benchlabel">Benchmark prices</span>${bench}</p>` : ""}
+      ${mu.buyerTakeaway ? `<p><strong>For buyers:</strong> ${escapeHtml(mu.buyerTakeaway)}</p>` : ""}
+      <p class="rh-stats-source">Source: ${escapeHtml(mu.source)}. Figures are for the City of Ottawa as reported by OREB; ask Narges for a snapshot of the neighbourhoods you are considering.</p>
+    </div>`;
+}
+// Step 3 of the Ottawa Guide roadmap, rebuilt from the saved month (raw HTML like every feature body).
+function ottawaGuideStep3Body(mu) {
+  const s = mu.stats;
+  const parts = [];
+  if (s.avgPrice != null) parts.push(`The average Ottawa home sold for <strong>${escapeHtml(fmtMarketMoney(s.avgPrice))}</strong> in ${escapeHtml(mu.label)}${s.medianPrice != null ? ` (median ${escapeHtml(fmtMarketMoney(s.medianPrice))})` : ""}${s.avgPriceYoY != null ? `, ${escapeHtml(fmtMarketYoY(s.avgPriceYoY))}` : ""}.`);
+  else if (s.medianPrice != null) parts.push(`The median Ottawa home sold for <strong>${escapeHtml(fmtMarketMoney(s.medianPrice))}</strong> in ${escapeHtml(mu.label)}${s.medianPriceYoY != null ? `, ${escapeHtml(fmtMarketYoY(s.medianPriceYoY))}` : ""}.`);
+  const bench = [["single-family home", s.singleFamilyBenchmark], ["townhouse", s.townhouseBenchmark], ["apartment", s.apartmentBenchmark]].filter((b) => b[1] != null);
+  if (bench.length) parts.push(`OREB's benchmark prices were ${bench.map((b) => `${escapeHtml(fmtMarketMoney(b[1]))} for a ${b[0]}`).join(", ").replace(/, ([^,]*)$/, " and $1")}.`);
+  const pace = [];
+  if (s.saleToList != null) pace.push(`homes sold at about ${escapeHtml(fmtMarketPct(s.saleToList))} of asking`);
+  if (s.medianDom != null) pace.push(`after a median ${escapeHtml(fmtMarketNum(s.medianDom, " days"))} on the market`);
+  if (s.monthsInventory != null) pace.push(`with ${escapeHtml(fmtMarketNum(s.monthsInventory, ""))} months of inventory`);
+  if (pace.length) parts.push(`${pace.join(" ").replace(/^h/, "H")}, so buyers have time to decide and room to negotiate.`);
+  parts.push(`Source: ${escapeHtml(mu.source)}. Prices vary a lot by neighbourhood; ask Narges for a free, up-to-date snapshot of the areas you're considering, or try the <a href="/home-evaluation">Home Evaluation</a> and <a href="/mortgage-calculator">Mortgage Calculator</a>.`);
+  return `<p>${parts.join(" ")}</p>
+      <p>Budget roughly 1.5&ndash;4% of the price for Ontario land transfer tax, legal fees, inspection and adjustments; first-time buyers may qualify for a land transfer tax refund and the federal Home Buyers' Plan or FHSA. Ottawa winters are long, so ask about the age of the furnace, roof, windows and insulation. The nine steps from the first conversation to keys in hand are in the journey below, and the full guide walks through each one.</p>`;
+}
+// The Ottawa Guide hub content for a given market month: the base copy plus the live numbers.
+function ottawaGuideContentFor(mu) {
+  const base = OTTAWA_GUIDE_BASE_CONTENT;
+  return Object.assign({}, base, {
+    statsTitle: `The Market Right Now (${mu.label})`,
+    stats: marketStatTiles(mu),
+    statsNote: marketNoteHtml(mu),
+    features: base.features.map((f, i) => (i === 2 ? Object.assign({}, f, { body: ottawaGuideStep3Body(mu) }) : f)),
+  });
+}
+
+// HAIPA reads the attached OREB report and drafts the record (tool-forced, so the reply is JSON).
+const MARKET_UPDATE_TOOL = {
+  name: "submit_market_update",
+  description: "Submit the figures and summary read from the attached Ottawa Real Estate Board market update. Call it exactly once.",
+  input_schema: {
+    type: "object",
+    properties: {
+      month: { type: "string", description: "The month the report covers, as YYYY-MM (e.g. 2026-10)." },
+      headline: { type: "string", description: "The report's own headline, lightly shortened if long." },
+      summary: { type: "string", description: "Two or three plain sentences for a public web page about what the month looked like for Ottawa buyers and sellers. No advice to act, no hype, no 'guaranteed'." },
+      buyerTakeaway: { type: "string", description: "One or two sentences on what the numbers mean for a buyer, grounded in the report." },
+      sellerTakeaway: { type: "string", description: "One or two sentences on what the numbers mean for a seller, grounded in the report." },
+      stats: {
+        type: "object",
+        description: "Only numbers that are stated in the report. Leave out anything the report does not give. Percentages as numbers (-4.5 for 'down 4.5%'), prices in dollars without symbols.",
+        properties: Object.fromEntries(MARKET_UPDATE_FIELDS.map((f) => [f.key, { type: "number", description: f.label }])),
+      },
+    },
+    required: ["month", "stats"],
+  },
+};
+const MARKET_UPDATE_SYSTEM_PROMPT = `You read the Ottawa Real Estate Board's monthly market update for Narges Shahsavarani, REALTOR® (Ottawa Ideal Homes, Royal LePage Team Realty). Extract the city-wide residential figures exactly as the report states them; never estimate, never carry a number over from another month, and leave a field out when the report does not give it. Percent changes are year-over-year unless the field says otherwise; a decline is negative. Write the summary and takeaways in plain, calm English for the public Ottawa Guide page: factual, no sales pitch, no predictions beyond what the report itself says, and never the words "cash back", "free money", "guaranteed" or "appraisal".`;
+async function interpretMarketReport(env, { attachments, notes }) {
+  if (!env.ANTHROPIC_API_KEY) return { error: "not_configured" };
+  const refs = sanitizeHaipaAttachmentRefs(attachments);
+  const text = String(notes || "").trim().slice(0, 6000);
+  if (!refs.length && !text) return { error: "empty" };
+  let files = { blocks: [], names: [], missing: [] };
+  try { files = await haipaLoadAttachmentBlocks(env, refs); } catch (err) { files = { blocks: [], names: [], missing: refs.map((x) => x.name) }; }
+  let prompt = "Read the attached OREB market update and submit the month's figures with the tool.";
+  if (text) prompt += `\n\nNarges's notes or pasted text from the report:\n${text}`;
+  if (files.names.length) prompt += `\n\nATTACHED: ${files.names.join(", ")}.`;
+  if (files.missing.length) prompt += `\n\n[Attachments no longer available, ignore: ${files.missing.join(", ")}]`;
+  const content = files.blocks.length ? [...files.blocks, { type: "text", text: prompt }] : prompt;
+  let res;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 2500, system: MARKET_UPDATE_SYSTEM_PROMPT, tools: [MARKET_UPDATE_TOOL], tool_choice: { type: "tool", name: MARKET_UPDATE_TOOL.name }, messages: [{ role: "user", content }] }),
+    });
+  } catch (err) {
+    return { error: "network: " + String((err && err.message) || err).slice(0, 120) };
+  }
+  if (!res.ok) { const errBody = await res.text().catch(() => ""); return { error: `Claude ${res.status}: ${errBody.slice(0, 160)}` }; }
+  const data = await res.json();
+  const toolUse = (data.content || []).find((b) => b.type === "tool_use" && b.name === MARKET_UPDATE_TOOL.name);
+  let raw = toolUse && toolUse.input && typeof toolUse.input === "object" ? toolUse.input : null;
+  if (!raw) raw = parseJsonObjectLoose((data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim());
+  if (!raw) return { error: data.stop_reason === "max_tokens" ? "the reply was cut off" : "unparseable reply" };
+  if (!raw.source && raw.month) raw.source = `Ottawa Real Estate Board (OREB) Market Update, ${marketMonthLabel(raw.month)}`;
+  const n = normalizeMarketUpdate(raw);
+  if (!n.ok) return { error: n.error, draft: raw };
+  return { ok: true, draft: n.record, attachments: files.names, missingAttachments: files.missing };
+}
+
+// GET: current + history + field metadata. POST actions: save (publishes), haipa (drafts only), clear (back to the built-in month).
+async function handleAdminMarketUpdate(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (request.method === "GET") {
+    const [current, history] = await Promise.all([loadMarketUpdate(env), loadMarketUpdateHistory(env)]);
+    return jsonResponse({ ok: true, current, history, fields: MARKET_UPDATE_FIELDS, textFields: MARKET_UPDATE_TEXT_FIELDS, pageUrl: `${SITE_URL}/resources/ottawa-guide`, haipa: !!env.ANTHROPIC_API_KEY });
+  }
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  if (!env.OIH_DB) return jsonResponse({ ok: false, detail: "The database is not available." }, 503);
+  let body; try { body = await request.json(); } catch (err) { body = {}; }
+  if (body.action === "haipa") {
+    const r = await interpretMarketReport(env, { attachments: body.attachments, notes: body.notes });
+    if (!r.ok) return jsonResponse({ ok: false, detail: r.error === "empty" ? "Attach the OREB report (PDF) or paste its text first." : r.error === "not_configured" ? "HAIPA is not configured." : `HAIPA could not read that (${r.error}).`, draft: r.draft || null }, 400);
+    return jsonResponse({ ok: true, draft: r.draft, attachments: r.attachments, missingAttachments: r.missingAttachments });
+  }
+  if (body.action === "save") {
+    const n = normalizeMarketUpdate(body.record);
+    if (!n.ok) return jsonResponse({ ok: false, detail: n.error }, 400);
+    const record = Object.assign({}, n.record, { savedAt: Date.now(), savedBy: admin.email });
+    const okCurrent = await appStateSet(env, MARKET_UPDATE_KEY, JSON.stringify(record));
+    await appStateSet(env, `market_update:${record.month}`, JSON.stringify(record));
+    const history = (await loadMarketUpdateHistory(env)).filter((h) => h && h.month !== record.month);
+    history.unshift({ month: record.month, label: record.label, savedAt: record.savedAt, savedBy: record.savedBy, avgPrice: record.stats.avgPrice, medianDom: record.stats.medianDom });
+    history.sort((a, b) => (a.month < b.month ? 1 : -1));
+    await appStateSet(env, MARKET_UPDATE_HISTORY_KEY, JSON.stringify(history.slice(0, 36)));
+    if (!okCurrent) return jsonResponse({ ok: false, detail: "The record could not be saved." }, 500);
+    return jsonResponse({ ok: true, current: Object.assign({ isDefault: false }, record), history: history.slice(0, 36) });
+  }
+  if (body.action === "load") {
+    const month = String(body.month || "").trim();
+    if (!/^\d{4}-\d{2}$/.test(month)) return jsonResponse({ ok: false, detail: "Bad month." }, 400);
+    const raw = await appStateGet(env, `market_update:${month}`);
+    if (!raw) return jsonResponse({ ok: false, detail: "No saved record for that month." }, 404);
+    try { return jsonResponse({ ok: true, record: JSON.parse(raw) }); } catch (err) { return jsonResponse({ ok: false, detail: "That record could not be read." }, 500); }
+  }
+  if (body.action === "clear") {
+    await appStateDelete(env, MARKET_UPDATE_KEY);
+    return jsonResponse({ ok: true, current: marketUpdateDefaultRecord() });
+  }
+  return jsonResponse({ error: "bad_request" }, 400);
+}
+
 const OTTAWA_GUIDE_DOC_ID = "guide-ultimate-ottawa";
 const OTTAWA_GUIDE_CALENDLY_URL = consultationBookingUrl("Ottawa Guide");
 const OTTAWA_GUIDE_MOVING_FROM = { ottawa: "I already live in Ottawa", ontario: "Elsewhere in Ontario", canada: "Another province or territory", abroad: "Outside Canada" };
 const OTTAWA_GUIDE_REASONS = { military: "A military posting", federal: "A federal government job", work: "Another job or transfer", family: "Family", study: "Study", lifestyle: "A change of scene", other: "Other" };
 const OTTAWA_GUIDE_TIMELINES = { "0-3": "In the next 3 months", "3-6": "3 to 6 months", "6-12": "6 to 12 months", researching: "Just researching for now" };
 
-const OTTAWA_GUIDE_CONTENT = {
+const OTTAWA_GUIDE_BASE_CONTENT = {
   layout: ["checklist", "stats", "steps", "mosaic", "guideRequest", "journey", "valuation"],
   heroEyebrow: "RESOURCE HUB · FREE RELOCATION GUIDE",
   heroTitle: "The Ultimate Ottawa Guide",
@@ -43218,6 +43640,8 @@ const OTTAWA_GUIDE_CONTENT = {
     ctaHref: OTTAWA_GUIDE_CALENDLY_URL,
   },
 };
+// The content the hub renders by default (the built-in month); the route swaps in the saved month.
+const OTTAWA_GUIDE_CONTENT = ottawaGuideContentFor(marketUpdateDefaultRecord());
 
 const RESOURCE_HUB_CONTENT = {
   "buyers-guide": BUYERS_GUIDE_CONTENT,
@@ -50922,9 +51346,11 @@ ${chrome.footer}
 </html>`;
 }
 
-function renderResourceHubPage(chrome, slug) {
+function renderResourceHubPage(chrome, slug, extra = {}) {
   const topic = RESOURCE_TOPICS[slug];
-  const content = RESOURCE_HUB_CONTENT[slug] || null;
+  // The Ottawa Guide carries the monthly market figures: the route passes the saved month in
+  // (extra.marketUpdate); without it the built-in month renders.
+  const content = slug === "ottawa-guide" && extra && extra.marketUpdate ? ottawaGuideContentFor(extra.marketUpdate) : (RESOURCE_HUB_CONTENT[slug] || null);
 
   const dropdownLinks = Object.keys(RESOURCE_TOPICS).map(
     (key) => `<a href="/resources/${key}"${key === slug ? ' class="active"' : ""}>${escapeHtml(RESOURCE_TOPICS[key].label)}</a>`
@@ -51084,6 +51510,7 @@ function renderResourceHubPage(chrome, slug) {
           </div>`
           ).join("\n          ")}
         </div>
+        ${content.statsNote || ""}
       </div>
     </section>`,
 
@@ -52978,6 +53405,18 @@ ${chrome.headExtra}
   .rh-stat-item { background:#111113; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:30px 18px; }
   .rh-stat-value { font-size:clamp(26px,3vw,34px); font-weight:700; letter-spacing:-0.01em; margin-bottom:8px; }
   .rh-stat-label { font-size:13px; line-height:1.5; color:#a1a1a6; }
+  /* Ottawa Guide — the market note under the tiles (OREB headline, summary, benchmarks, source) */
+  .rh-stats-note { max-width:820px; margin:28px auto 0 auto; background:#111113; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:26px 28px; }
+  .rh-stats-note h3 { font-size:18px; font-weight:600; margin:0 0 10px 0; letter-spacing:-0.01em; }
+  .rh-stats-note p { font-size:14.5px; line-height:1.65; color:#c4c4c8; margin:0 0 12px 0; }
+  .rh-stats-note p strong { color:#f5f5f7; }
+  .rh-stats-benchline { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline; }
+  .rh-stats-benchlabel { font-size:11.5px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#a1a1a6; flex:0 0 100%; }
+  .rh-stats-bench { font-size:14px; color:#f5f5f7; }
+  .rh-stats-bench strong { font-weight:600; color:#a1a1a6; margin-right:6px; }
+  .rh-stats-bench em { font-style:normal; color:#a1a1a6; font-size:12.5px; margin-left:6px; }
+  .rh-stats-source { font-size:12px !important; color:#8a8a8f !important; margin:4px 0 0 0 !important; }
+  @media (max-width:520px) { .rh-stats-note { padding:20px 18px; } }
   @media (max-width:820px) { .rh-stats-grid { grid-template-columns:repeat(2,1fr); } }
 
   /* First-Time Buyers — eligibility checklist */
@@ -55077,6 +55516,9 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/api/admin/contacts/occasions" && request.method === "GET") {
       return handleAdminContactOccasions(request, env, ctx);
     }
+    if (url.pathname === "/api/admin/market-update") {
+      return handleAdminMarketUpdate(request, env);
+    }
     if (url.pathname === "/api/admin/occasions/digest") {
       return handleAdminOccasionDigest(request, env);
     }
@@ -55448,7 +55890,8 @@ async function handleRequest(request, env, ctx) {
         if (detailHtml) return new Response(detailHtml, { headers: { "content-type": "text/html; charset=utf-8" } });
       }
       if (segments.length === 1 && RESOURCE_TOPICS[segments[0]]) {
-        return new Response(renderResourceHubPage(chrome, segments[0]), { headers: { "content-type": "text/html; charset=utf-8" } });
+        const hubExtra = segments[0] === "ottawa-guide" ? { marketUpdate: await loadMarketUpdate(env) } : {};
+        return new Response(renderResourceHubPage(chrome, segments[0], hubExtra), { headers: { "content-type": "text/html; charset=utf-8" } });
       }
     }
 
