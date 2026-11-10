@@ -6,8 +6,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const src = fs.readFileSync(path.join(ROOT, 'worker.js'), 'utf8');
 // page name -> [renderer, extra args after chrome]
 const PAGES = { home: ['renderHomePage'], narges: ['renderNargesPage'], about: ['renderAboutPage'], services: ['renderServicesPage'], hai: ['renderChatPage'],
-  blog: ['renderBlogPage', []], hub: ['renderResourceHubPage', 'buyers-guide'], 'hub-ftb': ['renderResourceHubPage', 'first-time-buyers'],
-  buyers: ['renderBuyersPage', { utm: { source: 'bus', medium: 'offline', campaign: 'ideal-buyer-program' } }], 'buyers-terms': ['renderBuyersTermsPage'] };
+  blog: ['renderBlogPage', []], hub: ['renderResourceHubPage', 'buyers-guide'], 'hub-ftb': ['renderResourceHubPage', 'first-time-buyers'], 'hub-ottawa': ['renderResourceHubPage', 'ottawa-guide'],
+  buyers: ['renderBuyersPage', { utm: { source: 'bus', medium: 'offline', campaign: 'ideal-buyer-program' } }], 'buyers-terms': ['renderBuyersTermsPage'], 'buyer-guide': ['renderBuyerGuidePage'] };
 const EXPOSE = ['getSharedChrome', ...Object.values(PAGES).map((p) => p[0])];
 const wpHome = '<html><head></head><body><footer class="wp-block-template-part"><div class="wp-block-group alignwide is-content-justification-center is-layout-flex"></div><p class="has-text-align-center has-small-font-size wp-block-paragraph">Powered by NRGTECH</p></footer></body></html>';
 const ctx = { console, URL, URLSearchParams, TextEncoder, TextDecoder, Response, Request, Headers,

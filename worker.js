@@ -2112,6 +2112,7 @@ const DOC_LIBRARY = [
   {"id": "form-sign-in", "title": "Sign-in Form", "category": "Client forms", "filename": "Sign-in Form - Ottawa Ideal Homes.pdf", "bytes": 143416, "pages": 1},
   {"id": "form-rental-application", "title": "Rental Application \u2014 Residential (OREA Form 410)", "category": "Client forms", "filename": "Rental Application - OREA Form 410.pdf", "bytes": 189228, "pages": 2},
   {"id": "guide-ottawa-first-time-buyer", "title": "Ottawa First-Time Buyer Guide (Ideal Buyer Program)", "category": "Buying", "filename": "Ottawa First-Time Buyer Guide - Ottawa Ideal Homes.pdf", "bytes": 813517, "pages": 6},
+  {"id": "guide-ultimate-ottawa", "title": "The Ultimate Ottawa Guide (relocation guide)", "category": "Buying", "filename": "The Ultimate Ottawa Guide - Ottawa Ideal Homes.pdf", "bytes": 819604, "pages": 10},
   {"id": "checklist-01-buyer-checklist", "title": "Buyer Checklist", "category": "Buying", "filename": "Buyer Checklist - Ottawa Ideal Homes.pdf", "bytes": 54445, "pages": 1},
   {"id": "checklist-02-seller-checklist", "title": "Seller Checklist", "category": "Selling", "filename": "Seller Checklist - Ottawa Ideal Homes.pdf", "bytes": 54399, "pages": 1},
   {"id": "checklist-03-pre-listing-checklist", "title": "Pre-Listing Checklist", "category": "Selling", "filename": "Pre-Listing Checklist - Ottawa Ideal Homes.pdf", "bytes": 54313, "pages": 1},
@@ -5487,6 +5488,7 @@ const INQUIRY_STATUS_FLOWS = {
   live_chat: ["new", "read", "replied", "client_replied", "waiting_client", "closed"],
   hai_report: ["new", "read", "report_sent", "replied", "client_replied", "closed"],
   ideal_buyer_program: ["new", "read", "replied", "client_replied", "waiting_client", "meeting_booked", "closed"],
+  ottawa_guide: ["new", "read", "replied", "client_replied", "waiting_client", "meeting_booked", "closed"],
   default: ["new", "read", "replied", "client_replied", "waiting_client", "meeting_booked", "closed"],
 };
 // Categories that are filed straight into Archived on arrival (2026-09-17, explicit user rule):
@@ -8388,7 +8390,7 @@ const HAIPA_GET_INQUIRIES_TOOL = {
   input_schema: {
     type: "object",
     properties: {
-      category: { type: "string", enum: ["all", "contact", "listing_inquiry", "listing_alert", "home_evaluation", "pre_approval_estimate", "ideal_buyer_program", "vow_registration"], description: 'Filter by inquiry category; omit or use "all" for everything.' },
+      category: { type: "string", enum: ["all", "contact", "listing_inquiry", "listing_alert", "home_evaluation", "pre_approval_estimate", "ideal_buyer_program", "ottawa_guide", "vow_registration"], description: 'Filter by inquiry category; omit or use "all" for everything.' },
       status: { type: "string", enum: ["active", "new", "read", "replied", "archived", "all"], description: '"active" excludes archived (default view); "new" for ones not yet looked at.' },
       limit: { type: "integer", description: "Max rows to return, default 20, max 50." },
     },
@@ -22163,7 +22165,7 @@ ${chrome.footer}
   function fmtMoney(n) {
     return n == null ? '—' : '$' + Math.round(n).toLocaleString('en-CA');
   }
-  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', ideal_buyer_program: 'Ideal Buyer Program', saved_homes: 'Saved Homes' };
+  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', ideal_buyer_program: 'Ideal Buyer Program', ottawa_guide: 'Ottawa Guide', saved_homes: 'Saved Homes' };
 
   function renderPreApprovalResult(result) {
     if (!result) return '<p style="color:#6e6e73;font-size:14px;">No result data available.</p>';
@@ -22896,6 +22898,118 @@ function ibpGuideEmailText({ name, attachments }) {
     `About the Ideal Buyer Program: when you buy with Narges as your buyer's representative under an exclusive Buyer Representation Agreement, Narges pays you a $2,000 closing credit after closing on qualifying purchases. Conditions apply, including a minimum commission and your lender permitting the credit. The full terms are at ${SITE_URL}/buyers/terms.`,
     `Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage`,
   ].join("\n\n");
+}
+
+// --- /api/ottawa-guide: The Ultimate Ottawa Guide request form on /resources/ottawa-guide (2026-11-09)
+// Same contract as handleBuyersGuideApi: the lead is written to the inbox FIRST (category
+// `ottawa_guide`, its own admin tab), then Narges is told, then the designed PDF from the document
+// library is emailed; every later step reports truthfully into details_json + an activity note.
+function ottawaGuideEmailText({ name, attachments }) {
+  const first = String(name || "").trim().split(/\s+/)[0] || "there";
+  const titles = attachments.map((a) => a.name).join(", ");
+  return [
+    `Hi ${first},`,
+    `Thanks for asking for The Ultimate Ottawa Guide. It is attached to this email as a PDF (${titles}): how Ottawa is laid out, honest snapshots of eight neighbourhoods, home styles and current prices, how the four school boards and enrolment work, relocation tips for military and public-service moves, things to do, and the nine steps from the first conversation to keys in hand.`,
+    `If you would like to go through it with someone who has lived in Ottawa for about 20 years and helps people move here every week, book a free, no-obligation relocation call: ${OTTAWA_GUIDE_CALENDLY_URL}`,
+    `Free tools on ottawaidealhomes.ca: HAI (${SITE_URL}/hai), Home Evaluation (${SITE_URL}/home-evaluation) and the Mortgage Calculator (${SITE_URL}/mortgage-calculator).`,
+    `This guide is general information, not legal, tax or financial advice. Confirm details with your lawyer, lender and the relevant government programs.`,
+    `Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage`,
+  ].join("\n\n");
+}
+
+async function handleOttawaGuideApi(request, env) {
+  let body;
+  try { body = await request.json(); } catch (err) { return jsonResponse({ ok: false, error: "bad_request", detail: "The form data did not arrive intact." }, 400); }
+  const s = (k, n) => String((body && body[k]) || "").trim().slice(0, n);
+  if (s("_honey", 50) || s("honey", 50)) return jsonResponse({ ok: true, id: null, guideEmailed: false });
+  const name = s("name", 120);
+  const email = s("email", 200).toLowerCase();
+  const phone = s("phone", 40);
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return jsonResponse({ ok: false, error: "bad_request", detail: "Please give your name and a valid email address." }, 400);
+  const movingFrom = OTTAWA_GUIDE_MOVING_FROM[s("movingFrom", 20)] || "";
+  const relocatingFor = OTTAWA_GUIDE_REASONS[s("reason", 20)] || "";
+  const timeline = OTTAWA_GUIDE_TIMELINES[s("timeline", 20)] || "";
+  const consentMarketing = !!(body && body.consentMarketing === true);
+  const page = s("page", 200);
+  const pagePath = "/resources/ottawa-guide";
+
+  const details = {
+    guide: "The Ultimate Ottawa Guide",
+    movingFrom: movingFrom || null, relocatingFor: relocatingFor || null, timeline: timeline || null,
+    consentMarketing: consentMarketing ? "Yes — ticked the updates box (CASL consent recorded)" : "No",
+    guideEmail: "Pending",
+    page: page || pagePath,
+  };
+  const message = [
+    "Requested The Ultimate Ottawa Guide (relocation guide PDF) from the Ottawa Guide resource hub.",
+    `Moving from: ${movingFrom || "not answered"}`,
+    `Relocating for: ${relocatingFor || "not answered"}`,
+    `Timeline: ${timeline || "not answered"}`,
+  ].join("\n");
+  const source = "OIH Website — Ottawa Guide";
+
+  // 1. Save the lead. Nothing else happens until this has a row id.
+  if (!env.OIH_DB) return jsonResponse({ ok: false, error: "not_saved", detail: "Our inbox is not available right now." }, 503);
+  let inquiryId = null;
+  try {
+    inquiryId = await recordInquiry(env, { category: "ottawa_guide", name, email, phone, message, details, source, fubType: "Buyer Inquiry", consentMarketing });
+  } catch (err) { inquiryId = null; }
+  if (!inquiryId) return jsonResponse({ ok: false, error: "not_saved", detail: "We could not save your request." }, 500);
+
+  // 2. CASL: the ticked box is express written consent, recorded on the subscriber row.
+  if (consentMarketing) {
+    try {
+      await ensureSubscriberConsentColumns(env);
+      await env.OIH_DB.prepare("UPDATE subscribers SET consent_method = ?, consent_note = ?, consent_at = ?, added_by = ? WHERE email = ?")
+        .bind("written", `Ticked the optional updates box on the Ottawa Guide request form (${SITE_URL}${pagePath})`, Date.now(), `website:${pagePath}`, email).run();
+    } catch (err) { /* the inquiry row already records consentMarketing; best effort here */ }
+  }
+
+  // 3. Tell Narges (same instant FormSubmit notice the other forms use; best effort).
+  try {
+    const f = new URLSearchParams();
+    f.set("_subject", `New Ottawa Guide request — ${name}`);
+    f.set("_template", "table");
+    f.set("Name", name); f.set("Email", email); if (phone) f.set("Phone", phone);
+    f.set("Moving from", movingFrom || "not answered"); f.set("Relocating for", relocatingFor || "not answered"); f.set("Timeline", timeline || "not answered");
+    f.set("Inquiry", `#${inquiryId} in the admin inbox (Ottawa Guide)`);
+    await fetch(`https://formsubmit.co/${CONTACT_EMAIL}`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: f.toString() });
+  } catch (err) { /* best effort */ }
+
+  // 4. Email the guide: the one designed PDF from the document library (~0.8 MB, under the Outlook
+  //    limit, so it goes through Narges's mailbox; Resend is the existing fallback inside sendContactEmail).
+  let guideEmailed = false, via = "none", emailError = null, docCount = 0;
+  try {
+    const attachments = await loadDocAttachments(env, [OTTAWA_GUIDE_DOC_ID]);
+    docCount = attachments.length;
+    const r = await sendContactEmail(env, { to: email, subject: "Your Ultimate Ottawa Guide — Ottawa Ideal Homes", message: ottawaGuideEmailText({ name, attachments }), noThread: true, attachments });
+    guideEmailed = !!(r && r.sent > 0);
+    via = (r && r.via) || "none";
+    if (!guideEmailed) emailError = "no email service accepted the message";
+  } catch (err) {
+    emailError = String((err && err.message) || err).slice(0, 200);
+  }
+  if (!guideEmailed) {
+    try {
+      await sendBrandedEmail(env, {
+        to: email,
+        subject: "We've received your guide request — Ottawa Ideal Homes",
+        heading: "Your Ottawa Guide request is in",
+        bodyHtml: `<p style="margin:0 0 12px 0;">Thanks for asking for The Ultimate Ottawa Guide. The PDF could not be attached automatically, so Narges will send it to you personally.</p><p style="margin:0;">In the meantime, the guide's highlights are online at <a href="${SITE_URL}${pagePath}" style="color:#1d1d1f;">ottawaidealhomes.ca/resources/ottawa-guide</a>. Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage.</p>`,
+        ctaText: "Book a free relocation call",
+        ctaUrl: OTTAWA_GUIDE_CALENDLY_URL,
+      });
+    } catch (err) { /* best effort */ }
+  }
+  details.guideEmail = guideEmailed ? `Sent via ${via} with ${docCount} PDF${docCount === 1 ? "" : "s"} attached` : `FAILED (${emailError || "unknown"}) — attach "The Ultimate Ottawa Guide" by hand from Send Email`;
+  try { await env.OIH_DB.prepare("UPDATE inquiries SET details_json = ? WHERE id = ?").bind(JSON.stringify(details), inquiryId).run(); } catch (err) { /* best effort */ }
+  await logInquiryActivity(env, {
+    inquiryId, email, type: "follow_up_email", actor: "system",
+    detail: guideEmailed
+      ? `The Ultimate Ottawa Guide emailed automatically (${docCount} PDF attached, via ${via}).`
+      : `Guide email FAILED: ${emailError || "unknown"}. The visitor was told Narges will send the guide by hand — attach "The Ultimate Ottawa Guide" in Send Email.`,
+  });
+  return jsonResponse({ ok: true, id: inquiryId, guideEmailed, via });
 }
 
 // --- /buyer-guide: the Ottawa First-Time Buyer Guide as a web page (2026-10-16) -------------------
@@ -24531,6 +24645,7 @@ const LISTING_MEDIA_CHUNKED = { "l-251-tofino-private-reel.mp4": { size: 3683050
 // reads both keys back so the caller can prove the upload without an admin session.
 const DOCLIB_SEED_HASHES = {
   "guide-ottawa-first-time-buyer": "7ca159c15b5c8e438f0ea4028161e5399a35f970e0710dda964aae7a0815bdf5",
+  "guide-ultimate-ottawa": "0b0517f01ec567b4a0ae82f07aceb0cf7e9986dabfd89712d7eac07b5ab244ae",
 };
 async function sha256Hex(buf) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf))).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -24947,7 +25062,7 @@ const ADMIN_DASHBOARD_JS = `<script>
     el.addEventListener(el.type === 'text' ? 'input' : 'change', renderInboxList);
   });
 
-  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', ideal_buyer_program: 'Ideal Buyer Program', saved_homes: 'Saved Homes', followupboss: 'FollowUp Boss' };
+  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', ideal_buyer_program: 'Ideal Buyer Program', ottawa_guide: 'Ottawa Guide', saved_homes: 'Saved Homes', followupboss: 'FollowUp Boss' };
   // Generic fallback field list — covers whatever a category's details_json happens to carry
   // (home evaluation's propertyType/sqft/yearBuilt/lotSize/condition/upgrades/basement today;
   // anything added to any category's details later shows up automatically here too, no per-
@@ -24998,7 +25113,8 @@ const ADMIN_DASHBOARD_JS = `<script>
     propertyType: 'Property Type', sqft: 'Square Footage', yearBuilt: 'Year Built',
     lotSize: 'Lot Size', condition: 'Condition', upgrades: 'Recent Upgrades', basement: 'Basement', purposeLabel: 'Purpose',
     timeline: 'Buying Timeline', preApproved: 'Pre-approved', heardAbout: 'How They Heard About Narges', utmSource: 'Source (utm_source)', utmMedium: 'Medium', utmCampaign: 'Campaign',
-    consentMarketing: 'Marketing Consent', guideEmail: 'Guide Email', page: 'Page'
+    consentMarketing: 'Marketing Consent', guideEmail: 'Guide Email', page: 'Page',
+    guide: 'Guide Requested', movingFrom: 'Moving From', relocatingFor: 'Relocating For'
   };
   function fmtDetailValue(key, val) {
     if (val == null || val === '') return null;
@@ -31502,6 +31618,7 @@ const ADMIN_INBOX_CATEGORIES = [
   { id: "home_valuation_compare", label: "Home Comparisons" },
   { id: "pre_approval_estimate", label: "Pre-Approval Estimator" },
   { id: "ideal_buyer_program", label: "Ideal Buyer Program" },
+  { id: "ottawa_guide", label: "Ottawa Guide" },
   { id: "vow_registration", label: "VOW Registrations" },
   { id: "followupboss", label: "FollowUp Boss" },
 ];
@@ -40696,6 +40813,7 @@ const RESOURCE_TOPICS = {
   "commercial-hub": { label: "Commercial Hub", seoTitle: "Ottawa Commercial Real Estate Hub", seoDescription: "Guidance on commercial leasing, buying, and business property setup in Ottawa.", ready: true },
   "first-time-buyers": { label: "First-Time Buyers", seoTitle: "First-Time Home Buyers in Ottawa", seoDescription: "Programs, incentives, and step-by-step guidance built for first-time homebuyers in Ottawa.", ready: true },
   "newcomers": { label: "Newcomers", seoTitle: "Real Estate Guide for Newcomers to Ottawa", seoDescription: "A real estate orientation for newcomers to Canada and to Ottawa.", ready: true },
+  "ottawa-guide": { label: "Ottawa Guide", seoTitle: "The Ultimate Ottawa Guide: Moving to Ottawa", seoDescription: "Neighbourhoods, schools, home prices and the step-by-step buying process for anyone moving to Ottawa, plus the free 10-page PDF guide from Narges Shahsavarani.", ready: true },
   "renovation-hub": { label: "Renovation Hub", seoTitle: "Ottawa Renovation Hub", seoDescription: "Renovation ROI, planning, and what actually adds resale value in Ottawa.", ready: true },
 };
 
@@ -42298,6 +42416,79 @@ const RH_MOSAIC_GRAPHICS = {
       </svg>
     </div>
   </div>`,
+
+  // "The Glebe & Old Ottawa South" — the Rideau Canal under the Bank Street bridge, two skaters gliding past (2026-11-09).
+  glebeCanal: (color) => `<div class="rh-anim-glebe">
+    <div class="rh-anim-glebe-wrap">
+      <svg class="rh-anim-glebe-svg" viewBox="0 0 140 92">
+        <path class="rh-anim-glebe-line" d="M4 44 L24 44 Q70 10 116 44 L136 44" />
+        <line class="rh-anim-glebe-line" x1="24" y1="44" x2="24" y2="60" />
+        <line class="rh-anim-glebe-line" x1="116" y1="44" x2="116" y2="60" />
+        <path class="rh-anim-glebe-arch" d="M30 60 Q70 22 110 60" />
+        <path class="rh-anim-glebe-house" d="M6 30 L16 20 L26 30 L26 44 L6 44 Z" />
+        <path class="rh-anim-glebe-house" d="M114 30 L124 20 L134 30 L134 44 L114 44 Z" />
+        <rect class="rh-anim-glebe-window" x="13" y="33" width="6" height="6" />
+        <rect class="rh-anim-glebe-window" x="121" y="33" width="6" height="6" />
+        <rect class="rh-anim-glebe-ice" x="4" y="60" width="132" height="22" rx="3" />
+        <path class="rh-anim-glebe-ice-line" d="M12 72 Q40 69 70 72 T128 72" />
+        <g class="rh-anim-glebe-skater rh-anim-glebe-skater-a">
+          <circle cx="0" cy="-10" r="2.4" style="fill:${color}" />
+          <path d="M0 -7.5 L0 -1 M0 -1 L-3 4 M0 -1 L3 4 M-3.5 -5 L3.5 -4" style="stroke:${color}" />
+        </g>
+        <g class="rh-anim-glebe-skater rh-anim-glebe-skater-b">
+          <circle cx="0" cy="-10" r="2.4" style="fill:${color}" />
+          <path d="M0 -7.5 L0 -1 M0 -1 L-3 4 M0 -1 L3 4 M-3.5 -5 L3.5 -4" style="stroke:${color}" />
+        </g>
+      </svg>
+    </div>
+  </div>`,
+
+  // "Riverside South & Findlay Creek" — a row of new-build homes with a plane climbing out of the airport (2026-11-09).
+  riversideSouthGrowth: (color) => `<div class="rh-anim-rsouth">
+    <div class="rh-anim-rsouth-wrap">
+      <svg class="rh-anim-rsouth-svg" viewBox="0 0 140 92">
+        <line class="rh-anim-rsouth-ground" x1="4" y1="80" x2="136" y2="80" />
+        <path class="rh-anim-rsouth-house" d="M10 80 L10 56 L24 44 L38 56 L38 80" />
+        <rect class="rh-anim-rsouth-door" x="20" y="66" width="8" height="14" />
+        <path class="rh-anim-rsouth-house" d="M46 80 L46 56 L60 44 L74 56 L74 80" />
+        <rect class="rh-anim-rsouth-door" x="56" y="66" width="8" height="14" />
+        <path class="rh-anim-rsouth-house rh-anim-rsouth-house-new" d="M82 80 L82 56 L96 44 L110 56 L110 80" />
+        <path class="rh-anim-rsouth-frame" d="M118 80 L118 58 L130 48 L136 53" />
+        <path class="rh-anim-rsouth-frame" d="M118 70 L136 70 M118 62 L134 62" />
+        <path class="rh-anim-rsouth-trail" d="M8 22 Q50 10 92 20 T136 14" style="stroke:${color}" />
+        <g class="rh-anim-rsouth-plane">
+          <path d="M0 0 L14 0 L18 -2 L14 -4 L8 -4 L4 -8 L1 -8 L3 -4 L0 -4 Z" style="fill:${color}" />
+          <path d="M5 0 L2 4 L5 4 L9 0 Z" style="fill:${color}" />
+        </g>
+      </svg>
+    </div>
+  </div>`,
+
+  // "Stittsville" — Main Street storefronts beside the Trans Canada Trail, a cyclist rolling through (2026-11-09).
+  stittsvilleMainStreet: (color) => `<div class="rh-anim-stitts">
+    <div class="rh-anim-stitts-wrap">
+      <svg class="rh-anim-stitts-svg" viewBox="0 0 140 92">
+        <path class="rh-anim-stitts-shop" d="M8 64 L8 36 L34 36 L34 64" />
+        <path class="rh-anim-stitts-awning" d="M6 40 L36 40 L34 46 L8 46 Z" style="fill:${color}" />
+        <rect class="rh-anim-stitts-window" x="13" y="50" width="16" height="10" />
+        <path class="rh-anim-stitts-shop" d="M40 64 L40 30 L52 22 L64 30 L64 64" />
+        <rect class="rh-anim-stitts-window" x="48" y="42" width="8" height="8" />
+        <rect class="rh-anim-stitts-window" x="48" y="54" width="8" height="10" />
+        <path class="rh-anim-stitts-shop" d="M70 64 L70 36 L96 36 L96 64" />
+        <path class="rh-anim-stitts-awning" d="M68 40 L98 40 L96 46 L70 46 Z" style="fill:${color}" />
+        <rect class="rh-anim-stitts-window" x="75" y="50" width="16" height="10" />
+        <path class="rh-anim-stitts-tree" d="M118 64 L118 48 M118 48 Q106 46 110 36 Q112 26 118 24 Q124 26 126 36 Q130 46 118 48" />
+        <line class="rh-anim-stitts-road" x1="4" y1="66" x2="136" y2="66" />
+        <path class="rh-anim-stitts-trail" d="M4 82 Q40 76 70 82 T136 82" />
+        <g class="rh-anim-stitts-bike">
+          <circle cx="0" cy="0" r="5" style="stroke:${color}" />
+          <circle cx="16" cy="0" r="5" style="stroke:${color}" />
+          <path d="M0 0 L6 -8 L13 -8 L16 0 M6 -8 L9 0 M8 -8 L7 -12 L10 -12" style="stroke:${color}" />
+          <circle cx="7" cy="-15" r="2" style="fill:${color}" />
+        </g>
+      </svg>
+    </div>
+  </div>`,
 };
 
 const BUYERS_GUIDE_CONTENT = {
@@ -42458,7 +42649,15 @@ const SELLERS_GUIDE_CONTENT = {
 };
 
 const COMMUNITY_HUB_CONTENT = {
-  layout: ["mosaic", "steps", "journey"],
+  layout: ["mosaic", "steps", "journey", "valuation"],
+  // Ottawa Guide band (2026-11-09) — reuses the valuation-band renderer to point at the free relocation guide.
+  valuation: {
+    eyebrow: "FREE RELOCATION GUIDE",
+    title: "Moving to Ottawa? Start with The Ultimate Ottawa Guide.",
+    sub: "Neighbourhoods, schools, home prices and the nine steps to buying, in one free 10-page PDF from Narges, emailed to you in seconds.",
+    cta: "Get the free guide",
+    ctaHref: "/resources/ottawa-guide#rh-guide",
+  },
   journeyTitle: "Your Neighbourhood Search, Step by Step",
   mosaicEyebrow: "EXPLORE OTTAWA",
   mosaicTitle: "Find Your Neighbourhood",
@@ -42673,7 +42872,15 @@ const FIRST_TIME_BUYERS_CONTENT = {
 };
 
 const NEWCOMERS_CONTENT = {
-  layout: ["journey", "steps", "mosaic"],
+  layout: ["journey", "steps", "mosaic", "valuation"],
+  // Ottawa Guide band (2026-11-09) — reuses the valuation-band renderer to point at the free relocation guide.
+  valuation: {
+    eyebrow: "FREE RELOCATION GUIDE",
+    title: "Moving to Ottawa? Start with The Ultimate Ottawa Guide.",
+    sub: "Neighbourhoods, schools, home prices and the nine steps to buying, in one free 10-page PDF from Narges, emailed to you in seconds.",
+    cta: "Get the free guide",
+    ctaHref: "/resources/ottawa-guide#rh-guide",
+  },
   journeyEyebrow: "YOUR PATH FORWARD",
   journeyTitle: "Your Newcomer Journey, Step by Step",
   mosaicTitle: "What Every Newcomer Should Know",
@@ -42809,6 +43016,131 @@ const RENOVATION_HUB_CONTENT = {
   ],
 };
 
+// --- Ottawa Guide hub (2026-11-09) ----------------------------------------------------------------
+// The Ultimate Ottawa Guide: a relocation guide for people moving to Ottawa, rendered through the
+// shared Resource Hub template (same dark design, topic switcher, HAI box) with one extra section
+// type, `guideRequest`, which is the lead form that emails the designed PDF. Every fact here is in
+// the PDF too (OIH/Marketing/Ottawa-Guide/_source/build_ottawa_guide.py mirrors the same approved
+// draft); change both together. Escaped fields take literal Unicode only; feature/mosaic bodies are
+// raw HTML like every other hub.
+const OTTAWA_GUIDE_DOC_ID = "guide-ultimate-ottawa";
+const OTTAWA_GUIDE_CALENDLY_URL = consultationBookingUrl("Ottawa Guide");
+const OTTAWA_GUIDE_MOVING_FROM = { ottawa: "I already live in Ottawa", ontario: "Elsewhere in Ontario", canada: "Another province or territory", abroad: "Outside Canada" };
+const OTTAWA_GUIDE_REASONS = { military: "A military posting", federal: "A federal government job", work: "Another job or transfer", family: "Family", study: "Study", lifestyle: "A change of scene", other: "Other" };
+const OTTAWA_GUIDE_TIMELINES = { "0-3": "In the next 3 months", "3-6": "3 to 6 months", "6-12": "6 to 12 months", researching: "Just researching for now" };
+
+const OTTAWA_GUIDE_CONTENT = {
+  layout: ["checklist", "stats", "steps", "mosaic", "guideRequest", "journey", "valuation"],
+  heroEyebrow: "RESOURCE HUB · FREE RELOCATION GUIDE",
+  heroTitle: "The Ultimate Ottawa Guide",
+  heroSub: "Neighbourhoods, schools, home prices and the step-by-step buying process. Everything you need before you move to Ottawa, in one place, from someone who has called this city home for about 20 years.",
+  heroCta: { label: "Get the free guide", href: "#rh-guide" },
+  chatTopic: "Moving to Ottawa",
+  chatIntro: "moving to Ottawa",
+  chatChips: [
+    { q: "Which Ottawa neighbourhood suits a family moving from another province?", label: "Best areas for a relocating family" },
+    { q: "How do school boards and catchments work in Ottawa?", label: "How Ottawa schools work" },
+    { q: "What does the average home in Ottawa cost right now?", label: "Current Ottawa prices" },
+  ],
+  introHtml: `<p>Start here, and the rest of your move gets easier. This guide covers the questions people ask me most: where to live, how the schools work, what homes cost, and how buying actually works here. It is written for families, newcomers to Canada, public servants and military members, and for anyone who has opened ten tabs about Ottawa and still is not sure which one to trust.</p>
+  <p>I'm Narges Shahsavarani, a licensed REALTOR&reg; with Ottawa Ideal Homes (Royal LePage Team Realty). I moved to Ottawa about two decades ago, so I know what it's like to arrive and not know where anything is. Read the highlights below, ask ${AGENT_NAME} anything, and <a href="#rh-guide">request the full guide as a PDF</a>, then call me when you want a real tour.</p>`,
+  programsEyebrow: "MOVING TO OTTAWA?",
+  programsTitle: "Does this sound familiar?",
+  programs: [
+    { icon: "search", color: "#5a6eff", title: "Which information is real?", body: "You're searching online but can't tell which information about Ottawa is current, or real." },
+    { icon: "pin", color: "#ff9f0a", title: "The wrong neighbourhood", body: "You're nervous about picking the wrong area and being stuck with it for years." },
+    { icon: "badge", color: "#bf5af2", title: "Schools are confusing", body: "You want your kids in a great school, but the boards, catchments and enrolment rules are a maze." },
+    { icon: "people", color: "#30d158", title: "You don't know anyone yet", body: "You're moving from another city or country and want a trusted local guide from day one." },
+  ],
+  statsEyebrow: "OTTAWA AT A GLANCE",
+  statsTitle: "The Market Right Now (October 2026)",
+  stats: [
+    { value: "$678,512", label: "Average residential sale price, down 4.5% from a year earlier" },
+    { value: "25.5 days", label: "Median days on market" },
+    { value: "97.5%", label: "Sale price as a share of list price" },
+    { value: "4", label: "Publicly funded school boards: two English, two French" },
+  ],
+  stepsEyebrow: "GET ORIENTED",
+  stepsTitle: "Your 3-Step Approach to Ottawa",
+  features: [
+    {
+      icon: "pin",
+      color: "#5a6eff",
+      eyebrow: "STEP 1",
+      title: "Learn How Ottawa Is Laid Out",
+      body: `<p>Think of Ottawa as a compact core ringed by large suburban communities, all inside one city. Since amalgamation in 2001, places like Kanata, Orl&eacute;ans and Barrhaven are part of the City of Ottawa, not separate towns. The <strong>downtown core</strong> (Centretown, ByWard Market, Sandy Hill, The Glebe) is walkable with older homes and condos; the <strong>inner west</strong> (Westboro, Hintonburg, Wellington West) has trendy main streets and river access; <strong>Kanata and Stittsville</strong> pair tech-park jobs with newer family subdivisions; <strong>Barrhaven and Manotick</strong> are large family suburbs with a village feel in Manotick; <strong>Riverside South, Findlay Creek and Alta Vista</strong> are growing areas near the airport and hospitals; <strong>Orl&eacute;ans</strong> is bilingual and family-friendly with more space for the money; and <strong>Gatineau</strong>, across the river in Qu&eacute;bec, has lower prices, French-first services and a different province's rules.</p>
+      <p><strong>Getting around.</strong> Highway 417 (the Queensway) is the east&ndash;west spine, the O-Train light rail runs east&ndash;west through downtown with Line 2 north&ndash;south, and most suburbs reach downtown by highway or rapid bus in roughly 25&ndash;45 minutes outside rush hour. <strong>Tip:</strong> Gatineau looks close on a map, but living in Qu&eacute;bec changes your taxes, health card, licensing and school language rules. Talk to Narges before you fall in love with a listing across the bridge.</p>`,
+    },
+    {
+      icon: "checklist",
+      color: "#30d158",
+      eyebrow: "STEP 2",
+      title: "Choose the School and the House Together",
+      body: `<p>In Ottawa, your home address decides which public school your child attends. Four publicly funded boards cover the city: the <strong>Ottawa-Carleton District School Board (OCDSB)</strong> and <strong>Ottawa Catholic School Board (OCSB)</strong> in English with French Immersion, and the French-language <strong>CEPEO</strong> (public) and <strong>CECCE</strong> (Catholic). Private and independent schools are also available, with tuition.</p>
+      <p>Junior Kindergarten starts the year your child turns 4 (by December 31); elementary runs JK to Grade 8 and secondary Grades 9 to 12. Each address is assigned a home school for each board and program, and specialized programs (French Immersion, gifted, arts, IB) can have different boundaries. To enrol, look up your address in the board's school locator, then register with proof of address, the child's birth certificate or passport and immunization records; newcomers may need immigration documents. Research with EQAO results, the Ontario School Information Finder and the Fraser Institute report card, treated as one data point, and visit. <strong>Tip:</strong> boundaries change as new schools open, so confirm the address with the board before you firm up an offer. Narges can help you check.</p>`,
+    },
+    {
+      icon: "key",
+      color: "#ff9f0a",
+      eyebrow: "STEP 3",
+      title: "Know What Your Budget Buys, Then Follow the Nine Steps",
+      body: `<p>The average Ottawa home sold for $678,512 in October 2026 (median $622,000), down 4.5% from a year earlier; the median single-detached home was $770,000 in Q3 2026 and the median condo apartment $379,500 in Q2 2026. Homes are selling at about 97.5% of asking after a median 25.5 days, so buyers have more time to decide than in 2021&ndash;2022. Source: Ottawa Real Estate Board and CREA MLS&reg; statistics. Prices vary a lot by neighbourhood; ask Narges for a free, up-to-date snapshot of the areas you're considering, or try the <a href="/home-evaluation">Home Evaluation</a> and <a href="/mortgage-calculator">Mortgage Calculator</a>.</p>
+      <p>Budget roughly 1.5&ndash;4% of the price for Ontario land transfer tax, legal fees, inspection and adjustments; first-time buyers may qualify for a land transfer tax refund and the federal Home Buyers' Plan or FHSA. Ottawa winters are long, so ask about the age of the furnace, roof, windows and insulation. The nine steps from the first conversation to keys in hand are in the journey below, and the full guide walks through each one.</p>`,
+    },
+  ],
+  mosaicEyebrow: "NEIGHBOURHOOD HIGHLIGHTS",
+  mosaicTitle: "Honest Snapshots of the Areas People Ask About Most",
+  mosaic: [
+    { icon: "chart", color: "#5a6eff", graphic: "kanataTechCorridor", title: "Kanata", body: "<strong>Best for:</strong> families, tech workers. Home to Kanata North Tech Park, the Canadian Tire Centre and lots of trails; mostly detached homes and townhouses built from the 1970s onward. <strong>Watch for:</strong> the Queensway into downtown is busy at rush hour.", detailUrl: "/resources/community-hub/kanata" },
+    { icon: "pin", color: "#ff9f0a", graphic: "barrhavenGrowingSuburb", title: "Barrhaven", body: "<strong>Best for:</strong> young families wanting newer homes. One of Ottawa's fastest-growing suburbs, with many newer schools, parks and big-box shopping. <strong>Watch for:</strong> new-build areas can feel far from downtown without a car.", detailUrl: "/resources/community-hub/barrhaven" },
+    { icon: "people", color: "#64d2ff", graphic: "orleansFrancophone", title: "Orléans", body: "<strong>Best for:</strong> bilingual families, value-seekers. Strong French- and English-language school options, the Ottawa River pathways, and the O-Train heading east. <strong>Watch for:</strong> pick your pocket carefully; older and newer parts feel very different.", detailUrl: "/resources/community-hub/orleans" },
+    { icon: "pin", color: "#bf5af2", graphic: "westboroUrbanVillage", title: "Westboro & Hintonburg", body: "<strong>Best for:</strong> professionals and down-sizers who want walkability. Independent shops, caf&eacute;s, the river, and quick access downtown. <strong>Watch for:</strong> premium prices and smaller lots.", detailUrl: "/resources/community-hub/westboro" },
+    { icon: "star", color: "#30d158", graphic: "glebeCanal", title: "The Glebe & Old Ottawa South", body: "<strong>Best for:</strong> buyers who want character homes near the Rideau Canal and Lansdowne Park. <strong>Watch for:</strong> among the city's priciest neighbourhoods, and older homes may need updating." },
+    { icon: "roof", color: "#ffd60a", graphic: "riversideSouthGrowth", title: "Riverside South & Findlay Creek", body: "<strong>Best for:</strong> families wanting newer homes in the south end, close to the airport and future transit. <strong>Watch for:</strong> amenities are still catching up with growth in some pockets." },
+    { icon: "dining", color: "#ff375f", graphic: "stittsvilleMainStreet", title: "Stittsville", body: "<strong>Best for:</strong> families who want a small-town feel with city services. Main-street charm plus new subdivisions. <strong>Watch for:</strong> a longer drive to downtown." },
+    { icon: "pin", color: "#5a6eff", graphic: "centretownCondoLiving", title: "Centretown & ByWard Market", body: "<strong>Best for:</strong> singles, students and anyone who wants to walk everywhere. Mostly condos, apartments and row houses. <strong>Watch for:</strong> busier, noisier streets and limited parking.", detailUrl: "/resources/community-hub/centretown" },
+  ],
+  guideRequest: {
+    eyebrow: "FREE GUIDE · PDF",
+    title: "Get The Ultimate Ottawa Guide",
+    sub: "Tell Narges where to send it. The guide lands in your inbox in seconds as a 10-page PDF you can read on your phone or print.",
+    insideTitle: "What's inside",
+    inside: [
+      "How Ottawa is laid out: core, suburbs and Gatineau",
+      "Honest reviews of 8 popular neighbourhoods",
+      "Home styles you'll find in Ottawa",
+      "Current Ottawa home prices",
+      "Military and public-service relocation tips",
+      "How the 4 school boards work",
+      "How to enrol your kids and research schools",
+      "Things to do and local tips",
+      "9 steps to move to and buy a home in Ottawa",
+      "Free tools: HAI, Home Evaluation, Mortgage Calculator",
+    ],
+    meta: "PDF · 10 pages · emailed to you, no account needed",
+  },
+  journeyEyebrow: "NINE STEPS",
+  journeyTitle: "How to Move to and Buy a Home in Ottawa",
+  journey: [
+    { title: "Talk to Narges first (it's free)", body: "Map your must-haves, commute, schools and timeline before you ever book a showing." },
+    { title: "Get mortgage pre-approved", body: "Know your budget and lock in a rate hold. Try the Mortgage Calculator for a first estimate." },
+    { title: "Plan your closing costs", body: "Budget roughly 1.5–4% of the price for land transfer tax, legal fees, inspection and adjustments." },
+    { title: "Explore neighbourhoods", body: "In person or by video tour. Narges sends MLS® listings the moment they match." },
+    { title: "View homes", body: "Compare each one against your list, not just how it looks on the day." },
+    { title: "Make an offer", body: "Recent comparable sales set the price; conditions and closing date are negotiated with it." },
+    { title: "Firm up conditions", body: "Usually financing and a home inspection within about 5 business days." },
+    { title: "Work with your lawyer", body: "They handle title, taxes and funds; your deposit is usually due within 24 hours of acceptance." },
+    { title: "Closing day", body: "Keys in hand, plus Narges's list of trusted movers, contractors and utility contacts." },
+  ],
+  valuation: {
+    eyebrow: "POSTED TO OTTAWA OR STARTING A FEDERAL JOB?",
+    title: "Let your workplace drive where you look.",
+    sub: "National Defence Headquarters is at the Carling Campus in the west end, so Kanata, Bells Corners, Nepean and Barrhaven are popular with military families; federal offices are spread across downtown, Tunney's Pasture, Gatineau and suburban campuses. Narges coordinates around your posting date, runs virtual showings while you are out of town, and lines you up with lenders, lawyers and inspectors who know relocation paperwork.",
+    cta: "Book a free relocation call",
+    ctaHref: OTTAWA_GUIDE_CALENDLY_URL,
+  },
+};
+
 const RESOURCE_HUB_CONTENT = {
   "buyers-guide": BUYERS_GUIDE_CONTENT,
   "sellers-guide": SELLERS_GUIDE_CONTENT,
@@ -42816,6 +43148,7 @@ const RESOURCE_HUB_CONTENT = {
   "commercial-hub": COMMERCIAL_HUB_CONTENT,
   "first-time-buyers": FIRST_TIME_BUYERS_CONTENT,
   "newcomers": NEWCOMERS_CONTENT,
+  "ottawa-guide": OTTAWA_GUIDE_CONTENT,
   "renovation-hub": RENOVATION_HUB_CONTENT,
 };
 
@@ -50557,6 +50890,7 @@ function renderResourceHubPage(chrome, slug) {
           <input type="text" id="rh-hero-chat-input" placeholder="Ask ${AGENT_NAME} anything about ${escapeHtml(content.chatIntro)}..." autocomplete="off" />
           <button type="submit" id="rh-hero-chat-send"><span class="rh-btn-label">Ask</span></button>
         </form>
+        ${content.heroCta ? `<div><a class="rh-hero-cta-btn" href="${content.heroCta.href}">${escapeHtml(content.heroCta.label)}</a></div>` : ""}
         <a class="rh-hero-journey-link" href="#rh-journey">See the full journey &darr;</a>
       </div>
     </section>`
@@ -50720,6 +51054,51 @@ function renderResourceHubPage(chrome, slug) {
             </a>
           </div>`
           ).join("\n          ")}
+        </div>
+      </div>
+    </section>`,
+
+    // Ottawa Guide — the request form that emails the designed PDF (2026-11-09). The lead is saved
+    // first and the visitor is told the truth about the email (see handleOttawaGuideApi), exactly
+    // like the Ideal Buyer Program form. Select options come from the OTTAWA_GUIDE_* maps so the
+    // handler can map keys back to labels; everything the visitor sees is escaped.
+    guideRequest: () => !content.guideRequest ? "" : `<section class="rh-guide" id="rh-guide">
+      <div class="rh-wrap">
+        <div class="rh-section-head">
+          <div class="rh-eyebrow">${escapeHtml(content.guideRequest.eyebrow || "FREE GUIDE")}</div>
+          <h2>${escapeHtml(content.guideRequest.title)}</h2>
+          ${content.guideRequest.sub ? `<p class="rh-guide-sub">${escapeHtml(content.guideRequest.sub)}</p>` : ""}
+        </div>
+        <div class="rh-guide-grid">
+          <div class="rh-guide-inside">
+            <h3>${escapeHtml(content.guideRequest.insideTitle || "What's inside")}</h3>
+            <ul>
+              ${(content.guideRequest.inside || []).map((item) => `<li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#30d158" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${escapeHtml(item)}</span></li>`).join("\n              ")}
+            </ul>
+            ${content.guideRequest.meta ? `<p class="rh-guide-meta">${escapeHtml(content.guideRequest.meta)}</p>` : ""}
+          </div>
+          <div class="rh-guide-card">
+            <div id="rh-guide-done" style="display:none"></div>
+            <form id="rh-guide-form" novalidate>
+              <p class="rh-guide-form-title">Send me the guide</p>
+              <p class="rh-guide-form-sub">A couple of optional questions help Narges follow up with what is actually useful to you.</p>
+              <div id="rh-guide-err" class="rh-guide-msg err" style="display:none" role="alert"></div>
+              <input type="text" id="rh-guide-honey" name="_honey" class="rh-guide-honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div class="rh-guide-field"><label for="rh-guide-name">Name</label><input type="text" id="rh-guide-name" name="name" autocomplete="name" required /></div>
+              <div class="rh-guide-two">
+                <div class="rh-guide-field"><label for="rh-guide-email">Email</label><input type="email" id="rh-guide-email" name="email" autocomplete="email" required /></div>
+                <div class="rh-guide-field"><label for="rh-guide-phone">Phone (optional)</label><input type="tel" id="rh-guide-phone" name="phone" autocomplete="tel" /></div>
+              </div>
+              <div class="rh-guide-two">
+                <div class="rh-guide-field"><label for="rh-guide-from">Where are you moving from?</label><select id="rh-guide-from" name="movingFrom">${ibpSelectOptions(OTTAWA_GUIDE_MOVING_FROM, "Choose one")}</select></div>
+                <div class="rh-guide-field"><label for="rh-guide-reason">What brings you to Ottawa?</label><select id="rh-guide-reason" name="reason">${ibpSelectOptions(OTTAWA_GUIDE_REASONS, "Choose one")}</select></div>
+              </div>
+              <div class="rh-guide-field"><label for="rh-guide-timeline">When are you hoping to move or buy?</label><select id="rh-guide-timeline" name="timeline">${ibpSelectOptions(OTTAWA_GUIDE_TIMELINES, "Choose one")}</select></div>
+              <label class="rh-guide-consent"><input type="checkbox" id="rh-guide-consent" /> <span>Yes, Narges may also email me occasional Ottawa real estate updates and relocation tips. I can unsubscribe at any time. (Optional)</span></label>
+              <button class="rh-guide-submit" type="submit" id="rh-guide-submit">Send me the free guide</button>
+              <p class="rh-guide-small">You will get one email with the guide attached as a PDF. Your details are kept by Ottawa Ideal Homes and are never sold. <a href="/privacy-policy">Privacy policy</a></p>
+            </form>
+          </div>
         </div>
       </div>
     </section>`,
@@ -52550,6 +52929,112 @@ ${chrome.headExtra}
     .rh-download-btn { width:100%; justify-content:center; }
   }
 
+  /* "The Glebe & Old Ottawa South" — canal under the Bank Street bridge, skaters gliding across. */
+  .rh-anim-glebe-wrap { width:140px; height:92px; }
+  .rh-anim-glebe-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-glebe-line { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-glebe-arch { fill:none; stroke:#f5f5f7; stroke-width:1.4; stroke-linecap:round; opacity:0.5; }
+  .rh-anim-glebe-house { fill:none; stroke:#f5f5f7; stroke-width:1.6; stroke-linejoin:round; opacity:0.7; }
+  .rh-anim-glebe-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-glebe-ice { fill:#4a90c4; opacity:0.18; }
+  .rh-anim-glebe-ice-line { fill:none; stroke:#f5f5f7; stroke-width:1; stroke-linecap:round; opacity:0.25; }
+  .rh-anim-glebe-skater path { fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .rh-anim-glebe-skater-a { animation:rhAnimGlebeGlide 7s ease-in-out infinite; }
+  .rh-anim-glebe-skater-b { animation:rhAnimGlebeGlide 7s ease-in-out infinite reverse; animation-delay:-3.5s; }
+  @keyframes rhAnimGlebeGlide {
+    0%   { transform:translate(18px, 74px); }
+    50%  { transform:translate(122px, 72px); }
+    100% { transform:translate(18px, 74px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-glebe-skater-a, .rh-anim-glebe-skater-b { animation:none !important; transform:translate(40px, 74px); }
+    .rh-anim-glebe-skater-b { transform:translate(100px, 72px); }
+  }
+
+  /* "Riverside South & Findlay Creek" — new homes going up, a plane climbing out of the airport. */
+  .rh-anim-rsouth-wrap { width:140px; height:92px; }
+  .rh-anim-rsouth-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-rsouth-ground { stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; opacity:0.7; }
+  .rh-anim-rsouth-house { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-rsouth-house-new { stroke-dasharray:4 3; opacity:0.6; }
+  .rh-anim-rsouth-door { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-rsouth-frame { fill:none; stroke:#f5f5f7; stroke-width:1.4; stroke-linecap:round; opacity:0.45; }
+  .rh-anim-rsouth-trail { fill:none; stroke-width:1.2; stroke-dasharray:3 4; opacity:0.45; }
+  .rh-anim-rsouth-plane { animation:rhAnimRsouthClimb 8s linear infinite; }
+  @keyframes rhAnimRsouthClimb {
+    0%   { transform:translate(-20px, 30px) rotate(-8deg); opacity:0; }
+    10%  { opacity:1; }
+    90%  { opacity:1; }
+    100% { transform:translate(140px, 6px) rotate(-8deg); opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-rsouth-plane { animation:none !important; transform:translate(60px, 16px) rotate(-8deg); }
+  }
+
+  /* "Stittsville" — Main Street storefronts beside the Trans Canada Trail, a cyclist rolling through. */
+  .rh-anim-stitts-wrap { width:140px; height:92px; }
+  .rh-anim-stitts-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-stitts-shop { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-stitts-awning { opacity:0.8; }
+  .rh-anim-stitts-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-stitts-tree { fill:none; stroke:#4a9b7a; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:0.8; }
+  .rh-anim-stitts-road { stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; opacity:0.7; }
+  .rh-anim-stitts-trail { fill:none; stroke:#f5f5f7; stroke-width:1.2; stroke-dasharray:2 4; stroke-linecap:round; opacity:0.4; }
+  .rh-anim-stitts-bike circle { fill:none; stroke-width:1.6; }
+  .rh-anim-stitts-bike path { fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .rh-anim-stitts-bike { animation:rhAnimStittsRide 7s linear infinite; }
+  @keyframes rhAnimStittsRide {
+    0%   { transform:translate(-24px, 77px); }
+    100% { transform:translate(150px, 77px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-stitts-bike { animation:none !important; transform:translate(56px, 77px); }
+  }
+
+  /* Ottawa Guide — the request form that emails the PDF (section key guideRequest). Same card
+     language as .rh-program-card / .rh-download-card; the form is the one light surface on the
+     page so it reads as the action, not as another dark panel. */
+  .rh-guide { padding:80px 24px; border-top:1px solid rgba(255,255,255,0.08);
+    background:radial-gradient(circle at 15% 15%, rgba(48,209,88,0.12), transparent 55%), radial-gradient(circle at 85% 80%, rgba(90,110,255,0.14), transparent 55%); }
+  .rh-guide .rh-wrap { max-width:1120px; }
+  .rh-guide-sub { max-width:620px; margin:14px auto 0 auto; font-size:15px; line-height:1.6; color:#a1a1a6; text-align:center; }
+  .rh-guide-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; margin-top:36px; }
+  .rh-guide-inside { background:#111113; border:1px solid rgba(255,255,255,0.08); border-radius:20px; padding:30px 30px 26px 30px; }
+  .rh-guide-inside h3 { font-size:18px; font-weight:600; margin:0 0 16px 0; }
+  .rh-guide-inside ul { list-style:none; margin:0; padding:0; }
+  .rh-guide-inside li { display:flex; gap:12px; align-items:flex-start; font-size:14.5px; line-height:1.5; color:#d2d2d7; padding:9px 0; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .rh-guide-inside li:last-child { border-bottom:0; }
+  .rh-guide-inside li svg { flex:0 0 auto; margin-top:3px; }
+  .rh-guide-meta { font-size:12.5px; color:#a1a1a6; margin:14px 0 0 0; }
+  .rh-guide-card { background:#f5f5f7; color:#1d1d1f; border-radius:20px; padding:30px; }
+  .rh-guide-card .rh-guide-form-title { font-size:20px; font-weight:600; letter-spacing:-0.01em; margin:0 0 6px 0; }
+  .rh-guide-card .rh-guide-form-sub { font-size:14px; color:#6e6e73; margin:0 0 18px 0; line-height:1.5; }
+  .rh-guide-card label { display:block; font-size:13px; font-weight:500; color:#1d1d1f; margin:0 0 6px 0; }
+  .rh-guide-card .rh-guide-field { margin-bottom:14px; }
+  .rh-guide-card input[type="text"], .rh-guide-card input[type="email"], .rh-guide-card input[type="tel"], .rh-guide-card select {
+    width:100%; font:inherit; font-size:16px; color:#1d1d1f; background:#ffffff; border:1px solid #d2d2d7; border-radius:12px; padding:13px 14px; min-height:48px; }
+  .rh-guide-card select { appearance:none; -webkit-appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.6' stroke-linecap='round'/></svg>"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+  .rh-guide-card input:focus, .rh-guide-card select:focus { outline:none; border-color:#1d1d1f; box-shadow:0 0 0 3px rgba(29,29,31,0.12); }
+  .rh-guide-two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .rh-guide-consent { display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.5; color:#3a3a3c; margin:4px 0 16px 0; font-weight:400; }
+  .rh-guide-consent input { margin:3px 0 0 0; width:16px; height:16px; flex:0 0 auto; accent-color:#1d1d1f; }
+  .rh-guide-submit { width:100%; font:inherit; font-size:16px; font-weight:600; background:#1d1d1f; color:#ffffff; border:0; border-radius:980px; padding:16px 24px; min-height:52px; cursor:pointer; }
+  .rh-guide-submit:hover { background:#000000; }
+  .rh-guide-submit[disabled] { opacity:0.6; cursor:default; }
+  .rh-guide-small { font-size:12px; line-height:1.5; color:#8a8a8f; margin:12px 0 0 0; text-align:center; }
+  .rh-guide-small a { color:#6e6e73; }
+  .rh-guide-honey { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+  .rh-guide-msg { border-radius:14px; padding:16px 18px; font-size:15px; line-height:1.6; margin:0 0 16px 0; }
+  .rh-guide-msg.ok { background:#eef9f1; color:#14532d; border:1px solid #bfe3c9; }
+  .rh-guide-msg.warn { background:#fff6e5; color:#7a4b00; border:1px solid #f3d9a6; }
+  .rh-guide-msg.err { background:#fdecec; color:#8a1c1c; border:1px solid #f1b8b8; }
+  .rh-guide-msg a { color:inherit; }
+  .rh-guide-done-cta { display:inline-block; background:#1d1d1f; color:#ffffff; border-radius:980px; padding:13px 24px; font-size:15px; font-weight:600; text-decoration:none; }
+  @media (max-width:860px) { .rh-guide-grid { grid-template-columns:1fr; } }
+  @media (max-width:520px) { .rh-guide-two { grid-template-columns:1fr; } .rh-guide-card, .rh-guide-inside { padding:24px 20px; } }
+  .rh-hero-cta-btn { display:inline-block; margin-top:26px; background:#f5f5f7; color:#000000; border-radius:980px; padding:14px 30px; font-size:15px; font-weight:600; text-decoration:none; }
+  .rh-hero-cta-btn:hover { background:#ffffff; }
+
   /* Renovation Hub — ROI-at-a-glance bars */
   .rh-roi { padding:80px 24px; border-top:1px solid rgba(255,255,255,0.08); max-width:820px; margin:0 auto; }
   .rh-roi-list { display:flex; flex-direction:column; gap:26px; }
@@ -52775,6 +53260,63 @@ ${chrome.footer}
       }
     });
   });
+
+  // Ottawa Guide request form (the guideRequest section). No template literals or regex escapes
+  // in here: this script lives inside worker.js's page template literal.
+  var guideForm = document.getElementById("rh-guide-form");
+  if (guideForm) {
+    var guideBtn = document.getElementById("rh-guide-submit");
+    var guideErr = document.getElementById("rh-guide-err");
+    var guideDone = document.getElementById("rh-guide-done");
+    function guideVal(id) { var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; }
+    function guideEsc(s) { var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
+    function guideError(html) {
+      guideBtn.disabled = false; guideBtn.textContent = "Send me the free guide";
+      guideErr.innerHTML = html; guideErr.style.display = "";
+      guideErr.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    guideForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (guideVal("rh-guide-honey")) return;
+      var gName = guideVal("rh-guide-name"), gEmail = guideVal("rh-guide-email");
+      var at = gEmail.indexOf("@");
+      if (!gName || at < 1 || gEmail.indexOf(".", at) < 0) {
+        guideError("Please add your name and a valid email address so we know where to send the guide.");
+        return;
+      }
+      guideErr.style.display = "none";
+      guideBtn.disabled = true; guideBtn.textContent = "Sending…";
+      var payload = {
+        name: gName, email: gEmail, phone: guideVal("rh-guide-phone"),
+        movingFrom: guideVal("rh-guide-from"), reason: guideVal("rh-guide-reason"), timeline: guideVal("rh-guide-timeline"),
+        consentMarketing: !!document.getElementById("rh-guide-consent").checked,
+        page: location.pathname + location.search
+      };
+      fetch("/api/ottawa-guide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
+        .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { status: r.status, body: j }; }); })
+        .then(function (res) {
+          var b = res.body;
+          if (!b || !b.ok) {
+            var detail = b && b.detail ? guideEsc(b.detail) + " " : "";
+            guideError("<strong>We could not save your request, so nothing was recorded.</strong> " + detail + 'Please try again in a moment, or email <a href="mailto:narges@ottawaidealhomes.ca?subject=Ottawa%20Guide">narges@ottawaidealhomes.ca</a> with the subject "Ottawa Guide" and Narges will send it by hand.');
+            return;
+          }
+          guideForm.style.display = "none";
+          var html;
+          if (b.guideEmailed) {
+            html = '<div class="rh-guide-msg ok"><strong>The guide is on its way.</strong> Check <b>' + guideEsc(gEmail) + "</b> for an email from Narges with The Ultimate Ottawa Guide attached as a PDF (look in Promotions or Junk if it is not in the inbox within a few minutes).</div>";
+          } else {
+            html = '<div class="rh-guide-msg warn"><strong>Your request is saved' + (b.id ? " (#" + guideEsc(b.id) + ")" : "") + ", but the email with the guide could not be sent automatically.</strong> Narges will send the guide to <b>" + guideEsc(gEmail) + '</b> by hand. If you do not hear from her within one business day, email <a href="mailto:narges@ottawaidealhomes.ca?subject=Ottawa%20Guide">narges@ottawaidealhomes.ca</a>.</div>';
+          }
+          html += '<p style="color:#3a3a3c;font-size:15px;line-height:1.6;margin:0 0 16px 0">Want to go through it with Narges? Book a free, no-obligation relocation call.</p><a class="rh-guide-done-cta" href="' + ${JSON.stringify(OTTAWA_GUIDE_CALENDLY_URL)} + '" target="_blank" rel="noopener">Book a free relocation call</a>';
+          guideDone.innerHTML = html; guideDone.style.display = "";
+          guideDone.scrollIntoView({ block: "center", behavior: "smooth" });
+        })
+        .catch(function () {
+          guideError('<strong>We could not reach the server, so nothing was recorded.</strong> Please check your connection and try again, or email <a href="mailto:narges@ottawaidealhomes.ca?subject=Ottawa%20Guide">narges@ottawaidealhomes.ca</a> with the subject "Ottawa Guide".');
+        });
+    });
+  }
 
   var track = document.getElementById("rh-journey-track");
   if (track) {
@@ -54362,6 +54904,9 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === "/api/buyers/guide" && request.method === "POST") {
       return handleBuyersGuideApi(request, env);
+    }
+    if (url.pathname === "/api/ottawa-guide" && request.method === "POST") {
+      return handleOttawaGuideApi(request, env);
     }
     if (url.pathname === "/api/admin/register" && request.method === "POST") {
       return handleAdminRegister(request, env);
