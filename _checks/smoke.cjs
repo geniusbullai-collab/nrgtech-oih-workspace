@@ -322,18 +322,25 @@ function inlineScriptsParse(html, label) {
 
   await check('Ideal Buyer Program: pages carry the RECO elements, never the banned words, UTM hidden fields', () => {
     const b = rendered['buyers'], t = rendered['buyers terms'];
-    for (const k of ['$2,000', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '/buyers/terms', 'paid after closing', 'Buyer Representation Agreement', 'Not intended to solicit', 'calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program', 'id="ibp-guide-form"', '/api/buyers/guide'])
+    for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '/buyers/terms', 'after closing', 'Buyer Representation Agreement', 'Not intended to solicit', 'v-greeting.mp4', 'v-greeting-poster.jpg', 'data-once', 'calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program', 'id="ibp-guide-form"', '/api/buyers/guide'])
       assert(b.includes(k), '/buyers missing ' + k);
-    for (const k of ['$2,000', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '$[X]', '[Effective date]', '[Broker of Record name]', 'Twelve points', 'Not intended to solicit'])
+    for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '$[X]', '[Effective date]', '[Broker of Record name]', 'Twelve points', 'Not intended to solicit'])
       assert(t.includes(k), '/buyers/terms missing ' + k);
     // the page body (between header and footer) must never use the words the proposal forbids
     for (const [name, html] of [['buyers', b], ['buyers terms', t]]) {
       const body = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
       for (const w of ['cash back', 'cashback', 'free money', 'guaranteed']) assert(!body.toLowerCase().includes(w), name + ' uses the banned word "' + w + '"');
     }
+    // 2026-11-10: the benefit is the Welcome Home Gift (gift cards); the old closing-credit wording must be gone everywhere public
+    for (const [name, html] of [['buyers', b], ['buyers terms', t], ['buyer guide', rendered['buyer guide']], ['hub buyers-guide', rendered['hub buyers-guide']], ['hub first-time-buyers', rendered['hub first-time-buyers']], ['home', rendered['home']]])
+      assert(!html.toLowerCase().includes('closing credit'), name + ' still says "closing credit"');
+    assert(b.includes('one $2,000 gift card from one retailer, or two $1,000 gift cards from two'), '/buyers missing the one-or-two-cards rule');
+    assert(t.includes('one $2,000 gift card from one retailer, or two $1,000 gift cards from two'), '/buyers/terms missing the one-or-two-cards rule');
     // the hero states the amount and the timing before the first button (above the fold on a phone)
-    const hero = b.slice(b.indexOf('<section class="ibp-hero">'), b.indexOf('class="ibp-cta-row"'));
-    assert(hero.includes('$2,000') && hero.includes('paid after closing'), 'amount/timing not in the hero above the buttons');
+    assert(b.includes('<section class="ibp-hero ibp-hero-film">'), '/buyers hero is not the scoped film hero');
+    assert(rendered['buyer guide'].includes('<section class="ibp-hero ibp-hero-film">') && rendered['buyer guide'].includes('v-greeting.mp4') && rendered['buyer guide'].includes('class="bg-toc"'), '/buyer-guide must carry the film hero (greeting clip) with the TOC below it (2026-11-10)');
+    const hero = b.slice(b.indexOf('<section class="ibp-hero ibp-hero-film">'), b.indexOf('class="ibp-cta-row"'));
+    assert(hero.includes('$2,000') && hero.includes('after closing'), 'amount/timing not in the hero above the buttons');
     // utm from the query is carried into the form as hidden fields, escaped
     assert(b.includes('id="ibp-utm-source" value="bus"') && b.includes('id="ibp-utm-medium" value="offline"'), 'utm hidden fields');
     const x = T.renderBuyersPage(chrome, { utm: { source: '"><script>alert(1)</script>' } });
@@ -358,7 +365,7 @@ function inlineScriptsParse(html, label) {
   await check('Buyer Guide page: /buyer-guide carries the full guide, the PDF link, the RECO elements, no banned words', () => {
     const g = rendered['buyer guide'];
     const c = [...g.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]); assert.deepEqual(c, ['https://ottawaidealhomes.ca/buyer-guide']);
-    for (const k of ['href="/buyer-guide.pdf"', 'id="program"', 'id="checklist"', 'id="tracker"', 'id="condo"', '$2,000', 'Royal LePage Team Realty, Brokerage', '/buyers/terms', 'paid after closing', 'Not intended to solicit', 'calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program', 'href="/buyers#ibp-guide"'])
+    for (const k of ['href="/buyer-guide.pdf"', 'id="program"', 'id="checklist"', 'id="tracker"', 'id="condo"', '$2,000', 'Welcome Home Gift', 'Royal LePage Team Realty, Brokerage', '/buyers/terms', 'after closing', 'Not intended to solicit', 'calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program', 'href="/buyers#ibp-guide"'])
       assert(g.includes(k), '/buyer-guide missing ' + k);
     const body = g.slice(g.indexOf('<main'), g.indexOf('</main>'));
     for (const w of ['cash back', 'cashback', 'free money', 'guaranteed']) assert(!body.toLowerCase().includes(w), 'buyer guide uses the banned word "' + w + '"');

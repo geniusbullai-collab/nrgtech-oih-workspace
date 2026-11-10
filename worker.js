@@ -1367,6 +1367,31 @@ const INBOUND_REPLY_ADDRESS = "reply@inbound.ottawaidealhomes.ca";
 // before trusting this URL.
 const EMAIL_HEADER_IMAGE_URL = "https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/header_q8.png";
 
+// Narges's OIH email signature (2026-11-10): ONE block, appended to every email the Worker sends
+// (Outlook/Graph one-to-one mail, Resend fallback + bulk mail through brandedEmailShell). Brand
+// kit: off-black #1d1d1f on white, slate #6e6e73 secondary, hairline #d2d2d7, Inter with Arial
+// fallback, the H mark as a hosted raster (the same transparent 128px PNG the checklists use —
+// email clients do not reliably render SVG). Table-based + inline styles only, for Outlook.
+const EMAIL_SIGNATURE_LOGO_URL = "https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/oih-logo-header-v3.png";
+function emailSignatureHtml({ topMargin = 24 } = {}) {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:${topMargin}px 0 0 0;border-collapse:collapse;">
+  <tr>
+    <td valign="top" style="padding:2px 16px 0 0;border-right:2px solid #1d1d1f;">
+      <img src="${EMAIL_SIGNATURE_LOGO_URL}" width="42" height="42" alt="Ottawa Ideal Homes" style="display:block;width:42px;height:42px;border:0;" />
+    </td>
+    <td valign="top" style="padding:0 0 0 16px;font-family:Inter,Arial,Helvetica,sans-serif;">
+      <p style="margin:0;font-size:15px;font-weight:700;color:#1d1d1f;letter-spacing:-0.01em;line-height:1.3;">Narges Shahsavarani</p>
+      <p style="margin:2px 0 0 0;font-size:12.5px;color:#6e6e73;line-height:1.5;">REALTOR&reg; &middot; Ottawa Ideal Homes</p>
+      <p style="margin:0 0 8px 0;font-size:12.5px;color:#6e6e73;line-height:1.5;">Royal LePage Team Realty, Brokerage</p>
+      <p style="margin:0;font-size:12.5px;line-height:1.7;color:#3a3a3c;">
+        <a href="${PHONE_TEL}" style="color:#1d1d1f;text-decoration:none;">${escapeHtml(PHONE_DISPLAY)}</a><span style="color:#d2d2d7;">&nbsp;&middot;&nbsp;</span><a href="mailto:${CONTACT_EMAIL}" style="color:#1d1d1f;text-decoration:none;">${CONTACT_EMAIL}</a><br />
+        <a href="${SITE_URL}" style="color:#1d1d1f;text-decoration:none;">${SITE_URL.replace("https://", "")}</a><span style="color:#d2d2d7;">&nbsp;&middot;&nbsp;</span>${escapeHtml(CONTACT_ADDRESS_LINE1)}, Ottawa
+      </p>
+    </td>
+  </tr>
+</table>`;
+}
+
 // Table-based, inline-styled shell for every branded transactional email — deliberately plain
 // HTML/CSS (no flexbox/grid, no external stylesheet, no webfonts) since email clients (Outlook
 // especially) only reliably render that subset. Matches the OIH brand kit used across the site
@@ -1417,21 +1442,7 @@ ${cta}
 
 <!-- Footer: contact block + service-area line + fine print -->
 <tr><td style="padding:24px 40px 32px 40px;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-    <tr>
-      <td style="font-family:Inter,Arial,Helvetica,sans-serif;">
-        <p style="margin:0 0 4px 0;font-size:13.5px;font-weight:700;color:#1d1d1f;">Narges Shahsavarani</p>
-        <p style="margin:0 0 14px 0;font-size:12.5px;color:#8a8a8f;">Royal LePage Team Realty, Brokerage</p>
-        <p style="margin:0;font-size:12.5px;line-height:1.9;">
-          <a href="${PHONE_TEL}" style="color:#3a3a3c;text-decoration:none;">${PHONE_DISPLAY}</a>
-          <span style="color:#d2d2d7;">&nbsp;&middot;&nbsp;</span>
-          <a href="mailto:narges@ottawaidealhomes.ca" style="color:#3a3a3c;text-decoration:none;">narges@ottawaidealhomes.ca</a>
-          <br />
-          <a href="${SITE_URL}" style="color:#3a3a3c;text-decoration:none;">${SITE_URL.replace("https://", "")}</a>
-        </p>
-      </td>
-    </tr>
-  </table>
+  ${emailSignatureHtml({ topMargin: 0 })}
   <p style="margin:20px 0 0 0;font-family:Inter,Arial,Helvetica,sans-serif;font-size:11.5px;color:#a3a3a8;line-height:1.7;">
     Serving Ottawa, Kanata, Nepean, Barrhaven, Orleans &amp; Gatineau.<br />
     ${unsubscribeUrl
@@ -2111,7 +2122,7 @@ const DOC_LIBRARY = [
   {"id": "form-home-seller-checklist", "title": "Home Seller Checklist (seller questionnaire)", "category": "Client forms", "filename": "Home Seller Checklist - Narges Shahsavarani.pdf", "bytes": 961321, "pages": 6},
   {"id": "form-sign-in", "title": "Sign-in Form", "category": "Client forms", "filename": "Sign-in Form - Ottawa Ideal Homes.pdf", "bytes": 143416, "pages": 1},
   {"id": "form-rental-application", "title": "Rental Application \u2014 Residential (OREA Form 410)", "category": "Client forms", "filename": "Rental Application - OREA Form 410.pdf", "bytes": 189228, "pages": 2},
-  {"id": "guide-ottawa-first-time-buyer", "title": "Ottawa First-Time Buyer Guide (Ideal Buyer Program)", "category": "Buying", "filename": "Ottawa First-Time Buyer Guide - Ottawa Ideal Homes.pdf", "bytes": 813517, "pages": 6},
+  {"id": "guide-ottawa-first-time-buyer", "title": "Ottawa First-Time Buyer Guide (Ideal Buyer Program)", "category": "Buying", "filename": "Ottawa First-Time Buyer Guide - Ottawa Ideal Homes.pdf", "bytes": 813639, "pages": 6},
   {"id": "guide-ultimate-ottawa", "title": "The Ultimate Ottawa Guide (relocation guide)", "category": "Buying", "filename": "The Ultimate Ottawa Guide - Ottawa Ideal Homes.pdf", "bytes": 819604, "pages": 10},
   {"id": "checklist-01-buyer-checklist", "title": "Buyer Checklist", "category": "Buying", "filename": "Buyer Checklist - Ottawa Ideal Homes.pdf", "bytes": 54445, "pages": 1},
   {"id": "checklist-02-seller-checklist", "title": "Seller Checklist", "category": "Selling", "filename": "Seller Checklist - Ottawa Ideal Homes.pdf", "bytes": 54399, "pages": 1},
@@ -22422,16 +22433,22 @@ function adminManifestResponse() {
 }
 
 // --- Ideal Buyer Program: /buyers, /buyers/terms, guide form, channel short links (2026-10-15) ----
-// Narges positioned as Ottawa's buyer specialist, plus a flat $2,000 closing credit that she pays
+// Narges positioned as Ottawa's buyer specialist, plus a flat $2,000 WELCOME HOME GIFT that she funds
 // personally from her share of the commission (the brokerage approves in writing, does not pay).
-// Copy comes from the documents Narges approved on 2026-10-15 (OIH/Marketing/Ideal-Buyer-Program):
-// the proposal's approved ad copy, Buyers-Terms-Page.html (rendered verbatim at /buyers/terms, with
-// the broker's unfilled placeholders left visible on purpose) and the lender note. RECO requires
-// the amount and when it is paid in every public mention, so "$2,000" and "after closing" appear in
-// the hero, the credit section, the foot line and the guide email. Never "cash back", "free money"
-// or "guaranteed" — those words are checked for in _checks/smoke.cjs.
+// 2026-11-10: the benefit changed from a "$2,000 Closing Credit" (cheque / e-transfer, sized for closing
+// costs) to the "$2,000 Welcome Home Gift": gift cards from the retailer the buyer chooses (furniture
+// such as Leon's / The Brick, home improvement such as Home Depot / RONA, a moving company, a cleaning
+// service, or any retailer that sells gift cards), given after closing as ONE $2,000 card from one
+// retailer or TWO $1,000 cards from two. Never cash. Everything else in the approved Draft v2 documents
+// (OIH/Marketing/Ideal-Buyer-Program, now Draft v3) still holds: schedule signed before any offer,
+// minimum commission, lender disclosure, exclusions, not combinable, the broker's placeholders left
+// visible on /buyers/terms on purpose. RECO requires the amount and when it is given in every public
+// mention, so "$2,000" and "after closing" appear in the hero, the gift section, the foot line and the
+// guide email. Never "cash back", "free money" or "guaranteed" — checked for in _checks/smoke.cjs.
+// Hero media (2026-11-10): the brand-shoot entry-hall greeting clip (v-greeting.mp4, Narges at the open
+// door with the keys) plays once on desktop and holds the last frame; phones get its poster frame.
 const IBP_CALENDLY_URL = consultationBookingUrl("Ideal Buyer Program");
-const IBP_CONDITIONS_LINE = "$2,000 closing credit paid after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Full terms at ottawaidealhomes.ca/buyers/terms.";
+const IBP_CONDITIONS_LINE = "$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Full terms at ottawaidealhomes.ca/buyers/terms.";
 const IBP_BROKERAGE_LINE = "Narges Shahsavarani, REALTOR&reg; &middot; Royal LePage Team Realty, Brokerage";
 const IBP_SOLICIT_LINE = "Not intended to solicit buyers or sellers currently under contract with another brokerage. Royal LePage Team Realty, Brokerage, independently owned and operated.";
 const IBP_TIMELINES = { "0-3": "0–3 months", "3-6": "3–6 months", "6-12": "6–12 months", researching: "Just researching" };
@@ -22467,6 +22484,34 @@ const IBP_PAGE_CSS = `
   .ibp-hero .ibp-sub { color:#3a3a3c; font-size:clamp(16px,1.8vw,19px); line-height:1.55; margin:18px auto 0 auto; max-width:620px; }
   .ibp-hero .ibp-terms { color:#6e6e73; font-size:13.5px; line-height:1.55; margin:14px auto 0 auto; max-width:560px; }
   .ibp-hero .ibp-terms a { color:#1d1d1f; }
+  /* /buyers film hero (2026-11-10): full-bleed brand clip, copy bottom-left over a shade, dark panel under the
+     still on phones. Scoped to .ibp-hero-film so the plain .ibp-hero on /buyer-guide stays light and centred. */
+  .ibp-hero.ibp-hero-film { position:relative; overflow:hidden; background:#1d1d1f; color:#ffffff; padding:0; text-align:left; }
+  .ibp-hero-media { position:relative; width:100%; height:clamp(480px,56vw,760px); }
+  .ibp-hero-media video, .ibp-hero-media img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 30%; display:block; background:#1d1d1f; }
+  .ibp-hero-still { display:none; }
+  .ibp-hero-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(to right, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.54) 32%, rgba(0,0,0,0.12) 56%, rgba(0,0,0,0) 70%), linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.2) 36%, rgba(0,0,0,0) 58%); }
+  .ibp-hero-copy { position:absolute; left:0; bottom:0; width:min(600px,42%); padding:0 0 clamp(28px,4.5vw,56px) clamp(24px,6vw,72px); }
+  .ibp-hero.ibp-hero-film .ibp-eyebrow { color:rgba(255,255,255,0.78); }
+  .ibp-hero.ibp-hero-film h1 { color:#ffffff; font-size:clamp(30px,3.6vw,50px); font-weight:600; letter-spacing:-0.02em; line-height:1.08; margin:0; }
+  .ibp-hero.ibp-hero-film .ibp-sub { color:rgba(255,255,255,0.9); font-size:clamp(15.5px,1.4vw,18px); line-height:1.55; margin:16px 0 0 0; max-width:none; }
+  .ibp-hero.ibp-hero-film .ibp-terms { color:rgba(255,255,255,0.68); font-size:13px; line-height:1.5; margin:12px 0 0 0; max-width:none; }
+  .ibp-hero.ibp-hero-film .ibp-terms a { color:#ffffff; }
+  .ibp-hero.ibp-hero-film .ibp-cta-row { justify-content:flex-start; margin-top:22px; }
+  .ibp-hero.ibp-hero-film .ibp-btn.primary { background:#ffffff; color:#1d1d1f; border-color:#ffffff; }
+  .ibp-hero.ibp-hero-film .ibp-btn.secondary { background:transparent; color:#ffffff; border-color:rgba(255,255,255,0.75); }
+  @media (max-width:760px) {
+    .ibp-hero-media { height:auto; }
+    .ibp-hero-media video, .ibp-hero-shade { display:none; }
+    .ibp-hero-media .ibp-hero-still { display:block; position:relative; height:clamp(300px,92vw,460px); object-position:50% 26%; }
+    .ibp-hero-copy { position:static; width:auto; padding:22px 24px 32px 24px; }
+    .ibp-hero.ibp-hero-film h1 { font-size:30px; }
+    .ibp-hero.ibp-hero-film .ibp-terms { font-size:12.5px; }
+  }
+  .ibp-gift-grid { margin:4px 0 18px 0; }
+  .ibp-gift-grid .ibp-card { background:#ffffff; }
+  .ibp-card .ibp-ico { width:38px; height:38px; border-radius:10px; background:#f5f5f7; display:flex; align-items:center; justify-content:center; margin:0 0 12px 0; color:#1d1d1f; }
+  .ibp-credit .ibp-gift-note { font-size:14.5px; color:#6e6e73; }
   .ibp-cta-row { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:24px; }
   .ibp-btn { display:inline-block; border-radius:980px; padding:14px 28px; font-size:15px; font-weight:500; text-decoration:none; font-family:inherit; cursor:pointer; }
   .ibp-btn.primary { background:#1d1d1f; color:#ffffff; border:1px solid #1d1d1f; }
@@ -22540,14 +22585,16 @@ function renderBuyersPage(chrome, { utm } = {}) {
   const u = utm || {};
   const hidden = ["source", "medium", "campaign"].map((k) => `<input type="hidden" id="ibp-utm-${k}" value="${escapeHtml(String(u[k] || "").slice(0, 80))}" />`).join("\n      ");
   const faq = [
-    ["Who qualifies?", "Buyers who sign an exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges Shahsavarani as their designated representative, with the Ideal Buyer Program schedule signed before any offer is submitted, and whose purchase closes during the term of the agreement with Narges acting as their buyer&rsquo;s representative throughout. The brokerage must receive the full buyer-side commission on the purchase, at or above the program minimum. One credit is paid per purchase. The program is for residential property in Ontario and is intended for buyers in Ottawa and the surrounding area."],
-    ["When is the credit paid?", "Within 30 days after the later of your closing date and the date Narges receives her commission from the brokerage, by cheque or Interac e-transfer to the buyer named in the agreement. The credit has no cash value before closing and cannot be advanced, assigned, or applied to your deposit or down payment."],
-    ["Who pays it?", "Narges Shahsavarani pays it personally, from her share of the commission on your purchase. Royal LePage Team Realty has reviewed and approved the program in writing, but the brokerage does not pay the credit, and neither does the seller. A copy of your signed schedule and proof of payment go into the brokerage&rsquo;s trade file."],
-    ["Does it change my mortgage or the purchase price?", "No. The purchase price in your Agreement of Purchase and Sale is unchanged, and the credit is not a term of that agreement. Some lenders treat a credit like this as a reduction of the purchase price, which can change the mortgage amount they approve, especially on insured mortgages. For that reason the credit is conditional on your lender permitting it, and you are responsible for telling your lender or mortgage broker about it before your mortgage is finalized. Narges gives you a one-page lender disclosure note to hand over when you sign the schedule."],
-    ["What if my lender does not permit it?", "Then the credit is not paid. Your Buyer Representation Agreement and Narges&rsquo;s services continue unchanged."],
+    ["Who qualifies?", "Buyers who sign an exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges Shahsavarani as their designated representative, with the Ideal Buyer Program schedule signed before any offer is submitted, and whose purchase closes during the term of the agreement with Narges acting as their buyer&rsquo;s representative throughout. The brokerage must receive the full buyer-side commission on the purchase, at or above the program minimum. One gift is given per purchase. The program is for residential property in Ontario and is intended for buyers in Ottawa and the surrounding area."],
+    ["When is the gift given?", "Within 30 days after the later of your closing date and the date Narges receives her commission from the brokerage. You tell Narges which retailer you want; she buys the gift card and hands or emails it to the buyer named in the agreement. The gift has no cash value before closing and cannot be advanced, assigned, or applied to your deposit or down payment."],
+    ["Which retailers can I choose?", "The ones that help a new home feel like yours: furniture stores such as Leon&rsquo;s and The Brick, home-improvement retailers such as Home Depot and RONA, a moving company, or a professional cleaning service. Any retailer that sells gift cards can qualify; Narges confirms your pick. One $2,000 gift card from one retailer, or two $1,000 gift cards from two."],
+    ["Who pays for it?", "Narges Shahsavarani does, personally, from her share of the commission on your purchase. Royal LePage Team Realty has reviewed and approved the program in writing, but the brokerage does not fund the gift, and neither does the seller. A copy of your signed schedule and the gift-card receipt go into the brokerage&rsquo;s trade file."],
+    ["Does it change my mortgage or the purchase price?", "No. The purchase price in your Agreement of Purchase and Sale is unchanged, and the gift is not a term of that agreement. Some lenders treat an incentive like this as a reduction of the purchase price, which can change the mortgage amount they approve, especially on insured mortgages. For that reason the gift is conditional on your lender permitting it, and you are responsible for telling your lender or mortgage broker about it before your mortgage is finalized. Narges gives you a one-page lender disclosure note to hand over when you sign the schedule."],
+    ["What if my lender does not permit it?", "Then the gift is not given. Your Buyer Representation Agreement and Narges&rsquo;s services continue unchanged."],
+    ["Can I have cash instead?", "No. The Welcome Home Gift is given as gift cards after closing. It is never paid in cash, and it is not applied to the purchase price, the deposit or the down payment."],
     ["Which purchases are excluded?", "Private sales and any purchase where the brokerage receives no commission; assignment purchases where no commission is paid to the brokerage; properties listed for sale by Narges or where she is the listing representative; any purchase where the commission received by the brokerage is below the program minimum; and any purchase where the agreement is ended, or the schedule withdrawn, before closing. The full list is on the <a href=\"/buyers/terms\">terms page</a>."],
     ["Can I combine it with another offer?", "No. The Ideal Buyer Program cannot be combined with any other credit, rebate, discount or promotion offered by Narges or the brokerage. If you are eligible for more than one, you choose one."],
-    ["Is the credit taxable?", "For most buyers purchasing a home to live in, a credit like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice."],
+    ["Is the gift taxable?", "For most buyers purchasing a home to live in, a gift like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice."],
   ].map(([q, a]) => `<details><summary>${q}<span class="ibp-arrow" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n      ");
 
   return `<!doctype html>
@@ -22556,25 +22603,34 @@ function renderBuyersPage(chrome, { utm } = {}) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Ideal Buyer Program &mdash; ${escapeHtml(SITE_NAME)}</title>
-${ogTags({ title: `Ideal Buyer Program — ${SITE_NAME}`, description: "Ottawa's buyer specialist, plus a $2,000 closing credit paid after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage.", path: "/buyers" })}
+${ogTags({ title: `Ideal Buyer Program — ${SITE_NAME}`, description: "Ottawa's buyer specialist, plus a $2,000 Welcome Home Gift given after closing: a gift card for the furniture, home-improvement, moving or cleaning company you choose, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage.", path: "/buyers" })}
 ${chrome.headExtra}
 <style>${IBP_PAGE_CSS}</style>
 </head>
 <body>
 ${chrome.header}
 <div style="height:68px" aria-hidden="true"></div>
-<main class="ibp-wrap">
-  <section class="ibp-hero">
-    <p class="ibp-eyebrow">Ideal Buyer Program</p>
-    <h1>Ottawa&rsquo;s buyer specialist. Plus a $2,000 closing credit.</h1>
-    <p class="ibp-sub">Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage.</p>
-    <p class="ibp-terms">$2,000 closing credit paid after closing on qualifying purchases under an exclusive Buyer Representation Agreement signed before your offer. Minimum commission and lender conditions apply. <a href="/buyers/terms">Full terms</a>.</p>
-    <div class="ibp-cta-row">
-      <a class="ibp-btn primary" href="${IBP_CALENDLY_URL}" target="_blank" rel="noopener">Book a free consultation</a>
-      <a class="ibp-btn secondary" href="#ibp-guide">Get the First-Time Buyer Guide</a>
+<main>
+  <section class="ibp-hero ibp-hero-film">
+    <div class="ibp-hero-media">
+      <video class="ibp-hero-video" muted playsinline preload="none" poster="/media/v-greeting-poster.jpg" data-src="/media/v-greeting.mp4" data-once aria-label="Narges Shahsavarani welcomes you at the front door, keys in hand"></video>
+      <img class="ibp-hero-still" src="/media/v-greeting-poster.jpg" alt="Narges Shahsavarani at the front door of a home, keys in hand" fetchpriority="high" />
+      <div class="ibp-hero-shade" aria-hidden="true"></div>
+      <div class="ibp-hero-copy">
+        <p class="ibp-eyebrow">Ideal Buyer Program</p>
+        <h1>Your ideal home. Plus $2,000 to make it yours.</h1>
+        <p class="ibp-sub">Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage. Then, after closing, a $2,000 Welcome Home Gift: a gift card for the furniture, home-improvement, moving or cleaning company you choose.</p>
+        <p class="ibp-terms">$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed before your offer. Minimum commission and lender conditions apply. <a href="/buyers/terms">Full terms</a>.</p>
+        <div class="ibp-cta-row">
+          <a class="ibp-btn primary" href="${IBP_CALENDLY_URL}" target="_blank" rel="noopener">Book a free consultation</a>
+          <a class="ibp-btn secondary" href="#ibp-guide">Get the First-Time Buyer Guide</a>
+        </div>
+      </div>
     </div>
+    <script>${OIH_BGV_JS}</script>
   </section>
 
+  <div class="ibp-wrap">
   <section class="ibp-section" id="why-narges">
     <p class="ibp-eyebrow">Why Narges</p>
     <h2>A buyer&rsquo;s representative who works from the data.</h2>
@@ -22593,23 +22649,31 @@ ${chrome.header}
     <ol class="ibp-steps">
       <li><h3>Book a free consultation</h3><p>A 30-minute call or meeting about your budget, timeline, neighbourhoods and the program itself. No obligation.</p></li>
       <li><h3>Sign the Buyer Representation Agreement</h3><p>An exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges, with the Ideal Buyer Program schedule attached. The schedule must be signed before any offer is submitted on the home you buy.</p></li>
-      <li><h3>Close, then receive the credit</h3><p>Narges pays the $2,000 closing credit personally within 30 days of closing or of receiving her commission share, whichever is later, by cheque or e-transfer.</p></li>
+      <li><h3>Close, then choose your gift</h3><p>Within 30 days of closing, or of receiving her commission share if that comes later, Narges buys your $2,000 Welcome Home Gift from the retailer you chose and delivers the gift card to you. One $2,000 card from one retailer, or two $1,000 cards from two.</p></li>
     </ol>
   </section>
 
-  <section class="ibp-section" id="closing-credit">
-    <p class="ibp-eyebrow">The closing credit</p>
-    <h2>What the $2,000 is, in plain words.</h2>
+  <section class="ibp-section" id="welcome-home-gift">
+    <p class="ibp-eyebrow">The Welcome Home Gift</p>
+    <h2>$2,000 for the part that makes a house a home.</h2>
+    <p>Finding the right home is the milestone. The weeks after closing are when it becomes yours: the sofa, the paint, the movers, the first proper clean. That is what the gift is for.</p>
     <div class="ibp-credit">
       <p class="ibp-amount">$2,000</p>
-      <p class="ibp-amount-sub">Paid after closing &middot; Funded by Narges personally</p>
-      <p>When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges pays you a flat $2,000 CAD closing credit from her own share of the commission. It is sized for the costs that land in the last two weeks of a purchase: land transfer tax, legal fees, title insurance, moving. Royal LePage Team Realty has approved the program in writing but does not pay the credit, and neither does the seller.</p>
+      <p class="ibp-amount-sub">Given after closing &middot; Funded by Narges personally &middot; Retailer of your choice</p>
+      <p>When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift from her own share of the commission, as a gift card from the retailer you choose. Royal LePage Team Realty has approved the program in writing but does not fund the gift, and neither does the seller.</p>
+      <div class="ibp-grid ibp-gift-grid">
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 2-2a2 2 0 0 1 2 2v2h10v-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2v5H3z"/><path d="M5 18v2M19 18v2"/></svg></div><h3>Furniture</h3><p>Leon&rsquo;s, The Brick and other furniture stores: the sofa, the dining table, the bed you have been putting off.</p></div>
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="5" rx="1.5"/><path d="M17 6.5h2a1 1 0 0 1 1 1V11l-8 1.5V16"/><rect x="10.5" y="16" width="3" height="5" rx="1"/></svg></div><h3>Home improvement</h3><p>Home Depot, RONA and other home-improvement retailers: paint, lighting, tools and the first fixes.</p></div>
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h10v9H3z"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></div><h3>Moving</h3><p>A moving company, so the heavy lifting on moving day is someone else&rsquo;s job.</p></div>
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></div><h3>A fresh start</h3><p>Professional move-in cleaning, so your first night is in a home that already feels cared for.</p></div>
+      </div>
+      <p class="ibp-gift-note">Something else in mind? Any retailer that sells gift cards can qualify; just tell Narges your pick. Kept simple on purpose: one $2,000 gift card from one retailer, or two $1,000 gift cards from two.</p>
       <ul>
         <li>The program schedule is signed with your Buyer Representation Agreement, before any offer.</li>
-        <li>Paid within 30 days after the later of your closing date and the date Narges receives her commission.</li>
+        <li>Given within 30 days after the later of your closing date and the date Narges receives her commission, as one $2,000 gift card or two $1,000 gift cards.</li>
         <li>Applies only when the brokerage receives the full buyer-side commission, at or above the program minimum.</li>
         <li>Conditional on your lender permitting it; you disclose it to your lender before the mortgage is finalized.</li>
-        <li>Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers.</li>
+        <li>Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers. Given as gift cards, never as cash.</li>
         <li>The promise is made in the signed schedule, not in an ad or on this page. If they ever differ, your schedule governs.</li>
       </ul>
       <p style="margin:0"><a href="/buyers/terms">Read the full program terms &rarr;</a></p>
@@ -22665,6 +22729,7 @@ ${chrome.header}
     <p class="ibp-brokerage">${IBP_BROKERAGE_LINE}</p>
     <p>${IBP_SOLICIT_LINE}</p>
   </footer>
+  </div>
 </main>
 ${chrome.footer}
 <script>
@@ -22739,7 +22804,7 @@ function renderBuyersTermsPage(chrome) {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Ideal Buyer Program Terms &mdash; ${escapeHtml(SITE_NAME)}</title>
-${ogTags({ title: `Ideal Buyer Program Terms — ${SITE_NAME}`, description: "Program terms for the Ideal Buyer Program: what the $2,000 closing credit is, who pays it, when, who qualifies, and what it depends on.", path: "/buyers/terms" })}
+${ogTags({ title: `Ideal Buyer Program Terms — ${SITE_NAME}`, description: "Program terms for the Ideal Buyer Program: what the $2,000 Welcome Home Gift is, who gives it, when, who qualifies, and what it depends on.", path: "/buyers/terms" })}
 ${chrome.headExtra}
 <style>${IBP_PAGE_CSS}
   .ibp-terms-wrap { max-width: 720px; }
@@ -22774,17 +22839,17 @@ ${chrome.header}
   <section class="ibp-terms-hero">
     <p class="ibp-eyebrow">Ideal Buyer Program</p>
     <h1>Program terms, in plain language.</h1>
-    <p class="ibp-lede">What the $2,000 Closing Credit is, who pays it, when, who qualifies, and what it depends on. The version you sign with your Buyer Representation Agreement is the one that counts.</p>
+    <p class="ibp-lede">What the $2,000 Welcome Home Gift is, who gives it, when, who qualifies, and what it depends on. The version you sign with your Buyer Representation Agreement is the one that counts.</p>
     <p class="ibp-meta">Effective ${ph("[Effective date]")} &middot; Last updated ${ph("[Date]")} &middot; Offered by Narges Shahsavarani, ${ph("[Registered title: Salesperson / Broker]")}, Royal LePage Team Realty, Brokerage. Program approved in writing by the Broker of Record on ${ph("[Approval date]")}.</p>
     <p class="ibp-note">Items shown in brackets are decisions the Broker of Record is still confirming. They will be filled in before the program takes its first agreement; nothing in brackets is a promise yet.</p>
   </section>
 
   <section class="ibp-summary">
     <p class="ibp-eyebrow">In short</p>
-    <h2>Expert buyer representation, plus $2,000 toward your closing costs.</h2>
-    <p style="color:#3a3a3c;font-size:16px;line-height:1.65;margin:0 0 12px 0">When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges pays you a $2,000 CAD Closing Credit within 30 days after your purchase closes. The credit is meant for the costs that land in the last two weeks of a purchase: land transfer tax, legal fees, title insurance, moving.</p>
-    <p style="color:#3a3a3c;font-size:16px;line-height:1.65;margin:0 0 12px 0">It is paid by Narges personally, from her share of the commission on your purchase. Royal LePage Team Realty has reviewed and approved the program, but the brokerage does not pay the credit, and neither does the seller. It is not a change to the price of the home.</p>
-    <p style="color:#3a3a3c;font-size:16px;line-height:1.65;margin:0">The rest of this page is the detail. If anything here is unclear, ask before you sign; the credit only works when everyone understands it.</p>
+    <h2>Expert buyer representation, plus a $2,000 Welcome Home Gift to make the home yours.</h2>
+    <p style="color:#3a3a3c;font-size:16px;line-height:1.65;margin:0 0 12px 0">When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 CAD Welcome Home Gift within 30 days after your purchase closes: a gift card from the retailer you choose, for the things that make the house yours. Furniture, home improvements, movers, a professional clean. One $2,000 gift card from one retailer, or two $1,000 gift cards from two.</p>
+    <p style="color:#3a3a3c;font-size:16px;line-height:1.65;margin:0 0 12px 0">It is funded by Narges personally, from her share of the commission on your purchase. Royal LePage Team Realty has reviewed and approved the program, but the brokerage does not fund the gift, and neither does the seller. It is not a change to the price of the home, and it is never given as cash.</p>
+    <p style="color:#3a3a3c;font-size:16px;line-height:1.65;margin:0">The rest of this page is the detail. If anything here is unclear, ask before you sign; the gift only works when everyone understands it.</p>
   </section>
 
   <section class="ibp-section" id="terms">
@@ -22799,21 +22864,20 @@ ${chrome.header}
           <li>Your purchase closes during the term of the BRA, with Narges acting as your buyer&rsquo;s representative throughout.</li>
           <li>The brokerage receives the full buyer-side commission on the purchase and pays Narges her share of it (see point 5).</li>
         </ul>
-        <p>One credit is paid per purchase, no matter how many buyers are on title. The program is available for residential property in Ontario, and is intended for buyers in Ottawa and the surrounding area.</p>
+        <p>One gift is given per purchase, no matter how many buyers are on title. The program is available for residential property in Ontario, and is intended for buyers in Ottawa and the surrounding area.</p>
       </li>
       <li><h3>The amount</h3>
-        <p>A flat $2,000.00 CAD. It does not change with the purchase price or the commission, and it is not tiered. Where a different amount is agreed in writing in your schedule, the schedule governs.</p>
+        <p>A flat $2,000.00 CAD, given as gift cards: one $2,000 gift card from one retailer, or two $1,000 gift cards from two retailers, your choice. It does not change with the purchase price or the commission, and it is not tiered. Where a different amount is agreed in writing in your schedule, the schedule governs.</p>
       </li>
-      <li><h3>Who pays it, and when</h3>
-        <p>Narges Shahsavarani pays the credit personally, from her share of the commission, within 30 days after the later of your closing date and the date she receives her commission from the brokerage. She pays by cheque or Interac e-transfer to the buyer named in the BRA. A copy of your signed schedule and proof of payment are placed in the brokerage&rsquo;s trade file for your purchase.</p>
-        <p>${ph("[Optional, if the Broker of Record chooses to allow it: at your request, the credit may instead be sent to your lawyer, in trust for you, to be applied on closing.]")}</p>
-        <p>The credit has no cash value before closing and cannot be advanced, assigned or applied to your deposit or down payment.</p>
+      <li><h3>Who gives it, and when</h3>
+        <p>Narges Shahsavarani buys the gift cards personally, from her share of the commission, within 30 days after the later of your closing date and the date she receives her commission from the brokerage, and delivers them by hand or by email to the buyer named in the BRA. A copy of your signed schedule and the gift-card receipt are placed in the brokerage&rsquo;s trade file for your purchase.</p>
+        <p>The gift has no cash value before closing and cannot be advanced, assigned, exchanged for cash, or applied to your deposit or down payment.</p>
       </li>
       <li><h3>What it is for</h3>
-        <p>We call it a closing credit because closing costs are what it is sized for. You are free to use it as you wish once it is paid. It is not a referral fee, not a rebate of the purchase price, and not a term of your agreement with the seller.</p>
+        <p>We call it a Welcome Home Gift because it is for the home: furniture, home improvements, moving, cleaning. You choose the retailer. The usual picks are furniture stores such as Leon&rsquo;s and The Brick, home-improvement retailers such as Home Depot and RONA, a moving company or a cleaning service, and any retailer that sells gift cards can qualify once Narges confirms it. It is not a referral fee, not a rebate of the purchase price, and not a term of your agreement with the seller.</p>
       </li>
       <li><h3>Minimum commission</h3>
-        <p>The credit does not apply to any transaction where the buyer-side commission is reduced, withheld or not payable to the brokerage. In particular, it is paid only when the commission the brokerage receives on your purchase, before HST, is at least ${ph("$[X]")}. Below that amount the credit does not apply. Narges will tell you before you make an offer whether a specific property is likely to meet the minimum, since buyer-side commission in Ontario is set by each listing and can vary.</p>
+        <p>The gift does not apply to any transaction where the buyer-side commission is reduced, withheld or not payable to the brokerage. In particular, it is given only when the commission the brokerage receives on your purchase, before HST, is at least ${ph("$[X]")}. Below that amount the gift does not apply. Narges will tell you before you make an offer whether a specific property is likely to meet the minimum, since buyer-side commission in Ontario is set by each listing and can vary.</p>
       </li>
       <li><h3>Purchases that do not qualify</h3>
         <ul>
@@ -22829,19 +22893,19 @@ ${chrome.header}
         <p>The Ideal Buyer Program cannot be combined with any other credit, rebate, discount or promotion offered by Narges or the brokerage. If you are eligible for more than one, you choose one.</p>
       </li>
       <li><h3>Your lender</h3>
-        <p>Some lenders treat a credit like this as a reduction of the purchase price, which can change the mortgage amount they approve, especially on insured mortgages. For that reason:</p>
+        <p>Some lenders treat an incentive like this as a reduction of the purchase price, which can change the mortgage amount they approve, especially on insured mortgages. For that reason:</p>
         <ul>
-          <li>The credit is conditional on your lender permitting it.</li>
-          <li>You are responsible for telling your lender or mortgage broker about the credit before your mortgage is finalized. Narges gives you a one-page lender disclosure note to hand over when you sign the schedule.</li>
-          <li>If your lender does not permit the credit, the credit is not paid. Your BRA and Narges&rsquo;s services continue unchanged.</li>
-          <li>The credit is not a reduction of the purchase price unless your lender treats it as one, and it never changes the price in your Agreement of Purchase and Sale.</li>
+          <li>The gift is conditional on your lender permitting it.</li>
+          <li>You are responsible for telling your lender or mortgage broker about the gift before your mortgage is finalized. Narges gives you a one-page lender disclosure note to hand over when you sign the schedule.</li>
+          <li>If your lender does not permit the gift, the gift is not given. Your BRA and Narges&rsquo;s services continue unchanged.</li>
+          <li>The gift is not a reduction of the purchase price unless your lender treats it as one, and it never changes the price in your Agreement of Purchase and Sale.</li>
         </ul>
       </li>
       <li><h3>It is in writing</h3>
-        <p>The credit is only promised in the Ideal Buyer Program schedule attached to your BRA, signed by you, Narges and the brokerage. An ad, a conversation or this page does not create the promise on its own. If this page and your signed schedule ever differ, your schedule governs.</p>
+        <p>The gift is only promised in the Ideal Buyer Program schedule attached to your BRA, signed by you, Narges and the brokerage. An ad, a conversation or this page does not create the promise on its own. If this page and your signed schedule ever differ, your schedule governs.</p>
       </li>
       <li><h3>Tax</h3>
-        <p>Narges pays the credit from income she has already earned and paid HST on; it is her business expense, not the brokerage&rsquo;s. For most buyers purchasing a home to live in, a credit like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice. ${ph("[Confirmed by Narges's accountant on [date]]")}</p>
+        <p>Narges buys the gift from income she has already earned and paid HST on; it is her business expense, not the brokerage&rsquo;s. For most buyers purchasing a home to live in, a gift like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice. ${ph("[Confirmed by Narges's accountant on [date]]")}</p>
       </li>
       <li><h3>Changes and withdrawal</h3>
         <p>The Ideal Buyer Program may be modified or withdrawn for new agreements at any time. A schedule you have already signed keeps its terms until your BRA ends.</p>
@@ -22856,30 +22920,30 @@ ${chrome.header}
     <p class="ibp-eyebrow">Common questions</p>
     <h2>Asked at almost every signing.</h2>
     <div>
-      <details><summary>Is this legal?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Yes. Ontario&rsquo;s real estate regulator, RECO, recognizes that a salesperson may pay a rebate directly to a client, provided the details are reviewed and approved by the brokerage&rsquo;s Broker of Record, the arrangement is in writing before the offer, and every ad states the amount and when it is paid. That is exactly how this program is built.</p></details>
-      <details><summary>Who actually pays me?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Narges does, from her own share of the commission. Not the brokerage, not the seller. The brokerage approved the program and keeps a record of each payment.</p></details>
-      <details><summary>Does the credit lower my down payment?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The purchase price, the deposit and the down payment are between you, the seller and your lender. The credit arrives after closing.</p></details>
-      <details><summary>Can I get it as a discount on the price instead?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The credit is paid after closing. It is not applied to the purchase price.</p></details>
+      <details><summary>Is this legal?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Yes. Ontario&rsquo;s real estate regulator, RECO, recognizes that a salesperson may give a rebate or incentive directly to a client, provided the details are reviewed and approved by the brokerage&rsquo;s Broker of Record, the arrangement is in writing before the offer, and every ad states the amount and when it is given. That is exactly how this program is built.</p></details>
+      <details><summary>Who actually pays for it?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Narges does, from her own share of the commission. Not the brokerage, not the seller. The brokerage approved the program and keeps a record of each gift.</p></details>
+      <details><summary>Does the gift lower my down payment?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The purchase price, the deposit and the down payment are between you, the seller and your lender. The gift arrives after closing.</p></details>
+      <details><summary>Can I get it as cash, or as a discount on the price instead?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The gift is given after closing as gift cards from the retailer you choose. It is never cash, and it is not applied to the purchase price.</p></details>
       <details><summary>What if I buy a home listed by Narges?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>That purchase is excluded, because Narges would be representing both sides and the brokerage keeps those situations simple.</p></details>
-      <details><summary>What if I change my mind about the agent?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Ending the BRA before closing ends the credit too. Everything else about ending a BRA is in the agreement itself.</p></details>
+      <details><summary>What if I change my mind about the agent?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Ending the BRA before closing ends the gift too. Everything else about ending a BRA is in the agreement itself.</p></details>
       <details><summary>Who do I talk to?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Narges first. For anything about the brokerage&rsquo;s side of the program, the Broker of Record at Royal LePage Team Realty, ${ph("[Broker name, phone, email]")}.</p></details>
     </div>
   </section>
 
   <section class="ibp-section" id="who-stands-behind-it">
     <p class="ibp-eyebrow">Who stands behind it</p>
-    <h2>Paid by Narges. Approved by Royal LePage Team Realty.</h2>
+    <h2>Given by Narges. Approved by Royal LePage Team Realty.</h2>
     <div class="ibp-who">
-      <div><p class="k">Paid by</p><p class="v">Narges Shahsavarani, ${ph("[Registered title]")} &middot; <a href="mailto:narges@ottawaidealhomes.ca" style="color:#1d1d1f">narges@ottawaidealhomes.ca</a></p></div>
+      <div><p class="k">Given by</p><p class="v">Narges Shahsavarani, ${ph("[Registered title]")} &middot; <a href="mailto:narges@ottawaidealhomes.ca" style="color:#1d1d1f">narges@ottawaidealhomes.ca</a></p></div>
       <div><p class="k">Brokerage</p><p class="v">Royal LePage Team Realty, Brokerage &middot; ${ph("[Office address]")} &middot; ${ph("[Office phone]")}</p></div>
       <div><p class="k">Approved by</p><p class="v">${ph("[Broker of Record name]")}, Broker of Record, on ${ph("[Approval date]")}</p></div>
-      <div><p class="k">These terms</p><p class="v">Version ${ph("[2.0]")}, effective ${ph("[Effective date]")}. Earlier versions are available on request.</p></div>
+      <div><p class="k">These terms</p><p class="v">Version ${ph("[3.0]")}, effective ${ph("[Effective date]")}. Earlier versions are available on request.</p></div>
     </div>
     <p style="margin-top:22px"><a class="ibp-btn secondary" href="/buyers">&larr; Back to the Ideal Buyer Program</a></p>
   </section>
 
   <footer class="ibp-foot">
-    <p>$2,000 Closing Credit paid by Narges Shahsavarani, ${ph("[Registered title]")}, within 30 days after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Subject to minimum commission and lender approval. Not combinable with other offers. Conditions apply as set out on this page. ${IBP_SOLICIT_LINE}</p>
+    <p>$2,000 Welcome Home Gift, given as gift cards from the retailer of your choice by Narges Shahsavarani, ${ph("[Registered title]")}, within 30 days after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Subject to minimum commission and lender approval. Not combinable with other offers. Never given as cash. Conditions apply as set out on this page. ${IBP_SOLICIT_LINE}</p>
     <p class="ibp-brokerage">${IBP_BROKERAGE_LINE}</p>
   </footer>
 </main>
@@ -22895,8 +22959,7 @@ function ibpGuideEmailText({ name, attachments }) {
     `Hi ${first},`,
     `Thanks for asking for the Ottawa First-Time Buyer Guide. It is attached to this email as a PDF (${titles}): the buyer checklist, the house hunting tracker and the condo and status certificate questions, with a page on the Ideal Buyer Program.`,
     `It covers the journey from the first viewing to the day you get the keys. If you would like to go through it with someone who buys homes in Ottawa every week, book a free, no-obligation consultation: ${IBP_CALENDLY_URL}`,
-    `About the Ideal Buyer Program: when you buy with Narges as your buyer's representative under an exclusive Buyer Representation Agreement, Narges pays you a $2,000 closing credit after closing on qualifying purchases. Conditions apply, including a minimum commission and your lender permitting the credit. The full terms are at ${SITE_URL}/buyers/terms.`,
-    `Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage`,
+    `About the Ideal Buyer Program: when you buy with Narges as your buyer's representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift after closing on qualifying purchases: a gift card from the retailer you choose, for furniture, home improvements, movers or a professional clean (one $2,000 card, or two of $1,000). Conditions apply, including a minimum commission and your lender permitting the gift. The full terms are at ${SITE_URL}/buyers/terms.`,
   ].join("\n\n");
 }
 
@@ -22913,7 +22976,6 @@ function ottawaGuideEmailText({ name, attachments }) {
     `If you would like to go through it with someone who has lived in Ottawa for about 20 years and helps people move here every week, book a free, no-obligation relocation call: ${OTTAWA_GUIDE_CALENDLY_URL}`,
     `Free tools on ottawaidealhomes.ca: HAI (${SITE_URL}/hai), Home Evaluation (${SITE_URL}/home-evaluation) and the Mortgage Calculator (${SITE_URL}/mortgage-calculator).`,
     `This guide is general information, not legal, tax or financial advice. Confirm details with your lawyer, lender and the relevant government programs.`,
-    `Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage`,
   ].join("\n\n");
 }
 
@@ -23164,7 +23226,7 @@ ${chrome.headExtra}
 <style>${IBP_PAGE_CSS}
   .bg-toolbar { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:22px; }
   .bg-toolbar .ibp-btn { padding:11px 20px; font-size:14px; }
-  .bg-toc { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:22px; }
+  .bg-toc { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:clamp(24px,3vw,36px); }
   .bg-toc a { display:block; border:1px solid #e5e5ea; border-radius:16px; padding:16px 18px; text-decoration:none; background:#fbfbfd; }
   .bg-toc .k { color:#6e6e73; font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; display:block; margin-bottom:4px; }
   .bg-toc .t { font-size:16px; font-weight:600; color:#1d1d1f; display:block; }
@@ -23198,7 +23260,11 @@ ${chrome.headExtra}
   .bg-note { color:#6e6e73; font-size:14px; line-height:1.6; margin:12px 0 0 0; }
   @media (max-width:640px) { .bg-toc { grid-template-columns:1fr; } .bg-tracker li { flex-direction:column; align-items:flex-start; gap:8px; } }
   @media print {
-    header, footer, nav, .bg-toolbar, .ibp-final, .bg-reset, .bg-progress, [aria-hidden="true"] { display:none !important; }
+    header, footer, nav, .bg-toolbar, .ibp-final, .bg-reset, .bg-progress, [aria-hidden="true"], .ibp-hero-media video, .ibp-hero-media img, .ibp-hero-shade { display:none !important; }
+    .ibp-hero.ibp-hero-film { background:#fff; color:#000; }
+    .ibp-hero-media { height:auto; }
+    .ibp-hero-copy { position:static; width:auto; padding:0; }
+    .ibp-hero.ibp-hero-film h1, .ibp-hero.ibp-hero-film .ibp-sub, .ibp-hero.ibp-hero-film .ibp-eyebrow { color:#000; }
     body { color:#000; }
     .ibp-wrap { max-width:none; padding:0; }
     .ibp-section { padding-top:22px; break-inside:avoid; }
@@ -23212,32 +23278,43 @@ ${chrome.headExtra}
 <body>
 ${chrome.header}
 <div style="height:68px" aria-hidden="true"></div>
-<main class="ibp-wrap">
-  <section class="ibp-hero">
-    <p class="ibp-eyebrow">Free resource</p>
-    <h1>Ottawa First-Time Buyer Guide</h1>
-    <p class="ibp-sub">The checklists Narges uses with her own clients, from the first conversation to keys in hand. Tick things off here (this browser remembers), print it, or keep the PDF.</p>
-    <div class="bg-toolbar">
-      <a class="ibp-btn primary" href="${BUYER_GUIDE_PDF_PATH}" target="_blank" rel="noopener">Download the PDF</a>
-      <button class="ibp-btn secondary" type="button" id="bg-print">Print</button>
-      <a class="ibp-btn secondary" href="/buyers#ibp-guide">Email it to me</a>
+<main>
+  <!-- 2026-11-10: same film hero as /buyers (brand-shoot greeting clip, Narges at the open door with the keys) -->
+  <section class="ibp-hero ibp-hero-film">
+    <div class="ibp-hero-media">
+      <video class="ibp-hero-video" muted playsinline preload="none" poster="/media/v-greeting-poster.jpg" data-src="/media/v-greeting.mp4" data-once aria-label="Narges Shahsavarani welcomes you at the front door, keys in hand"></video>
+      <img class="ibp-hero-still" src="/media/v-greeting-poster.jpg" alt="Narges Shahsavarani at the front door of a home, keys in hand" fetchpriority="high" />
+      <div class="ibp-hero-shade" aria-hidden="true"></div>
+      <div class="ibp-hero-copy">
+        <p class="ibp-eyebrow">Free resource</p>
+        <h1>Ottawa First-Time Buyer Guide</h1>
+        <p class="ibp-sub">The checklists Narges uses with her own clients, from the first conversation to keys in hand. Tick things off here (this browser remembers), print it, or keep the PDF.</p>
+        <div class="bg-toolbar ibp-cta-row">
+          <a class="ibp-btn primary" href="${BUYER_GUIDE_PDF_PATH}" target="_blank" rel="noopener">Download the PDF</a>
+          <button class="ibp-btn secondary" type="button" id="bg-print">Print</button>
+          <a class="ibp-btn secondary" href="/buyers#ibp-guide">Email it to me</a>
+        </div>
+      </div>
     </div>
+    <script>${OIH_BGV_JS}</script>
+  </section>
+
+  <div class="ibp-wrap">
     <nav class="bg-toc" aria-label="In this guide">
-      <a href="#program"><span class="k">01</span><span class="t">The Ideal Buyer Program</span><span class="s">Expert buyer representation, plus a $2,000 closing credit paid after closing.</span></a>
+      <a href="#program"><span class="k">01</span><span class="t">The Ideal Buyer Program</span><span class="s">Expert buyer representation, plus a $2,000 Welcome Home Gift given after closing.</span></a>
       <a href="#checklist"><span class="k">02</span><span class="t">Buyer Checklist</span><span class="s">Your roadmap from first conversation to keys in hand.</span></a>
       <a href="#tracker"><span class="k">03</span><span class="t">House Hunting Tracker</span><span class="s">Score each home while it is still fresh in your mind.</span></a>
       <a href="#condo"><span class="k">04</span><span class="t">Condo &amp; Status Certificate Questions</span><span class="s">What to ask before you commit to a condominium.</span></a>
     </nav>
-  </section>
 
   <section class="ibp-section" id="program">
     <p class="ibp-eyebrow">01 &middot; The Ideal Buyer Program</p>
-    <h2>Expert buyer representation. Plus a $2,000 closing credit.</h2>
+    <h2>Expert buyer representation. Plus a $2,000 Welcome Home Gift.</h2>
     <div class="bg-band">
       <div class="amt">$2,000</div>
       <div class="txt">
-        <p><strong>Paid after closing. Funded by Narges personally.</strong> When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges pays you a flat $2,000 CAD closing credit from her own share of the commission, within 30 days after closing. It is sized for the costs that land in the last two weeks of a purchase: land transfer tax, legal fees, title insurance, moving.</p>
-        <p>The program schedule is signed with your Buyer Representation Agreement before any offer; it applies only when the brokerage receives the full buyer-side commission at or above the program minimum, and only if your lender permits it. Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers. <a href="/buyers">How the program works</a> &middot; <a href="/buyers/terms">Full terms</a></p>
+        <p><strong>Given after closing. Funded by Narges personally. Retailer of your choice.</strong> When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift from her own share of the commission, within 30 days after closing: a gift card from the retailer you choose, for the things that make the house yours. Furniture from Leon&rsquo;s or The Brick, improvements from Home Depot or RONA, a moving company, a professional clean. One $2,000 card from one retailer, or two $1,000 cards from two.</p>
+        <p>The program schedule is signed with your Buyer Representation Agreement before any offer; it applies only when the brokerage receives the full buyer-side commission at or above the program minimum, and only if your lender permits it. Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers, and never given as cash. <a href="/buyers">How the program works</a> &middot; <a href="/buyers/terms">Full terms</a></p>
       </div>
     </div>
   </section>
@@ -23284,6 +23361,7 @@ ${chrome.header}
     <p class="ibp-brokerage">${IBP_BROKERAGE_LINE}</p>
     <p>${IBP_SOLICIT_LINE}</p>
   </footer>
+  </div>
 </main>
 ${chrome.footer}
 <script>
@@ -23435,7 +23513,7 @@ async function handleBuyersGuideApi(request, env) {
         to: email,
         subject: "We've received your guide request — Ottawa Ideal Homes",
         heading: "Your guide request is in",
-        bodyHtml: `<p style="margin:0 0 12px 0;">Thanks for asking for the Ottawa First-Time Buyer Guide. The PDF could not be attached automatically, so Narges will send it to you personally.</p><p style="margin:0;">The Ideal Buyer Program: a $2,000 closing credit paid after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Full terms at <a href="${SITE_URL}/buyers/terms" style="color:#1d1d1f;">ottawaidealhomes.ca/buyers/terms</a>. Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage.</p>`,
+        bodyHtml: `<p style="margin:0 0 12px 0;">Thanks for asking for the Ottawa First-Time Buyer Guide. The PDF could not be attached automatically, so Narges will send it to you personally.</p><p style="margin:0;">The Ideal Buyer Program: a $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Full terms at <a href="${SITE_URL}/buyers/terms" style="color:#1d1d1f;">ottawaidealhomes.ca/buyers/terms</a>. Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage.</p>`,
         ctaText: "Book a Free Consultation",
         ctaUrl: IBP_CALENDLY_URL,
       });
@@ -24644,7 +24722,7 @@ const LISTING_MEDIA_CHUNKED = { "l-251-tofino-private-reel.mp4": { size: 3683050
 // SHA-256 is the local file's, and the stored size must equal DOC_LIBRARY's "bytes". The response
 // reads both keys back so the caller can prove the upload without an admin session.
 const DOCLIB_SEED_HASHES = {
-  "guide-ottawa-first-time-buyer": "7ca159c15b5c8e438f0ea4028161e5399a35f970e0710dda964aae7a0815bdf5",
+  "guide-ottawa-first-time-buyer": "ddf5630aff70b0893dc443cb4467c385395f98c92ce0b567ace8a667e74d0cd2",  // 2026-11-10 Welcome Home Gift wording
   "guide-ultimate-ottawa": "0b0517f01ec567b4a0ae82f07aceb0cf7e9986dabfd89712d7eac07b5ab244ae",
 };
 async function sha256Hex(buf) {
@@ -42496,8 +42574,8 @@ const BUYERS_GUIDE_CONTENT = {
   // Ideal Buyer Program band (2026-10-15) — reuses the Seller's Guide valuation-band renderer.
   valuation: {
     eyebrow: "IDEAL BUYER PROGRAM",
-    title: "Ottawa's buyer specialist. Plus a $2,000 closing credit.",
-    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 closing credit paid after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply.",
+    title: "Ottawa's buyer specialist. Plus a $2,000 Welcome Home Gift.",
+    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply.",
     cta: "See the Ideal Buyer Program",
     ctaHref: "/buyers",
   },
@@ -42798,8 +42876,8 @@ const FIRST_TIME_BUYERS_CONTENT = {
   // Ideal Buyer Program band (2026-10-15) — reuses the Seller's Guide valuation-band renderer.
   valuation: {
     eyebrow: "IDEAL BUYER PROGRAM",
-    title: "Ottawa's buyer specialist. Plus a $2,000 closing credit.",
-    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 closing credit paid after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply.",
+    title: "Ottawa's buyer specialist. Plus a $2,000 Welcome Home Gift.",
+    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply.",
     cta: "See the Ideal Buyer Program",
     ctaHref: "/buyers",
   },
@@ -55706,7 +55784,7 @@ async function syncMailboxToInquiries(env, { reason = "cron", maxMessages = 200,
 // keeps the thread (same conversation in Outlook); the draft's body is then replaced with ours.
 async function sendMailViaGraph(env, { to, cc = [], subject, message, replyToGraphId = null, attachments = [] }) {
   const paragraphs = String(message || "").split(/\n{2,}/).map((p) => `<p style="margin:0 0 12px 0;">${escapeHtml(p).replace(/\n/g, "<br />")}</p>`).join("");
-  const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:14.5px;line-height:1.5;color:#1d1d1f;">${paragraphs}<p style="margin:18px 0 0 0;color:#6e6e73;font-size:13px;line-height:1.5;">Narges Shahsavarani<br />Ottawa Ideal Homes &middot; ${escapeHtml(PHONE_DISPLAY)}<br />${escapeHtml(SITE_URL.replace(/^https?:\/\//, ""))}</p></div>`;
+  const html = `<div style="font-family:Calibri,Arial,sans-serif;font-size:14.5px;line-height:1.5;color:#1d1d1f;">${paragraphs}${emailSignatureHtml({ topMargin: 22 })}</div>`;
   const rcpt = (list) => [].concat(list || []).filter(Boolean).map((e) => ({ emailAddress: { address: String(e).trim() } }));
   const toRecipients = rcpt(to);
   const ccRecipients = rcpt(cc);
