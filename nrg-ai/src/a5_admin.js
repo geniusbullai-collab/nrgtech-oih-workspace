@@ -244,6 +244,8 @@ async function routeA5Admin(request, env, session, path) {
   if (path === "/admin/customers" && request.method === "GET") return handleA5CustomersPage(request, env, session);
   const up = path.match(/^\/api\/admin\/assets\/([a-z0-9][a-z0-9._-]{0,80})$/i);
   if (up && request.method === "PUT") return handleA5AssetUpload(request, env, up[1]);
+  const bu = path.match(/^\/api\/admin\/brand\/(\d{1,9})\/([a-z0-9][a-z0-9._-]{0,80})$/i);
+  if (bu && request.method === "PUT") return agAdminBrandUpload(request, env, bu[1], bu[2], new URL(request.url)); /* staff seed of a tenant's brand files (scripts/seed_brand_oih.py) */
   const w = path.match(/^\/api\/admin\/waitlist\/(\d+)\/status$/);
   if (w && request.method === "POST") return handleA5WaitlistStatus(request, env, w[1]);
   const wx = path.match(/^\/api\/admin\/waitlist\/(\d+)\/extend$/);

@@ -96,6 +96,11 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .steps li { margin: 4px 0; }
 .setup-banner { background: var(--indigo-soft); color: var(--ink); border-radius: 14px; padding: 11px 14px; font-size: 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; cursor: pointer; border: 0; width: 100%; text-align: left; font: inherit; }
 .status-dot.on { background: var(--teal); opacity: 1; }
+.brand img.tmark { width: 24px; height: 24px; object-fit: contain; border-radius: 6px; }
+.tile { background: #ffffff; border: 1px solid var(--line); border-radius: 12px; min-height: 96px; display: flex; align-items: center; justify-content: center; padding: 10px; }
+.tile img { max-width: 100%; max-height: 110px; object-fit: contain; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; color: var(--ink-2); flex: none; }
+.chip.on { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
 /* sign-in */
 .auth { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px)); gap: 18px; }
 .auth h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; margin: 0; line-height: 1.15; }
@@ -139,7 +144,7 @@ const AG_APP_HTML = `<!DOCTYPE html>
 
 function agentAppClient() {
   var window = globalThis, document = window.document, navigator = window.navigator;
-  var state = { user: null, access: null, setup: null, setupOpen: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
+  var state = { user: null, access: null, setup: null, setupOpen: null, brand: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
   (function() {
     try {
       var q = new URLSearchParams(window.location.search);
@@ -221,7 +226,7 @@ function agentAppClient() {
       e.preventDefault(); err.textContent = ""; btn.disabled = true;
       api("/api/auth/verify", { email: email, code: code.value }).then(function(d) {
         btn.disabled = false;
-        if (d.ok) { state.user = d.user; state.access = d.access || null; state.tab = "chat"; if (d.access && d.access.allowed === false) render(); else loadSetup(function(s) { if (s.ok && !s.hidden && !s.complete) state.tab = "setup"; loadHistory(); }); } else err.textContent = d.error || "Something went wrong.";
+        if (d.ok) { state.user = d.user; state.access = d.access || null; state.tab = "chat"; applyBrandLinks(); if (d.access && d.access.allowed === false) render(); else loadSetup(function(s) { if (s.ok && !s.hidden && !s.complete) state.tab = "setup"; loadHistory(); }); } else err.textContent = d.error || "Something went wrong.";
       });
     } }, [h("div", { class: "field" }, [h("label", { for: "code" }, "6-digit code"), code]), err, btn]);
     app.innerHTML = "";
@@ -276,13 +281,14 @@ function agentAppClient() {
     app.innerHTML = "";
     var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
     app.appendChild(h("div", { class: "top" }, [
-      h("div", { class: "brand", html: MESH + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up" }[state.tab] + "</span>" }),
+      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand" }[state.tab] + "</span>" }),
       h("button", { class: "avatar", "aria-label": "Profile and settings", onclick: function() { go("more"); } }, initials)
     ]));
     var view = h("div", { class: "view", id: "view" });
     app.appendChild(view);
     if (state.tab === "chat") renderChat(view);
     else if (state.tab === "setup") renderSetup(view);
+    else if (state.tab === "brand") renderBrand(view);
     else if (state.tab === "today") renderToday(view);
     else if (state.tab === "clients") renderClients(view);
     else renderMore(view);
@@ -373,6 +379,7 @@ function agentAppClient() {
       var open = state.setupOpen === (it.go || "").replace("setup:", "") && /^setup:/.test(it.go || "");
       var action = it.done ? h("span", { class: "due" }, "Done") : it.pending ? h("span", { class: "due" }, "Pending NRGTech")
         : it.go === "more" ? h("button", { class: "btn", onclick: function() { go("more"); } }, "Open")
+        : it.go === "brand" ? h("button", { class: "btn pri", onclick: function() { state.brand = null; go("brand"); } }, "Open")
         : it.go === "chat" ? h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = it.prompt || ""; ta.focus(); } }, 60); } }, "Open")
         : h("button", { class: "btn" + (open ? "" : " pri"), onclick: function() { state.setupOpen = open ? null : it.go.replace("setup:", ""); render(); } }, open ? "Close" : "Set up");
       list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "status-dot" + (it.done ? " on" : it.pending ? " pending" : "") }), h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, it.label + (it.optional && !it.done ? " (optional)" : "")), h("div", { class: "sub" }, it.why)]), action,
@@ -496,6 +503,10 @@ function agentAppClient() {
       return f.url ? h("a", { class: "item", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
     })) : h("div", { class: "sub" }, "Nothing found with that name.")]);
     if (c.type === "texts") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.texts.length), c.texts.length ? h("div", { class: "list", style: "border:0" }, c.texts.map(function(t) { return textRow(t, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+    if (c.type === "brand") return h("div", { class: "card" }, [h("span", { class: "k" }, "Brand kit · " + c.name), c.tagline ? h("div", { class: "t" }, c.tagline) : null, c.rationale ? h("div", { class: "body" }, c.rationale) : null,
+      h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, [c.mark_url ? h("img", { src: bu(c.mark_url), alt: "", style: "width:44px;height:44px;object-fit:contain" }) : null].concat((c.palette || []).map(function(hex) { return h("span", { style: "display:inline-block;width:26px;height:26px;border-radius:50%;background:" + hex + ";border:1px solid var(--line)" }); }))),
+      c.fonts ? h("div", { class: "sub" }, c.fonts.heading + " / " + c.fonts.body) : null,
+      h("div", { class: "row-btns" }, [h("button", { class: "btn pri", onclick: function() { state.brand = null; go("brand"); } }, "Open Brand")])]);
     if (c.type === "__never__") { return null;
     }
     if (c.type === "listings") {
@@ -715,6 +726,7 @@ function agentAppClient() {
       h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
       h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
     ]));
+    view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { state.brand = null; go("brand"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Brand and signature"), h("div", { class: "sub" }, (u.signature === "unset" ? "Set up your email signature" : "Signature " + (u.signature === "none" ? "off" : "on")) + " · logo, colours, fonts, brand kit, app icon")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("h2", { class: "sec" }, "Your plan"));
     view.appendChild(planCard());
     view.appendChild(h("button", { class: "item", onclick: function() { openSetup(null); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Set-up checklist"), h("div", { class: "sub" }, state.setup ? state.setup.done + " of " + state.setup.total + " done" : "Connections, texting number, MLS® feed, team")]), h("span", { class: "due" }, "Open")]));
@@ -763,6 +775,202 @@ function agentAppClient() {
     view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent · by NRGTech"));
   }
 
+  /* ---------- Brand and signature (2026-11-10) ---------- */
+  function bu(u) { return u ? String(u).replace(/^https:\/\/app\.nrgtech\.ca/, "") : u; }
+  function loadBrand(cb) { api("/api/brand").then(function(d) { if (d.ok) { state.brand = d; if (state.user) { state.user.brand = state.user.brand || {}; state.user.brand.mark_url = d.brand.mark ? d.brand.mark.url : d.brand.logo ? d.brand.logo.url : null; state.user.brand.icon = !!(d.brand.icon && d.brand.icon.on); applyBrandLinks(); } } if (cb) cb(d); }); }
+  function putFile(path, blob, type) {
+    return fetch(path, { method: "PUT", credentials: "same-origin", headers: { "content-type": type || blob.type || "application/octet-stream" }, body: blob }).then(function(r) { return r.json(); }).catch(function() { return { ok: false, error: "Upload failed. Check your connection." }; });
+  }
+  function pickFile(accept, cb) { var inp = h("input", { type: "file", accept: accept, style: "display:none" }); inp.onchange = function() { if (inp.files && inp.files[0]) cb(inp.files[0]); inp.remove(); }; document.body.appendChild(inp); inp.click(); }
+  function safeName(name) { return String(name || "file").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[^a-z0-9]+/, "").slice(0, 80) || "file"; }
+  function brandFontsReady(b, cb) {
+    var css = b.fonts && b.fonts.google_css, old = document.getElementById("brandFonts");
+    if (!css) { if (old) old.remove(); cb(); return; }
+    if (!old || old.getAttribute("href") !== css) { if (old) old.remove(); document.head.appendChild(h("link", { id: "brandFonts", rel: "stylesheet", href: css })); }
+    var fam = b.fonts.heading || b.fonts.body;
+    (document.fonts && fam ? document.fonts.load("700 40px '" + fam + "'").catch(function() {}) : Promise.resolve()).then(function() { setTimeout(cb, 80); });
+  }
+  function loadImage(url, cb) { if (!url) { cb(null); return; } var img = document.createElement("img"); img.crossOrigin = "anonymous"; img.onload = function() { cb(img); }; img.onerror = function() { cb(null); }; img.src = bu(url) + (url.indexOf("?") < 0 ? "?v=" + Date.now() : ""); }
+  /* Composes one PNG on a canvas: optional background, the mark fitted into a box, optional wordmark text in the brand's heading font. */
+  function compose(spec, cb) {
+    var c = document.createElement("canvas"); c.width = spec.w; c.height = spec.h; var x = c.getContext("2d");
+    if (spec.bg) { x.fillStyle = spec.bg; x.fillRect(0, 0, spec.w, spec.h); }
+    var tw = 0;
+    if (spec.text) {
+      var size = spec.text.size; x.textBaseline = "middle";
+      do { x.font = spec.text.weight + " " + size + "px '" + spec.text.font + "', Georgia, serif"; if ("letterSpacing" in x) x.letterSpacing = Math.round(spec.text.ls * size) + "px"; tw = x.measureText(spec.text.str).width + (spec.text.ls * size * spec.text.str.length); size -= 4; } while (tw > spec.text.maxw && size > 12);
+    }
+    var box = spec.box;
+    if (spec.img && box) {
+      var iw = spec.img.naturalWidth || spec.img.width || 1, ih = spec.img.naturalHeight || spec.img.height || 1, s = Math.min(box.w / iw, box.h / ih), dw = iw * s, dh = ih * s;
+      var bx = box.x, by = box.y;
+      if (spec.text && spec.text.centre) { var total = dw + spec.text.gap + tw; bx = (spec.w - total) / 2; spec.text.x = bx + dw + spec.text.gap; }
+      x.drawImage(spec.img, bx + (box.w - dw) / 2 * (spec.text && spec.text.centre ? 0 : 1), by + (box.h - dh) / 2, dw, dh);
+    }
+    if (spec.text) { x.fillStyle = spec.text.color; x.textAlign = spec.text.align || "left"; x.fillText(spec.text.str, spec.text.x, spec.text.y); }
+    c.toBlob(function(b) { cb(b, c); }, "image/png");
+  }
+  function downloadBlob(blob, name) { var a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  function brandColours(b) { var d = { primary: "#1f7d90", accent: "#6b79d6", ink: "#13131a", muted: "#6b6e7a", surface: "#ffffff" }, out = {}; Object.keys(d).forEach(function(k) { out[k] = (b.colors && b.colors[k]) || d[k]; }); return out; }
+  function wordmarkSpec(b) { var k = b.kit; var str = k && k.wordmark && k.wordmark.text ? k.wordmark.text : b.name; if (!k || k.wordmark.case === "upper") str = str.toUpperCase(); return { str: str, font: b.fonts.heading || "Inter", weight: k && k.wordmark ? k.wordmark.weight : 700, ls: k && k.wordmark ? k.wordmark.letter_spacing : 0.04, color: brandColours(b).ink }; }
+  /* The set of images a brand needs, composed from the mark and the wordmark. Each returns a PNG blob. */
+  function brandRenders(b, img, cb) {
+    var col = brandColours(b), wm = wordmarkSpec(b), jobs = [], out = {};
+    var text = function(extra) { return Object.assign({}, wm, extra); };
+    jobs.push(["logo.png", { w: 2400, h: 600, bg: null, img: img, box: { x: 0, y: 60, w: 480, h: 480 }, text: text({ size: 220, maxw: 1800, x: 560, y: 300 }) }]);
+    jobs.push(["profile-light.png", { w: 1080, h: 1080, bg: col.surface, img: img, box: { x: 190, y: 190, w: 700, h: 700 } }]);
+    jobs.push(["profile-colour.png", { w: 1080, h: 1080, bg: col.primary, img: img, box: { x: 190, y: 190, w: 700, h: 700 } }]);
+    jobs.push(["cover-linkedin.png", { w: 1584, h: 396, bg: col.surface, img: img, box: { x: 0, y: 98, w: 200, h: 200 }, text: text({ size: 96, maxw: 1000, y: 198, centre: true, gap: 40 }) }]);
+    jobs.push(["cover-facebook.png", { w: 820, h: 312, bg: col.surface, img: img, box: { x: 0, y: 86, w: 140, h: 140 }, text: text({ size: 64, maxw: 540, y: 156, centre: true, gap: 28 }) }]);
+    jobs.push(["story-instagram.png", { w: 1080, h: 1920, bg: col.primary, img: img, box: { x: 240, y: 560, w: 600, h: 600 }, text: text({ size: 80, maxw: 900, x: 540, y: 1300, align: "center", color: col.surface }) }]);
+    jobs.push(["email-header.png", { w: 1200, h: 240, bg: col.surface, img: img, box: { x: 0, y: 50, w: 140, h: 140 }, text: text({ size: 72, maxw: 820, y: 120, centre: true, gap: 32 }) }]);
+    jobs.push(["siglogo.png", { w: 256, h: 256, bg: null, img: img, box: { x: 8, y: 8, w: 240, h: 240 } }]);
+    var i = 0;
+    (function next() { if (i >= jobs.length) { cb(out); return; } var j = jobs[i++]; compose(j[1], function(blob) { out[j[0]] = blob; next(); }); })();
+  }
+  function iconRenders(img, bg, cb) {
+    var out = {}, sizes = [512, 192, 180], i = 0;
+    (function next() { if (i >= sizes.length) { cb(out); return; } var s = sizes[i++], pad = Math.round(s * 0.17); compose({ w: s, h: s, bg: bg, img: img, box: { x: pad, y: pad, w: s - 2 * pad, h: s - 2 * pad } }, function(blob) { out["icon-" + s + ".png"] = blob; next(); }); })();
+  }
+  function applyBrandLinks() {
+    var b = state.user && state.user.brand, t = state.user && state.user.tenant ? state.user.tenant.id : 0;
+    var man = document.querySelector("link[rel=manifest]"), ico = document.querySelector("link[rel=icon]"), touch = document.querySelector("link[rel=apple-touch-icon]");
+    if (b && b.icon && t) {
+      if (man) man.setAttribute("href", "/manifest.webmanifest?t=" + t);
+      if (ico) ico.setAttribute("href", "/brand/" + t + "/icon-192.png");
+      if (touch) touch.setAttribute("href", "/brand/" + t + "/icon-180.png");
+    } else {
+      if (man) man.setAttribute("href", "/manifest.webmanifest");
+      if (ico) ico.setAttribute("href", "/icon-192.png");
+      if (touch) touch.setAttribute("href", "/apple-touch-icon.png");
+    }
+  }
+  function sigPreviewFrame(html) {
+    var f = h("iframe", { sandbox: "allow-same-origin", title: "Signature preview", /* no scripts; same-origin only so the hosted logo loads */ style: "width:100%;height:170px;border:1px solid var(--line);border-radius:12px;background:#fff" });
+    f.srcdoc = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"color-scheme\" content=\"light\"><style>body{margin:14px;background:#fff;color:#1d1d1f;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px}</style></head><body>" + (html ? html.replace(/https:\/\/app\.nrgtech\.ca\//g, "/") : "<p style=\"color:#6e6e73;font-size:13px;margin:0\">No signature yet.</p>") + "</body></html>"; /* bu(): same-origin image paths so the preview also works on the local server */
+    return f;
+  }
+  function renderBrand(view) {
+    var d = state.brand;
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    if (!d) { view.appendChild(h("div", { class: "empty" }, "Loading…")); loadBrand(function() { render(); }); return; }
+    var b = d.brand, owner = d.owner, col = brandColours(b), note = h("div", { class: "note", role: "status" });
+    var refresh = function(resp) { if (resp && resp.ok && resp.brand) { d.brand = resp.brand; } if (resp && resp.ok && resp.preview !== undefined) d.preview = resp.preview; if (resp && resp.ok && resp.signature) d.signature = resp.signature; loadBrand(function() { render(); }); };
+    view.appendChild(h("div", { class: "hello" }, "Brand and signature"));
+    view.appendChild(h("p", { class: "summary" }, "Your logo, colours, fonts and email signature, used on everything NRG Agent writes and sends for you." + (owner ? "" : " Your account owner manages the brand; the signature is yours.")));
+    /* ----- email signature (every user) ----- */
+    view.appendChild(h("h2", { class: "sec" }, "Email signature"));
+    var sig = d.signature, fields = Object.assign({}, sig.fields), layout = sig.layout;
+    var sigCard = h("div", { class: "card" });
+    var modeText = sig.mode === "generated" ? "On: made by NRG Agent (" + layout + ")." : sig.mode === "upload" ? "On: your uploaded image." : sig.mode === "html" ? "On: your own HTML signature." : sig.mode === "none" ? "Off: no signature is added." : "Not set yet: emails go out without a signature.";
+    sigCard.appendChild(h("div", { class: "sub" }, modeText + " Added under every email NRG Agent sends from your mailbox."));
+    var frame = sigPreviewFrame(d.preview); sigCard.appendChild(frame);
+    var chips = h("div", { class: "chips", style: "margin-top:4px" }), chipEls = {};
+    var previewTimer = null, livePreview = function() { clearTimeout(previewTimer); previewTimer = setTimeout(function() { api("/api/signature/preview", { layout: layout, fields: fields }).then(function(r) { if (r.ok) { frame.remove(); frame = sigPreviewFrame(r.html); sigCard.insertBefore(frame, chips); } }); }, 350); };
+    (d.layouts || ["classic", "stacked", "minimal"]).forEach(function(l) { var c = h("button", { class: "chip" + (l === layout ? " on" : ""), onclick: function() { layout = l; Object.keys(chipEls).forEach(function(k) { chipEls[k].className = "chip" + (k === layout ? " on" : ""); }); livePreview(); } }, l.charAt(0).toUpperCase() + l.slice(1)); chipEls[l] = c; chips.appendChild(c); });
+    sigCard.appendChild(chips);
+    var fld = function(key, label, ph) { var inp = h("input", { value: fields[key] || "", placeholder: ph || "", autocomplete: "off" }); inp.oninput = function() { fields[key] = inp.value; livePreview(); }; return h("div", { class: "field" }, [h("label", {}, label), inp]); };
+    sigCard.appendChild(h("div", { class: "sub" }, "Name " + (d.me.name || "(add it under Your profile)") + " · " + d.me.email + (d.me.brokerage ? " · " + d.me.brokerage : " · add your brokerage under Your profile")));
+    sigCard.appendChild(fld("title", "Title", "REALTOR®, Broker, Sales Representative…"));
+    sigCard.appendChild(fld("phone", "Phone", "(613) 555 0100"));
+    sigCard.appendChild(fld("website", "Website", "yourbrokerage.ca"));
+    sigCard.appendChild(fld("address", "Office address", "123 Main Street, Ottawa"));
+    sigCard.appendChild(fld("extra", "Extra line", "Licence number, team name, languages…"));
+    var useBtn = h("button", { class: "btn pri", onclick: function() { useBtn.disabled = true; note.textContent = "Saving…"; api("/api/signature", { mode: "generated", layout: layout, fields: fields }).then(function(r) { useBtn.disabled = false; note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "Use this signature");
+    var upBtn = h("button", { class: "btn", onclick: function() { pickFile(".png,.jpg,.jpeg,.gif,.html,.htm", function(f) { note.textContent = "Uploading…"; putFile("/api/signature/file?name=" + encodeURIComponent(safeName(f.name)), f, f.type).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); }); } }, "Upload my own");
+    var pasteBox = h("div", { style: "display:none;width:100%" }), ta = h("textarea", { rows: "5", placeholder: "Paste the HTML of your signature (from Outlook, Gmail or a signature tool)", style: "width:100%;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" });
+    pasteBox.appendChild(ta); pasteBox.appendChild(h("div", { class: "row-btns", style: "margin-top:8px" }, [h("button", { class: "btn pri", onclick: function() { note.textContent = "Saving…"; api("/api/signature", { mode: "html", html: ta.value }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "Save HTML")]));
+    var pasteBtn = h("button", { class: "btn", onclick: function() { pasteBox.style.display = pasteBox.style.display === "none" ? "" : "none"; } }, "Paste HTML");
+    var offBtn = h("button", { class: "btn", onclick: function() { api("/api/signature", { mode: "none" }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "No signature");
+    sigCard.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [useBtn, upBtn, pasteBtn, offBtn]));
+    sigCard.appendChild(pasteBox);
+    sigCard.appendChild(h("div", { class: "sub" }, b.siglogo || b.mark || b.logo ? "The logo in it is your signature logo (a PNG made from your mark)." : "Add a mark or logo below and it appears in the signature."));
+    sigCard.appendChild(note);
+    view.appendChild(sigCard);
+    /* ----- the brand ----- */
+    view.appendChild(h("h2", { class: "sec" }, "Your brand"));
+    var bnote = h("div", { class: "note", role: "status" });
+    var bcard = h("div", { class: "card" });
+    var tile = function(label, rec, kind, accept) {
+      var box = h("div", { class: "tile" }, rec ? h("img", { src: bu(rec.url), alt: label }) : h("span", { class: "sub" }, "None yet"));
+      var btns = owner ? h("div", { class: "row-btns" }, [h("button", { class: "btn", onclick: function() { pickFile(accept, function(f) { bnote.textContent = "Uploading " + label.toLowerCase() + "…"; putFile("/api/brand/file?kind=" + kind + "&name=" + encodeURIComponent(kind + "." + (safeName(f.name).split(".").pop() || "png")), f, f.type).then(function(r) { bnote.textContent = r.error || (label + " saved."); if (r.ok) refresh(r); }); }); } }, rec ? "Replace" : "Upload"),
+        rec ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Remove the " + label.toLowerCase() + "?")) return; api("/api/brand/file/delete", { name: rec.name }).then(function(r) { if (r.ok) refresh(r); }); } }, "Remove") : null]) : null;
+      return h("div", { style: "flex:1 1 150px;display:flex;flex-direction:column;gap:6px" }, [h("div", { class: "k" }, label), box, btns]);
+    };
+    bcard.appendChild(h("div", { style: "display:flex;gap:12px;flex-wrap:wrap" }, [tile("Logo", b.logo, "logo", ".png,.svg,.jpg,.jpeg,.webp"), tile("Mark", b.mark, "mark", ".png,.svg,.jpg,.jpeg,.webp")]));
+    bcard.appendChild(h("div", { class: "sub" }, "Logo: the full logo (mark + name). Mark: the square symbol alone, used for the app icon, profile pictures and the signature. PNG with a transparent background or SVG."));
+    var nameIn = h("input", { value: b.name || "", placeholder: "Business or team name", disabled: !owner }), tagIn = h("input", { value: b.tagline || "", placeholder: "Tagline", disabled: !owner });
+    bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Name"), nameIn])); bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Tagline"), tagIn]));
+    var colInputs = {}, sw = h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" });
+    ["primary", "accent", "ink", "muted", "surface"].forEach(function(k) {
+      var ci = h("input", { type: "color", value: col[k], disabled: !owner, style: "width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px" }), tx = h("input", { value: b.colors[k] || "", placeholder: col[k], disabled: !owner, style: "width:92px;font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)" });
+      ci.oninput = function() { tx.value = ci.value; }; tx.oninput = function() { if (/^#[0-9a-f]{6}$/i.test(tx.value)) ci.value = tx.value; };
+      colInputs[k] = tx; sw.appendChild(h("div", { style: "display:flex;flex-direction:column;gap:4px;align-items:flex-start" }, [h("span", { class: "k" }, k), h("div", { style: "display:flex;gap:6px;align-items:center" }, [ci, tx])]));
+    });
+    bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Colours"), sw]));
+    var fh = h("input", { value: b.fonts.heading || "", placeholder: "Headline font (Google Fonts name)", disabled: !owner }), fb = h("input", { value: b.fonts.body || "", placeholder: "Body font (Google Fonts name)", disabled: !owner });
+    bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Fonts"), fh, fb]));
+    if (owner) bcard.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { var colors = {}; Object.keys(colInputs).forEach(function(k) { colors[k] = colInputs[k].value.trim(); }); bnote.textContent = "Saving…"; api("/api/brand", { name: nameIn.value, tagline: tagIn.value, colors: colors, fonts: { heading: fh.value, body: fb.value } }).then(function(r) { bnote.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "Save brand"), bnote]));
+    view.appendChild(bcard);
+    /* ----- create a kit ----- */
+    if (owner) {
+      view.appendChild(h("h2", { class: "sec" }, b.kit ? "Make a new brand kit" : "Create a brand kit"));
+      var kin = function(ph, rows) { return rows ? h("textarea", { rows: String(rows), placeholder: ph, style: "width:100%;font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" }) : h("input", { placeholder: ph }); };
+      var kName = kin("Business or team name"), kTag = kin("A tagline idea (optional)"), kAbout = kin("What you do, who for, your areas, what makes you different", 3), kStyle = kin("Three style words: warm, modern, luxury, minimal, bold…"), kCol = kin("Colour wishes (optional)"), kAvoid = kin("Anything to avoid (optional)");
+      kName.value = b.name || ""; kTag.value = b.tagline || "";
+      var kNote = h("div", { class: "note", role: "status" }), kBtn = h("button", { class: "btn pri" }, b.kit ? "Make another kit" : "Create my brand kit");
+      kBtn.onclick = function() { if (!kName.value.trim()) { kNote.textContent = "The business name is needed."; return; } kBtn.disabled = true; kNote.textContent = "Designing… this takes about a minute."; api("/api/brand/generate", { business_name: kName.value.trim(), tagline: kTag.value.trim(), about: kAbout.value.trim(), style: kStyle.value.trim(), colours: kCol.value.trim(), avoid: kAvoid.value.trim() }).then(function(r) { kBtn.disabled = false; kNote.textContent = r.text || r.error || ""; if (r.ok) { state.brandJustMade = true; refresh(r); } }); };
+      view.appendChild(h("div", { class: "card" }, [h("div", { class: "sub" }, "NRG Agent's designer makes a palette, a type pairing, a vector mark, a wordmark, voice rules and a social bio from a short brief. You can also ask for it in chat. " + (d.limits ? d.limits.kits_per_day + " kits a day." : "")),
+        h("div", { class: "field" }, [h("label", {}, "Name"), kName]), h("div", { class: "field" }, [h("label", {}, "Tagline idea"), kTag]), h("div", { class: "field" }, [h("label", {}, "About the business"), kAbout]), h("div", { class: "field" }, [h("label", {}, "Style"), kStyle]), h("div", { class: "field" }, [h("label", {}, "Colours"), kCol]), h("div", { class: "field" }, [h("label", {}, "Avoid"), kAvoid]),
+        h("div", { class: "row-btns", style: "align-items:center" }, [kBtn, kNote])]));
+    }
+    if (b.kit) {
+      var k = b.kit;
+      view.appendChild(h("h2", { class: "sec" }, "Your kit"));
+      view.appendChild(h("div", { class: "card" }, [h("div", { class: "t" }, k.name + (k.tagline ? " · " + k.tagline : "")), k.rationale ? h("div", { class: "body" }, k.rationale) : null,
+        h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, Object.keys(k.palette).map(function(key) { return h("span", { class: "pill", style: "background:" + k.palette[key].hex + ";color:" + (key === "surface" || key === "muted" ? "#111" : "#fff") + ";border:1px solid var(--line)" }, key + " " + k.palette[key].hex); })),
+        h("div", { class: "sub" }, "Fonts: " + k.fonts.heading + " for headlines, " + k.fonts.body + " for text."), k.voice && k.voice.length ? h("div", { class: "sub" }, "Voice: " + k.voice.join(" ")) : null,
+        h("div", { class: "row-btns" }, [h("a", { class: "btn", href: "/api/brand/kit", target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open the brand kit page")])]));
+    }
+    /* ----- downloads + saving renders ----- */
+    var markRec = b.mark || b.logo;
+    if (markRec) {
+      view.appendChild(h("h2", { class: "sec" }, "Logo, social and email images"));
+      var dNote = h("div", { class: "note", role: "status" }), dBtns = h("div", { class: "row-btns" });
+      var withRenders = function(cb) { dNote.textContent = "Rendering…"; brandFontsReady(b, function() { loadImage(markRec.url, function(img) { if (!img) { dNote.textContent = "Couldn't load the mark."; return; } brandRenders(b, img, function(out) { dNote.textContent = ""; cb(out); }); }); }); };
+      [["logo.png", "Logo PNG"], ["profile-light.png", "Profile (light)"], ["profile-colour.png", "Profile (colour)"], ["cover-linkedin.png", "LinkedIn cover"], ["cover-facebook.png", "Facebook cover"], ["story-instagram.png", "Instagram story"], ["email-header.png", "Email header"]].forEach(function(x) {
+        dBtns.appendChild(h("button", { class: "btn", onclick: function() { withRenders(function(out) { if (out[x[0]]) downloadBlob(out[x[0]], safeName(b.name) + "-" + x[0]); }); } }, x[1]));
+      });
+      var dCard = h("div", { class: "card" }, [h("div", { class: "sub" }, "Made in your browser from the mark" + (b.fonts.heading ? " and " + b.fonts.heading : "") + ": the sizes LinkedIn, Facebook, Instagram and email need."), dBtns]);
+      if (owner) dCard.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:4px" }, [h("button", { class: "btn pri", onclick: function() { withRenders(function(out) { dNote.textContent = "Saving the logo and signature logo…"; putFile("/api/brand/file?kind=siglogo&name=siglogo.png", out["siglogo.png"], "image/png").then(function(r1) { return (b.logo && b.logo.name !== "logo.png") ? r1 : putFile("/api/brand/file?kind=logo&name=logo.png", out["logo.png"], "image/png"); }).then(function(r) { dNote.textContent = r.ok ? "Saved: the signature now shows your mark, and logo.png is in your files." : (r.error || "Couldn't save."); if (r.ok) refresh(r); }); }); } }, "Use the mark in my signature"), dNote]));
+      else dCard.appendChild(dNote);
+      view.appendChild(dCard);
+    }
+    /* ----- app icon ----- */
+    if (owner) {
+      view.appendChild(h("h2", { class: "sec" }, "App icon"));
+      var iNote = h("div", { class: "note", role: "status" }), on = !!(b.icon && b.icon.on), t = state.user.tenant ? state.user.tenant.id : 0;
+      var iBg = h("select", {}, [["surface", "Light"], ["primary", "Brand colour"], ["ink", "Dark"]].map(function(o) { return h("option", { value: o[0] }, o[1]); }));
+      var cur = h("div", { style: "display:flex;gap:12px;align-items:center" }, [h("img", { src: on ? "/brand/" + t + "/icon-192.png?v=" + Date.now() : "/icon-192.png", alt: "icon", style: "width:64px;height:64px;border-radius:14px;border:1px solid var(--line)" }), h("div", { class: "sub" }, on ? "Your mark is the app icon." : "The NRG Agent icon is in use.")]);
+      var mkBtn = h("button", { class: "btn pri", disabled: !markRec, onclick: function() { iNote.textContent = "Rendering icons…"; loadImage(markRec.url, function(img) { if (!img) { iNote.textContent = "Couldn't load the mark."; return; } iconRenders(img, col[iBg.value], function(out) { var names = Object.keys(out), i = 0; (function next() { if (i >= names.length) { api("/api/brand/icon", { on: true }).then(function(r) { iNote.textContent = r.text || r.error || ""; if (r.ok) { refresh(r); applyBrandLinks(); } }); return; } var n = names[i++]; putFile("/api/brand/file?kind=icon&name=" + n, out[n], "image/png").then(function(r) { if (!r.ok) { iNote.textContent = r.error || "Upload failed."; return; } next(); }); })(); }); }); } }, "Use my mark as the app icon");
+      var offBtn2 = on ? h("button", { class: "btn", onclick: function() { api("/api/brand/icon", { on: false }).then(function(r) { iNote.textContent = r.text || r.error || ""; if (r.ok) { refresh(r); applyBrandLinks(); } }); } }, "Back to the NRG Agent icon") : null;
+      view.appendChild(h("div", { class: "card" }, [cur, h("div", { class: "row-btns", style: "align-items:center" }, [h("label", {}, "Background"), iBg]), h("div", { class: "row-btns", style: "align-items:center" }, [mkBtn, offBtn2, iNote]),
+        h("div", { class: "sub" }, markRec ? "Three sizes are made from your mark and saved. Phones that already have NRG Agent on the home screen show the new icon after you remove it and add it again." : "Upload a mark first.")]));
+    }
+    /* ----- files ----- */
+    view.appendChild(h("h2", { class: "sec" }, "Brand files"));
+    var fNote = h("div", { class: "note", role: "status" }), flist = h("div", { class: "list" });
+    (b.files || []).slice().reverse().forEach(function(f) {
+      flist.appendChild(h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, f.name), h("div", { class: "sub" }, f.kind + (f.size ? " · " + Math.round(f.size / 1024) + " KB" : "") + (f.at ? " · " + String(f.at).slice(0, 10) : ""))]),
+        h("a", { class: "btn", href: bu(f.url), target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"),
+        owner ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Delete " + f.name + "?")) return; api("/api/brand/file/delete", { name: f.name }).then(function(r) { fNote.textContent = r.error || "Deleted."; if (r.ok) refresh(r); }); } }, "Delete") : null]));
+    });
+    if (!(b.files || []).length) flist.appendChild(h("div", { class: "empty", style: "padding:12px" }, "Nothing uploaded yet."));
+    view.appendChild(flist);
+    if (owner) view.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:8px" }, [h("button", { class: "btn", onclick: function() { pickFile(".png,.jpg,.jpeg,.webp,.gif,.svg,.pdf,.ttf,.otf,.woff,.woff2,.zip,.ai,.eps", function(f) { fNote.textContent = "Uploading…"; var ext = safeName(f.name).split(".").pop(); putFile("/api/brand/file?kind=" + (/^(ttf|otf|woff|woff2)$/.test(ext) ? "font" : "file") + "&name=" + encodeURIComponent(safeName(f.name)), f, f.type).then(function(r) { fNote.textContent = r.error || "Saved."; if (r.ok) refresh(r); }); }); } }, "Add a file (fonts, brand guide, logo variants)"), fNote]));
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px" }, "Everything here is used by NRG Agent when it writes and sends for you; nothing is shared with anyone else."));
+  }
+
   /* ---------- install ---------- */
   function installBanner(always) {
     if (isStandalone()) return h("span", {});
@@ -778,5 +986,5 @@ function agentAppClient() {
   window.addEventListener("beforeinstallprompt", function(e) { e.preventDefault(); state.installEvt = e; });
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function() { /* app works without it */ });
-  api("/api/me").then(function(d) { if (d.ok) { state.user = d.user; state.access = d.access || null; if (d.access && d.access.allowed === false) render(); else { loadSetup(function() { if (state.tab !== "setup") render(); }); loadHistory(); } } else render(); });
+  api("/api/me").then(function(d) { if (d.ok) { state.user = d.user; state.access = d.access || null; applyBrandLinks(); if (d.access && d.access.allowed === false) render(); else { loadSetup(function() { if (state.tab !== "setup") render(); }); loadHistory(); } } else render(); });
 }

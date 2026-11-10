@@ -89,6 +89,7 @@ async function agEnsureTables(env) {
   if (cols.indexOf("last_brief_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_brief_date TEXT").run();
   if (cols.indexOf("last_wrap_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_wrap_date TEXT").run();
   if (cols.indexOf("access_json") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN access_json TEXT").run();
+  if (cols.indexOf("sig_json") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN sig_json TEXT").run(); /* per-user email signature (2026-11-10) */
   const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
@@ -102,6 +103,7 @@ async function agEnsureTables(env) {
     await env.DB.prepare("UPDATE ag_users SET tenant_id = ?, role = 'owner' WHERE email = ? AND tenant_id IS NULL").bind(t.id, t.owner_email).run();
     await env.DB.prepare("UPDATE ag_tenants SET owner_user_id = (SELECT id FROM ag_users WHERE email = ?) WHERE id = ? AND owner_user_id IS NULL").bind(t.owner_email, t.id).run();
   }
+  try { await agBrandSeed(env); } catch (e) { /* the brand seed never blocks requests */ }
   agTablesReady = true;
 }
 
@@ -252,7 +254,7 @@ async function agSessionUser(request, env) {
 }
 function agPublicUser(u, tenant) {
   return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "", settings: agSettings(u),
-    tenant: tenant ? { id: tenant.id, name: tenant.name, segment: tenant.segment, role: u.role || "member" } : null };
+    tenant: tenant ? { id: tenant.id, name: tenant.name, segment: tenant.segment, role: u.role || "member" } : null, brand: agBrandPublic(tenant), signature: agSigGet(u).mode };
 }
 const AG_BRIEF_TIMES = ["off", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"];
 function agSettings(u) {
@@ -706,6 +708,7 @@ async function agSetupState(env, tenant, user, access) {
     { key: "profile", label: "Your name and brokerage", why: "They go on every draft and in your morning brief.", done: !!(user.name && user.brokerage), go: "more" },
     { key: "notify", label: "Turn on notifications", why: "The 7:30 morning brief and reminders arrive as notifications.", done: (push && push.c) > 0, go: "more" },
     { key: "calendar", label: "Connect your mail and calendar", why: "Outlook or Google: your day on the Today tab, new mail sorted, replies drafted.", done: on("microsoft") || on("google"), go: "more" },
+    { key: "signature", label: "Your email signature", why: "Added to every email NRG Agent sends from your mailbox: make one in your brand colours, or upload the one you have.", done: ["generated", "upload", "html", "none"].indexOf(agSigGet(user).mode) >= 0, go: "brand" },
     { key: "client", label: "Tell NRG Agent about a client", why: "Type it the way you'd say it; a record is created.", done: (clients && clients.c) > 0, go: "chat", prompt: "Met a new buyer at the open house: " },
     owner ? { key: "sms", label: "Get your texting number", why: "A local number clients can text; replies land on Today with a drafted answer.", done: on("twilio"), go: "setup:sms" } : null,
     owner ? { key: "crm", label: "Import your Follow Up Boss contacts", why: "Read-only import; your CRM stays the system of record.", done: on("fub"), go: "setup:fub", optional: true } : null,
@@ -1732,7 +1735,7 @@ async function agMailSend(env, tenant, user, input) {
     const m = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first();
     if (!m) return { error: "That email isn't in your triaged inbox any more." };
     to = m.from_email; subject = /^re:/i.test(m.subject || "") ? m.subject : "Re: " + (m.subject || ""); 
-    await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: { subject: subject, body: { contentType: "HTML", content: agHtmlBody(body) }, toRecipients: [{ emailAddress: { address: to } }], attachments: files.attachments }, saveToSentItems: true });
+    await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: { subject: subject, body: { contentType: "HTML", content: agMailHtml(tenant, user, body) }, toRecipients: [{ emailAddress: { address: to } }], attachments: files.attachments }, saveToSentItems: true });
     await env.DB.prepare("UPDATE ag_mail SET status = 'done', updated_at = ? WHERE id = ?").bind(agNow(), replyTo).run();
     await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, String(to).toLowerCase()).run();
     await agLog(env, user.id, "mail_sent", "reply with " + files.attachments.length + " file(s) to " + to);
@@ -1741,14 +1744,14 @@ async function agMailSend(env, tenant, user, input) {
   if (replyTo) {
     const m = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first();
     if (!m) return { error: "That email isn't in your triaged inbox any more." };
-    await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(replyTo) + "/reply", "POST", { comment: agHtmlBody(body) });
+    await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(replyTo) + "/reply", "POST", { comment: agMailHtml(tenant, user, body) });
     await env.DB.prepare("UPDATE ag_mail SET status = 'done', updated_at = ? WHERE id = ?").bind(agNow(), replyTo).run();
     await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, String(m.from_email || "").toLowerCase()).run();
     await agLog(env, user.id, "mail_sent", "reply to " + m.from_email);
     return { ok: true, to: m.from_email, replied: true };
   }
   if (!agEmailOk(to)) return { error: "Add the recipient's email address first." };
-  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: Object.assign({ subject: subject, body: { contentType: "HTML", content: agHtmlBody(body) }, toRecipients: [{ emailAddress: { address: to } }] }, files.attachments.length ? { attachments: files.attachments } : {}), saveToSentItems: true });
+  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: Object.assign({ subject: subject, body: { contentType: "HTML", content: agMailHtml(tenant, user, body) }, toRecipients: [{ emailAddress: { address: to } }] }, files.attachments.length ? { attachments: files.attachments } : {}), saveToSentItems: true });
   await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, to.toLowerCase()).run();
   await agLog(env, user.id, "mail_sent", "new to " + to);
   return { ok: true, to: to, replied: false };
@@ -1857,6 +1860,8 @@ async function agPushUnsubscribe(request, env, user) {
 }
 /* Sends one payload to every device of a user; drops subscriptions the push service says are gone. Returns how many were delivered. */
 async function agPushUser(env, userId, payload) {
+  const icon = await agPushIconFor(env, userId);
+  if (icon) payload = Object.assign({}, payload, { icon: icon });
   const subs = ((await env.DB.prepare("SELECT * FROM ag_push_subscriptions WHERE user_id = ?").bind(userId).all()).results) || [];
   let sent = 0;
   for (let i = 0; i < subs.length; i++) {
@@ -1887,7 +1892,7 @@ async function agPushApi(request, env, user, path) {
 }
 
 /* ---------- background jobs (cron every 5 minutes; state in D1, never KV) ---------- */
-const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5", lead_reply: AG_LEAD_MODEL, portal_lead: AG_LEAD_MODEL }; /* per-job model map: Haiku for everything in the background; lead jobs metered too (they were unpriced until 2026-11-09) */
+const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5", lead_reply: AG_LEAD_MODEL, portal_lead: AG_LEAD_MODEL, brand_kit: "claude-sonnet-5-5" /* = AG_BRAND_MODEL in b0_brand.js */ }; /* per-job model map: Haiku for everything in the background; lead jobs metered too (they were unpriced until 2026-11-09) */
 async function agJobUsage(env, userId, job, res) {
   const u = Object.assign({ job: job, model: AG_JOB_MODEL[job] }, res.usage || {});
   u.cost_usd = agCostUsd(AG_JOB_MODEL[job], res.usage);
@@ -2089,6 +2094,7 @@ async function agAccountExport(env, user, tenant) {
     exported_at: agNow(), format: "NRG Agent export v1",
     profile: { email: user.email, name: user.name, brokerage: user.brokerage, segment: user.segment, created_at: user.created_at, settings: agSettings(user), role: user.role || "member" },
     tenant: { id: tenant.id, name: tenant.name, segment: tenant.segment },
+    brand: agBrand(tenant), signature: agSigGet(user),
     clients: await rows("SELECT * FROM ag_clients WHERE user_id = ? ORDER BY id", [user.id]),
     notes: await rows("SELECT id, client_id, text, created_at FROM ag_notes WHERE user_id = ? ORDER BY id", [user.id]),
     tasks: await rows("SELECT * FROM ag_tasks WHERE user_id = ? ORDER BY id", [user.id]),
@@ -2122,6 +2128,7 @@ async function agAccountDelete(env, user, tenant, reason) {
       }
     } catch (e) { out.subscription = "cancel error: " + agClip(String(e && e.message || e), 120); }
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ?").bind(tenant.id).run();
+    if (tenant.id !== 1) { try { out.brand_files = await agBrandFilesPurge(env, tenant.id); } catch (e) { out.brand_files = "purge error"; } }
   }
   for (let i = 0; i < users.length; i++) {
     await agDeleteUserData(env, users[i].id);
@@ -2273,6 +2280,8 @@ const AG_TOOLS = [
   { name: "list_events", description: "The agent's calendar for one day (Toronto time), from Outlook and/or Google Calendar when connected.", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
   { name: "land_transfer_tax", description: "Exact Ontario land transfer tax, with Toronto's municipal tax and first-time buyer rebates.", input_schema: { type: "object", properties: {
     price: { type: "number" }, province: { type: "string" }, toronto: { type: "boolean" }, first_time_buyer: { type: "boolean" } }, required: ["price"], additionalProperties: false } },
+  { name: "create_brand_kit", description: "Make a complete brand kit for the agent's business (palette, fonts, vector mark, wordmark, voice, social bio, email signature design) with NRGTech's designer model; the result opens on the Brand page. Only after the agent has given the business name and some direction; owner only. Takes about a minute.", input_schema: { type: "object", properties: {
+    business_name: { type: "string" }, tagline: { type: "string", description: "a tagline idea, if any" }, about: { type: "string", description: "what they do, who for, areas, what makes them different" }, style: { type: "string", description: "style words, e.g. warm, modern, luxury, minimal" }, colours: { type: "string", description: "colour wishes" }, avoid: { type: "string", description: "anything to avoid" } }, required: ["business_name"], additionalProperties: false } },
   { name: "mortgage_estimate", description: "Canadian mortgage estimate: minimum down payment, default insurance premium, monthly payment and stress-test payment.", input_schema: { type: "object", properties: {
     price: { type: "number" }, down_payment: { type: "number" }, down_percent: { type: "number" }, rate: { type: "number", description: "annual %" }, amortization_years: { type: "number" } }, required: ["price", "rate"], additionalProperties: false } }
 ];
@@ -2491,6 +2500,15 @@ async function agRunTool(env, user, name, input, cards) {
     if (!r.error) { cards.push({ type: "calc", title: "Mortgage · $" + Math.round(r.price).toLocaleString("en-CA"), rows: [["Down payment (" + r.down_percent + "%)", r.down_payment], ["Default insurance", r.insurance_premium], ["Mortgage", r.mortgage_amount], ["Monthly at " + r.rate_percent + "%", r.monthly_payment], ["Stress test at " + r.stress_test_rate_percent + "%", r.stress_test_monthly_payment]], note: r.note }); r.reply_rule = "Every figure above is on screen as a card. Reply in one short sentence with NO numbers in it (for example: The estimate is on the card, with the stress test; their lender confirms the final terms.)."; }
     return r;
   }
+  if (name === "create_brand_kit") {
+    const tenant = user._tenant || await agTenantFor(env, user);
+    if (!agIsOwner(tenant, user)) return { error: "Only the account owner can make the brand kit; tell the agent that in one line." };
+    const r = await agBrandGenerate(env, tenant, user, input);
+    if (r.error) return r;
+    const b = r.brand, pal = Object.keys(b.colors).map(function(k) { return b.colors[k]; });
+    cards.push({ type: "brand", name: b.name, tagline: b.tagline, palette: pal, fonts: b.fonts, mark_url: b.mark ? b.mark.url : null, rationale: b.kit ? b.kit.rationale : "" });
+    return { ok: true, name: b.name, tagline: b.tagline, fonts: b.fonts.heading + " / " + b.fonts.body, reply_rule: "The kit is on screen as a card with an Open button to the Brand page, where the logo, icon and social images download. Reply in one or two short sentences; don't list the colours or fonts." };
+  }
   return { error: "Unknown tool " + name };
 }
 
@@ -2513,7 +2531,8 @@ function agSystemPrompt(user, memory, local, env) {
     (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar" + (user._drive ? ", find_files searches their OneDrive and draft_message can attach those files" : "") + ". Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
-    "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
+    "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + (agSigGet(user).mode !== "unset" && agSigGet(user).mode !== "none" ? " Their email signature block (title, brokerage, phone, logo) is added automatically to every email sent from NRG Agent, so never write contact details, a title or the brokerage under the name." : "") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
+    "\n\nBRANDING: the Brand page (More → Brand and signature) holds the agent's logo, mark, colours, fonts, brand files and email signature" + (user._brand && user._brand.has_kit ? "; a brand kit already exists there" : "") + ". When they want a brand, logo, colours or a brand kit made, collect in ONE message what's missing from: business name, what makes them different (areas, clients, promise), three style words, colour wishes, anything to avoid; then call create_brand_kit (owner only; it takes about a minute and shows a card). To upload a logo or signature, or to change the app icon, point them to the Brand page; you can't upload files yourself." +
     (memory.length ? "\n\nWHAT YOU KNOW ABOUT THIS AGENT:\n" + memory.map(function(m) { return "- " + m; }).join("\n") : "");
 }
 
@@ -2559,6 +2578,7 @@ async function agChat(request, env, user) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
   user._tenant = await agTenantFor(env, user);
+  user._brand = agBrandPublic(user._tenant);
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; user._drive = agDriveReady(ms); } catch (e) { user._outlook = false; user._drive = false; }
   try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
   try { const gc = await agConnectionGet(env, user._tenant, user, "google"); user._google = !!gc; user._googleAccount = gc ? gc.account : null; } catch (e) { user._google = false; }
@@ -2738,7 +2758,7 @@ function agServiceWorker() {
   });
   self.addEventListener("push", function(e) {
     var d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "NRG Agent", body: e.data ? e.data.text() : "" }; }
-    e.waitUntil(self.registration.showNotification(d.title || "NRG Agent", { body: d.body || "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" } }));
+    e.waitUntil(self.registration.showNotification(d.title || "NRG Agent", { body: d.body || "", icon: d.icon || "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" } }));
   });
   self.addEventListener("notificationclick", function(e) { e.notification.close(); e.waitUntil(self.clients.openWindow((e.notification.data && e.notification.data.url) || "/")); });
   self.addEventListener("pushsubscriptionchange", function(e) {
@@ -2754,7 +2774,8 @@ function agServiceWorker() {
 async function routeNrgAgentApp(request, env, ctx, url) {
   const path = url.pathname.replace(/^\/__app/, "") || "/";
   const html = function(s) { return new Response(s, { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store", "X-Robots-Tag": "noindex", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin" } }); };
-  if (path === "/manifest.webmanifest") return new Response(JSON.stringify(AG_MANIFEST), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
+  if (path === "/manifest.webmanifest") return new Response(JSON.stringify(await agManifestFor(env, parseInt(url.searchParams.get("t") || "0", 10) || 0)), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=600" } });
+  if (path.indexOf("/brand/") === 0 && request.method === "GET") return (await agBrandServe(env, path)) || Response.redirect(url.origin + "/", 302);
   if (path === "/sw.js") return new Response("(" + agServiceWorker.toString() + ")();", { headers: { "content-type": "application/javascript; charset=UTF-8", "cache-control": "no-cache" } });
   if (path === "/app.js") return new Response("(" + agentAppClient.toString() + ")();", { headers: { "content-type": "application/javascript; charset=UTF-8", "cache-control": "no-cache" } });
   if (path === "/icon-192.png") return agPng(AG_ICON_192_B64);
@@ -2789,6 +2810,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/setup" || path.indexOf("/api/setup/") === 0) return agSetupApi(request, env, user, path, url);
   if (path.indexOf("/api/account/") === 0 || path === "/api/support") return agAccountApi(request, env, user, path);
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
+  if (path === "/api/brand" || path.indexOf("/api/brand/") === 0 || path === "/api/signature" || path.indexOf("/api/signature/") === 0) return agBrandApi(request, env, user, path, url);
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
   if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);
