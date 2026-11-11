@@ -281,7 +281,7 @@ function agentAppClient() {
     app.innerHTML = "";
     var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
     app.appendChild(h("div", { class: "top" }, [
-      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand" }[state.tab] + "</span>" }),
+      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents" }[state.tab] + "</span>" }),
       h("button", { class: "avatar", "aria-label": "Profile and settings", onclick: function() { go("more"); } }, initials)
     ]));
     var view = h("div", { class: "view", id: "view" });
@@ -289,6 +289,7 @@ function agentAppClient() {
     if (state.tab === "chat") renderChat(view);
     else if (state.tab === "setup") renderSetup(view);
     else if (state.tab === "brand") renderBrand(view);
+    else if (state.tab === "docs") renderDocs(view);
     else if (state.tab === "today") renderToday(view);
     else if (state.tab === "clients") renderClients(view);
     else renderMore(view);
@@ -503,6 +504,8 @@ function agentAppClient() {
       return f.url ? h("a", { class: "item", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
     })) : h("div", { class: "sub" }, "Nothing found with that name.")]);
     if (c.type === "texts") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.texts.length), c.texts.length ? h("div", { class: "list", style: "border:0" }, c.texts.map(function(t) { return textRow(t, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+    if (c.type === "document") return docCard(c.doc, c.stats);
+    if (c.type === "documents") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.documents.length), c.documents.length ? h("div", { class: "list", style: "border:0" }, c.documents.map(function(d) { return docRow(d); })) : h("div", { class: "sub" }, "No documents yet. Ask for one: a buyer guide, a listing presentation, a CMA for an address.")]);
     if (c.type === "brand") return h("div", { class: "card" }, [h("span", { class: "k" }, "Brand kit · " + c.name), c.tagline ? h("div", { class: "t" }, c.tagline) : null, c.rationale ? h("div", { class: "body" }, c.rationale) : null,
       h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, [c.mark_url ? h("img", { src: bu(c.mark_url), alt: "", style: "width:44px;height:44px;object-fit:contain" }) : null].concat((c.palette || []).map(function(hex) { return h("span", { style: "display:inline-block;width:26px;height:26px;border-radius:50%;background:" + hex + ";border:1px solid var(--line)" }); }))),
       c.fonts ? h("div", { class: "sub" }, c.fonts.heading + " / " + c.fonts.body) : null,
@@ -641,6 +644,7 @@ function agentAppClient() {
           f.link ? h("a", { class: "btn", href: f.link, target: "_blank", rel: "noopener", style: "text-decoration:none;align-self:flex-start" }, "Open in Follow Up Boss") : null]));
       }
       if (c.consent_note) { box.appendChild(h("h2", { class: "sec" }, "Consent record")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.consent_note + (c.consent_at ? " (" + String(c.consent_at).slice(0, 10) + ")" : "")))); }
+      if (d.documents && d.documents.length) { box.appendChild(h("h2", { class: "sec" }, "Documents")); box.appendChild(h("div", { class: "list" }, d.documents.map(function(doc) { return docRow(doc); }))); }
       box.appendChild(h("h2", { class: "sec" }, "To-dos"));
       box.appendChild(d.tasks.length ? h("div", { class: "list" }, d.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "None."));
       box.appendChild(h("h2", { class: "sec" }, "Notes"));
@@ -727,6 +731,7 @@ function agentAppClient() {
       h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
     ]));
     view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { state.brand = null; go("brand"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Brand and signature"), h("div", { class: "sub" }, (u.signature === "unset" ? "Set up your email signature" : "Signature " + (u.signature === "none" ? "off" : "on")) + " · logo, colours, fonts, brand kit, app icon")]), h("span", { class: "due" }, "Open")]));
+    view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("docs"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Documents"), h("div", { class: "sub" }, "PDFs, Word, slides and CMAs NRG Agent made for you")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("h2", { class: "sec" }, "Your plan"));
     view.appendChild(planCard());
     view.appendChild(h("button", { class: "item", onclick: function() { openSetup(null); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Set-up checklist"), h("div", { class: "sub" }, state.setup ? state.setup.done + " of " + state.setup.total + " done" : "Connections, texting number, MLS® feed, team")]), h("span", { class: "due" }, "Open")]));
@@ -773,6 +778,32 @@ function agentAppClient() {
         } }, "Delete my account")]), delNote]));
     view.appendChild(h("button", { class: "btn block", style: "margin-top:20px", onclick: function() { api("/api/auth/logout", {}).then(function() { state.user = null; state.messages = []; render(); }); } }, "Sign out"));
     view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent · by NRGTech"));
+  }
+
+  /* ---------- Documents (2026-11-10) ---------- */
+  var FORMAT_LABEL = { pdf: "PDF", docx: "Word", pptx: "PowerPoint", html: "Web page" };
+  function kb(n) { return n > 900000 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  function docRow(d, onChange) {
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, d.title), h("div", { class: "sub" }, (FORMAT_LABEL[d.format] || d.format) + " · " + (d.kind || "document") + (d.client ? " · " + d.client : "") + " · " + String(d.created_at).slice(0, 10) + (d.size ? " · " + kb(d.size) : ""))]),
+      h("div", { class: "row-btns" }, [h("a", { class: "btn", href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"), onChange ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + d.title + "\"?")) return; api("/api/documents/" + d.id + "/delete", {}).then(function() { onChange(); }); } }, "Delete") : null])]);
+  }
+  function docCard(d, stats) {
+    var note = h("span", { class: "note" });
+    return h("div", { class: "card" }, [h("span", { class: "k" }, (FORMAT_LABEL[d.format] || d.format) + " · " + (d.kind === "cma" ? "CMA" : d.kind || "document") + (d.client ? " · " + d.client : "")), h("div", { class: "t" }, d.title),
+      stats ? h("div", { class: "sub" }, "Suggested range " + money(stats.range_low) + " – " + money(stats.range_high) + " · median sold " + money(stats.median) + " · " + stats.n + " comparables" + (stats.avg_dom != null ? " · " + stats.avg_dom + " days on market" : "")) : null,
+      h("div", { class: "sub" }, d.name + (d.size ? " · " + kb(d.size) : "")),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("a", { class: "btn pri", href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"),
+        h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = "Email the document \"" + d.title + "\" (id " + d.id + ") to " + (d.client || ""); ta.focus(); } }, 60); } }, "Email it"), note])]);
+  }
+  function renderDocs(view) {
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    view.appendChild(h("div", { class: "hello" }, "Documents"));
+    view.appendChild(h("p", { class: "summary" }, "Everything NRG Agent has written and built for you: PDFs, Word files, slides and CMAs. Ask for a new one in chat, for example \"make a buyer guide for first-time buyers in Barrhaven\" or \"CMA for 12 Elm Street, Kanata, 3 beds\"."));
+    var q = h("input", { class: "search", placeholder: "Search documents", autocomplete: "off" }), list = h("div", { class: "list", style: "margin-top:10px" }), note = h("div", { class: "note", role: "status", style: "margin-top:8px" });
+    var load = function() { api("/api/documents" + (q.value.trim() ? "?q=" + encodeURIComponent(q.value.trim()) : "")).then(function(d) { list.innerHTML = ""; if (!d.ok) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, d.error || "Couldn't load.")); return; } if (!d.documents.length) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, "Nothing yet.")); return; }
+      d.documents.forEach(function(doc) { var row = docRow(doc, load); var conv = h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, ["pdf", "docx", "pptx", "html"].filter(function(f) { return f !== doc.format && doc.kind !== "cma" || (doc.kind === "cma" && f !== doc.format && f !== "html"); }).map(function(f) { return h("button", { class: "btn", style: "font-size:12.5px;padding:5px 10px", onclick: function() { note.textContent = "Making the " + FORMAT_LABEL[f] + " version…"; api("/api/documents/" + doc.id + "/convert", { format: f }).then(function(r) { note.textContent = r.ok ? "Done." : (r.error || "Couldn't convert."); if (r.ok) load(); }); } }, FORMAT_LABEL[f] + " version"); })); row.appendChild(conv); list.appendChild(row); }); }); };
+    q.oninput = function() { clearTimeout(q._t); q._t = setTimeout(load, 300); };
+    view.appendChild(q); view.appendChild(list); view.appendChild(note); load();
   }
 
   /* ---------- Brand and signature (2026-11-10) ---------- */

@@ -20,7 +20,11 @@ meta={"main_module":"worker.js","compatibility_date":"2024-09-01","bindings":kee
 json.dump(meta,open(sys.argv[2],"w"),indent=1); print("metadata bindings:",[(b.get("name"),b.get("type")) for b in keep])
 PY
 # snapshot the currently live version so we can roll back
-cf "$CF_API/accounts/$CF_ACCOUNT_ID/workers/scripts/$SCRIPT_NAME/content/v2" -o "$SRC/.prev.raw"
+# 2026-11-10: a truncated download once left an unusable snapshot (the rollback then failed with a SyntaxError). Retry the download and refuse to deploy without a valid snapshot.
+for try in 1 2 3; do
+  cf "$CF_API/accounts/$CF_ACCOUNT_ID/workers/scripts/$SCRIPT_NAME/content/v2" -o "$SRC/.prev.raw" && break
+  echo "snapshot download failed (try $try), retrying"; sleep 3
+done
 python3 - "$SRC/.prev.raw" "$SRC/worker.prev.js" <<'PY'
 import sys,re
 raw=open(sys.argv[1],'rb').read(); m=re.match(rb'--([^\r\n]+)\r?\n',raw)
@@ -30,6 +34,7 @@ if m:
             raw=p.split(b'\r\n\r\n',1)[1] if b'\r\n\r\n' in p else p.split(b'\n\n',1)[1]; raw=raw.rstrip(b'\r\n-'); break
 open(sys.argv[2],'wb').write(raw); print("rollback snapshot saved (%d KB)"%(len(raw)//1024))
 PY
+"$HERE/syntax_check.sh" "$SRC/worker.prev.js" | grep -q 'SYNTAX OK' || { echo "!!! ROLLBACK SNAPSHOT IS NOT VALID JS (truncated download?) - NOT DEPLOYING; run the deploy again"; exit 4 }
 upload() {
   # the part must be named AND have filename worker.js (main_module), whatever the local file is called
   cf -X PUT "$CF_API/accounts/$CF_ACCOUNT_ID/workers/scripts/$SCRIPT_NAME" \
@@ -56,6 +61,7 @@ python3 "$HERE/check_live_page.py" https://nrgtech.ca/nrg-ai || rollback "NRG AI
 python3 "$HERE/check_live_page.py" https://nrgtech.ca/ || rollback "HOME PAGE SCRIPT BROKEN"
 [[ "$FORCE_ROLLBACK_TEST" == "1" ]] && rollback "FORCED ROLLBACK TEST (FORCE_ROLLBACK_TEST=1)"
 if [[ "$SKIP_JOURNEY" != "1" ]]; then
-  python3 "$HERE/journey_test.py" || rollback "CLIENT JOURNEY TEST FAILED"
+  # one retry before rolling back: a single network reset in the 39 steps must not undo a good deploy
+  python3 "$HERE/journey_test.py" || { echo "journey failed once; waiting 20 s and running it again"; sleep 20; python3 "$HERE/journey_test.py" || rollback "CLIENT JOURNEY TEST FAILED TWICE"; }
 fi
 echo "DEPLOY OK"

@@ -77,6 +77,8 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_sms (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, client_id INTEGER, direction TEXT NOT NULL, from_number TEXT, to_number TEXT, body TEXT, status TEXT NOT NULL DEFAULT 'new', reply_to TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_sms_user ON ag_sms (user_id, status, created_at)",
     "CREATE TABLE IF NOT EXISTS ag_listing_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, client_id INTEGER NOT NULL, mls TEXT NOT NULL, mls_id TEXT, address TEXT, price INTEGER, created_at TEXT NOT NULL, UNIQUE (client_id, mls))",
+    "CREATE TABLE IF NOT EXISTS ag_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, client_id INTEGER, kind TEXT, title TEXT NOT NULL, format TEXT NOT NULL, key TEXT NOT NULL, size INTEGER, spec_json TEXT, created_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_documents_user ON ag_documents (user_id, id)",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
@@ -467,7 +469,7 @@ function agListingSimple(p, meta) {
   const tpl = (meta && meta.listing_url) || "";
   return { mls: p.listingId || null, mlsId: p.mlsId != null ? String(p.mlsId) : null, address: ad.full || [ad.streetNumberText || ad.streetNumber, ad.streetName].filter(Boolean).join(" "), city: ad.city || null, area: mls.area || null,
     price: Number(p.listPrice) || null, beds: pr.bedrooms != null ? Number(pr.bedrooms) : null, baths: baths || null, sqft: Number(pr.area) || null, type: pr.subTypeText || pr.subType || pr.type || null,
-    photo: (p.photos && p.photos[0]) || null, listed: String(mls.originalEntryTimestamp || p.listDate || "").slice(0, 10) || null, updated: String(p.modified || "").slice(0, 10) || null, dom: mls.daysOnMarket != null ? Number(mls.daysOnMarket) : null, status: mls.status || null, status_text: mls.statusText || null, cls: pr.type || null, lease: agFeedIsLease(p),
+    photo: (p.photos && p.photos[0]) || null, sold_price: p.sales && p.sales.closePrice != null ? Number(p.sales.closePrice) || null : null, sold_date: String((p.sales && p.sales.closeDate) || "").slice(0, 10) || null, listed: String(mls.originalEntryTimestamp || p.listDate || "").slice(0, 10) || null, updated: String(p.modified || "").slice(0, 10) || null, dom: mls.daysOnMarket != null ? Number(mls.daysOnMarket) : null, status: mls.status || null, status_text: mls.statusText || null, cls: pr.type || null, lease: agFeedIsLease(p),
     url: tpl && p.mlsId != null ? tpl.replace("{mlsId}", encodeURIComponent(String(p.mlsId))).replace("{mls}", encodeURIComponent(String(p.listingId || ""))) : null };
 }
 async function agFeedPage(creds, qs, budget) {
@@ -1461,7 +1463,9 @@ async function agDriveLink(env, tenant, user, id) {
 async function agAttachmentsFor(env, tenant, user, list) {
   const out = { attachments: [], links: [] };
   for (let i = 0; i < (list || []).length && i < 5; i++) {
-    const a = list[i]; if (!a || !a.id) continue;
+    const a = list[i]; if (!a) continue;
+    if (a.doc) { const d = await agDocAttachment(env, user, parseInt(a.doc, 10)); if (d && d.size <= AG_ATTACH_MAX) out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: d.name, contentType: d.contentType, contentBytes: agB64(d.bytes) }); else if (d) out.links.push(d.title + ": too large to attach (" + Math.round(d.size / 1024) + " KB)"); continue; }
+    if (!a.id) continue;
     const meta = await agGraph(env, tenant, user, "/me/drive/items/" + encodeURIComponent(a.id) + "?$select=id,name,size,file");
     const name = agClip(meta.name || a.name, 160), size = Number(meta.size) || 0;
     if (size > 0 && size <= AG_ATTACH_MAX) { const bytes = await agDriveContent(env, tenant, user, a.id); out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: name, contentType: (meta.file && meta.file.mimeType) || "application/octet-stream", contentBytes: agB64(bytes) }); }
@@ -1892,7 +1896,7 @@ async function agPushApi(request, env, user, path) {
 }
 
 /* ---------- background jobs (cron every 5 minutes; state in D1, never KV) ---------- */
-const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5", lead_reply: AG_LEAD_MODEL, portal_lead: AG_LEAD_MODEL, brand_kit: "claude-sonnet-5-5" /* = AG_BRAND_MODEL in b0_brand.js */ }; /* per-job model map: Haiku for everything in the background; lead jobs metered too (they were unpriced until 2026-11-09) */
+const AG_JOB_MODEL = { brief: "claude-haiku-5-5", triage: "claude-haiku-5-5", lead_reply: AG_LEAD_MODEL, portal_lead: AG_LEAD_MODEL, brand_kit: "claude-sonnet-5-5" /* = AG_BRAND_MODEL in b0_brand.js */, document: "claude-sonnet-5-5", cma: "claude-sonnet-5-5" }; /* per-job model map: Haiku for everything in the background; lead jobs metered too (they were unpriced until 2026-11-09) */
 async function agJobUsage(env, userId, job, res) {
   const u = Object.assign({ job: job, model: AG_JOB_MODEL[job] }, res.usage || {});
   u.cost_usd = agCostUsd(AG_JOB_MODEL[job], res.usage);
@@ -2094,7 +2098,7 @@ async function agAccountExport(env, user, tenant) {
     exported_at: agNow(), format: "NRG Agent export v1",
     profile: { email: user.email, name: user.name, brokerage: user.brokerage, segment: user.segment, created_at: user.created_at, settings: agSettings(user), role: user.role || "member" },
     tenant: { id: tenant.id, name: tenant.name, segment: tenant.segment },
-    brand: agBrand(tenant), signature: agSigGet(user),
+    brand: agBrand(tenant), signature: agSigGet(user), documents: await agDocList(env, user, null, null),
     clients: await rows("SELECT * FROM ag_clients WHERE user_id = ? ORDER BY id", [user.id]),
     notes: await rows("SELECT id, client_id, text, created_at FROM ag_notes WHERE user_id = ? ORDER BY id", [user.id]),
     tasks: await rows("SELECT * FROM ag_tasks WHERE user_id = ? ORDER BY id", [user.id]),
@@ -2107,6 +2111,7 @@ async function agAccountExport(env, user, tenant) {
   };
 }
 async function agDeleteUserData(env, userId) {
+  try { const t = await env.DB.prepare("SELECT tenant_id FROM ag_users WHERE id = ?").bind(userId).first(); if (t && t.tenant_id) await agDocPurge(env, "docs/" + t.tenant_id + "/" + userId + "/"); await env.DB.prepare("DELETE FROM ag_documents WHERE user_id = ?").bind(userId).run(); } catch (e) { /* files only */ }
   const tables = ["ag_clients", "ag_notes", "ag_tasks", "ag_memory", "ag_messages", "ag_approvals", "ag_sms", "ag_listing_alerts", "ag_mail", "ag_push_subscriptions", "ag_sessions", "ag_oauth_states"];
   for (let i = 0; i < tables.length; i++) { try { await env.DB.prepare("DELETE FROM " + tables[i] + " WHERE user_id = ?").bind(userId).run(); } catch (e) { /* table may not exist locally */ } }
   await env.DB.prepare("DELETE FROM ag_connections WHERE user_id = ?").bind(userId).run();
@@ -2268,7 +2273,7 @@ const AG_TOOLS = [
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
   { name: "draft_message", description: "Write an email, text or WhatsApp message for the agent to review. When Outlook is connected, an email draft gets a Send button that the agent taps (you never send). Set reply_to_mail_id when it answers an inbox email from check_inbox.", input_schema: { type: "object", properties: {
-    channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address or mobile number when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" }, reply_to_sms_id: { type: "string", description: "id of the text message this replies to" }, attach_file_ids: { type: "array", items: { type: "string" }, description: "OneDrive file ids from find_files to attach (email only)" } }, required: ["channel", "body"], additionalProperties: false } },
+    channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address or mobile number when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" }, attach_document_ids: { type: "array", items: { type: "integer" }, description: "ids of documents made by create_document / cma_report / list_documents to attach (email only)" }, reply_to_sms_id: { type: "string", description: "id of the text message this replies to" }, attach_file_ids: { type: "array", items: { type: "string" }, description: "OneDrive file ids from find_files to attach (email only)" } }, required: ["channel", "body"], additionalProperties: false } },
   { name: "search_listings", description: "MLS® feed only: search active listings for the agent's area. Returns a card with MLS® numbers, prices, beds, baths and links. Use the client's criteria when they ask what's out there for someone.", input_schema: { type: "object", properties: {
     area: { type: "string", description: "neighbourhood or city, e.g. Kanata, Barrhaven, Orleans, Nepean, Stittsville, Manotick, downtown, Westboro; or a street/postal code as free text" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land, multi-family, rental" },
     min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default) or sold" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only listings from the last N days" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
@@ -2280,6 +2285,11 @@ const AG_TOOLS = [
   { name: "list_events", description: "The agent's calendar for one day (Toronto time), from Outlook and/or Google Calendar when connected.", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
   { name: "land_transfer_tax", description: "Exact Ontario land transfer tax, with Toronto's municipal tax and first-time buyer rebates.", input_schema: { type: "object", properties: {
     price: { type: "number" }, province: { type: "string" }, toronto: { type: "boolean" }, first_time_buyer: { type: "boolean" } }, required: ["price"], additionalProperties: false } },
+  { name: "create_document", description: "Write and build a branded document file for the agent (PDF, Word .docx, PowerPoint .pptx or HTML): reports, letters, buyer/seller guides, presentations, checklists, proposals, newsletters, listing feature sheets, market write-ups. NRGTech's writer model writes the content from the brief; the file shows as a card with Open/Download. Takes about a minute; never promise a document before calling this.", input_schema: { type: "object", properties: {
+    title: { type: "string" }, kind: { type: "string", description: "report, letter, guide, presentation, checklist, proposal, newsletter, listing or other" }, format: { type: "string", description: "pdf (default), docx, pptx or html; use pptx when they ask for slides or a presentation" }, brief: { type: "string", description: "everything the document should contain or say, with the facts the agent gave" }, client_name: { type: "string", description: "the client it is for, when any" }, length: { type: "string", description: "short, medium (default) or long" } }, required: ["brief"], additionalProperties: false } },
+  { name: "cma_report", description: "MLS® feed only: build a branded comparative market analysis (CMA) PDF for one property from live sold and active comparables in the agent's feed (suggested price range, stats, comps table, chart, photos, narrative). Needs the address; beds/type/area sharpen it. Takes about a minute.", input_schema: { type: "object", properties: {
+    address: { type: "string" }, area: { type: "string", description: "neighbourhood or city for the comparables, e.g. Kanata, Barrhaven, Orleans, downtown" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land" }, beds: { type: "number" }, baths: { type: "number" }, sqft: { type: "number" }, months: { type: "number", description: "look-back for sold comparables, default 6" }, client_name: { type: "string" }, notes: { type: "string", description: "condition, upgrades, anything the agent said about the home" }, format: { type: "string", description: "pdf (default), docx or pptx" } }, required: ["address"], additionalProperties: false } },
+  { name: "list_documents", description: "The documents NRG Agent has made for the agent (title, kind, format, client, id). Use it to find a document to attach or when they ask what documents exist.", input_schema: { type: "object", properties: { client_name: { type: "string" }, query: { type: "string" } }, additionalProperties: false } },
   { name: "create_brand_kit", description: "Make a complete brand kit for the agent's business (palette, fonts, vector mark, wordmark, voice, social bio, email signature design) with NRGTech's designer model; the result opens on the Brand page. Only after the agent has given the business name and some direction; owner only. Takes about a minute.", input_schema: { type: "object", properties: {
     business_name: { type: "string" }, tagline: { type: "string", description: "a tagline idea, if any" }, about: { type: "string", description: "what they do, who for, areas, what makes them different" }, style: { type: "string", description: "style words, e.g. warm, modern, luxury, minimal" }, colours: { type: "string", description: "colour wishes" }, avoid: { type: "string", description: "anything to avoid" } }, required: ["business_name"], additionalProperties: false } },
   { name: "mortgage_estimate", description: "Canadian mortgage estimate: minimum down payment, default insurance premium, monthly payment and stress-test payment.", input_schema: { type: "object", properties: {
@@ -2441,6 +2451,9 @@ async function agRunTool(env, user, name, input, cards) {
     if (channel === "email" && Array.isArray(input.attach_file_ids) && input.attach_file_ids.length && user._drive) {
       for (let i = 0; i < input.attach_file_ids.length && i < 5; i++) { const fid = agClip(input.attach_file_ids[i], 200); const known = (user._files || []).filter(function(f) { return f.id === fid; })[0]; attach.push({ id: fid, name: known ? known.name : "file" }); }
     }
+    if (channel === "email" && Array.isArray(input.attach_document_ids) && input.attach_document_ids.length) {
+      for (let i = 0; i < input.attach_document_ids.length && i < 3; i++) { const did = parseInt(input.attach_document_ids[i], 10); const d = did ? await agDocRow(env, user, did) : null; if (d) attach.push({ doc: d.id, name: d.name }); }
+    }
     cards.push({ type: "draft", channel: isText ? "text" : channel, to: to, subject: agClip(input.subject, 200), body: agClip(input.body, 4000), reply_to: replyTo || null, reply_to_sms: replySms || null, can_send: canSend, attach: attach });
     return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
   }
@@ -2500,6 +2513,19 @@ async function agRunTool(env, user, name, input, cards) {
     if (!r.error) { cards.push({ type: "calc", title: "Mortgage · $" + Math.round(r.price).toLocaleString("en-CA"), rows: [["Down payment (" + r.down_percent + "%)", r.down_payment], ["Default insurance", r.insurance_premium], ["Mortgage", r.mortgage_amount], ["Monthly at " + r.rate_percent + "%", r.monthly_payment], ["Stress test at " + r.stress_test_rate_percent + "%", r.stress_test_monthly_payment]], note: r.note }); r.reply_rule = "Every figure above is on screen as a card. Reply in one short sentence with NO numbers in it (for example: The estimate is on the card, with the stress test; their lender confirms the final terms.)."; }
     return r;
   }
+  if (name === "create_document" || name === "cma_report") {
+    const tenant = user._tenant || await agTenantFor(env, user);
+    const r = name === "cma_report" ? await agCmaCreate(env, tenant, user, input) : await agDocCreate(env, tenant, user, input);
+    if (r.error) return r;
+    cards.push({ type: "document", doc: r.doc, stats: r.stats || null });
+    return Object.assign({ ok: true, document_id: r.doc.id, title: r.doc.title, format: r.doc.format, size_kb: Math.round(r.doc.size / 1024) }, r.stats ? { comparables: r.comps, actives: r.actives, suggested_range: [r.stats.range_low, r.stats.range_high], median_sold: r.stats.median, avg_dom: r.stats.avg_dom } : {}, { reply_rule: "The document is on screen as a card with Open and Download buttons; the agent can also say 'email it to <name>' and you attach it with draft_message attach_document_ids. Reply in one or two short sentences; don't repeat its contents or numbers." });
+  }
+  if (name === "list_documents") {
+    const c = input.client_name ? await agFindClient(env, uid, input.client_name) : null;
+    const docs = await agDocList(env, user, c ? c.id : null, agClip(input.query, 80));
+    cards.push({ type: "documents", title: c ? "Documents for " + c.name : input.query ? "Documents \u00b7 " + agClip(input.query, 40) : "Your documents", documents: docs.slice(0, 10) });
+    return { count: docs.length, documents: docs.slice(0, 10).map(function(d) { return { id: d.id, title: d.title, kind: d.kind, format: d.format, client: d.client, made: d.created_at.slice(0, 10) }; }), reply_rule: "The list is on screen as a card. Reply in one short sentence." };
+  }
   if (name === "create_brand_kit") {
     const tenant = user._tenant || await agTenantFor(env, user);
     if (!agIsOwner(tenant, user)) return { error: "Only the account owner can make the brand kit; tell the agent that in one line." };
@@ -2532,6 +2558,7 @@ function agSystemPrompt(user, memory, local, env) {
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
     "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + (agSigGet(user).mode !== "unset" && agSigGet(user).mode !== "none" ? " Their email signature block (title, brokerage, phone, logo) is added automatically to every email sent from NRG Agent, so never write contact details, a title or the brokerage under the name." : "") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
+    "\n\nDOCUMENTS: create_document writes and builds branded files (PDF, Word, PowerPoint, HTML): reports, letters, guides, presentations, checklists, proposals, newsletters, feature sheets. Give it everything the agent said as the brief; ask at most one clarifying question first and only when the request is too vague to write. " + (feed ? "cma_report builds a comparative market analysis PDF for an address from live sold and active comparables in the MLS\u00ae feed (ask for the address; beds, type and area sharpen it). " : "Without an MLS\u00ae feed, cma_report can't run: offer a document from figures the agent supplies instead. ") + "Documents show as cards with Open and Download; to send one, draft_message with attach_document_ids (ids from the card or list_documents). Never claim a document exists before the tool returns." +
     "\n\nBRANDING: the Brand page (More → Brand and signature) holds the agent's logo, mark, colours, fonts, brand files and email signature" + (user._brand && user._brand.has_kit ? "; a brand kit already exists there" : "") + ". When they want a brand, logo, colours or a brand kit made, collect in ONE message what's missing from: business name, what makes them different (areas, clients, promise), three style words, colour wishes, anything to avoid; then call create_brand_kit (owner only; it takes about a minute and shows a card). To upload a logo or signature, or to change the app icon, point them to the Brand page; you can't upload files yourself." +
     (memory.length ? "\n\nWHAT YOU KNOW ABOUT THIS AGENT:\n" + memory.map(function(m) { return "- " + m; }).join("\n") : "");
 }
@@ -2731,7 +2758,7 @@ async function agClientDetail(env, user, id) {
   let fub = null;
   if (c.source === "fub") { try { fub = c.fub_json ? JSON.parse(c.fub_json) : {}; } catch (e) { fub = {}; } try { const fc = await agFubConn(env, await agTenantFor(env, user)); if (fc && fc.meta && fc.meta.domain && c.fub_id) fub.link = "https://" + fc.meta.domain + ".followupboss.com/2/people/view/" + c.fub_id; } catch (e) { /* no link */ } }
   delete c.fub_json;
-  return agJson({ ok: true, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }), fub: fub });
+  return agJson({ ok: true, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }), fub: fub, documents: await agDocList(env, user, id, null) });
 }
 async function agTaskAction(request, env, user, id) {
   let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
@@ -2811,6 +2838,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path.indexOf("/api/account/") === 0 || path === "/api/support") return agAccountApi(request, env, user, path);
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   if (path === "/api/brand" || path.indexOf("/api/brand/") === 0 || path === "/api/signature" || path.indexOf("/api/signature/") === 0) return agBrandApi(request, env, user, path, url);
+  if (path === "/api/documents" || path.indexOf("/api/documents/") === 0) { user._access = access; return agDocsApi(request, env, user, path, url); }
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
   if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);

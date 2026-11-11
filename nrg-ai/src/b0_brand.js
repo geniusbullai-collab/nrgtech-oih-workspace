@@ -269,7 +269,7 @@ async function agBrandGenerate(env, tenant, user, input) {
   let res, kit = null, tries = 0;
   while (tries < 2 && !kit) {
     tries++;
-    res = await callClaudeModel(env, AG_BRAND_MODEL, AG_BRAND_SYSTEM, [{ role: "user", content: "Brief: " + JSON.stringify(brief) + (tries > 1 ? "\nYour previous answer was not valid JSON with a safe mark_svg; answer again, JSON only." : "") }], 6000, { thinking: { type: "disabled" }, effort: "medium" });
+    res = await callClaudeModel(env, AG_BRAND_MODEL, AG_BRAND_SYSTEM, [{ role: "user", content: "Brief: " + JSON.stringify(brief) + (tries > 1 ? "\nYour previous answer was not valid JSON with a safe mark_svg; answer again, JSON only." : "") }], 6000, { thinking: { type: "between_tools" }, effort: "medium" } /* Sonnet 5.5 refuses thinking "disabled"; between_tools is its off switch (same as AG_CHAT_CONFIGS.sonnet55) */);
     await agJobUsage(env, user.id, "brand_kit", res);
     kit = agBrandKitParse(res.text);
   }
