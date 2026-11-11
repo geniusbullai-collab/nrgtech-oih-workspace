@@ -4717,11 +4717,173 @@ function a5InquiryPriceCard(pj) {
     </div>`;
 }
 
+/* ---------- Google Ads: read-only campaign report (ported from Ottawa Ideal Homes' worker, 2026-11-11) ----------
+   Same OAuth client, refresh token and developer token as OIH (manager account 625-458-9305, Basic Access); the NRGTech
+   client account sits under that manager and is named by GOOGLE_ADS_CUSTOMER_ID (10 digits, no dashes). All five are
+   Worker secrets set one at a time with scripts/set_secret.sh. The access token is cached in the D1 app_state table
+   (this Worker has no KV; KV writes are capped on the free plan anyway). Nothing here writes to the ad account. */
+const A5_GADS_MANAGER_CUSTOMER_ID = "6254589305";
+const A5_GADS_API_VERSION = "v25";
+const A5_GADS_SECRETS = ["GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET", "GOOGLE_ADS_REFRESH_TOKEN", "GOOGLE_ADS_DEVELOPER_TOKEN", "GOOGLE_ADS_CUSTOMER_ID"];
+const A5_GADS_TOKEN_KEY = "google_ads_access_token";
+function a5GadsCustomerId(env) { return String((env && env.GOOGLE_ADS_CUSTOMER_ID) || "").replace(/\D/g, ""); }
+function a5GadsMissing(env) {
+  const missing = A5_GADS_SECRETS.filter(function(n) { return !(env && String(env[n] || "").trim()); });
+  if (missing.indexOf("GOOGLE_ADS_CUSTOMER_ID") < 0 && !/^\d{10}$/.test(a5GadsCustomerId(env))) missing.push("GOOGLE_ADS_CUSTOMER_ID (must be the 10-digit client account id, no dashes)");
+  return missing;
+}
+/* app_state: small key/value table in D1 for cached tokens and one-off flags. A D1 failure only costs the cache, never the feature. */
+let a5AppStateReady = false;
+async function a5AppStateTable(env) {
+  if (a5AppStateReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS app_state (key TEXT PRIMARY KEY, value TEXT, expires_at TEXT, updated_at TEXT)").run();
+  a5AppStateReady = true;
+}
+async function a5AppStateGet(env, key) {
+  if (!env || !env.DB) return null;
+  try {
+    await a5AppStateTable(env);
+    const row = await env.DB.prepare("SELECT value, expires_at FROM app_state WHERE key = ?").bind(key).first();
+    if (!row || !row.value) return null;
+    if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return null;
+    return row.value;
+  } catch (e) { return null; }
+}
+async function a5AppStateSet(env, key, value, ttlSeconds) {
+  if (!env || !env.DB) return;
+  try {
+    await a5AppStateTable(env);
+    const now = new Date();
+    const exp = ttlSeconds ? new Date(now.getTime() + ttlSeconds * 1000).toISOString() : null;
+    await env.DB.prepare("INSERT INTO app_state (key, value, expires_at, updated_at) VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at, updated_at = excluded.updated_at").bind(key, value, exp, now.toISOString()).run();
+  } catch (e) { /* cache only */ }
+}
+async function a5GadsAccessToken(env) {
+  const cached = await a5AppStateGet(env, A5_GADS_TOKEN_KEY);
+  if (cached) return cached;
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.GOOGLE_ADS_CLIENT_ID, client_secret: env.GOOGLE_ADS_CLIENT_SECRET, refresh_token: env.GOOGLE_ADS_REFRESH_TOKEN, grant_type: "refresh_token" }).toString()
+  });
+  if (!res.ok) throw new Error("Google Ads token refresh " + res.status + ": " + (await res.text()).slice(0, 200));
+  const data = await res.json();
+  if (!data.access_token) throw new Error("Google Ads token refresh returned no access token");
+  const ttl = Math.max(60, (Number(data.expires_in) || 3600) - 120);
+  await a5AppStateSet(env, A5_GADS_TOKEN_KEY, data.access_token, ttl);
+  return data.access_token;
+}
+async function a5GadsQuery(env, gaql, isRetry) {
+  const accessToken = await a5GadsAccessToken(env);
+  const res = await fetch("https://googleads.googleapis.com/" + A5_GADS_API_VERSION + "/customers/" + a5GadsCustomerId(env) + "/googleAds:search", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + accessToken, "developer-token": env.GOOGLE_ADS_DEVELOPER_TOKEN, "login-customer-id": A5_GADS_MANAGER_CUSTOMER_ID, "content-type": "application/json" },
+    body: JSON.stringify({ query: gaql })
+  });
+  if (res.status === 401 && !isRetry) { await a5AppStateSet(env, A5_GADS_TOKEN_KEY, "", 1); return a5GadsQuery(env, gaql, true); } /* a cached token Google no longer accepts: refresh once */
+  if (!res.ok) throw new Error("Google Ads API " + res.status + ": " + (await res.text()).slice(0, 300));
+  const data = await res.json();
+  return data.results || [];
+}
+/* customer.descriptive_name proves the connection works even with zero campaigns; metrics are Google's own numbers for the last 30 days. */
+async function a5GadsReport(env) {
+  const customerRows = await a5GadsQuery(env, "SELECT customer.id, customer.descriptive_name, customer.currency_code FROM customer LIMIT 1");
+  const customer = (customerRows[0] && customerRows[0].customer) || null;
+  const campaignRows = await a5GadsQuery(env,
+    "SELECT campaign.id, campaign.name, campaign.status, campaign.advertising_channel_type, campaign_budget.amount_micros, " +
+    "metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions " +
+    "FROM campaign WHERE segments.date DURING LAST_30_DAYS AND campaign.status != 'REMOVED' ORDER BY metrics.cost_micros DESC");
+  const campaigns = campaignRows.map(function(row) {
+    const c = row.campaign || {}, m = row.metrics || {};
+    return { id: c.id, name: c.name, status: c.status, channelType: c.advertisingChannelType, dailyBudgetMicros: Number((row.campaignBudget && row.campaignBudget.amountMicros) || 0),
+      impressions: Number(m.impressions || 0), clicks: Number(m.clicks || 0), costMicros: Number(m.costMicros || 0), conversions: Number(m.conversions || 0) };
+  });
+  const totals = campaigns.reduce(function(acc, c) {
+    return { impressions: acc.impressions + c.impressions, clicks: acc.clicks + c.clicks, costMicros: acc.costMicros + c.costMicros, conversions: acc.conversions + c.conversions };
+  }, { impressions: 0, clicks: 0, costMicros: 0, conversions: 0 });
+  return { customerName: (customer && customer.descriptiveName) || null, currencyCode: (customer && customer.currencyCode) || "CAD", campaigns: campaigns, totals: totals };
+}
+async function handleA5GoogleAdsReport(env) {
+  const json = function(o, status) { return new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json", "cache-control": "no-store" } }); };
+  const missing = a5GadsMissing(env);
+  if (missing.length) return json({ ok: false, connected: false, error: "not_configured", missing: missing });
+  try {
+    const report = await a5GadsReport(env);
+    return json(Object.assign({ ok: true, connected: true, customerId: a5GadsCustomerId(env), window: "LAST_30_DAYS" }, report));
+  } catch (e) {
+    return json({ ok: false, connected: false, error: "upstream_error", detail: String((e && e.message) || e).slice(0, 300) }, 502);
+  }
+}
+function a5GadsPageHtml(env) {
+  const missing = a5GadsMissing(env);
+  const header = `
+    <div class="admin-header">
+      <div><h1>Google Ads</h1><p>Read-only report for the NRGTech ad account, last 30 days. Campaigns are created and edited in Google Ads itself.</p></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;"><a class="admin-btn" href="https://ads.google.com/" target="_blank" rel="noopener">Open Google Ads ↗</a>${missing.length ? "" : '<button type="button" class="admin-btn" id="gadsRefresh">Refresh</button>'}</div>
+    </div>`;
+  if (missing.length) {
+    return header + `
+    <div class="admin-card" id="gadsContent">
+      <h2 style="margin:0 0 6px;font-size:17px;">Not connected yet</h2>
+      <p style="margin:0 0 12px;font-size:13px;color:#a1a1a6;line-height:1.6;">This panel reads the NRGTech client account under the Google Ads manager account 625-458-9305 with the same OAuth client and developer token Ottawa Ideal Homes uses. Set the missing Worker secrets one at a time with <code>nrg-ai/scripts/set_secret.sh NAME VALUE</code>, run <code>fetch_bindings.sh</code>, then deploy with <code>deploy_worker.sh</code>.</p>
+      <p style="margin:0 0 6px;font-size:13px;">Missing:</p>
+      <ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.8;">${missing.map(function(m) { return "<li><code>" + a5Esc(m) + "</code></li>"; }).join("")}</ul>
+    </div>`;
+  }
+  /* Inline script: plain ES5 string concatenation, no backslashes and no dollar-brace, so it survives the template literal it lives in. */
+  return header + `
+    <div id="gadsContent"><div class="admin-card"><div class="admin-empty">Loading the last 30 days from Google Ads…</div></div></div>
+    <script>
+    (function () {
+      var box = document.getElementById('gadsContent');
+      function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function num(n) { return (Number(n) || 0).toLocaleString('en-CA'); }
+      function money(micros, cur) { var v = (Number(micros) || 0) / 1000000; return (cur || 'CAD') + ' ' + v.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function badge(s) { var k = s === 'ENABLED' ? 'won' : (s === 'PAUSED' ? 'demo_booked' : 'lost'); return '<span class="admin-badge ' + k + '">' + esc(s) + '</span>'; }
+      function tile(label, value) { return '<div class="admin-stat-card"><b>' + value + '</b><span>' + label + '</span></div>'; }
+      function render(d) {
+        var t = d.totals || {};
+        var tiles = '<div class="admin-stat-grid">' + tile('Impressions, 30 days', num(t.impressions)) + tile('Clicks, 30 days', num(t.clicks)) + tile('Cost, 30 days', money(t.costMicros, d.currencyCode)) + tile('Conversions, 30 days', num(t.conversions)) + '</div>';
+        var ctr = t.impressions ? (100 * t.clicks / t.impressions).toFixed(2) + '%' : '0%';
+        var rows = (d.campaigns || []).map(function (c) {
+          var cpc = c.clicks ? money(c.costMicros / c.clicks, d.currencyCode) : '0';
+          return '<tr><td><b>' + esc(c.name) + '</b><div style="font-size:12px;color:#a1a1a6;">' + esc(c.channelType || '') + ' · budget ' + money(c.dailyBudgetMicros, d.currencyCode) + ' a day</div></td>'
+            + '<td>' + badge(c.status) + '</td><td style="text-align:right;">' + num(c.impressions) + '</td><td style="text-align:right;">' + num(c.clicks) + '</td>'
+            + '<td style="text-align:right;">' + money(c.costMicros, d.currencyCode) + '</td><td style="text-align:right;">' + cpc + '</td><td style="text-align:right;">' + num(c.conversions) + '</td></tr>';
+        }).join('');
+        box.innerHTML = tiles + '<div class="admin-card"><p style="margin:0 0 12px;font-size:12.5px;color:#a1a1a6;">Connected to ' + esc(d.customerName || ('account ' + d.customerId)) + ' · ' + esc(d.currencyCode) + ' · CTR ' + ctr + '</p>'
+          + '<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Campaign</th><th>Status</th><th style="text-align:right;">Impr.</th><th style="text-align:right;">Clicks</th><th style="text-align:right;">Cost</th><th style="text-align:right;">Avg. CPC</th><th style="text-align:right;">Conv.</th></tr></thead><tbody>'
+          + (rows || '<tr><td colspan="7"><div class="admin-empty">No campaigns in this account yet. Once they exist in Google Ads they appear here.</div></td></tr>') + '</tbody></table></div></div>';
+      }
+      function fail(msg) {
+        box.innerHTML = '<div class="admin-card"><div class="admin-empty">' + esc(msg) + '</div><p style="margin:10px 0 0;"><button type="button" class="admin-btn" id="gadsRetry">Try again</button></p></div>';
+        document.getElementById('gadsRetry').addEventListener('click', load);
+      }
+      function load() {
+        box.innerHTML = '<div class="admin-card"><div class="admin-empty">Loading the last 30 days from Google Ads…</div></div>';
+        fetch('/api/admin/google-ads/report', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+          if (d && d.ok) return render(d);
+          if (d && d.error === 'not_configured') return fail('Google Ads is not connected yet. Missing: ' + (d.missing || []).join(', ') + '.');
+          fail('Google Ads could not be loaded right now.' + (d && d.detail ? ' Google said: ' + d.detail : ''));
+        }).catch(function () { fail('Google Ads could not be reached. Check the connection and try again.'); });
+      }
+      var btn = document.getElementById('gadsRefresh');
+      if (btn) btn.addEventListener('click', load);
+      load();
+    })();
+    </script>`;
+}
+async function handleA5GoogleAdsPage(request, env, session) {
+  return new Response(getAdminChrome("Google Ads — NRGTech Admin", "googleads", session, a5GadsPageHtml(env)), { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
+}
+
 /* Router hook inside the authenticated admin block. */
 async function routeA5Admin(request, env, session, path) {
   if (path === "/admin/waitlist" && request.method === "GET") return handleA5WaitlistPage(request, env, session);
   if (path === "/admin/waitlist/export.csv") return handleA5WaitlistCsv(env);
   if (path === "/admin/customers" && request.method === "GET") return handleA5CustomersPage(request, env, session);
+  if (path === "/admin/google-ads" && request.method === "GET") return handleA5GoogleAdsPage(request, env, session);
+  if (path === "/api/admin/google-ads/report" && request.method === "GET") return handleA5GoogleAdsReport(env);
   const up = path.match(/^\/api\/admin\/assets\/([a-z0-9][a-z0-9._-]{0,80})$/i);
   if (up && request.method === "PUT") return handleA5AssetUpload(request, env, up[1]);
   const bu = path.match(/^\/api\/admin\/brand\/(\d{1,9})\/([a-z0-9][a-z0-9._-]{0,80})$/i);
@@ -13079,6 +13241,7 @@ function getAdminChrome(title, activeKey, session, bodyContent) {
     { key: "customers", href: "/admin/customers", label: "Customers" },
     { key: "waitlist", href: "/admin/waitlist", label: "Waitlist" },
     { key: "subscribers", href: "/admin/subscribers", label: "Subscribers" },
+    { key: "googleads", href: "/admin/google-ads", label: "Google Ads" },
     { key: "draw", href: "/admin/draw", label: "Draw" },
     { key: "blog", href: "/admin/blog", label: "Blog" },
     { key: "account", href: "/admin/account", label: "Account" }

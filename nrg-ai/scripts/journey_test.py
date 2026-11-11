@@ -169,6 +169,15 @@ def portal_2027():
         q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
 step("2027 proposal: portal confirm opens a subscription checkout (no deposit)", portal_2027)
 step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent sign-ups", "founding solo seats", "on trial / trial ended"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub", "/api/admin/agent/tenants/1/sms", "/api/admin/agent/tenants/1/website", "/api/admin/agent/tenants/1/mailchimp"]))
+def google_ads():
+    # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
+    # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
+    expect_page(http("GET", "/admin/google-ads", AD), must=["Google Ads", 'id="gadsContent"', "Open Google Ads"])
+    d = expect_json(http("GET", "/api/admin/google-ads/report", AD), want_ok=None)
+    if d.get("ok") and d.get("connected"): return "connected to %s: %d campaigns, %s impressions in 30 days" % (d.get("customerName") or d.get("customerId"), len(d.get("campaigns") or []), (d.get("totals") or {}).get("impressions"))
+    if d.get("error") == "not_configured" and d.get("missing"): return "not configured (missing %s)" % ", ".join(d["missing"])
+    raise AssertionError("unexpected report state: %s" % json.dumps(d)[:200])
+step("admin Google Ads panel renders and its report route answers cleanly", google_ads)
 step("legacy inquiry shows its pricing model", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Pricing model: legacy"]))
 # ---------- final phase, client ----------
 step("client portal renders (final proposal + Confirm)", lambda: expect_page(http("GET", "/portal", CL), must=["Final proposal", 'id="portalConfirmBtn"']))

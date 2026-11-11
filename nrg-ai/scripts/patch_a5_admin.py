@@ -33,6 +33,10 @@ once('{ key: "waitlist", href: "/admin/waitlist"',
      '    { key: "subscribers", href: "/admin/subscribers", label: "Subscribers" },\n',
      '    { key: "customers", href: "/admin/customers", label: "Customers" },\n    { key: "waitlist", href: "/admin/waitlist", label: "Waitlist" },\n    { key: "subscribers", href: "/admin/subscribers", label: "Subscribers" },\n',
      "sidebar links added")
+once('{ key: "googleads", href: "/admin/google-ads"',
+     '    { key: "draw", href: "/admin/draw", label: "Draw" },\n',
+     '    { key: "googleads", href: "/admin/google-ads", label: "Google Ads" },\n    { key: "draw", href: "/admin/draw", label: "Draw" },\n',
+     "Google Ads sidebar link added")
 once("${a5InquiryPriceCard(proposalJson)}",
      "        ${remindersCardHtml}\n",
      "        ${remindersCardHtml}\n        ${a5InquiryPriceCard(proposalJson)}\n",
