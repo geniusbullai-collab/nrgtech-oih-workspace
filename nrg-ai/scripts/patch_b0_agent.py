@@ -5,7 +5,7 @@ import os, base64
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = os.path.join(ROOT, "src", "worker.js")
 src = open(W, encoding="utf-8").read()
-code = open(os.path.join(ROOT, "src", "b0_agent_app.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_brand.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_docs.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_agent_client.js"), encoding="utf-8").read().rstrip()
+code = open(os.path.join(ROOT, "src", "b0_agent_app.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_brand.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_docs.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_library.js"), encoding="utf-8").read().rstrip() + "\n\n" + open(os.path.join(ROOT, "src", "b0_agent_client.js"), encoding="utf-8").read().rstrip()
 icons = "".join('const AG_ICON_%s_B64 = "%s";\n' % (n, base64.b64encode(open(os.path.join(ROOT, "src", "assets", "icon-%s.png" % n), "rb").read()).decode()) for n in ("512", "192", "180"))
 START, END = "/* B0_AGENT_START */", "/* B0_AGENT_END */"
 import datetime

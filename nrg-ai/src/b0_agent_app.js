@@ -27,7 +27,8 @@ const AG_CONNECTION_KINDS = [
   { kind: "website", label: "Website leads", scope: "tenant", stage: "beta" },
   { kind: "mailchimp", label: "Mailchimp", scope: "tenant", stage: "launch" },
   { kind: "twilio", label: "Text messages (SMS)", scope: "tenant", stage: "beta" },
-  { kind: "whatsapp", label: "WhatsApp Business", scope: "tenant", stage: "beta" }
+  { kind: "whatsapp", label: "WhatsApp Business", scope: "tenant", stage: "beta" },
+  { kind: "library", label: "Website document library", scope: "tenant", stage: "beta" }
 ];
 const AG_SEED_TENANTS = [
   { id: 1, slug: "ottawa-ideal-homes", name: "Ottawa Ideal Homes", segment: "solo", owner_email: "narges@ottawaidealhomes.ca" }
@@ -79,6 +80,8 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_listing_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, client_id INTEGER NOT NULL, mls TEXT NOT NULL, mls_id TEXT, address TEXT, price INTEGER, created_at TEXT NOT NULL, UNIQUE (client_id, mls))",
     "CREATE TABLE IF NOT EXISTS ag_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, client_id INTEGER, kind TEXT, title TEXT NOT NULL, format TEXT NOT NULL, key TEXT NOT NULL, size INTEGER, spec_json TEXT, created_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_documents_user ON ag_documents (user_id, id)",
+    "CREATE TABLE IF NOT EXISTS ag_library (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, title TEXT NOT NULL, name TEXT NOT NULL, key TEXT NOT NULL, type TEXT, size INTEGER, category TEXT, created_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_library_tenant ON ag_library (tenant_id, id)",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
@@ -106,6 +109,7 @@ async function agEnsureTables(env) {
     await env.DB.prepare("UPDATE ag_tenants SET owner_user_id = (SELECT id FROM ag_users WHERE email = ?) WHERE id = ? AND owner_user_id IS NULL").bind(t.owner_email, t.id).run();
   }
   try { await agBrandSeed(env); } catch (e) { /* the brand seed never blocks requests */ }
+  try { await agLibrarySeed(env); } catch (e) { /* same for the OIH library link */ }
   agTablesReady = true;
 }
 
@@ -704,6 +708,7 @@ async function agSetupState(env, tenant, user, access) {
   const clients = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ?").bind(user.id).first();
   const push = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_push_subscriptions WHERE user_id = ?").bind(user.id).first();
   const members = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
+  let libCount = 0; try { libCount = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_library WHERE tenant_id = ?").bind(tenant.id).first()) || {}).c || 0; } catch (e) { libCount = 0; }
   const seg = OFFER_2027.segments[tenant.segment] || OFFER_2027.segments.solo;
   const owner = agIsOwner(tenant, user), mls = !access || access.mls !== false;
   const items = [
@@ -716,6 +721,7 @@ async function agSetupState(env, tenant, user, access) {
     owner ? { key: "crm", label: "Import your Follow Up Boss contacts", why: "Read-only import; your CRM stays the system of record.", done: on("fub"), go: "setup:fub", optional: true } : null,
     owner ? { key: "leads", label: "Send your website leads here", why: "New leads arrive with a first reply drafted; after 9 pm it can send itself.", done: on("website"), go: "setup:website", optional: true } : null,
     owner && mls ? { key: "mls", label: "Request your MLS® feed", why: "Listing search and alerts need your board's feed; we set it up within one business day.", done: on("simplyrets"), pending: !on("simplyrets") && !!(ts.feed_request && !ts.feed_request.done_at), go: "setup:feed" } : null,
+    { key: "library", label: "Add your guides and forms", why: "Buyer guides, checklists, forms: NRG Agent finds and attaches them when you ask. Upload them, or connect your website's library.", done: libCount > 0 || on("library"), go: "library", optional: true },
     owner ? { key: "mailchimp", label: "Connect Mailchimp", why: "Keeps each client's email consent current.", done: on("mailchimp"), go: "setup:mailchimp", optional: true } : null,
     owner && seg.maxAgents > 1 ? { key: "team", label: "Invite your team", why: seg.seatsIncluded + " seats included on your plan.", done: (members && members.c) > 1, go: "setup:team" } : null
   ].filter(Boolean);
@@ -743,6 +749,7 @@ async function agSetupApi(request, env, user, path, url) {
   if (path === "/api/setup/fub") { const r = await agFubConnect(env, tenant, b.api_key); await agLog(env, user.id, "setup_fub", r.ok ? "ok" : r.text); return agJson(r, r.ok ? 200 : 400); }
   if (path === "/api/setup/mailchimp") { const r = await agMcConnect(env, tenant, b.api_key, b.list_id); await agLog(env, user.id, "setup_mailchimp", r.ok ? "ok" : r.text); return agJson(r, r.ok || r.choose ? 200 : 400); }
   if (path === "/api/setup/sms") { const r = await agSmsBuy(env, tenant, b.area_code); return agJson(r, r.ok ? 200 : 400); }
+  if (path === "/api/setup/library") { const r = await agLibraryConnect(env, tenant, b.url, b.key); await agLog(env, user.id, "setup_library", r.ok ? "ok " + r.count : r.text); return agJson(r, r.ok ? 200 : 400); }
   if (path === "/api/setup/website") { const r = await agWebsiteKeyMake(env, tenant, b.label); await agLog(env, user.id, "setup_website", r.label); return agJson(r); }
   if (path === "/api/setup/feed") {
     const key = agClip(b.key, 200), secret = agClip(b.secret, 200);
@@ -1464,6 +1471,7 @@ async function agAttachmentsFor(env, tenant, user, list) {
   const out = { attachments: [], links: [] };
   for (let i = 0; i < (list || []).length && i < 5; i++) {
     const a = list[i]; if (!a) continue;
+    if (a.id && /^(lib|api):/.test(String(a.id))) { let c = null; try { c = await agLibContent(env, tenant, a.id); } catch (e) { out.links.push((a.name || a.id) + ": couldn't be fetched (" + agClip(String(e && e.message || e), 80) + ")"); continue; } if (c && c.size <= AG_ATTACH_MAX) out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: c.name, contentType: c.type, contentBytes: agB64(c.bytes) }); else if (c) out.links.push(c.title + ": too large to attach (" + Math.round(c.size / 1024) + " KB)"); else out.links.push((a.name || a.id) + ": not found in the library"); continue; }
     if (a.doc) { const d = await agDocAttachment(env, user, parseInt(a.doc, 10)); if (d && d.size <= AG_ATTACH_MAX) out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: d.name, contentType: d.contentType, contentBytes: agB64(d.bytes) }); else if (d) out.links.push(d.title + ": too large to attach (" + Math.round(d.size / 1024) + " KB)"); continue; }
     if (!a.id) continue;
     const meta = await agGraph(env, tenant, user, "/me/drive/items/" + encodeURIComponent(a.id) + "?$select=id,name,size,file");
@@ -2133,7 +2141,7 @@ async function agAccountDelete(env, user, tenant, reason) {
       }
     } catch (e) { out.subscription = "cancel error: " + agClip(String(e && e.message || e), 120); }
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ?").bind(tenant.id).run();
-    if (tenant.id !== 1) { try { out.brand_files = await agBrandFilesPurge(env, tenant.id); } catch (e) { out.brand_files = "purge error"; } }
+    if (tenant.id !== 1) { try { out.brand_files = await agBrandFilesPurge(env, tenant.id); } catch (e) { out.brand_files = "purge error"; } try { await agDocPurge(env, "library/" + tenant.id + "/"); await env.DB.prepare("DELETE FROM ag_library WHERE tenant_id = ?").bind(tenant.id).run(); } catch (e) { /* files only */ } }
   }
   for (let i = 0; i < users.length; i++) {
     await agDeleteUserData(env, users[i].id);
@@ -2279,7 +2287,7 @@ const AG_TOOLS = [
     min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default) or sold" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only listings from the last N days" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
   { name: "plan_route", description: "Drive times and the best order for a run of showings or stops (Google Routes). Give the stops as addresses; the first is where they start unless start is set. Returns a card with the order, minutes per leg, the total and a Google Maps link.", input_schema: { type: "object", properties: {
     stops: { type: "array", items: { type: "string" }, description: "addresses in the order the agent mentioned them" }, start: { type: "string", description: "starting address, e.g. the office or home; omit to start at the first stop" }, round_trip: { type: "boolean", description: "end back at the start" }, depart_at: { type: "string", description: "YYYY-MM-DDTHH:MM Toronto time, for traffic; omit for now" }, region: { type: "string", description: "city/province appended to bare addresses, default Ottawa, ON" } }, required: ["stops"], additionalProperties: false } },
-  { name: "find_files", description: "OneDrive only: search the agent's OneDrive for a document by name or words (forms, guides, listing sheets). Returns files with ids you can attach to an email draft.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false } },
+  { name: "find_files", description: "Search the agent's document library (guides, forms, checklists they uploaded or that their website holds) and their OneDrive when connected, by name or words. ALWAYS call this before saying a file isn't available. Returns files with ids you attach to an email draft with draft_message attach_file_ids.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false } },
   { name: "check_texts", description: "Texting only: list the new text messages waiting for the agent (who, what they wrote, id). Use it when they ask about texts.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" } }, additionalProperties: false } },
   { name: "check_inbox", description: "Outlook only: list the triaged inbox emails waiting for the agent (who, what, urgency, suggested next step, id). Use it when they ask about email, their inbox, or what someone wrote.", input_schema: { type: "object", properties: { which: { type: "string", description: "new (default) or done" }, refresh: { type: "boolean", description: "true to pull new mail first" } }, additionalProperties: false } },
   { name: "list_events", description: "The agent's calendar for one day (Toronto time), from Outlook and/or Google Calendar when connected.", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
@@ -2448,7 +2456,7 @@ async function agRunTool(env, user, name, input, cards) {
     if (channel === "email" && to && agPlaceholderEmail(to)) return { error: to + " " + AG_PLACEHOLDER_NOTE + " Tell the agent this in one line." };
     const canSend = (channel === "email" && !!user._outlook && (!!replyTo || agEmailOk(to))) || (isText && !!user._sms && (!!replySms || !!agE164(to)));
     let attach = [];
-    if (channel === "email" && Array.isArray(input.attach_file_ids) && input.attach_file_ids.length && user._drive) {
+    if (channel === "email" && Array.isArray(input.attach_file_ids) && input.attach_file_ids.length) {
       for (let i = 0; i < input.attach_file_ids.length && i < 5; i++) { const fid = agClip(input.attach_file_ids[i], 200); const known = (user._files || []).filter(function(f) { return f.id === fid; })[0]; attach.push({ id: fid, name: known ? known.name : "file" }); }
     }
     if (channel === "email" && Array.isArray(input.attach_document_ids) && input.attach_document_ids.length) {
@@ -2473,12 +2481,16 @@ async function agRunTool(env, user, name, input, cards) {
     return { stops_in_best_order: r.stops, legs: r.legs, total_minutes: r.total_minutes, total_km: r.total_km, reordered: r.reordered, reply_rule: "The route is on screen as a card with every time and the Maps link. Reply in one short sentence (whether the order changed, roughly how long the run is) without repeating the per-leg minutes." };
   }
   if (name === "find_files") {
-    if (!user._outlook) return { error: "Outlook isn't connected. The agent can connect it under More." };
-    if (!user._drive) return { error: "OneDrive isn't on this connection yet. The agent taps Reconnect on the Outlook row in More to add it." };
-    let files; try { files = await agDriveSearch(env, user._tenant, user, input.query); } catch (e) { return { error: e.status === 403 ? "OneDrive access is missing; the agent taps Reconnect on the Outlook row in More." : agClip(String(e && e.message || e), 160) }; }
+    const tenant = user._tenant || await agTenantFor(env, user);
+    const lib = await agLibSearch(env, tenant, input.query, { limit: 8 });
+    let files = lib.files.map(function(f) { return { id: f.id, name: f.name, title: f.title, size: f.size, modified: f.created_at ? String(f.created_at).slice(0, 10) : null, folder: f.category || null, source: f.source, type: f.type }; });
+    let driveNote = "";
+    if (user._drive) { try { files = files.concat((await agDriveSearch(env, tenant, user, input.query)).map(function(f) { return Object.assign({ source: "OneDrive" }, f); })); } catch (e) { driveNote = e.status === 403 ? " OneDrive access is missing (Reconnect on the Outlook row in More)." : " OneDrive didn't answer: " + agClip(String(e && e.message || e), 100); } }
+    else if (user._outlook) driveNote = " OneDrive isn't on the Outlook connection yet (Reconnect in More adds it).";
     user._files = (user._files || []).concat(files);
-    cards.push({ type: "files", query: agClip(input.query, 80), files: files });
-    return { count: files.length, files: files.map(function(f) { return { id: f.id, name: f.name, size_kb: Math.round(f.size / 1024), modified: f.modified, folder: f.folder }; }), reply_rule: "The files are on screen as a card. Reply in one short sentence; to send one, use draft_message with attach_file_ids." };
+    cards.push({ type: "files", query: agClip(input.query, 80), files: files, sources: [lib.total ? "library" : null, lib.remote ? lib.remote.label : null, user._drive ? "OneDrive" : null].filter(Boolean) });
+    if (!files.length) return { count: 0, searched: { library: lib.total, website: lib.remote ? lib.remote.count : null, onedrive: !!user._drive }, note: (lib.total || lib.remote ? "Nothing in the library matched." : "The library is empty: the agent adds guides and forms under More → Library, or connects their website's library.") + (lib.remote_error ? " Website library: " + lib.remote_error : "") + driveNote, reply_rule: "Say in one sentence that nothing matched and how to add files; never invent a file." };
+    return { count: files.length, files: files.map(function(f) { return { id: f.id, name: f.name, title: f.title || f.name, source: f.source, size_kb: Math.round((f.size || 0) / 1024), modified: f.modified, folder: f.folder }; }), note: (lib.remote_error ? "Website library: " + lib.remote_error : "") + driveNote, reply_rule: "The files are on screen as a card. Reply in one short sentence; to send one, use draft_message with attach_file_ids (the id exactly as given)." };
   }
   if (name === "check_texts") {
     if (!user._sms) return { error: "Texting isn't set up for this account yet (NRGTech assigns the number)." };
@@ -2558,6 +2570,7 @@ function agSystemPrompt(user, memory, local, env) {
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
     "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + (agSigGet(user).mode !== "unset" && agSigGet(user).mode !== "none" ? " Their email signature block (title, brokerage, phone, logo) is added automatically to every email sent from NRG Agent, so never write contact details, a title or the brokerage under the name." : "") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
+    "\n\nFILES THE AGENT ALREADY HAS: find_files searches their document library (guides, forms, checklists they uploaded" + (user._libRemote ? ", and the " + user._libRemote + " on their website" : "") + ")" + (user._drive ? " and their OneDrive" : "") + ". When they ask to send a named file (the buyer guide, the seller checklist, a form), call find_files with the words they used, then draft_message with attach_file_ids. Never say a file isn't available before searching; never invent one." +
     "\n\nDOCUMENTS: create_document writes and builds branded files (PDF, Word, PowerPoint, HTML): reports, letters, guides, presentations, checklists, proposals, newsletters, feature sheets. Give it everything the agent said as the brief; ask at most one clarifying question first and only when the request is too vague to write. " + (feed ? "cma_report builds a comparative market analysis PDF for an address from live sold and active comparables in the MLS\u00ae feed (ask for the address; beds, type and area sharpen it). " : "Without an MLS\u00ae feed, cma_report can't run: offer a document from figures the agent supplies instead. ") + "Documents show as cards with Open and Download; to send one, draft_message with attach_document_ids (ids from the card or list_documents). Never claim a document exists before the tool returns." +
     "\n\nBRANDING: the Brand page (More → Brand and signature) holds the agent's logo, mark, colours, fonts, brand files and email signature" + (user._brand && user._brand.has_kit ? "; a brand kit already exists there" : "") + ". When they want a brand, logo, colours or a brand kit made, collect in ONE message what's missing from: business name, what makes them different (areas, clients, promise), three style words, colour wishes, anything to avoid; then call create_brand_kit (owner only; it takes about a minute and shows a card). To upload a logo or signature, or to change the app icon, point them to the Brand page; you can't upload files yourself." +
     (memory.length ? "\n\nWHAT YOU KNOW ABOUT THIS AGENT:\n" + memory.map(function(m) { return "- " + m; }).join("\n") : "");
@@ -2606,6 +2619,7 @@ async function agChat(request, env, user) {
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
   user._tenant = await agTenantFor(env, user);
   user._brand = agBrandPublic(user._tenant);
+  try { const lr = await agConnectionGet(env, user._tenant, { id: null }, "library"); user._libRemote = lr ? ((lr.meta && lr.meta.label) || "website library") : null; } catch (e) { user._libRemote = null; }
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; user._drive = agDriveReady(ms); } catch (e) { user._outlook = false; user._drive = false; }
   try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
   try { const gc = await agConnectionGet(env, user._tenant, user, "google"); user._google = !!gc; user._googleAccount = gc ? gc.account : null; } catch (e) { user._google = false; }
@@ -2839,6 +2853,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   if (path === "/api/brand" || path.indexOf("/api/brand/") === 0 || path === "/api/signature" || path.indexOf("/api/signature/") === 0) return agBrandApi(request, env, user, path, url);
   if (path === "/api/documents" || path.indexOf("/api/documents/") === 0) { user._access = access; return agDocsApi(request, env, user, path, url); }
+  if (path === "/api/library" || path.indexOf("/api/library/") === 0) { try { const ms = await agConnectionGet(env, await agTenantFor(env, user), user, "microsoft"); user._drive = agDriveReady(ms); } catch (e) { user._drive = false; } return agLibraryApi(request, env, user, path, url); }
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
   if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);

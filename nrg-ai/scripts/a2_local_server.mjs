@@ -92,6 +92,14 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
   globalThis.fetch = async function(input, init) {
     const url = typeof input === "string" ? input : input.url;
     const method = (init && init.method) || "GET";
+    if (url.startsWith("https://mock-site.example.com/api/nrg-agent/library")) {
+      const auth = (init && init.headers && init.headers.Authorization) || "";
+      if (!/^Bearer nrgl_[a-f0-9]{32}$/.test(auth)) return jsonRes({ error: "unauthorized" }, 401);
+      const m = /\/library\/([^/?]+)$/.exec(url);
+      if (!m) return jsonRes({ documents: [{ id: "guide-buyer", title: "Ottawa First-Time Buyer Guide", category: "Buying", filename: "Ottawa First-Time Buyer Guide - Mock Site.pdf", bytes: 20, pages: 12 }, { id: "checklist-seller", title: "Seller Checklist", category: "Selling", filename: "Seller Checklist - Mock Site.pdf", bytes: 20, pages: 1 }] });
+      if (m[1] === "guide-buyer" || m[1] === "checklist-seller") return new Response("%PDF-1.4 mock " + m[1], { status: 200, headers: { "content-type": "application/pdf", "content-disposition": "inline; filename=\"" + m[1] + ".pdf\"" } });
+      return jsonRes({ error: "not found" }, 404);
+    }
     if (url.startsWith("https://api.followupboss.com/v1/")) {
       const auth = (init && init.headers && init.headers.Authorization) || "";
       if (auth !== "Basic " + Buffer.from("mock-fub-key:").toString("base64")) return jsonRes({ errorMessage: "Invalid API key" }, 401);
@@ -178,6 +186,12 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       const em = /^email the document "(.+)" \(id (\d+)\) to (.+)$/i.exec(userLine);
       if (em && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_em", name: "draft_message", input: { channel: "email", to: "client@example.com", subject: em[1], body: "Hi " + em[3] + ",\n\nAttached is the " + em[1] + " we talked about.\n\nJordan", attach_document_ids: [+em[2]] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
       if (Array.isArray(last.content) && /document_id|"documents"/.test(JSON.stringify(last.content))) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: "Done; it's on the card." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } });
+      const ff2 = /^send ([a-z]+) the (.+?)[.?!]?\s*$/i.exec(userLine);
+      if (ff2 && !Array.isArray(last.content) && !/file|document|pdf/i.test(userLine)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_lib", name: "find_files", input: { query: ff2[2] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      if (process.env.AG_MOCK_DEBUG) console.log("[mock round]", JSON.stringify(body.messages.slice(-3)).slice(0, 1500));
+      const msgText = (m) => !m ? "" : typeof m.content === "string" ? m.content : Array.isArray(m.content) ? m.content.map((b) => b && b.text || "").join("\n") : ""; /* the tool loop re-wraps earlier user turns as content blocks (cache breakpoints) */
+      const prevLine = msgText(body.messages[body.messages.length - 3]).split("\n").filter((l) => l.trim() && !/^\(App note/.test(l)).pop() || "";
+      if (Array.isArray(last.content) && /tu_lib"/.test(JSON.stringify(last.content)) && /^send ([a-z]+) the /i.test(prevLine)) { const res = JSON.parse(last.content[0].content); const who = /^send ([a-z]+) the /i.exec(prevLine)[1]; if (!res.files || !res.files.length) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: "Nothing in the library matched; add it under More, Library." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } }); return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_lib2", name: "draft_message", input: { channel: "email", to: who.toLowerCase() + "@example.com", subject: res.files[0].title, body: "Hi " + who + ",\n\nHere is the " + res.files[0].title + ".\n\nJordan", attach_file_ids: [res.files[0].id] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } }); }
       const bk = /^brand kit for (.+?)(?:: (.+))?$/i.exec(userLine);
       if (bk && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_bk", name: "create_brand_kit", input: { business_name: bk[1], about: bk[2] || "" } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
       if (Array.isArray(last.content) && /create_brand_kit|Brand page/.test(JSON.stringify(last.content))) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: "Your brand kit is ready on the Brand page." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } });

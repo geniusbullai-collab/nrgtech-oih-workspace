@@ -2122,7 +2122,7 @@ const DOC_LIBRARY = [
   {"id": "form-home-seller-checklist", "title": "Home Seller Checklist (seller questionnaire)", "category": "Client forms", "filename": "Home Seller Checklist - Narges Shahsavarani.pdf", "bytes": 961321, "pages": 6},
   {"id": "form-sign-in", "title": "Sign-in Form", "category": "Client forms", "filename": "Sign-in Form - Ottawa Ideal Homes.pdf", "bytes": 143416, "pages": 1},
   {"id": "form-rental-application", "title": "Rental Application \u2014 Residential (OREA Form 410)", "category": "Client forms", "filename": "Rental Application - OREA Form 410.pdf", "bytes": 189228, "pages": 2},
-  {"id": "guide-ottawa-first-time-buyer", "title": "Ottawa First-Time Buyer Guide (Ideal Buyer Program)", "category": "Buying", "filename": "Ottawa First-Time Buyer Guide - Ottawa Ideal Homes.pdf", "bytes": 813639, "pages": 6},
+  {"id": "guide-ottawa-first-time-buyer", "title": "Ottawa First-Time Buyer Guide (Ideal Buyer Program)", "category": "Buying", "filename": "Ottawa First-Time Buyer Guide - Ottawa Ideal Homes.pdf", "bytes": 813636, "pages": 6},
   {"id": "guide-ultimate-ottawa", "title": "The Ultimate Ottawa Guide (relocation guide)", "category": "Buying", "filename": "The Ultimate Ottawa Guide - Ottawa Ideal Homes.pdf", "bytes": 819896, "pages": 10},
   {"id": "checklist-01-buyer-checklist", "title": "Buyer Checklist", "category": "Buying", "filename": "Buyer Checklist - Ottawa Ideal Homes.pdf", "bytes": 54445, "pages": 1},
   {"id": "checklist-02-seller-checklist", "title": "Seller Checklist", "category": "Selling", "filename": "Seller Checklist - Ottawa Ideal Homes.pdf", "bytes": 54399, "pages": 1},
@@ -2172,6 +2172,27 @@ async function loadDocAttachments(env, ids) {
     out.push({ id: d.id, title: d.title, name: d.filename, contentType: "application/pdf", bytes: d.bytes, base64: b64 });
   }
   return out;
+}
+
+// NRG Agent (2026-11-11): the same document library, for Narges's NRG Agent. Authenticated with NRG_AGENT_LEAD_KEY, the key this
+// site already holds for posting leads to app.nrgtech.ca, so there is nothing new to configure. Read-only; never public.
+function nrgAgentLibraryAuthed(request, env) {
+  const auth = request.headers.get("authorization") || "";
+  const key = String(env.NRG_AGENT_LEAD_KEY || "");
+  return !!key && auth === "Bearer " + key;
+}
+async function handleNrgAgentLibraryList(request, env) {
+  if (!nrgAgentLibraryAuthed(request, env)) return jsonResponse({ error: "unauthorized" }, 401);
+  return jsonResponse({ documents: docLibraryList(), source: "ottawaidealhomes.ca" });
+}
+async function handleNrgAgentLibraryFile(request, env) {
+  if (!nrgAgentLibraryAuthed(request, env)) return jsonResponse({ error: "unauthorized" }, 401);
+  const id = decodeURIComponent(new URL(request.url).pathname.replace("/api/nrg-agent/library/", "")).trim();
+  const doc = DOC_LIBRARY.find((d) => d.id === id);
+  if (!doc || !env.BLOG_KV) return jsonResponse({ error: "not found" }, 404);
+  const buf = await env.BLOG_KV.get(`doclib:${doc.id}`, "arrayBuffer");
+  if (!buf) return jsonResponse({ error: "missing file" }, 404);
+  return new Response(buf, { headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${doc.filename.replace(/"/g, "")}"`, "cache-control": "private, no-store" } });
 }
 
 async function handleAdminDocumentsList(request, env) {
@@ -22453,14 +22474,15 @@ function adminManifestResponse() {
 // service, or any retailer that sells gift cards), given after closing as ONE $2,000 card from one
 // retailer or TWO $1,000 cards from two. Never cash. Everything else in the approved Draft v2 documents
 // (OIH/Marketing/Ideal-Buyer-Program, now Draft v3) still holds: schedule signed before any offer,
-// minimum commission, lender disclosure, exclusions, not combinable, the broker's placeholders left
+// $500,000 minimum purchase price (replaced the minimum-commission placeholder 2026-11-11), BRA signed by
+// March 31, 2027, exclusions (under $500k, commercial, outside the Ottawa area), lender disclosure, not combinable, the broker's placeholders left
 // visible on /buyers/terms on purpose. RECO requires the amount and when it is given in every public
 // mention, so "$2,000" and "after closing" appear in the hero, the gift section, the foot line and the
 // guide email. Never "cash back", "free money" or "guaranteed" — checked for in _checks/smoke.cjs.
 // Hero media (2026-11-10): the brand-shoot entry-hall greeting clip (v-greeting.mp4, Narges at the open
 // door with the keys) plays once on desktop and holds the last frame; phones get its poster frame.
 const IBP_CALENDLY_URL = consultationBookingUrl("Ideal Buyer Program");
-const IBP_CONDITIONS_LINE = "$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Full terms at ottawaidealhomes.ca/buyers/terms.";
+const IBP_CONDITIONS_LINE = "$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed by March 31, 2027. Conditions apply. Full terms at ottawaidealhomes.ca/buyers/terms.";
 const IBP_BROKERAGE_LINE = "Narges Shahsavarani, REALTOR&reg; &middot; Royal LePage Team Realty, Brokerage";
 const IBP_SOLICIT_LINE = "Not intended to solicit buyers or sellers currently under contract with another brokerage. Royal LePage Team Realty, Brokerage, independently owned and operated.";
 const IBP_TIMELINES = { "0-3": "0–3 months", "3-6": "3–6 months", "6-12": "6–12 months", researching: "Just researching" };
@@ -22597,14 +22619,14 @@ function renderBuyersPage(chrome, { utm } = {}) {
   const u = utm || {};
   const hidden = ["source", "medium", "campaign"].map((k) => `<input type="hidden" id="ibp-utm-${k}" value="${escapeHtml(String(u[k] || "").slice(0, 80))}" />`).join("\n      ");
   const faq = [
-    ["Who qualifies?", "Buyers who sign an exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges Shahsavarani as their designated representative, with the Ideal Buyer Program schedule signed before any offer is submitted, and whose purchase closes during the term of the agreement with Narges acting as their buyer&rsquo;s representative throughout. The brokerage must receive the full buyer-side commission on the purchase, at or above the program minimum. One gift is given per purchase. The program is for residential property in Ontario and is intended for buyers in Ottawa and the surrounding area."],
+    ["Who qualifies?", "Buyers who sign an exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges Shahsavarani as their designated representative, with the Ideal Buyer Program schedule signed before any offer is submitted, and whose purchase closes during the term of the agreement with Narges acting as their buyer&rsquo;s representative throughout. The agreement must be signed by March 31, 2027, the purchase price must be $500,000 or more, and the brokerage must receive the full buyer-side commission on the purchase. One gift is given per purchase. The program is for residential property in the Ottawa area."],
     ["When is the gift given?", "Within 30 days after the later of your closing date and the date Narges receives her commission from the brokerage. You tell Narges which retailer you want; she buys the gift card and hands or emails it to the buyer named in the agreement. The gift has no cash value before closing and cannot be advanced, assigned, or applied to your deposit or down payment."],
     ["Which retailers can I choose?", "The ones that help a new home feel like yours: furniture stores such as Leon&rsquo;s and The Brick, home-improvement retailers such as Home Depot and RONA, a moving company, or a professional cleaning service. Any retailer that sells gift cards can qualify; Narges confirms your pick. One $2,000 gift card from one retailer, or two $1,000 gift cards from two."],
     ["Who pays for it?", "Narges Shahsavarani does, personally, from her share of the commission on your purchase. Royal LePage Team Realty has reviewed and approved the program in writing, but the brokerage does not fund the gift, and neither does the seller. A copy of your signed schedule and the gift-card receipt go into the brokerage&rsquo;s trade file."],
     ["Does it change my mortgage or the purchase price?", "No. The purchase price in your Agreement of Purchase and Sale is unchanged, and the gift is not a term of that agreement. Some lenders treat an incentive like this as a reduction of the purchase price, which can change the mortgage amount they approve, especially on insured mortgages. For that reason the gift is conditional on your lender permitting it, and you are responsible for telling your lender or mortgage broker about it before your mortgage is finalized. Narges gives you a one-page lender disclosure note to hand over when you sign the schedule."],
     ["What if my lender does not permit it?", "Then the gift is not given. Your Buyer Representation Agreement and Narges&rsquo;s services continue unchanged."],
     ["Can I have cash instead?", "No. The Welcome Home Gift is given as gift cards after closing. It is never paid in cash, and it is not applied to the purchase price, the deposit or the down payment."],
-    ["Which purchases are excluded?", "Private sales and any purchase where the brokerage receives no commission; assignment purchases where no commission is paid to the brokerage; properties listed for sale by Narges or where she is the listing representative; any purchase where the commission received by the brokerage is below the program minimum; and any purchase where the agreement is ended, or the schedule withdrawn, before closing. The full list is on the <a href=\"/buyers/terms\">terms page</a>."],
+    ["Which purchases are excluded?", "Private sales and any purchase where the brokerage receives no commission; assignment purchases where no commission is paid to the brokerage; properties listed for sale by Narges or where she is the listing representative; purchases under $500,000; commercial property; purchases outside the Ottawa area; and any purchase where the agreement is ended, or the schedule withdrawn, before closing. The full list is on the <a href=\"/buyers/terms\">terms page</a>."],
     ["Can I combine it with another offer?", "No. The Ideal Buyer Program cannot be combined with any other credit, rebate, discount or promotion offered by Narges or the brokerage. If you are eligible for more than one, you choose one."],
     ["Is the gift taxable?", "For most buyers purchasing a home to live in, a gift like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice."],
   ].map(([q, a]) => `<details><summary>${q}<span class="ibp-arrow" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n      ");
@@ -22632,7 +22654,7 @@ ${chrome.header}
         <p class="ibp-eyebrow">Ideal Buyer Program</p>
         <h1>Your ideal home. Plus $2,000 to make it yours.</h1>
         <p class="ibp-sub">Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage. Then, after closing, a $2,000 Welcome Home Gift: a gift card for the furniture, home-improvement, moving or cleaning company you choose.</p>
-        <p class="ibp-terms">$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed before your offer. Minimum commission and lender conditions apply. <a href="/buyers/terms">Full terms</a>.</p>
+        <p class="ibp-terms">$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying residential purchases of $500,000 or more in the Ottawa area, under an exclusive Buyer Representation Agreement signed before your offer and by March 31, 2027. Lender conditions apply. <a href="/buyers/terms">Full terms</a>.</p>
         <div class="ibp-cta-row">
           <a class="ibp-btn primary" href="${IBP_CALENDLY_URL}" target="_blank" rel="noopener">Book a free consultation</a>
           <a class="ibp-btn secondary" href="#ibp-guide">Get the First-Time Buyer Guide</a>
@@ -22660,7 +22682,7 @@ ${chrome.header}
     <h2>Three steps, in the order they happen.</h2>
     <ol class="ibp-steps">
       <li><h3>Book a free consultation</h3><p>A 30-minute call or meeting about your budget, timeline, neighbourhoods and the program itself. No obligation.</p></li>
-      <li><h3>Sign the Buyer Representation Agreement</h3><p>An exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges, with the Ideal Buyer Program schedule attached. The schedule must be signed before any offer is submitted on the home you buy.</p></li>
+      <li><h3>Sign the Buyer Representation Agreement</h3><p>An exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges, with the Ideal Buyer Program schedule attached. The schedule must be signed before any offer is submitted on the home you buy, and by March 31, 2027.</p></li>
       <li><h3>Close, then choose your gift</h3><p>Within 30 days of closing, or of receiving her commission share if that comes later, Narges buys your $2,000 Welcome Home Gift from the retailer you chose and delivers the gift card to you. One $2,000 card from one retailer, or two $1,000 cards from two.</p></li>
     </ol>
   </section>
@@ -22683,9 +22705,9 @@ ${chrome.header}
       <ul>
         <li>The program schedule is signed with your Buyer Representation Agreement, before any offer.</li>
         <li>Given within 30 days after the later of your closing date and the date Narges receives her commission, as one $2,000 gift card or two $1,000 gift cards.</li>
-        <li>Applies only when the brokerage receives the full buyer-side commission, at or above the program minimum.</li>
+        <li>For residential purchases of $500,000 or more in the Ottawa area, with the agreement signed by March 31, 2027, and only when the brokerage receives the full buyer-side commission.</li>
         <li>Conditional on your lender permitting it; you disclose it to your lender before the mortgage is finalized.</li>
-        <li>Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers. Given as gift cards, never as cash.</li>
+        <li>Purchases under $500,000, commercial property, purchases outside the Ottawa area, private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers. Given as gift cards, never as cash.</li>
         <li>The promise is made in the signed schedule, not in an ad or on this page. If they ever differ, your schedule governs.</li>
       </ul>
       <p style="margin:0"><a href="/buyers/terms">Read the full program terms &rarr;</a></p>
@@ -22872,11 +22894,11 @@ ${chrome.header}
         <p>You qualify when all of the following are true:</p>
         <ul>
           <li>You sign an exclusive Buyer Representation Agreement (BRA) with Royal LePage Team Realty naming Narges Shahsavarani as your designated representative, with the Ideal Buyer Program schedule attached.</li>
-          <li>The schedule is signed before any offer is submitted on the property you buy.</li>
+          <li>The schedule is signed before any offer is submitted on the property you buy, and on or before March 31, 2027.</li>
           <li>Your purchase closes during the term of the BRA, with Narges acting as your buyer&rsquo;s representative throughout.</li>
           <li>The brokerage receives the full buyer-side commission on the purchase and pays Narges her share of it (see point 5).</li>
         </ul>
-        <p>One gift is given per purchase, no matter how many buyers are on title. The program is available for residential property in Ontario, and is intended for buyers in Ottawa and the surrounding area.</p>
+        <p>One gift is given per purchase, no matter how many buyers are on title. The program is for residential property in the Ottawa area (the City of Ottawa and its surrounding communities in Ontario), with a purchase price of $500,000 or more (see point 5).</p>
       </li>
       <li><h3>The amount</h3>
         <p>A flat $2,000.00 CAD, given as gift cards: one $2,000 gift card from one retailer, or two $1,000 gift cards from two retailers, your choice. It does not change with the purchase price or the commission, and it is not tiered. Where a different amount is agreed in writing in your schedule, the schedule governs.</p>
@@ -22888,16 +22910,17 @@ ${chrome.header}
       <li><h3>What it is for</h3>
         <p>We call it a Welcome Home Gift because it is for the home: furniture, home improvements, moving, cleaning. You choose the retailer. The usual picks are furniture stores such as Leon&rsquo;s and The Brick, home-improvement retailers such as Home Depot and RONA, a moving company or a cleaning service, and any retailer that sells gift cards can qualify once Narges confirms it. It is not a referral fee, not a rebate of the purchase price, and not a term of your agreement with the seller.</p>
       </li>
-      <li><h3>Minimum commission</h3>
-        <p>The gift does not apply to any transaction where the buyer-side commission is reduced, withheld or not payable to the brokerage. In particular, it is given only when the commission the brokerage receives on your purchase, before HST, is at least ${ph("$[X]")}. Below that amount the gift does not apply. Narges will tell you before you make an offer whether a specific property is likely to meet the minimum, since buyer-side commission in Ontario is set by each listing and can vary.</p>
+      <li><h3>Minimum purchase price</h3>
+        <p>The gift is given only on purchases with a price of $500,000 or more, as stated in your Agreement of Purchase and Sale. Purchases below $500,000 are not eligible. The gift also does not apply to any transaction where the buyer-side commission is reduced, withheld or not payable to the brokerage; buyer-side commission in Ontario is set by each listing and can vary, and Narges will tell you before you make an offer whether a specific property qualifies.</p>
       </li>
       <li><h3>Purchases that do not qualify</h3>
         <ul>
           <li>Private sales and any purchase where the brokerage receives no commission.</li>
           <li>Assignment purchases where no commission is paid to the brokerage.</li>
           <li>Properties listed for sale by Narges or by Royal LePage Team Realty where Narges is the listing representative.</li>
-          <li>${ph("[Optional: purchases with a price below $[Y]]")}</li>
-          <li>${ph("[Optional: other exclusions the brokerage sets, such as commercial property or purchases outside the Ottawa area]")}</li>
+          <li>Purchases with a price below $500,000.</li>
+          <li>Commercial property.</li>
+          <li>Purchases outside the Ottawa area.</li>
           <li>Any purchase where the BRA is terminated, or the schedule is withdrawn, before closing.</li>
         </ul>
       </li>
@@ -22917,10 +22940,10 @@ ${chrome.header}
         <p>The gift is only promised in the Ideal Buyer Program schedule attached to your BRA, signed by you, Narges and the brokerage. An ad, a conversation or this page does not create the promise on its own. If this page and your signed schedule ever differ, your schedule governs.</p>
       </li>
       <li><h3>Tax</h3>
-        <p>Narges buys the gift from income she has already earned and paid HST on; it is her business expense, not the brokerage&rsquo;s. For most buyers purchasing a home to live in, a gift like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice. ${ph("[Confirmed by Narges's accountant on [date]]")}</p>
+        <p>Narges buys the gift from income she has already earned and paid HST on; it is her business expense, not the brokerage&rsquo;s. For most buyers purchasing a home to live in, a gift like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice.</p>
       </li>
       <li><h3>Changes and withdrawal</h3>
-        <p>The Ideal Buyer Program may be modified or withdrawn for new agreements at any time. A schedule you have already signed keeps its terms until your BRA ends.</p>
+        <p>The Ideal Buyer Program is open to Buyer Representation Agreements signed on or before March 31, 2027. It may be modified or withdrawn for new agreements at any time. A schedule you have already signed keeps its terms until your BRA ends.</p>
       </li>
       <li><h3>The ordinary rules still apply</h3>
         <p>The program sits on top of a standard Buyer Representation Agreement and does not change Narges&rsquo;s duties to you, the brokerage&rsquo;s duties under the Trust in Real Estate Services Act, 2002, or anything in your purchase agreement with the seller.</p>
@@ -22955,7 +22978,7 @@ ${chrome.header}
   </section>
 
   <footer class="ibp-foot">
-    <p>$2,000 Welcome Home Gift, given as gift cards from the retailer of your choice by Narges Shahsavarani, ${ph("[Registered title]")}, within 30 days after closing on qualifying purchases under an exclusive Buyer Representation Agreement. Subject to minimum commission and lender approval. Not combinable with other offers. Never given as cash. Conditions apply as set out on this page. ${IBP_SOLICIT_LINE}</p>
+    <p>$2,000 Welcome Home Gift, given as gift cards from the retailer of your choice by Narges Shahsavarani, ${ph("[Registered title]")}, within 30 days after closing on qualifying residential purchases of $500,000 or more in the Ottawa area, under an exclusive Buyer Representation Agreement signed by March 31, 2027. Subject to lender approval. Not combinable with other offers. Never given as cash. Conditions apply as set out on this page. ${IBP_SOLICIT_LINE}</p>
     <p class="ibp-brokerage">${IBP_BROKERAGE_LINE}</p>
   </footer>
 </main>
@@ -22971,7 +22994,7 @@ function ibpGuideEmailText({ name, attachments }) {
     `Hi ${first},`,
     `Thanks for asking for the Ottawa First-Time Buyer Guide. It is attached to this email as a PDF (${titles}): the buyer checklist, the house hunting tracker and the condo and status certificate questions, with a page on the Ideal Buyer Program.`,
     `It covers the journey from the first viewing to the day you get the keys. If you would like to go through it with someone who buys homes in Ottawa every week, book a free, no-obligation consultation: ${IBP_CALENDLY_URL}`,
-    `About the Ideal Buyer Program: when you buy with Narges as your buyer's representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift after closing on qualifying purchases: a gift card from the retailer you choose, for furniture, home improvements, movers or a professional clean (one $2,000 card, or two of $1,000). Conditions apply, including a minimum commission and your lender permitting the gift. The full terms are at ${SITE_URL}/buyers/terms.`,
+    `About the Ideal Buyer Program: when you buy with Narges as your buyer's representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift after closing on qualifying purchases: a gift card from the retailer you choose, for furniture, home improvements, movers or a professional clean (one $2,000 card, or two of $1,000). Conditions apply: residential purchases of $500,000 or more in the Ottawa area, an agreement signed by March 31, 2027, and your lender permitting the gift. The full terms are at ${SITE_URL}/buyers/terms.`,
   ].join("\n\n");
 }
 
@@ -23326,7 +23349,7 @@ ${chrome.header}
       <div class="amt">$2,000</div>
       <div class="txt">
         <p><strong>Given after closing. Funded by Narges personally. Retailer of your choice.</strong> When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift from her own share of the commission, within 30 days after closing: a gift card from the retailer you choose, for the things that make the house yours. Furniture from Leon&rsquo;s or The Brick, improvements from Home Depot or RONA, a moving company, a professional clean. One $2,000 card from one retailer, or two $1,000 cards from two.</p>
-        <p>The program schedule is signed with your Buyer Representation Agreement before any offer; it applies only when the brokerage receives the full buyer-side commission at or above the program minimum, and only if your lender permits it. Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers, and never given as cash. <a href="/buyers">How the program works</a> &middot; <a href="/buyers/terms">Full terms</a></p>
+        <p>The program schedule is signed with your Buyer Representation Agreement before any offer; it applies to residential purchases of $500,000 or more in the Ottawa area, with the agreement signed by March 31, 2027, only when the brokerage receives the full buyer-side commission, and only if your lender permits it. Purchases under $500,000, commercial property, purchases outside the Ottawa area, private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers, and never given as cash. <a href="/buyers">How the program works</a> &middot; <a href="/buyers/terms">Full terms</a></p>
       </div>
     </div>
   </section>
@@ -24734,7 +24757,7 @@ const LISTING_MEDIA_CHUNKED = { "l-251-tofino-private-reel.mp4": { size: 3683050
 // SHA-256 is the local file's, and the stored size must equal DOC_LIBRARY's "bytes". The response
 // reads both keys back so the caller can prove the upload without an admin session.
 const DOCLIB_SEED_HASHES = {
-  "guide-ottawa-first-time-buyer": "ddf5630aff70b0893dc443cb4467c385395f98c92ce0b567ace8a667e74d0cd2",  // 2026-11-10 Welcome Home Gift wording
+  "guide-ottawa-first-time-buyer": "7b09388a01ed2e96b297ebce5190b51ad3f7c728dbf3f4edc43343d0151b3370",  // 2026-11-11 Welcome Home Gift + $500k minimum, 31 Mar 2027 deadline
   "guide-ultimate-ottawa": "3c3444ac5d36a071579cca2c0906658ed35c01c68291c6f7b57de73836f54374",
 };
 async function sha256Hex(buf) {
@@ -42735,7 +42758,7 @@ const BUYERS_GUIDE_CONTENT = {
   valuation: {
     eyebrow: "IDEAL BUYER PROGRAM",
     title: "Ottawa's buyer specialist. Plus a $2,000 Welcome Home Gift.",
-    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply.",
+    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed by March 31, 2027. Conditions apply.",
     cta: "See the Ideal Buyer Program",
     ctaHref: "/buyers",
   },
@@ -43037,7 +43060,7 @@ const FIRST_TIME_BUYERS_CONTENT = {
   valuation: {
     eyebrow: "IDEAL BUYER PROGRAM",
     title: "Ottawa's buyer specialist. Plus a $2,000 Welcome Home Gift.",
-    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply.",
+    sub: "Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed by March 31, 2027. Conditions apply.",
     cta: "See the Ideal Buyer Program",
     ctaHref: "/buyers",
   },
@@ -55591,6 +55614,8 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/api/admin/meta-ads/update-campaign" && request.method === "POST") return handleAdminMetaAdsUpdateCampaign(request, env);
     if (url.pathname === "/api/admin/meta-ads/set-status" && request.method === "POST") return handleAdminMetaAdsSetStatus(request, env);
     if (url.pathname === "/api/admin/meta-ads/remove-campaign" && request.method === "POST") return handleAdminMetaAdsRemoveCampaign(request, env);
+    if (url.pathname === "/api/nrg-agent/library" && request.method === "GET") return handleNrgAgentLibraryList(request, env);
+    if (url.pathname.startsWith("/api/nrg-agent/library/") && request.method === "GET") return handleNrgAgentLibraryFile(request, env);
     if (url.pathname === "/api/admin/documents" && request.method === "GET") return handleAdminDocumentsList(request, env);
     if (url.pathname === "/api/admin/documents/view" && request.method === "GET") return handleAdminDocumentView(request, env);
     if (url.pathname === "/api/admin/google-ads/report" && request.method === "GET") {

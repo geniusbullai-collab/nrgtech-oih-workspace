@@ -310,7 +310,7 @@ def agent_app():
     if not oih or oih[0]["name"] != "Ottawa Ideal Homes": raise AssertionError("tenant 1 is not Ottawa Ideal Homes: %s" % oih)
     cx = call("GET", "/api/connections", cookie=cookie).json()
     kinds = sorted(c["kind"] for c in cx.get("connections", []))
-    if not cx.get("ok") or kinds != ["fub", "google", "mailchimp", "microsoft", "simplyrets", "twilio", "website", "whatsapp"]: raise AssertionError("connections list: %s" % cx)
+    if not cx.get("ok") or kinds != ["fub", "google", "library", "mailchimp", "microsoft", "simplyrets", "twilio", "website", "whatsapp"]: raise AssertionError("connections list: %s" % cx)
     if not cx.get("encryption"): raise AssertionError("AG_TOKEN_KEY is not set on the Worker")
     feed = [c for c in cx["connections"] if c["kind"] == "simplyrets"][0]
     if not feed.get("managed"): raise AssertionError("MLS feed row should be staff-managed: %s" % feed)

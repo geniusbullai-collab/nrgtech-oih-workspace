@@ -17,7 +17,7 @@ let s = await signin(em, "334455"); const C = s.cookie;
 ok(s.d.ok && s.d.access.plan === "team" && s.d.user.tenant && s.d.user.tenant.role === "owner", "team owner signs in with a tenant", s.d);
 let r = await j("/api/setup", null, C);
 const keys = (r.d.items || []).map((i) => i.key);
-ok(r.d.ok && r.d.owner && keys.join() === "profile,notify,calendar,signature,client,sms,crm,leads,mls,mailchimp,team" && r.d.done === 0, "checklist has the 11 owner steps, none done", r.d);
+ok(r.d.ok && r.d.owner && keys.join() === "profile,notify,calendar,signature,client,sms,crm,leads,mls,library,mailchimp,team" && r.d.done === 0, "checklist has the 12 owner steps, none done", r.d);
 ok(r.d.seats && r.d.seats.included === 5 && r.d.seats.max === 15 && r.d.seats.used === 1, "seats 1 of 5 (max 15)", r.d.seats);
 // profile names the tenant
 r = await j("/api/profile", { name: "Setup Owner", brokerage: "Test Realty" }, C); ok(r.d.ok, "profile saved");
@@ -50,7 +50,7 @@ r = await j("/api/setup/team/invite", { email: "setup.member@example.com", name:
 r = await j("/api/setup/team", null, C); ok(r.d.members.length === 2 && r.d.members[1].role === "member", "team: 2 members listed", r.d.members);
 let m = await signin("setup.member@example.com", "334456"); const M = m.cookie;
 ok(m.d.ok && m.d.access.allowed && m.d.access.plan === "team" && m.d.access.via_owner === em && m.d.user.tenant.id === s.d.user.tenant.id, "member signs in on the owner's team plan + tenant", m.d.access);
-r = await j("/api/setup", null, M); ok(r.d.ok && !r.d.owner && r.d.items.length === 5, "member checklist has the 5 personal steps only", r.d.items && r.d.items.map((i) => i.key));
+r = await j("/api/setup", null, M); ok(r.d.ok && !r.d.owner && r.d.items.length === 6, "member checklist has the 6 personal steps only", r.d.items && r.d.items.map((i) => i.key));
 r = await j("/api/setup/fub", { api_key: "x" }, M); ok(r.status === 403, "member cannot change tenant connections");
 r = await j("/api/connections/fub/disconnect", {}, M); ok(r.status === 403, "member cannot disconnect tenant connections");
 r = await j("/api/connections", null, M); ok(r.d.owner === false && r.d.connections.filter((c) => c.kind === "fub")[0].status === "connected", "member sees shared connections, no owner flag");

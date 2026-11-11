@@ -281,7 +281,7 @@ function agentAppClient() {
     app.innerHTML = "";
     var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
     app.appendChild(h("div", { class: "top" }, [
-      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents" }[state.tab] + "</span>" }),
+      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents", library: "Library" }[state.tab] + "</span>" }),
       h("button", { class: "avatar", "aria-label": "Profile and settings", onclick: function() { go("more"); } }, initials)
     ]));
     var view = h("div", { class: "view", id: "view" });
@@ -290,6 +290,7 @@ function agentAppClient() {
     else if (state.tab === "setup") renderSetup(view);
     else if (state.tab === "brand") renderBrand(view);
     else if (state.tab === "docs") renderDocs(view);
+    else if (state.tab === "library") renderLibrary(view);
     else if (state.tab === "today") renderToday(view);
     else if (state.tab === "clients") renderClients(view);
     else renderMore(view);
@@ -357,6 +358,13 @@ function agentAppClient() {
         h("label", { style: "display:flex;gap:10px;align-items:center;margin-bottom:10px" }, [own, h("span", { class: "sub" }, "I already have SimplyRETS credentials")]), ownBox,
         h("div", { class: "row-btns" }, [fb2]), note]);
     }
+    if (kind === "library") {
+      var lu = h("input", { placeholder: "https://yourbrokerage.ca", autocomplete: "off", inputmode: "url" }), lk = h("input", { type: "password", autocomplete: "off", placeholder: "Only if the site uses a key of its own" }), lb = h("button", { class: "btn pri", type: "submit" }, "Connect my website's library");
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/library", { url: lu.value.trim(), key: lk.value.trim() }, lb); } }, [
+        h("div", { class: "t" }, "Your website's document library"), h("div", { class: "sub" }, "Sites built by NRGTech keep their guides and forms in a library; connect it and NRG Agent attaches those files on request, always current. Any site can offer the same two endpoints; ask info@nrgtech.ca for the one-page spec."),
+        h("div", { class: "field" }, [h("label", {}, "Website"), lu]), h("div", { class: "field" }, [h("label", {}, "Key (optional)"), lk]), h("div", { class: "row-btns" }, [lb]), note,
+        h("div", { class: "sub" }, "No website library? Upload files under More → Library instead.")]);
+    }
     if (kind === "team") {
       var list = h("div", { class: "list" }), tn = h("input", { placeholder: "Name", autocomplete: "name" }), te = h("input", { type: "email", placeholder: "Email", autocomplete: "email" }), tb = h("button", { class: "btn pri", type: "submit" }, "Add teammate");
       var refresh = function() { api("/api/setup/team").then(function(d) { list.innerHTML = ""; (d.members || []).forEach(function(m) {
@@ -381,6 +389,7 @@ function agentAppClient() {
       var action = it.done ? h("span", { class: "due" }, "Done") : it.pending ? h("span", { class: "due" }, "Pending NRGTech")
         : it.go === "more" ? h("button", { class: "btn", onclick: function() { go("more"); } }, "Open")
         : it.go === "brand" ? h("button", { class: "btn pri", onclick: function() { state.brand = null; go("brand"); } }, "Open")
+        : it.go === "library" ? h("button", { class: "btn pri", onclick: function() { go("library"); } }, "Open")
         : it.go === "chat" ? h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = it.prompt || ""; ta.focus(); } }, 60); } }, "Open")
         : h("button", { class: "btn" + (open ? "" : " pri"), onclick: function() { state.setupOpen = open ? null : it.go.replace("setup:", ""); render(); } }, open ? "Close" : "Set up");
       list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "status-dot" + (it.done ? " on" : it.pending ? " pending" : "") }), h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, it.label + (it.optional && !it.done ? " (optional)" : "")), h("div", { class: "sub" }, it.why)]), action,
@@ -499,10 +508,11 @@ function agentAppClient() {
     if (c.type === "route") return h("div", { class: "card" }, [h("span", { class: "k" }, "Route · " + c.stops.length + " stops · " + c.total_minutes + " min · " + c.total_km + " km" + (c.reordered ? " · reordered" : "")),
       h("div", { class: "list", style: "border:0" }, c.stops.map(function(s, i) { var leg = i > 0 ? c.legs[i - 1] : null; return h("div", { class: "item" }, [h("span", { class: "due" }, leg ? "+" + leg.minutes + " min" : "start"), h("div", { class: "grow" }, [h("div", { class: "t" }, (i + 1) + ". " + s), leg ? h("div", { class: "sub" }, leg.km + " km from the previous stop") : null])]); })),
       h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open in Google Maps")]), c.traffic ? h("div", { class: "sub" }, "Times include current traffic.") : null]);
-    if (c.type === "files") return h("div", { class: "card" }, [h("span", { class: "k" }, "OneDrive · " + c.query + " · " + c.files.length), c.files.length ? h("div", { class: "list", style: "border:0" }, c.files.map(function(f) {
-      var kids = [h("div", { class: "grow" }, [h("div", { class: "t" }, f.name), h("div", { class: "sub" }, [f.folder, f.size ? Math.round(f.size / 1024) + " KB" : null, f.modified].filter(Boolean).join(" · "))])];
-      return f.url ? h("a", { class: "item", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
-    })) : h("div", { class: "sub" }, "Nothing found with that name.")]);
+    if (c.type === "files") return h("div", { class: "card" }, [h("span", { class: "k" }, "Files · " + c.query + " · " + c.files.length), c.files.length ? h("div", { class: "list", style: "border:0" }, c.files.map(function(f) {
+      var href = f.url || (/^(lib|api):/.test(f.id) ? "/api/library/" + encodeURIComponent(f.id) + "/file" : null);
+      var kids = [h("div", { class: "grow" }, [h("div", { class: "t" }, f.title || f.name), h("div", { class: "sub" }, [f.source, f.folder, f.size ? Math.round(f.size / 1024) + " KB" : null, f.modified].filter(Boolean).join(" · "))])];
+      return href ? h("a", { class: "item", href: href, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
+    })) : h("div", { class: "sub" }, "Nothing found with that name. Add guides and forms under More → Library.")]);
     if (c.type === "texts") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.texts.length), c.texts.length ? h("div", { class: "list", style: "border:0" }, c.texts.map(function(t) { return textRow(t, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
     if (c.type === "document") return docCard(c.doc, c.stats);
     if (c.type === "documents") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.documents.length), c.documents.length ? h("div", { class: "list", style: "border:0" }, c.documents.map(function(d) { return docRow(d); })) : h("div", { class: "sub" }, "No documents yet. Ask for one: a buyer guide, a listing presentation, a CMA for an address.")]);
@@ -658,7 +668,7 @@ function agentAppClient() {
   var LATER_CONNECTIONS = [["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
   function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
   var CONNECTABLE = { microsoft: "/api/connect/microsoft", google: "/api/connect/google" };
-  var SETUP_KINDS = { fub: "fub", mailchimp: "mailchimp", twilio: "sms", website: "website", simplyrets: "feed" };
+  var SETUP_KINDS = { fub: "fub", mailchimp: "mailchimp", twilio: "sms", website: "website", simplyrets: "feed", library: "library" };
   function connectionRow(c) {
     var on = c.status === "connected", err = c.status === "error";
     var right = on && c.kind === "fub" ? h("button", { class: "btn", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; b.textContent = "Syncing…"; api("/api/fub/sync", {}).then(function(d) { b.textContent = d.ok ? "Synced" : "Try again"; setTimeout(function() { render(); }, 900); }); } }, "Sync now")
@@ -732,6 +742,7 @@ function agentAppClient() {
     ]));
     view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { state.brand = null; go("brand"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Brand and signature"), h("div", { class: "sub" }, (u.signature === "unset" ? "Set up your email signature" : "Signature " + (u.signature === "none" ? "off" : "on")) + " · logo, colours, fonts, brand kit, app icon")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("docs"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Documents"), h("div", { class: "sub" }, "PDFs, Word, slides and CMAs NRG Agent made for you")]), h("span", { class: "due" }, "Open")]));
+    view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("library"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Library"), h("div", { class: "sub" }, "Your guides, forms and checklists, ready to attach")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("h2", { class: "sec" }, "Your plan"));
     view.appendChild(planCard());
     view.appendChild(h("button", { class: "item", onclick: function() { openSetup(null); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Set-up checklist"), h("div", { class: "sub" }, state.setup ? state.setup.done + " of " + state.setup.total + " done" : "Connections, texting number, MLS® feed, team")]), h("span", { class: "due" }, "Open")]));
@@ -804,6 +815,28 @@ function agentAppClient() {
       d.documents.forEach(function(doc) { var row = docRow(doc, load); var conv = h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, ["pdf", "docx", "pptx", "html"].filter(function(f) { return f !== doc.format && doc.kind !== "cma" || (doc.kind === "cma" && f !== doc.format && f !== "html"); }).map(function(f) { return h("button", { class: "btn", style: "font-size:12.5px;padding:5px 10px", onclick: function() { note.textContent = "Making the " + FORMAT_LABEL[f] + " version…"; api("/api/documents/" + doc.id + "/convert", { format: f }).then(function(r) { note.textContent = r.ok ? "Done." : (r.error || "Couldn't convert."); if (r.ok) load(); }); } }, FORMAT_LABEL[f] + " version"); })); row.appendChild(conv); list.appendChild(row); }); }); };
     q.oninput = function() { clearTimeout(q._t); q._t = setTimeout(load, 300); };
     view.appendChild(q); view.appendChild(list); view.appendChild(note); load();
+  }
+
+  /* ---------- Library (2026-11-11): the agent's own guides, forms and checklists ---------- */
+  function renderLibrary(view) {
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    view.appendChild(h("div", { class: "hello" }, "Library"));
+    view.appendChild(h("p", { class: "summary" }, "Guides, forms and checklists you already have. Ask in chat to send one (\"email Priya the buyer guide\") and NRG Agent finds it here, on your website's library when connected, or in OneDrive, and attaches it."));
+    var q = h("input", { class: "search", placeholder: "Search the library", autocomplete: "off" }), list = h("div", { class: "list", style: "margin-top:10px" }), note = h("div", { class: "note", role: "status", style: "margin-top:8px" }), remoteBox = h("div", {});
+    var load = function() { api("/api/library" + (q.value.trim() ? "?q=" + encodeURIComponent(q.value.trim()) : "")).then(function(d) {
+      list.innerHTML = ""; remoteBox.innerHTML = "";
+      if (!d.ok) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, d.error || "Couldn't load.")); return; }
+      if (d.remote) remoteBox.appendChild(h("div", { class: "card", style: "margin-bottom:10px" }, [h("div", { class: "t" }, d.remote.label), h("div", { class: "sub" }, d.remote.error ? "Couldn't reach it: " + d.remote.error : d.remote.count + " document" + (d.remote.count === 1 ? "" : "s") + " at " + d.remote.url.replace(/^https?:\/\//, "") + ", always current."), h("div", { class: "row-btns" }, [h("button", { class: "btn", onclick: function() { note.textContent = "Checking…"; api("/api/library/refresh", {}).then(function(r) { note.textContent = r.text || r.error || ""; load(); }); } }, "Refresh"), d.owner ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect the website library?")) return; api("/api/connections/library/disconnect", {}).then(function() { load(); loadSetup(); }); } }, "Disconnect") : null])]));
+      else if (d.owner) remoteBox.appendChild(setupForm("library", function() { load(); }));
+      if (!d.files.length) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, q.value.trim() ? "Nothing matches." : "Nothing uploaded yet.")); return; }
+      d.files.forEach(function(f) { list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, f.title), h("div", { class: "sub" }, [f.source, f.category, f.name !== f.title ? f.name : null, f.size ? Math.round(f.size / 1024) + " KB" : null, f.by ? "added by " + f.by : null].filter(Boolean).join(" · "))]),
+        h("div", { class: "row-btns" }, [h("a", { class: "btn", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), /^lib:/.test(f.id) && (f.mine || d.owner) ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + f.title + "\"?")) return; api("/api/library/" + f.id + "/delete", {}).then(function(r) { note.textContent = r.error || "Deleted."; load(); loadSetup(); }); } }, "Delete") : null])])); });
+    }); };
+    q.oninput = function() { clearTimeout(q._t); q._t = setTimeout(load, 300); };
+    var upBtn = h("button", { class: "btn pri", onclick: function() { pickFile(".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.csv,.zip", function(f) { var title = window.prompt("Name this document as clients should see it:", f.name.replace(/\.[a-z0-9]+$/i, "")); if (title === null) return; note.textContent = "Uploading…"; putFile("/api/library/file?name=" + encodeURIComponent(f.name) + "&title=" + encodeURIComponent(title.trim() || f.name), f, f.type).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) { load(); loadSetup(); } }); }); } }, "Upload a file");
+    view.appendChild(remoteBox); view.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-bottom:8px" }, [upBtn, note])); view.appendChild(q); view.appendChild(list);
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px" }, "PDF, Word, PowerPoint, Excel, images, up to 8 MB each. Files over 3 MB are shared as links rather than attachments. Everyone on your account can use them."));
+    load();
   }
 
   /* ---------- Brand and signature (2026-11-10) ---------- */
