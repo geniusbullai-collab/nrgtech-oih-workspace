@@ -1,0 +1,1 @@
+Reply-path harness attempt: /api/tools/run does not load the Outlook connection (user._outlook), so check_inbox returned 'Outlook isn't connected' and no ag_mail rows existed; reply path verified by code reading instead (agMailSend: a reply with attachments is sent as a new /me/sendMail message with the files; a reply without files uses /me/messages/<id>/reply).

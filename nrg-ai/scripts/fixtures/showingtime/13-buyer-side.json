@@ -1,0 +1,83 @@
+{
+  "id": "AAMkFIX13",
+  "from": {
+    "name": "ShowingTime",
+    "address": "showings@showingtime.com"
+  },
+  "subject": "YOUR showing at 200 Buyer Boulevard is confirmed",
+  "receivedDateTime": "2026-11-24T18:00:00Z",
+  "html": "13-buyer-side.html",
+  "gate": true,
+  "flags": {
+    "graph_fail_once": true
+  },
+  "model_output": {
+    "event_type": "confirmed",
+    "role": "showing_agent",
+    "listing": {
+      "address": "200 Buyer Boulevard",
+      "unit": null,
+      "city": "Ottawa",
+      "mls": "X9000013"
+    },
+    "showing": {
+      "start_local": "2026-11-27T16:00",
+      "end_local": "2026-11-27T16:30",
+      "previous_start_local": null
+    },
+    "showing_agent": {
+      "name": null,
+      "brokerage": null,
+      "email": "drew.listing@nrgtech.ca",
+      "phone": "6135550113"
+    },
+    "appointment_ref": "667662013",
+    "feedback": {
+      "answers": [],
+      "free_text": null,
+      "interest": null
+    },
+    "confidence": {
+      "address": 0.95,
+      "time": 0.95,
+      "agent": 0.9
+    },
+    "language": "en"
+  },
+  "expected": {
+    "event_type": "confirmed",
+    "role": "showing_agent",
+    "listing": {
+      "address": "200 Buyer Boulevard",
+      "unit": null,
+      "city": "Ottawa",
+      "mls": "X9000013"
+    },
+    "showing": {
+      "start_local": "2026-11-27T16:00",
+      "end_local": "2026-11-27T16:30",
+      "previous_start_local": null
+    },
+    "showing_agent": {
+      "name": null,
+      "brokerage": null,
+      "email": "drew.listing@nrgtech.ca",
+      "phone": "6135550113"
+    },
+    "appointment_ref": "667662013",
+    "feedback": {
+      "answers": [],
+      "free_text": null,
+      "interest": null
+    },
+    "confidence": {
+      "address": 0.95,
+      "time": 0.95,
+      "agent": 0.9
+    },
+    "language": "en",
+    "needs_review": false,
+    "feedback_state": "none"
+  },
+  "notes": "The owner is the showing agent: stored, no F1. The harness also fails its first Graph fetch to test the retry queue. Eval 2026-11-25 (results.md): name and brokerage removed from the expected value; the only agent printed is the LISTING agent (Drew Listing, Listing Side Realty), not the showing agent the schema asks for."
+}

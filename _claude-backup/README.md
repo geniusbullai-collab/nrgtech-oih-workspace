@@ -13,3 +13,5 @@ Restore the transcripts:
     shasum -a 256 transcripts.tar.gz   # compare with transcripts.tar.gz.sha256
     tar -xzf transcripts.tar.gz        # -> transcripts/*.jsonl
     cp transcripts/*.jsonl ~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/
+
+- `chat-merges/<date>-<group>/` — when a set of chats is merged and archived, that folder holds their readable transcripts (`readable/`), detailed digests (`digests/`), a `HANDOVER.md` with the consolidated state and open items, and a redacted raw JSONL bundle (`raw/`, split into 90 MB parts). First one: `chat-merges/2026-10-29-nrgtech/` (General, NRG AI, Website, Meetings & Comms, Social Media + the HAI-fix fork).

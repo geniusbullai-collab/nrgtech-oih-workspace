@@ -1,0 +1,169 @@
+{
+ "run_at": "2026-11-24T12:19:13.916617Z",
+ "listings": [
+  {
+   "mls": "X9900101",
+   "address": "18 Juniper Ridge",
+   "city": "Kanata",
+   "area": "9004 - Kanata - Bridlewood",
+   "status": "Active",
+   "price": 724900,
+   "beds": 3,
+   "baths": 2.5,
+   "sqft": null,
+   "type": "Detached",
+   "dom": 6,
+   "listed": "2026-11-17"
+  },
+  {
+   "mls": "X9900102",
+   "address": "42 Fernbrook Way",
+   "city": "Kanata",
+   "area": "9007 - Kanata - Kanata Lakes",
+   "status": "Active",
+   "price": 649000,
+   "beds": 3,
+   "baths": 2.5,
+   "sqft": null,
+   "type": "Att/Row/Townhouse",
+   "dom": 14,
+   "listed": "2026-11-09"
+  },
+  {
+   "mls": "X9900103",
+   "address": "7 Larkspur Private",
+   "city": "Kanata",
+   "area": "9004 - Kanata - Bridlewood",
+   "status": "Active",
+   "price": 529900,
+   "beds": 2,
+   "baths": 1.5,
+   "sqft": null,
+   "type": "Condo Townhouse",
+   "dom": 21,
+   "listed": "2026-11-02"
+  }
+ ],
+ "arms": {
+  "A": "Comparison of three homes for a buyer client: 18 Juniper Ridge, 42 Fernbrook Way and 7 Larkspur Private, all in Kanata. Side-by-side table (price, beds, baths, type, days on market, MLS number), a short paragraph on each, and which suits a young family best.",
+  "B": "Comparison of three homes for a buyer client: 18 Juniper Ridge, 42 Fernbrook Way and 7 Larkspur Private, all in Kanata. Side-by-side table (price, beds, baths, type, days on market, MLS number), a short paragraph on each, and which suits a young family best.\n\nfacts.listings = [{\"mls\": \"X9900101\", \"address\": \"18 Juniper Ridge\", \"city\": \"Kanata\", \"area\": \"9004 - Kanata - Bridlewood\", \"status\": \"Active\", \"price\": 724900, \"beds\": 3, \"baths\": 2.5, \"sqft\": null, \"type\": \"Detached\", \"dom\": 6, \"listed\": \"2026-11-17\"}, {\"mls\": \"X9900102\", \"address\": \"42 Fernbrook Way\", \"city\": \"Kanata\", \"area\": \"9007 - Kanata - Kanata Lakes\", \"status\": \"Active\", \"price\": 649000, \"beds\": 3, \"baths\": 2.5, \"sqft\": null, \"type\": \"Att/Row/Townhouse\", \"dom\": 14, \"listed\": \"2026-11-09\"}, {\"mls\": \"X9900103\", \"address\": \"7 Larkspur Private\", \"city\": \"Kanata\", \"area\": \"9004 - Kanata - Bridlewood\", \"status\": \"Active\", \"price\": 529900, \"beds\": 2, \"baths\": 1.5, \"sqft\": null, \"type\": \"Condo Townhouse\", \"dom\": 21, \"listed\": \"2026-11-02\"}]",
+  "C": "Comparison of three homes for a buyer client: 18 Juniper Ridge, 42 Fernbrook Way and 7 Larkspur Private, all in Kanata. Side-by-side table (price, beds, baths, type, days on market, MLS number), a short paragraph on each, and which suits a young family best.\n\nfacts.listings = [{\"mls\": \"X9900101\", \"address\": \"18 Juniper Ridge\", \"city\": \"Kanata\", \"area\": \"9004 - Kanata - Bridlewood\", \"status\": \"Active\", \"price\": 724900, \"beds\": 3, \"baths\": 2.5, \"sqft\": null, \"type\": \"Detached\", \"dom\": 6, \"listed\": \"2026-11-17\"}, {\"mls\": \"X9900102\", \"address\": \"42 Fernbrook Way\", \"city\": \"Kanata\", \"area\": \"9007 - Kanata - Kanata Lakes\", \"status\": \"Active\", \"price\": 649000, \"beds\": 3, \"baths\": 2.5, \"sqft\": null, \"type\": \"Att/Row/Townhouse\", \"dom\": 14, \"listed\": \"2026-11-09\"}, {\"mls\": \"X9900103\", \"address\": \"7 Larkspur Private\", \"city\": \"Kanata\", \"area\": \"9004 - Kanata - Bridlewood\", \"status\": \"Active\", \"price\": 529900, \"beds\": 2, \"baths\": 1.5, \"sqft\": null, \"type\": \"Condo Townhouse\", \"dom\": 21, \"listed\": \"2026-11-02\"}]\n\nFACTS RULE: facts.listings are MLS listings from the agent's feed. Those values are authoritative: copy them exactly and never write a placeholder for list price, sold price, bedrooms, bathrooms, property type, MLS number, area/district or days on market of a home in facts.listings. In a comparison table, leave out a column that no listing has a value for, and write n/a in a cell when only some listings lack the value. Use [confirm: ...] only for a fact the document needs that is in neither facts.listings nor the brief."
+ },
+ "results": [
+  {
+   "confirm_total": 21,
+   "confirm_on_supplied_fields": 8,
+   "confirm_samples": [
+    "[confirm: list price]",
+    "[confirm: list price]",
+    "[confirm: list price]",
+    "[confirm]",
+    "[confirm]",
+    "[confirm]"
+   ],
+   "facts_found_of_3": {
+    "price": 0,
+    "mls": 0,
+    "type": 0,
+    "dom": 1
+   },
+   "mentions_sqft": false,
+   "chars": 3358,
+   "arm": "A",
+   "run": 1,
+   "secs": 11.9,
+   "doc_id": 6,
+   "usage": "{\"job\":\"document\",\"model\":\"claude-sonnet-5-5\",\"input\":898,\"output\":1323,\"cacheRead\":0,\"cacheWrite\":0,\"cost_usd\":0.015026}"
+  },
+  {
+   "confirm_total": 9,
+   "confirm_on_supplied_fields": 0,
+   "confirm_samples": [
+    "[confirm: lot size and yard]",
+    "[confirm: basement finishing]",
+    "[confirm: age of roof, furnace and windows]",
+    "[confirm: garage and parking]",
+    "[confirm: any road or maintenance association fees]",
+    "[confirm: nearby schools and parks]"
+   ],
+   "facts_found_of_3": {
+    "price": 3,
+    "mls": 3,
+    "type": 3,
+    "dom": 3
+   },
+   "mentions_sqft": true,
+   "chars": 3458,
+   "arm": "B",
+   "run": 1,
+   "secs": 11.6,
+   "doc_id": 7,
+   "usage": "{\"job\":\"document\",\"model\":\"claude-sonnet-5-5\",\"input\":1401,\"output\":1501,\"cacheRead\":0,\"cacheWrite\":0,\"cost_usd\":0.017812}"
+  },
+  {
+   "confirm_total": 3,
+   "confirm_on_supplied_fields": 0,
+   "confirm_samples": [
+    "[confirm: lot size, finished basement, parking]",
+    "[confirm: garage, yard size, any monthly fees]",
+    "[confirm: condo fees, what the fees cover, reserve fund status, pet and rental rules]"
+   ],
+   "facts_found_of_3": {
+    "price": 3,
+    "mls": 3,
+    "type": 1,
+    "dom": 3
+   },
+   "mentions_sqft": true,
+   "chars": 3636,
+   "arm": "B",
+   "run": 2,
+   "secs": 12.1,
+   "doc_id": 8,
+   "usage": "{\"job\":\"document\",\"model\":\"claude-sonnet-5-5\",\"input\":1401,\"output\":1641,\"cacheRead\":0,\"cacheWrite\":0,\"cost_usd\":0.019212}"
+  },
+  {
+   "confirm_total": 2,
+   "confirm_on_supplied_fields": 0,
+   "confirm_samples": [
+    "[confirm: tenure, any monthly fees, garage and yard details]",
+    "[confirm: condo fees, what the fees cover, parking, pet and rental rules]"
+   ],
+   "facts_found_of_3": {
+    "price": 3,
+    "mls": 3,
+    "type": 3,
+    "dom": 3
+   },
+   "mentions_sqft": true,
+   "chars": 3067,
+   "arm": "C",
+   "run": 1,
+   "secs": 10.5,
+   "doc_id": 9,
+   "usage": "{\"job\":\"document\",\"model\":\"claude-sonnet-5-5\",\"input\":1575,\"output\":1358,\"cacheRead\":0,\"cacheWrite\":0,\"cost_usd\":0.01673}"
+  },
+  {
+   "confirm_total": 3,
+   "confirm_on_supplied_fields": 0,
+   "confirm_samples": [
+    "[confirm: lot size and finished square footage]",
+    "[confirm: parking, yard size and any monthly fees]",
+    "[confirm: condo fees and what they include]"
+   ],
+   "facts_found_of_3": {
+    "price": 3,
+    "mls": 3,
+    "type": 3,
+    "dom": 3
+   },
+   "mentions_sqft": true,
+   "chars": 3035,
+   "arm": "C",
+   "run": 2,
+   "secs": 10.1,
+   "doc_id": 10,
+   "usage": "{\"job\":\"document\",\"model\":\"claude-sonnet-5-5\",\"input\":1575,\"output\":1392,\"cacheRead\":0,\"cacheWrite\":0,\"cost_usd\":0.01707}"
+  }
+ ]
+}

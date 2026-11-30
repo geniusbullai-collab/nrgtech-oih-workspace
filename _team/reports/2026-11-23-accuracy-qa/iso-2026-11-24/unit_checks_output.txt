@@ -1,0 +1,31 @@
+== agSaleDate (today 2026-11-24)
+ firm sale, close in +20d, modified today (photo edit), no contract -> 2026-11-24
+ same sale, reported 12 days ago, modified 12 days ago                   -> 2026-11-12
+ closed 60d ago, record touched today                                   -> 2026-09-25
+ Closed, no sales.closeDate, no contract, modified today                -> 2026-11-24
+ contract 3d ago                                                         -> 2026-11-21
+== status keys: sold=sold, Sold conditional=pending, pending=pending, under contract=pending, closed=sold, conditional=pending, active=active, new=active, firm=active, sold firm=sold
+== street keys
+ app agSameAddress("251 Tofino Private, Ottawa, ON", "251 TOFINO Pvt") = true | keys 251 tofino pvt / 251 tofino pvt
+ app agSameAddress("251 Tofino Private", "251 Tofino Pv") = true | keys 251 tofino pvt / 251 tofino pvt
+ app agSameAddress("16 Haywood Crescent", "16 Haywood Crescent N") = true | keys 16 haywood cres / 16 haywood cres n
+ app agSameAddress("16 Haywood Crescent North", "16 Haywood Crescent N") = true | keys 16 haywood cres n / 16 haywood cres n
+ app agSameAddress("100 Main Street East", "100 Main St E") = true | keys 100 main st e / 100 main st e
+ app agSameAddress("1035 Bank Street #701", "1035 Bank St") = true | keys 1035 bank st / 1035 bank st
+ app agSameAddress("16-164 Barrow Crescent", "164 Barrow Cres") = true | keys 164 barrow cres / 164 barrow cres
+ app agSameAddress("12 Glen Park Drive", "12 Glen Avenue") = false | keys 12 glen park / 12 glen ave
+ app agSameAddress("5 St. Laurent Blvd", "5 St Laurent Boulevard") = true | keys 5 st laurent blvd / 5 st laurent blvd
+ CMA subject "251 Tofino Private, Ottawa, ON" -> {"number":"251","street":"tofino pvt"} | feed row street "tofino pvt" | same street: true
+ CMA subject "251 Tofino Pvt" -> {"number":"251","street":"tofino pvt"} | feed row street "tofino pvt" | same street: true
+ CMA subject "16 Haywood Crescent" -> {"number":"16","street":"haywood cres"} | feed row street "haywood cres n" | same street: false
+ CMA subject "251 Tofino Pv" -> {"number":"251","street":"tofino pv"} | feed row street "tofino pvt" | same street: false
+ CMA subject "Unit 5, 251 Tofino Private" -> {"number":null,"street":"unit 5"} | feed row street "tofino pvt" | same street: false
+ CMA subject "5-251 Tofino Private" -> {"number":"251","street":"tofino pvt"} | feed row street "tofino pvt" | same street: true
+== agDocLinksIn
+  "Here is the CMA: https://app.nrgtech.ca/api/documents/12/file\n\nNarges" -> {"ids":[12],"text":"Here is the CMA:\n\nNarges"}
+  "Open it here: app.nrgtech.ca/api/documents/12/file?dl=1 thanks" -> {"ids":[12],"text":"Open it here: app.nrgtech.ca thanks"}
+  "Link (https://app.nrgtech.ca/api/documents/7/file) and /api/documents/8/file?dl=1" -> {"ids":[7,8],"text":"Link and"}
+== agDocForDraft (no attach ids)
+  subject "Re: Showing request for 251 Tofino Private" -> attaches doc 41
+  subject "Re: Offer on 251 Tofino Pvt" -> attaches doc 41
+  subject "Welcome" -> attaches doc 40

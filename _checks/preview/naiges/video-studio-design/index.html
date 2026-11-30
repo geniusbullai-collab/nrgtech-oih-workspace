@@ -1,0 +1,244 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Video Studio design — NAIGES hub — Ottawa Ideal Homes</title><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+  :root { --ink:#1d1d1f; --mute:#6e6e73; --line:#e5e5ea; --soft:#f5f5f7; --accent:#1d1d1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
+  a { color:var(--ink); }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(255,255,255,.92); backdrop-filter:saturate(180%) blur(12px); z-index:5; }
+  .top .brand { display:flex; align-items:center; gap:10px; font-weight:600; text-decoration:none; font-size:15px; }
+  .top .brand small { color:var(--mute); font-weight:500; }
+  .top nav a { font-size:13px; color:var(--mute); text-decoration:none; margin-left:16px; }
+  .top nav a:hover { color:var(--ink); }
+  .wrap { display:grid; grid-template-columns:260px minmax(0,1fr); gap:0; max-width:1240px; margin:0 auto; }
+  .side { border-right:1px solid var(--line); padding:22px 18px 40px 22px; position:sticky; top:57px; height:calc(100vh - 57px); overflow:auto; }
+  .side h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:18px 0 8px 0; }
+  .side h4:first-child { margin-top:0; }
+  .side a { display:block; font-size:13.5px; text-decoration:none; padding:6px 10px; border-radius:8px; color:var(--ink); }
+  .side a:hover { background:var(--soft); }
+  .side a.on { background:var(--ink); color:#fff; }
+  .side a[dir=rtl] { font-family:Vazirmatn,Inter,sans-serif; text-align:right; }
+  .side details { display:none; }
+  main { padding:34px 48px 80px 48px; max-width:860px; }
+  main h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px 0; }
+  main .blurb { color:var(--mute); font-size:15px; margin:0 0 28px 0; }
+  main h2 { font-size:21px; margin:36px 0 12px 0; letter-spacing:-.01em; padding-top:8px; border-top:1px solid var(--line); }
+  main h3 { font-size:16.5px; margin:26px 0 8px 0; }
+  main p, main li { font-size:15.5px; line-height:1.65; }
+  main p.lead { font-size:18px; line-height:1.6; color:#3a3a3c; }
+  main p.meta { color:var(--mute); font-size:13px; }
+  main table { border-collapse:collapse; width:100%; margin:14px 0 18px 0; font-size:14px; }
+  main th, main td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  main th { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); }
+  main code { background:var(--soft); padding:1px 5px; border-radius:5px; font-size:13px; }
+  main pre { background:var(--soft); padding:12px 14px; border-radius:10px; overflow:auto; font-size:12.5px; line-height:1.5; }
+  main pre code { background:none; padding:0; }
+  main blockquote { margin:12px 0; padding:8px 16px; border-left:3px solid var(--line); color:#3a3a3c; }
+  main hr { border:none; border-top:1px solid var(--line); margin:28px 0; }
+  main .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin:16px 0 6px 0; }
+  main .card { display:block; text-decoration:none; border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#fff; }
+  main .card:hover { background:var(--soft); }
+  main .card strong { display:block; font-size:15px; margin-bottom:4px; }
+  main .card span { display:block; font-size:13px; color:var(--mute); line-height:1.45; }
+  main ol.steps li { margin-bottom:10px; }
+  main ul.status { list-style:none; padding:0; }
+  main ul.status li { padding-left:26px; position:relative; margin:6px 0; }
+  main ul.status li::before { content:""; position:absolute; left:0; top:7px; width:14px; height:14px; border-radius:50%; border:1.5px solid var(--mute); }
+  main ul.status li.done::before { background:#177a44; border-color:#177a44; }
+  main ul.status li.done { color:#3a3a3c; }
+  main[dir=rtl] { font-family:Vazirmatn,Inter,sans-serif; }
+  main[dir=rtl] th, main[dir=rtl] td { text-align:right; }
+  main[dir=rtl] blockquote { border-left:none; border-right:3px solid var(--line); }
+  .foot { color:var(--mute); font-size:12.5px; margin-top:40px; }
+  .gate { max-width:520px; margin:80px auto; padding:0 24px; text-align:center; }
+  .gate a.btn { display:inline-block; margin-top:18px; background:var(--ink); color:#fff; text-decoration:none; padding:11px 22px; border-radius:980px; font-size:14px; font-weight:500; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns:1fr; }
+    .side { position:static; height:auto; border-right:none; border-bottom:1px solid var(--line); padding:12px 16px; }
+    .side details { display:block; }
+    .side details summary { cursor:pointer; font-weight:600; font-size:14px; padding:6px 0; list-style:none; }
+    .side details summary::after { content:" ▾"; color:var(--mute); }
+    .side .groups { display:none; }
+    .side details[open] + .groups, .side details .groups { display:block; }
+    main { padding:22px 18px 60px 18px; }
+    main h1 { font-size:24px; }
+    .top nav a { margin-left:10px; }
+  }
+  @media print { .top, .side { display:none; } .wrap { display:block; } main { max-width:none; padding:0; } main p, main li { font-size:12.5pt; } }
+</style></head><body><header class="top"><a class="brand" href="/naiges"><svg viewBox="26 24 75 81" style="width:0.833em;height:0.9em;display:inline-block;vertical-align:0;margin-right:0.108em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg> NAIGES <small>· project hub</small></a><nav><a href="/admin">Admin (Video Studio)</a><a href="/naiges/videos">Transcripts</a></nav></header><div class="wrap"><aside class="side"><details><summary>Contents</summary><div class="groups"><h4>Start here</h4><a href="/naiges" class="">NAIGES — project hub</a><h4>For Narges</h4><a href="/naiges/recording-guide" class="">Recording guide</a><a href="/naiges/voice-script-en" class="">Voice script — English</a><a href="/naiges/voice-script-fa" class="" dir="rtl">متن ضبط صدا — فارسی</a><a href="/naiges/consent" class="">Consent &amp; disclosure</a><h4>How she talks</h4><a href="/naiges/persona" class="">How Narges talks (persona)</a><h4>Project</h4><a href="/naiges/plan" class="">Project plan</a><a href="/naiges/account-setup" class="">Account setup</a><a href="/naiges/video-studio-design" class="on">Video Studio design</a><h4>Her videos (transcripts)</h4><a href="/naiges/videos" class="">Her videos — transcripts</a></div></details><div class="groups"><h4>Start here</h4><a href="/naiges" class="">NAIGES — project hub</a><h4>For Narges</h4><a href="/naiges/recording-guide" class="">Recording guide</a><a href="/naiges/voice-script-en" class="">Voice script — English</a><a href="/naiges/voice-script-fa" class="" dir="rtl">متن ضبط صدا — فارسی</a><a href="/naiges/consent" class="">Consent &amp; disclosure</a><h4>How she talks</h4><a href="/naiges/persona" class="">How Narges talks (persona)</a><h4>Project</h4><a href="/naiges/plan" class="">Project plan</a><a href="/naiges/account-setup" class="">Account setup</a><a href="/naiges/video-studio-design" class="on">Video Studio design</a><h4>Her videos (transcripts)</h4><a href="/naiges/videos" class="">Her videos — transcripts</a></div></aside><main><h1>Video Studio design</h1><p class="blurb">How the admin tab works: brief → script → voice → render → review → publish.</p><p>A new tab in ottawaidealhomes.ca/admin where a topic becomes a published NAIGES video, with Narges approving the script and the render. Built inside worker.js like the Meta Ads and HAIPA tabs: routes under <code>/api/admin/video-studio/*</code>, D1 tables, KV for small state, a new R2 bucket for renders, work driven by the existing 5-minute cron plus vendor webhooks.</p>
+<h2 id="1-goals-non-goals">1. Goals / non-goals</h2>
+<p><strong>Goals:</strong> topic → script in her voice (EN or FA) → her approval → cloned-voice audio → HeyGen twin render with b-roll and captions → her approval → publish to YouTube and/or Instagram with the AI disclosure → audit trail and cost per video.</p>
+<p><strong>Non-goals (v1):</strong> editing timelines, music beds, multi-person scenes, live avatars, auto-publishing without approval, analytics beyond the publish result.</p>
+<h2 id="2-the-flow-what-narges-sees">2. The flow (what Narges sees)</h2>
+<pre><code>[Videos list] ─ New video ─▶ [1 Brief] ─▶ [2 Script] ─▶ [3 Voice] ─▶ [4 Render] ─▶ [5 Review] ─▶ [6 Publish]
+   status chips              wizard      edit/approve   preview      progress     approve      schedule
+</code></pre>
+<ol>
+<li><strong>Brief.</strong> Format (Reel 9:16 / YouTube 16:9 / both), language (EN / FA / both), kind: <em>Listing</em> (MLS number → facts pulled from SimplyRETS exactly as the listing page does), <em>Neighbourhood</em> (pick from the Resource Hub areas), <em>Q&amp;A</em> (a viewer question), <em>Market update</em> (month + OREB numbers typed in), <em>Service / intro</em>, <em>Custom</em>. Look (A office / B rocking chair / C kitchen). A <code>[HUMAN MOMENT]</code> box: one real detail from her week. CTA (DM / book / website). Target length.</li>
+<li><strong>Script.</strong> Claude writes it with the persona system prompt + the brief's facts; shows the script, shot notes (where b-roll goes), the caption and description with the disclosure line, and a facts panel listing every claim with its source. Buttons: <em>Regenerate</em>, <em>Edit</em> (inline), <em>Approve script</em> (Narges only), <em>Request changes</em> (comment → regenerate).</li>
+<li><strong>Voice.</strong> ElevenLabs TTS of the approved script per language; inline audio player; model/stability from settings; <em>Re-voice</em> with a different setting; <em>Approve voice</em> (optional gate; defaults to auto-continue).</li>
+<li><strong>Render.</strong> HeyGen job created; progress by webhook/cron; typical 2–8 min. B-roll: for Listing videos the listing photos become narrated image scenes between avatar scenes (HeyGen <code>studio</code> type); for others a single avatar scene with a background from the Look.</li>
+<li><strong>Review.</strong> Video player (9:16 and 16:9 if both), captions check (FA rendered right-to-left), disclosure badge visible, <em>Approve video</em> / <em>Request changes</em> (goes back to Script or Render with a note). Approval stores who/when.</li>
+<li><strong>Publish.</strong> Title, description (disclosure first line prefilled), hashtags, thumbnail (frame picker or upload), schedule time, targets (YouTube / Instagram). <em>Schedule</em> or <em>Publish now</em>. Instagram: after the API publishes, the row shows a reminder "add the AI info label in the app" until she ticks it.</li>
+</ol>
+<p>Statuses: <code>draft → script_review → script_approved → voicing → rendering → video_review → video_approved → scheduled → publishing → published</code> with <code>failed</code> and <code>cancelled</code> side exits. The sidebar badge counts videos waiting on Narges (script_review + video_review), same pattern as the inbox badge.</p>
+<h2 id="3-data-model-d1-oih-db">3. Data model (D1, <code>OIH_DB</code>)</h2>
+<pre><code class="language-sql">CREATE TABLE IF NOT EXISTS naiges_videos (
+  id TEXT PRIMARY KEY,                -- nv_&lt;ulid&gt;
+  created_at TEXT, created_by TEXT, updated_at TEXT,
+  status TEXT, kind TEXT, language TEXT, formats TEXT,   -- formats: json [&quot;9:16&quot;,&quot;16:9&quot;]
+  look TEXT, brief_json TEXT,         -- the wizard answers + pulled facts (mls, area)
+  script_id TEXT,                     -- current approved/active script
+  title TEXT, description TEXT, hashtags TEXT, thumbnail_key TEXT,
+  approved_script_by TEXT, approved_script_at TEXT,
+  approved_video_by TEXT, approved_video_at TEXT,
+  scheduled_for TEXT, published_json TEXT,  -- {youtube:{id,url,at}, instagram:{id,url,at,ai_label_done}}
+  cost_cents INTEGER DEFAULT 0, error TEXT
+);
+CREATE TABLE IF NOT EXISTS naiges_scripts (
+  id TEXT PRIMARY KEY, video_id TEXT, version INTEGER, language TEXT,
+  body TEXT, shot_notes_json TEXT, facts_json TEXT, caption TEXT,
+  model TEXT, prompt_version TEXT, created_at TEXT, created_by TEXT, note TEXT
+);
+CREATE TABLE IF NOT EXISTS naiges_jobs (
+  id TEXT PRIMARY KEY, video_id TEXT, vendor TEXT, kind TEXT,     -- heygen:video | heygen:translate | eleven:tts | youtube:upload | ig:publish
+  vendor_id TEXT, status TEXT, request_json TEXT, result_json TEXT,
+  cost_cents INTEGER, created_at TEXT, updated_at TEXT, attempts INTEGER DEFAULT 0, next_poll_at TEXT
+);
+CREATE TABLE IF NOT EXISTS naiges_assets (
+  id TEXT PRIMARY KEY, video_id TEXT, kind TEXT,  -- voice_mp3 | render_mp4 | srt | thumbnail | broll_image
+  r2_key TEXT, bytes INTEGER, meta_json TEXT, created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS naiges_events (     -- audit trail
+  id INTEGER PRIMARY KEY AUTOINCREMENT, video_id TEXT, at TEXT, actor TEXT, event TEXT, detail_json TEXT
+);
+</code></pre>
+<p>KV (<code>BLOG_KV</code>): <code>naiges:persona:system</code> (the system prompt, editable), <code>naiges:settings</code> (voice ids, models, looks → avatar ids, disclosure texts, defaults), <code>naiges:heygen:looks</code> (cache of look status). R2 (<code>VIDEO_R2</code>): <code>naiges/&lt;video_id&gt;/voice-&lt;lang&gt;.mp3</code>, <code>render-&lt;ratio&gt;.mp4</code>, <code>captions-&lt;lang&gt;.srt</code>, <code>thumb.jpg</code>, served via <code>/media/naiges/...</code> with Range support (needed by Instagram's fetcher).</p>
+<h2 id="4-routes">4. Routes</h2>
+<pre><code>GET  /api/admin/video-studio/videos?status=        list
+POST /api/admin/video-studio/videos                create from brief → generates script v1
+GET  /api/admin/video-studio/videos/:id            full record (scripts, jobs, assets, events)
+POST /api/admin/video-studio/videos/:id/script     {action: regenerate|edit|approve|request_changes, body?, note?}
+POST /api/admin/video-studio/videos/:id/voice      {action: generate|approve, settings?}
+POST /api/admin/video-studio/videos/:id/render     {action: start|approve|request_changes}
+POST /api/admin/video-studio/videos/:id/publish    {targets, scheduled_for?, title, description, hashtags}
+POST /api/admin/video-studio/videos/:id/cancel
+POST /api/admin/video-studio/translate             {source_video_url, output_language}  -- &quot;record once&quot; route
+GET  /api/admin/video-studio/settings | POST …      persona prompt, voices, looks, disclosure, defaults
+GET  /api/admin/video-studio/health                 vendor key checks, wallet/credit balances, webhook last-seen
+POST /api/admin/youtube/oauth/start | GET …/callback
+POST /api/heygen/webhook                            public, signature-verified
+</code></pre>
+<p>All admin routes sit behind the existing admin session guard; approve actions additionally require the signed-in user to be Narges (or a flag <code>can_approve_videos</code> on the admin user), so Roozbeh can draft but not approve.</p>
+<h2 id="5-vendor-calls">5. Vendor calls</h2>
+<p><strong>Script (Claude).</strong> <code>claude-sonnet-5-5</code> for drafts, <code>claude-opus-5-5</code> when the brief is a listing or market update (facts). Tools: <code>get_listing(mls)</code> (SimplyRETS, same normaliser as the listing page), <code>get_area(slug)</code> (Resource Hub facts), <code>disclosure(lang)</code>. Output JSON: <code>{script, shot_notes[], facts[{claim, source}], caption, title, description}</code>. Persona prompt = PERSONA.md section 8 + the phrase banks; versioned (<code>prompt_version</code>) so a change can be A/B'd.</p>
+<p><strong>Voice (ElevenLabs).</strong> <code>POST /v1/text-to-speech/{voice_id}</code> with <code>model_id</code> from settings per language, <code>output_format: mp3_44100_128</code>, <code>voice_settings</code> from the blind test. Farsi: pass <code>language_code: "fa"</code> where the model supports it. Store the mp3 in R2; its duration sets the expected render length.</p>
+<p><strong>Render (HeyGen v3).</strong>
+- Upload the voice mp3: <code>POST /v3/assets</code> → <code>asset_id</code>.
+- Simple video: <code>POST /v3/videos</code> <code>{type:"avatar", avatar_id:&lt;look&gt;, audio_asset_id, aspect_ratio, resolution:"1080p", background:{type:"image", asset_id:&lt;look background or none&gt;}, caption:{file_format:"srt", style:"default"}, callback_id, callback_url}</code>.
+- Listing video with b-roll: <code>{type:"studio", scenes:[{type:"avatar_video", input:{avatar_id, audio…}}, {type:"image", source:{url:&lt;listing photo&gt;}, audio:&lt;narrated segment&gt;}, …], aspect_ratio, resolution, caption}</code> where the script's shot notes decide which sentence goes over which photo. The voice is generated per scene (one TTS call per segment) so scene audio lines up.
+- Captions: HeyGen returns <code>subtitle_url</code> always; <code>style</code> burns them in. For FA we keep the SRT sidecar and, if HeyGen's burn-in mishandles RTL, burn ourselves in Phase 2.
+- Completion: webhook <code>avatar_video.success</code> with <code>video_id</code>, or cron poll <code>GET /v3/videos/{id}</code> every tick for jobs older than 2 min; download the mp4 to R2.
+- "Record once" route: <code>POST /v3/video-translations</code> <code>{video:{type:"url", url}, output_languages:["Persian"|"English"], mode:"precision", callback_url}</code>; check <code>GET /v3/video-translations/languages</code> once for the exact Persian label.</p>
+<p><strong>Publish.</strong>
+- YouTube: resumable upload from R2 stream, <code>snippet</code> (title, description, tags), <code>status: {privacyStatus, publishAt, containsSyntheticMedia:true, selfDeclaredMadeForKids:false}</code>; thumbnail via <code>thumbnails.set</code>.
+- Instagram: <code>POST /{ig}/media</code> <code>{media_type:"REELS", video_url:&lt;public R2 url&gt;, caption, share_to_feed:true}</code> → poll container → <code>POST /{ig}/media_publish</code>. Scheduling handled on our side (cron fires at <code>scheduled_for</code>).</p>
+<h2 id="6-approval-gate-and-compliance-enforced-in-code">6. Approval gate and compliance, enforced in code</h2>
+<ul>
+<li>A render cannot start unless <code>approved_script_at</code> is set and the script hash matches the approved version.</li>
+<li>Publishing cannot start unless <code>approved_video_at</code> is set by an approver.</li>
+<li>Description always begins with the disclosure line from settings; the on-screen badge is a scene overlay image in the first 3 s (studio mode) and in the end card.</li>
+<li>Every claim in a Listing script must map to a fact in <code>facts_json</code>; the generator is told to refuse otherwise, and the UI shows a red "unsourced claim" marker if the facts panel has gaps.</li>
+<li><code>naiges_events</code> records: created, script generated/edited/approved, voice generated, render started/finished, video approved, published, label-done, each with actor and timestamp.</li>
+</ul>
+<h2 id="7-cron-tick-additions-5-minute-cron-same-handler-as-mail-syn">7. Cron tick additions (5-minute cron, same handler as mail sync)</h2>
+<ol>
+<li>Poll <code>naiges_jobs</code> with <code>status in (queued, running)</code> and <code>next_poll_at &lt;= now</code> (max 5 per tick to respect subrequest budget; webhooks usually arrive first).</li>
+<li>Advance videos whose jobs finished (<code>voicing → rendering</code>, <code>rendering → video_review</code>).</li>
+<li>Fire publishes whose <code>scheduled_for &lt;= now</code> and status <code>scheduled</code>.</li>
+<li>Nightly: refresh HeyGen look status + ElevenLabs/HeyGen balances into <code>naiges:settings.health</code>; alert via the existing health-check path if a key fails.</li>
+</ol>
+<h2 id="8-ui-same-look-as-the-other-tabs-mobile-layer-applies">8. UI (same look as the other tabs; mobile layer applies)</h2>
+<ul>
+<li><strong>Videos list:</strong> table → cards on phone; columns: thumbnail, title, kind, language, format chips, status chip, waiting-on, scheduled/published date, cost. Filters by status. Badge count in the sidebar.</li>
+<li><strong>New video wizard:</strong> one card per step, big radio tiles for format/language/kind/look, the Human Moment box with a placeholder ("e.g. Mary and I finally tried the pistachio latte"), MLS number lookup with the listing card preview.</li>
+<li><strong>Script screen:</strong> left = script editor (textarea with RTL toggle for FA), right = facts panel + shot notes + caption/description; sticky bottom bar with Approve / Request changes; version switcher.</li>
+<li><strong>Review screen:</strong> vertical player for 9:16 with phone frame, horizontal below it; captions toggle; approve bar.</li>
+<li><strong>Settings:</strong> persona prompt editor (with "load from PERSONA.md" import), voices (ids, model per language, stability sliders, test button), looks (avatar ids, background image, consent status), disclosure texts EN/FA, YouTube connect, Instagram scope check, vendor health.</li>
+</ul>
+<h2 id="9-cost-per-video-pilot-estimate">9. Cost per video (pilot estimate)</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>60 s Reel</th>
+<th>4 min YouTube</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude script</td>
+<td>&lt; US$0.05</td>
+<td>&lt; US$0.10</td>
+</tr>
+<tr>
+<td>ElevenLabs TTS (~900 / ~3,600 chars)</td>
+<td>within plan</td>
+<td>within plan</td>
+</tr>
+<tr>
+<td>HeyGen render (digital twin, API)</td>
+<td>≈ US$4–7</td>
+<td>≈ US$16–29</td>
+</tr>
+<tr>
+<td>Storage/egress</td>
+<td>cents</td>
+<td>cents</td>
+</tr>
+</tbody>
+</table>
+<p>So the YouTube long form is the expensive one; the plan's weekly cadence (1 Reel + listing Reels + occasional long form) lands around US$60–120/month in API usage on top of the plans.</p>
+<h2 id="10-build-plan">10. Build plan</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Scope</th>
+<th>Effort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>D1 tables, R2 binding, <code>/media/naiges/</code> serving, settings KV, tab shell + list + wizard + script generation + approve</td>
+<td>2 days</td>
+</tr>
+<tr>
+<td>2</td>
+<td>ElevenLabs voice step, HeyGen simple render, webhook + cron polling, review screen</td>
+<td>2 days</td>
+</tr>
+<tr>
+<td>3</td>
+<td>YouTube OAuth + upload + scheduling; Instagram publish + AI-label reminder</td>
+<td>1.5 days</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Listing b-roll (studio scenes), end card + badge overlay, FA caption check</td>
+<td>1.5 days</td>
+</tr>
+<tr>
+<td>5</td>
+<td>"Record once" translate route, health panel, cost tracking, smoke checks in <code>_checks/</code></td>
+<td>1 day</td>
+</tr>
+</tbody>
+</table>
+<p>Dependencies: HeyGen + ElevenLabs keys (step 2), her twin trained + consented (step 2 test), YouTube OAuth client (step 3), Instagram scopes (step 3). Step 1 can start before any of them.</p>
+<h2 id="11-open-questions">11. Open questions</h2>
+<ol>
+<li>Instagram "AI info" via API: unknown; v1 uses the in-app reminder. Re-check Meta's changelog at build time.</li>
+<li>HeyGen burn-in of Farsi captions (RTL, Vazirmatn): test on the first FA render; fallback is our own burn-in in a Phase 2 assembly service.</li>
+<li>Approver model: Narges-only, or Roozbeh too for non-listing videos? Default: Narges-only.</li>
+<li>Keep HeyGen's auto voice clone as an emergency fallback if ElevenLabs is down? Default: yes, flagged in settings.</li>
+</ol><p class="foot">Source document last updated 2026-10-15 · Hub built 2026-10-16 · private, not indexed.</p></main></div></body></html>

@@ -1,0 +1,444 @@
+{
+ "form": "nrg-test-listing.pdf",
+ "title": "Home Listing Authority (NRGTech practice form)",
+ "pages": 2,
+ "fillable": true,
+ "fields_total": 33,
+ "rect_note": "PDF points, origin bottom-left, [x0, y0, x1, y1]; a radio group is one field with the bounding rect of its options",
+ "fields": [
+  {
+   "n": 1,
+   "name": "Seller1_Name",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    600.0,
+    354,
+    616.0
+   ],
+   "label": "Seller (full legal name)"
+  },
+  {
+   "n": 2,
+   "name": "Seller2_Name",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    566.0,
+    354,
+    582.0
+   ],
+   "label": "Second seller (full legal name)"
+  },
+  {
+   "n": 3,
+   "name": "untitled3",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    532.0,
+    454,
+    548.0
+   ],
+   "label": "Seller mailing address"
+  },
+  {
+   "n": 4,
+   "name": "untitled4",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    498.0,
+    214,
+    514.0
+   ],
+   "label": "Seller phone"
+  },
+  {
+   "n": 5,
+   "name": "untitled5",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    244,
+    498.0,
+    504,
+    514.0
+   ],
+   "label": "Seller email"
+  },
+  {
+   "n": 6,
+   "name": "Prop_Street",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    442.0,
+    354,
+    458.0
+   ],
+   "label": "Street address"
+  },
+  {
+   "n": 7,
+   "name": "Prop_Unit",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    374,
+    442.0,
+    454,
+    458.0
+   ],
+   "label": "Unit"
+  },
+  {
+   "n": 8,
+   "name": "Prop_City",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    408.0,
+    254,
+    424.0
+   ],
+   "label": "Municipality"
+  },
+  {
+   "n": 9,
+   "name": "Prop_Postal",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    274,
+    408.0,
+    364,
+    424.0
+   ],
+   "label": "Postal code",
+   "max_len": 7
+  },
+  {
+   "n": 10,
+   "name": "untitled10",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    360.0,
+    514,
+    390.0
+   ],
+   "label": "Legal description of the land",
+   "multiline": true
+  },
+  {
+   "n": 11,
+   "name": "untitled11",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    326.0,
+    214,
+    342.0
+   ],
+   "label": "Property identifier (PIN)"
+  },
+  {
+   "n": 12,
+   "name": "List_Price",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    270.0,
+    214,
+    286.0
+   ],
+   "label": "Asking price (CAD $)"
+  },
+  {
+   "n": 13,
+   "name": "List_Price_Words",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    244,
+    270.0,
+    524,
+    286.0
+   ],
+   "label": "Asking price in words"
+  },
+  {
+   "n": 14,
+   "name": "Term_Start",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    214.0,
+    204,
+    230.0
+   ],
+   "label": "Listing begins on"
+  },
+  {
+   "n": 15,
+   "name": "Term_End",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    224,
+    214.0,
+    374,
+    230.0
+   ],
+   "label": "Listing ends on"
+  },
+  {
+   "n": 16,
+   "name": "Holdover_Days",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    394,
+    214.0,
+    474,
+    230.0
+   ],
+   "label": "Holdover period (days)"
+  },
+  {
+   "n": 17,
+   "name": "Commission_Rate",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    616.0,
+    154,
+    632.0
+   ],
+   "label": "Total fee (% of sale price)"
+  },
+  {
+   "n": 18,
+   "name": "Commission_Text",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    174,
+    616.0,
+    524,
+    632.0
+   ],
+   "label": "Fee wording in the seller's own words"
+  },
+  {
+   "n": 19,
+   "name": "Chattels",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    546.0,
+    514,
+    576.0
+   ],
+   "label": "Items included in the sale",
+   "multiline": true
+  },
+  {
+   "n": 20,
+   "name": "Exclusions",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    498.0,
+    514,
+    528.0
+   ],
+   "label": "Fixtures the seller keeps",
+   "multiline": true
+  },
+  {
+   "n": 21,
+   "name": "Rental_Items",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    450.0,
+    514,
+    480.0
+   ],
+   "label": "Rented equipment",
+   "multiline": true
+  },
+  {
+   "n": 22,
+   "name": "Chk_MLS",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    404.0,
+    66,
+    416.0
+   ],
+   "label": "Advertise on the listing service"
+  },
+  {
+   "n": 23,
+   "name": "Chk_Sign",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    380.0,
+    66,
+    392.0
+   ],
+   "label": "A sign may be placed on the property"
+  },
+  {
+   "n": 24,
+   "name": "Chk_Lockbox",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    356.0,
+    66,
+    368.0
+   ],
+   "label": "A key box may be used for showings"
+  },
+  {
+   "n": 25,
+   "name": "Brokerage_Name",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    300.0,
+    314,
+    316.0
+   ],
+   "label": "Brokerage"
+  },
+  {
+   "n": 26,
+   "name": "Registrant_Name",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    334,
+    300.0,
+    514,
+    316.0
+   ],
+   "label": "Salesperson or broker"
+  },
+  {
+   "n": 27,
+   "name": "Registrant_RegNo",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    266.0,
+    194,
+    282.0
+   ],
+   "label": "Registration number"
+  },
+  {
+   "n": 28,
+   "name": "Sig_Seller1",
+   "type": "signature",
+   "page": 2,
+   "rect": [
+    54,
+    200.0,
+    254,
+    226.0
+   ],
+   "label": "Seller signature"
+  },
+  {
+   "n": 29,
+   "name": "Date_Seller1",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    294,
+    200.0,
+    434,
+    216.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 30,
+   "name": "Sig_Seller2",
+   "type": "signature",
+   "page": 2,
+   "rect": [
+    54,
+    156.0,
+    254,
+    182.0
+   ],
+   "label": "Second seller signature"
+  },
+  {
+   "n": 31,
+   "name": "Date_Seller2",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    294,
+    156.0,
+    434,
+    172.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 32,
+   "name": "Sig_Agent",
+   "type": "signature",
+   "page": 2,
+   "rect": [
+    54,
+    112.0,
+    254,
+    138.0
+   ],
+   "label": "Salesperson or broker signature"
+  },
+  {
+   "n": 33,
+   "name": "Date_Agent",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    294,
+    112.0,
+    434,
+    128.0
+   ],
+   "label": "Date signed"
+  }
+ ]
+}

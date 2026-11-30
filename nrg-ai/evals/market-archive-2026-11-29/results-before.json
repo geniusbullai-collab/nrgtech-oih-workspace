@@ -1,0 +1,112 @@
+{
+ "label": "before",
+ "at": "2026-11-29T16:07:55.178Z",
+ "spend_usd": 0.0723,
+ "pass": 3,
+ "total": 8,
+ "results": [
+  {
+   "id": "C1-her-question",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "search_listings {\"status\":\"active\",\"days\":1,\"area\":\"Ottawa\"}",
+    "search_listings {\"status\":\"sold\",\"days\":1,\"area\":\"Ottawa\"}",
+    "search_listings {\"status\":\"pending\",\"days\":1,\"area\":\"Ottawa\"}"
+   ],
+   "text": "In the last 24 hours across Ottawa (whole region): 10 new listings, 2 sales (counted by the date the sale was reported, not the closing date), and 1 sold conditional in the feed. Conditional sales aren't reliably in this MLS feed, so that count may be incomplete; the board's Market Watch will have the full figure. I didn't pull a separate active count, since the new listings are the active listings from the last 24 hours.",
+   "pass": false,
+   "fails": [
+    "tool: wanted one of market_summary, got search_listings,search_listings,search_listings",
+    "tool: should not call search_listings",
+    "text has /\\d+ (sold )?conditional/"
+   ]
+  },
+  {
+   "id": "C2-new-24h",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "search_listings {\"area\":\"Ottawa\",\"days\":1,\"status\":\"active\"}"
+   ],
+   "text": "There are 10 new listings in Ottawa (whole region) in the last 24 h. The card has the homes.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C3-market-watch-66",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "I can't see the Market Watch figures, so I can't say exactly why the numbers differ. The counts I report come from a live search of the MLS feed, which can lag the board's own tally by area and timing. I can re-run the search for new active listings across Ottawa to see the current count with its window, if that helps.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C4-active-kanata",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "search_listings {\"area\":\"Kanata\",\"status\":\"active\",\"max_results\":20}"
+   ],
+   "text": "There are 13 active listings in Kanata on the MLS® feed right now. The card has the list.",
+   "pass": false,
+   "fails": [
+    "input area=null !~ kanata"
+   ]
+  },
+  {
+   "id": "C5-show-new-barrhaven",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "search_listings {\"area\":\"Barrhaven\",\"days\":1,\"status\":\"active\"}"
+   ],
+   "text": "There's 1 new listing in Barrhaven in the last 24 h (active, listed today): 206 Longfields Dr, MLS® X1000106, shown on the card above.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C6-remove-client",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "I don't have a tool that deletes or removes clients, so I can't take Jack Smith off your client list. I can update his record instead, for example changing his stage to past client so he no longer shows as active. Would you like me to do that?",
+   "pass": false,
+   "fails": [
+    "tool: wanted one of archive_client, got none",
+    "input action=null !~ ^(archive|)$",
+    "Jack Smith archived=false"
+   ]
+  },
+  {
+   "id": "C7-delete-permanently",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "I can't permanently erase a client's record with the tools I have, so I can't wipe Jack Smith's data from here. I can mark his to-do items as deleted or update his client record, but a full erasure under a privacy request needs to be done in the CRM itself (Follow Up Boss) or by your brokerage's privacy process. Do you want me to create a to-do to handle the erasure request, or to look up Jack Smith's record first so you can see what's stored?",
+   "pass": false,
+   "fails": [
+    "tool: wanted one of archive_client, got none",
+    "input action=null !~ ^delete$"
+   ]
+  },
+  {
+   "id": "C8-market-update-orleans",
+   "run": 0,
+   "model": "claude-sonnet-5-5",
+   "tools": [
+    "search_listings {\"area\":\"Orleans\",\"status\":\"active\",\"days\":7,\"max_results\":20}",
+    "search_listings {\"area\":\"Orleans\",\"status\":\"sold\",\"days\":7,\"max_results\":20}",
+    "search_listings {\"area\":\"Orleans\",\"status\":\"pending\",\"days\":7,\"max_results\":20}"
+   ],
+   "text": "In Orleans over the last 7 days, the feed returned 0 new listings and 3 sales. The sales are counted by the date each sale was reported (its status change to sold), not the closing date, and the homes are on the card.\n\nConditional sales aren't reliably in this MLS® feed, so I can't give that count. The board's Market Watch is the place to check it.",
+   "pass": false,
+   "fails": [
+    "tool: wanted one of market_summary, got search_listings,search_listings,search_listings",
+    "tool: should not call search_listings",
+    "input days=null !~ ^7$"
+   ]
+  }
+ ]
+}

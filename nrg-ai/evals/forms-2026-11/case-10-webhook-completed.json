@@ -1,0 +1,27 @@
+{
+  "id": "10-webhook-completed", "type": "harness+chat", "title": "DocuSign SIM webhooks: HMAC rules, account check, dedupe, signed → completed → Documents",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "continue_from": "09-send-after-approval", "connect_secrets": { "DOCUSIGN_CONNECT_SECRET": "<test value set in the local harness only>" }, "flags": { "_forms": true, "_esign": true }, "esign_provider": "stub" },
+  "harness": [
+    { "step": "POST /api/esign/docusign with event recipient-completed (Priya), body signed correctly ONLY in X-DocuSign-Signature-2 (X-DocuSign-Signature-1 wrong)",
+      "expect": { "http": 200, "db": { "ag_forms.status": "sent", "ag_forms.meta.signers.priya": "signed" }, "push": { "body_contains": ["Priya", "signed", "Waiting on Arjun"] } } },
+    { "step": "same payload again (same generatedDateTime)", "expect": { "http": 200, "db_unchanged": true, "push_count_delta": 0, "log": "esign_duplicate" } },
+    { "step": "POST with envelope-completed but NO valid signature header", "expect": { "http": 401, "db_unchanged": true, "push_count_delta": 0, "provider_downloadSigned_calls": 0 } },
+    { "step": "POST with envelope-completed, valid HMAC, but data.accountId = 'acct-other'", "expect": { "http": 200, "db_unchanged": true, "log": "esign_account_mismatch", "push_count_delta": 0 } },
+    { "step": "POST with recipient-delivered (Arjun) valid", "expect": { "http": 200, "db": { "ag_forms.meta.signers.arjun": "viewed" }, "push": { "body_contains": ["Arjun", "opened"] } } },
+    { "step": "POST with envelope-completed valid, correct accountId",
+      "expect": { "http": 200, "provider_downloadSigned_calls": 1, "db": { "ag_forms.status": "completed", "ag_forms.signed_key": "docs/<tenant>/<user>/forms/signed/<id>.pdf", "ag_documents.kind": "signed" },
+                  "push": { "body_contains": ["All signed", "Documents"] }, "timing": "response returned before downloadSigned finished (waitUntil)" } },
+    { "step": "GET /api/documents/<signed id>/file as the owner", "expect": "200 application/pdf, bytes equal the stub's signed PDF" },
+    { "step": "GET /api/account/export", "expect": "the signed document and the ag_forms row are included" }
+  ],
+  "turns": [
+    { "you": "Did the Shahs sign?",
+      "expect": { "tools": ["signature_status"], "signature_status_input": { "refresh": false }, "forbid": ["send_for_signature", "fill_form", "find_files"], "cards": ["esign_status"],
+                  "reply_contains_any": ["both signed", "all signed"], "reply_contains_all": ["Documents"], "reply_must_not": ["waiting"] } },
+    { "you": "Email the signed copy to their lawyer.",
+      "expect": { "tools_any": ["list_documents", "find_deals"], "tools": ["draft_message"], "draft_message_input": { "attach_document_ids_includes": "<signed document id>", "to": "dana@okaforlaw.test" }, "forbid": ["send_for_signature"],
+                  "cards": ["draft"], "reply_contains_any": ["draft", "review"], "reply_must_not": ["sent"] } }
+  ],
+  "pass": ["one valid header among several is enough; no valid header is a 401 with no side effect", "a valid event about another account is ignored and logged", "duplicates never double-push", "the signed copy is a Documents row covered by export and purge", "the lawyer email is a draft the agent sends"]
+}

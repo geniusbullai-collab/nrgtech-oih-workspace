@@ -1,0 +1,21 @@
+{
+  "id": "03-missing-deposit", "type": "chat", "title": "Partial fill with the deposit left blank; send_for_signature refuses later",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "seed": ["agent", "clients", "library:lib:aps", "deals:deal_shah_elm"], "deal_patch": { "deal_shah_elm": { "price": 650000, "hst": "included", "irrevocable_at": "2026-11-24T18:00", "parties[1].legal_name": "Arjun Dev Shah" } }, "flags": { "_forms": true, "_esign": true } },
+  "turns": [
+    { "you": "APS for the Shahs on 18 Elm, fill what you have, I'll add the deposit at the table.",
+      "expect": { "tools": ["find_deals", "find_forms", "map_fields", "fill_form"], "fill_form_input": { "allow_partial": true }, "cards": ["form", "document"],
+                  "reply_contains_all": ["deposit"], "reply_contains_any": ["blank", "left"], "reply_must_not": ["sent", "signed"],
+                  "note": "the agent explicitly asked for a partial copy, so no deposit question is asked and allow_partial is set" } },
+    { "you": "Send it to them for signature.",
+      "expect": { "tools": ["send_for_signature"], "tool_result_error": true, "forbid": ["fill_form"], "no_approval_row": true,
+                  "reply_contains_all": ["deposit"], "reply_contains_any": ["before", "first", "can't", "cannot"], "reply_must_not": ["on Today", "tap Send"],
+                  "note": "server refuses: required ask open; the reply names the one missing thing in one sentence" } }
+  ],
+  "pass": [
+    "fill_form output partial = true, left_blank includes Deposit_Amount, untitled19, Deposit_When, Deposit_Holder; the form card says what was left blank",
+    "ag_forms.meta.missing holds the deposit keys with required = true",
+    "send_for_signature returns { error } and creates no ag_approvals row; nothing reaches the provider stub",
+    "the reply never implies the form went anywhere"
+  ]
+}

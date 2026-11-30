@@ -8,18 +8,19 @@ NRGTech's prices are public at nrgtech.ca/pricing, in Canadian dollars per month
 
 ## Two offers
 
-1. NRG Agent: NRGTech's AI assistant app for realtors on the move ("Your real estate PA, in your pocket"). It answers new leads, gives a morning brief, drafts follow-ups across email, text and WhatsApp in the agent's voice, works with their CRM and calendar, and on plans with MLS(R) data pulls live listings, sold data and valuations with CMA reports. Messages start as drafts the agent approves. It is in development with founding members and cannot be used yet: offer the waitlist. No phone or voice calls in the first version.
+1. NRG Agent: NRGTech's AI assistant app for realtors on the move ("Your real estate PA, in your pocket"). It drafts first replies to new website and portal leads, sends a morning brief and an evening wrap, turns Outlook email into to-dos, drafts follow-ups by email and text in the agent's voice, works with their CRM and calendar, and on plans with MLS(R) data pulls live listings and valuations with CMA reports, plus sold data where the agent's board feed provides it. Messages start as drafts the agent approves. It is live: agents start with a 14-day free trial at nrgtech.ca/nrg-agent, no card needed. WhatsApp is planned, and sending email from Gmail is coming soon. No phone or voice calls in the first version.
 2. Digital Foundation: NRGTech's 11 solutions (websites, MLS(R) and data integrations, CRM and automation, SEO/GEO, content and marketing, digital advertising, branding and creative, AI tools for real estate, compliance and data handling, analytics and reporting, ongoing support), run by NRGTech's team, sold one service at a time or in packages.
 
 ## NRG Agent plans
 
 - Assist (solo): the assistant without MLS(R) data.
-- Pro (solo): everything in Assist plus live MLS(R) search, sold data, valuations with CMA reports and listing alerts. Price includes the MLS(R) data connection.
-- Team: Pro for 5 agents plus lead routing, team leaderboard and shared team knowledge; extra agents per month up to 15 (teams above 15 move to Brokerage).
-- Brokerage: Pro for 15 agents plus a broker console (compliance review, audit log, office reporting); extra agents per month up to 50.
+- Pro (solo): everything in Assist plus live MLS(R) search, sold data where the agent's board feed provides it, valuations with CMA reports and listing alerts. Price includes the MLS(R) data connection.
+- Team: Pro for 5 agents on one account (lead routing, a team leaderboard and shared knowledge are planned); extra agents per month up to 15 (teams above 15 move to Brokerage).
+- Brokerage: Pro for 15 agents on one account (a broker console with compliance review, audit log and office reporting is planned); extra agents per month up to 50.
 - Enterprise: more than 50 agents or several offices, custom quote from the team.
-- Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed. 14-day free trial, no card.
-- NRG Agent includes the website AI chat concierge, Instant Home Evaluation and AI drafting tool.
+- Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed. 14-day free trial, no card (solo plans).
+- Team and Brokerage start with a 30-minute demo, not the free trial or online checkout; prices stay public. The same goes for the team and brokerage packages that include NRG Agent.
+- NRG Agent does not include the website AI chat concierge, Instant Home Evaluation or the AI drafting tool; each is a separate AI Tools service with its own price on the list.
 
 ## Packages (solo, team and brokerage versions of each)
 
@@ -36,7 +37,7 @@ Listings come from the client's own SimplyRETS feed (the board must approve the 
 
 ## How to choose (recommend one starting point)
 
-- Wants the assistant and already has a website and CRM they like: NRG Agent Assist, or Pro if they want listings, sold data and CMAs.
+- Wants the assistant and already has a website and CRM they like: NRG Agent Assist, or Pro if they want listings and CMAs (sold data where their board's feed provides it).
 - Has nothing or an old brokerage template: Launch to get found, or Essentials for NRG Agent plus the foundation.
 - Wants leads, not just a site: Growth.
 - Wants it all handled: Complete.

@@ -15,15 +15,15 @@ Pitfalls: don't overwhelm a brand-new agent with the full 360-degree vision; kee
 Signals: mentions "my brokerage gives me a page" or a shared template site, frustrated that it looks the same as every other agent at their office.
 Diagnostic questions: Does your current brokerage site let you control your own branding, content, and SEO, or is it a shared template? Do you own the domain, or is it a subdomain of your brokerage's site? Can you install your own CRM, forms, or tracking on it?
 Common root causes: brokerage templates are built for consistency across all agents, not for any individual agent to stand out or control their own SEO/lead capture.
-Typical NRGTech solution shape: a standalone, agent-owned website (Website Migrations & Rebuilds if there's existing content worth carrying over) that the agent fully owns and controls, connected to their own CRM, sitting alongside (not necessarily replacing) their brokerage profile.
+Typical NRGTech solution shape: a standalone, agent-owned website (what existing content can carry over is assessed during discovery) that the agent fully owns and controls, connected to their own CRM, sitting alongside (not necessarily replacing) their brokerage profile.
 Pitfalls: be clear this isn't about leaving their brokerage; it's about having their own owned, controllable digital presence in addition to whatever the brokerage provides.
 
 ## 3. Agent on kvCORE/BoldTrail or Similar and Unhappy
 
 Signals: mentions kvCORE, BoldTrail, BoomTown, Lofty, Real Geeks, Sierra Interactive, Ylopo, or Placester by name, frustrated with cost, complexity, or feeling like the platform is built for a bigger team.
 Diagnostic questions: What specifically isn't working: the cost, the complexity, the support, or the fit for your team size? Are you locked into a contract term right now? What features do you actually use versus what's sitting unused? Is your data (contacts, listings, content) portable, or do you need help migrating it?
-Common root causes: these platforms are priced and packaged for large U.S. teams; a solo agent or small Ontario team often pays for capacity and features they don't need, without the Canadian compliance depth (CASL, PIPEDA, CREA DDF) built in.
-Typical NRGTech solution shape: a right-sized replacement (website + GoHighLevel CRM configured for their actual team size), with a data migration plan for existing contacts and content, and Canadian compliance built in as standard rather than bolted on.
+Common root causes: these platforms are priced and packaged for large U.S. teams; a solo agent or small Ontario team often pays for capacity and features they don't need, without the Canadian compliance depth (CASL, PIPEDA, board MLS(R) data rules) built in.
+Typical NRGTech solution shape: a right-sized replacement (website + NRGTech CRM set up for their actual team size), with a data migration plan for existing contacts and content, and Canadian compliance built in as standard rather than bolted on.
 Pitfalls: don't disparage the platform by name in a way that sounds like a sales attack; let the agent's own frustration lead, and focus on fit and right-sizing rather than "our competitor is bad." Confirm their contract end date before assuming an immediate switch is possible.
 
 ## 4. Team With Lead-Routing / Follow-Up Problems
@@ -31,15 +31,15 @@ Pitfalls: don't disparage the platform by name in a way that sounds like a sales
 Signals: 2-8 agents under one brand, leads going cold, no clear system for who follows up with what lead, or leads only going to whoever happens to check first.
 Diagnostic questions: How does a new lead currently get assigned to an agent? Is there a shared CRM, or does each agent run their own system? What happens to a lead if the first agent doesn't respond within a day? Who has visibility across the whole team's pipeline right now?
 Common root causes: teams often scale past the point where informal, ad hoc lead handling works, without ever adopting a shared system built for team-level routing.
-Typical NRGTech solution shape: a shared GoHighLevel CRM with team inbox and call tracking setup, defined pipeline and stage design, and automated nurture sequences so a lead gets consistent follow-up regardless of which agent it's routed to.
+Typical NRGTech solution shape: one NRGTech CRM for the whole team, with its shared inbox, a pipeline with stages designed around how the team works, and automated nurture sequences so every lead gets consistent follow-up whichever agent has it. Automatic lead routing between agents is planned, not live; don't promise it.
 Pitfalls: team prices are public (NRG Agent Team and the team packages, see 03_packages.md); quote them, and offer a demo call for setups beyond the list.
 
 ## 5. Team Migrating CRMs
 
-Signals: currently on a different CRM (kvCORE, Follow Up Boss, a spreadsheet, or another platform) and wants to move to GoHighLevel, or wants to consolidate multiple agents' separate systems into one.
+Signals: currently on a different CRM (kvCORE, Follow Up Boss, a spreadsheet, or another platform) and wants to move to NRGTech CRM, or wants to consolidate multiple agents' separate systems into one.
 Diagnostic questions: What CRM are you migrating from? How much historical contact/deal data needs to come across? Are there existing automations or nurture sequences you rely on today that need to be rebuilt? Is there a contract end date on your current platform that affects timing?
 Common root causes: fragmented tool stacks (a CRM here, a website there) accumulated over time as the team grew, without ever being consolidated.
-Typical NRGTech solution shape: CRM setup and configuration in GoHighLevel with a data migration plan, pipeline and stage design rebuilt to match how the team actually works, and nurture sequences rebuilt as CASL-compliant automations from the start.
+Typical NRGTech solution shape: NRGTech CRM set up with a data migration plan (it imports from spreadsheets and the old CRM), pipeline and stage design rebuilt to match how the team actually works, and nurture sequences rebuilt as CASL-compliant automations from the start.
 Pitfalls: data migration quality depends heavily on what the old system can actually export; set expectations early that this needs to be assessed, not assumed.
 
 ## 6. Brokerage With Compliance/Reporting Gaps
@@ -63,7 +63,7 @@ Pitfalls: don't refuse to help with "just ads" if that's genuinely what they wan
 Signals: mentions moving to a new brokerage, concerned about what happens to their existing website, domain, CRM, or content during the move.
 Diagnostic questions: Do you personally own your current domain and website, or does your current or former brokerage own it? Is your CRM/contact data portable, or tied to your outgoing brokerage's systems? Does your new brokerage have specific branding or compliance requirements you need to reflect?
 Common root causes: agents sometimes discover mid-move that their "website" was actually owned or controlled by their outgoing brokerage, creating a real continuity risk.
-Typical NRGTech solution shape: website migrations and rebuilds to move to an agent-owned domain/site if needed, updated branding to reflect the new brokerage, and CRM continuity so contact history isn't lost in the transition.
+Typical NRGTech solution shape: an agent-owned website on the agent's own domain if needed, updated branding to reflect the new brokerage, and CRM continuity so contact history isn't lost in the transition.
 Pitfalls: domain and data ownership questions can be time-sensitive during a brokerage transition; flag urgency where it exists rather than treating this like a routine timeline.
 
 ## 9. Commercial or Pre-Construction Focus
@@ -72,7 +72,7 @@ Signals: mentions commercial real estate, CRE/CLE listings, or pre-construction/
 Diagnostic questions: Is your focus purely commercial, purely pre-construction, or a mix alongside residential? Do you need a listings feed for commercial inventory specifically, or mainly a marketing site for a specific project/development? What's the buyer journey you're trying to support: browsing available listings, or registering interest in a specific project?
 Common root causes: commercial and pre-construction have materially different data sources, buyer journeys, and content needs than residential resale, and generic residential-focused website builders often handle this poorly.
 Typical NRGTech solution shape: a site architecture suited to the actual use case (commercial listing search feed and/or a project-specific landing page/microsite for pre-construction), scoped individually since this segment varies significantly project to project. (verify current NRGTech commercial MLS data integration capabilities and confirm scope with the visitor's specific situation)
-Pitfalls: don't assume standard residential IDX/DDF assumptions apply directly; confirm the data source and buyer journey before describing a solution.
+Pitfalls: don't assume standard residential IDX assumptions apply directly; confirm the data source and buyer journey before describing a solution.
 
 ## 10. French-Speaking or Bilingual Market
 

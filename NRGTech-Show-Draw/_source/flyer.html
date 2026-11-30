@@ -1,0 +1,95 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@import url('fonts/fonts.css');
+@page { size: 11.943in 8.518in; margin: 0; }
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--teal:#4fa7b8;--indigo:#7c8ce0;--text:#f5f5f7;--text2:#c4c4c8;--muted:#9a9aa0;
+ --sans:'Inter',Arial,sans-serif;--mono:'IBM Plex Mono',monospace}
+html,body{width:11.943in;height:8.518in}
+body{font-family:var(--sans);color:var(--text);background:#000;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative;overflow:hidden}
+.bg{position:absolute;inset:0;background:
+ radial-gradient(ellipse 6.5in 5in at 14% 8%, rgba(79,167,184,.30), rgba(0,0,0,0) 70%),
+ radial-gradient(ellipse 6in 5in at 92% 92%, rgba(124,140,224,.26), rgba(0,0,0,0) 70%),
+ radial-gradient(ellipse 5in 4in at 72% 18%, rgba(79,167,184,.10), rgba(0,0,0,0) 70%), #000}
+.net{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+.safe{position:absolute;left:0.545in;top:0.525in;
+ width:10.853in;height:7.468in;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between}
+.ev{font-family:var(--mono);font-weight:600;font-size:11.5pt;letter-spacing:.14em;text-transform:uppercase;
+ color:var(--text2);text-align:right;line-height:1.5}
+.ev b{color:var(--teal);font-weight:600}
+.main{flex:1;display:flex;gap:.58in;align-items:flex-start;padding-top:.06in}
+.l{flex:1;min-width:0}
+.kicker{display:inline-block;font-family:var(--mono);font-weight:600;font-size:12pt;letter-spacing:.2em;
+ text-transform:uppercase;color:var(--teal);border:1.5px solid rgba(79,167,184,.55);
+ border-radius:999px;padding:.09in .26in;background:rgba(79,167,184,.10)}
+h1{margin-top:.13in;font-size:40pt;font-weight:800;letter-spacing:-.035em;line-height:1.0}
+h1 em{font-style:normal;color:var(--teal)}
+.sub{margin-top:.12in;font-size:12.5pt;line-height:1.34;color:var(--text2);max-width:5.9in;font-weight:500}
+.sub b{color:var(--text);font-weight:700}
+.pkg{margin-top:.17in;display:flex;align-items:baseline;gap:.14in}
+.pkg .nm{font-size:15pt;font-weight:800;letter-spacing:-.01em;color:var(--text)}
+.pkg .ln{flex:1;height:1px;background:rgba(255,255,255,.16)}
+.pkg .cnt{font-family:var(--mono);font-weight:600;font-size:9.5pt;letter-spacing:.14em;
+ text-transform:uppercase;color:var(--teal)}
+ul{list-style:none;margin-top:.12in;display:grid;grid-template-columns:1fr 1fr;gap:.105in .28in;max-width:6.5in}
+li{display:flex;gap:.12in;align-items:flex-start}
+.n{flex:none;width:.235in;height:.235in;border-radius:50%;background:rgba(79,167,184,.16);
+ border:1px solid rgba(79,167,184,.5);color:var(--teal);font-family:var(--mono);font-weight:600;
+ font-size:7.5pt;display:flex;align-items:center;justify-content:center;margin-top:.025in}
+li b{display:block;font-size:10.5pt;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+li i{display:block;font-style:normal;font-size:8.4pt;color:var(--muted);line-height:1.28;margin-top:.015in}
+.r{flex:none;width:3.55in;display:flex;flex-direction:column;align-items:center;padding-top:.30in}
+.card{width:100%;background:#fff;border-radius:.26in;padding:.30in .30in .22in;
+ display:flex;flex-direction:column;align-items:center}
+.card svg{width:2.55in;height:2.55in;display:block}
+.card .cap{margin-top:.17in;font-family:var(--mono);font-weight:600;font-size:13pt;letter-spacing:.16em;
+ color:#0a0a0c;text-transform:uppercase}
+.card .url{margin-top:.07in;font-size:11.5pt;font-weight:600;color:#44444a}
+.rnote{margin-top:.17in;font-size:11pt;line-height:1.35;color:var(--text2);text-align:center;font-weight:500}
+.rnote b{color:var(--text);font-weight:700}
+.bot{border-top:1px solid rgba(255,255,255,.14);padding-top:.13in;display:flex;
+ align-items:flex-end;justify-content:space-between;gap:.5in}
+.fine{font-size:7.3pt;line-height:1.40;color:#86868b;max-width:8.45in}
+.pitch{font-family:var(--mono);font-weight:500;font-size:10pt;letter-spacing:.13em;text-transform:uppercase;
+ color:var(--text2);white-space:nowrap;text-align:right}
+.pitch b{display:block;font-family:var(--sans);font-weight:700;font-size:12.5pt;letter-spacing:-.01em;
+ text-transform:none;color:var(--text);margin-bottom:.04in}
+</style></head><body>
+<div class="bg"></div><svg class="net" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><line x1="4" y1="12" x2="16" y2="4" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="4" y1="12" x2="13" y2="30" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="16" y1="4" x2="4" y2="12" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="16" y1="4" x2="27" y2="18" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="13" y1="30" x2="3" y2="46" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="13" y1="30" x2="4" y2="12" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="27" y1="18" x2="16" y2="4" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="27" y1="18" x2="13" y2="30" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="3" y1="46" x2="13" y2="30" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="3" y1="46" x2="18" y2="55" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="18" y1="55" x2="9" y2="72" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="18" y1="55" x2="31" y2="44" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="31" y1="44" x2="18" y2="55" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="31" y1="44" x2="36" y2="68" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="9" y1="72" x2="18" y2="55" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="9" y1="72" x2="24" y2="83" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="24" y1="83" x2="36" y2="68" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="24" y1="83" x2="9" y2="72" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="36" y1="68" x2="24" y2="83" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="36" y1="68" x2="31" y2="44" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="47" y1="88" x2="58" y2="72" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="47" y1="88" x2="36" y2="68" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="58" y1="72" x2="47" y2="88" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="58" y1="72" x2="71" y2="90" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="71" y1="90" x2="84" y2="80" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="71" y1="90" x2="58" y2="72" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="84" y1="80" x2="95" y2="92" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="84" y1="80" x2="71" y2="90" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="95" y1="92" x2="84" y2="80" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="95" y1="92" x2="71" y2="90" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="90" y1="58" x2="84" y2="80" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="90" y1="58" x2="97" y2="30" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="97" y1="30" x2="86" y2="16" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="97" y1="30" x2="90" y2="58" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="86" y1="16" x2="97" y2="30" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="86" y1="16" x2="72" y2="6" stroke="#7c8ce0" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="72" y1="6" x2="86" y2="16" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><line x1="72" y1="6" x2="97" y2="30" stroke="#4fa7b8" stroke-opacity=".30" stroke-width="0.09" vector-effect="non-scaling-stroke"/><circle cx="4" cy="12" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="16" cy="4" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="13" cy="30" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="27" cy="18" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="3" cy="46" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="18" cy="55" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="31" cy="44" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="9" cy="72" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="24" cy="83" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="36" cy="68" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="47" cy="88" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="58" cy="72" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="71" cy="90" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="84" cy="80" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="95" cy="92" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="90" cy="58" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="97" cy="30" r="0.45" fill="#4fa7b8" fill-opacity=".65"/><circle cx="86" cy="16" r="0.45" fill="#7c8ce0" fill-opacity=".65"/><circle cx="72" cy="6" r="0.45" fill="#4fa7b8" fill-opacity=".65"/></svg>
+<div class="safe">
+  <div class="top"><div style="display:flex;align-items:center;gap:0.168in;height:0.400in"><svg style="height:0.400in;width:auto" viewBox="11 9 44.5 48" xmlns="http://www.w3.org/2000/svg"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></svg><img src="assets/wordmark-teal-hires.png" style="height:0.400in"></div>
+    <div class="ev">Ottawa Real Estate Show &middot; October 22, 2026<br><b>NRGTech &middot; Booth 26</b></div>
+  </div>
+  <div class="main">
+    <div class="l">
+      <div class="kicker">Show draw &middot; free to enter</div>
+      <h1>Win your whole<br>online <em>presence</em>.</h1>
+      <div class="sub">Scan, enter your email, and you're in. One winner takes the complete
+        <b>Agent Essentials</b> package &mdash; built, launched and looked after, free.</div>
+      <div class="pkg"><span class="nm">Agent Essentials</span><span class="ln"></span>
+        <span class="cnt">What the winner gets</span></div>
+      <ul><li><span class="n">1</span><div><b>Custom website, designed and built</b><i>Your brand, your pages, fast on every phone.</i></div></li><li><span class="n">2</span><div><b>IDX / MLS&reg; listing search</b><i>Live listings running on your own site.</i></div></li><li><span class="n">3</span><div><b>CASL-compliant lead forms</b><i>Consent captured properly, right at the source.</i></div></li><li><span class="n">4</span><div><b>CRM set up and configured</b><i>Built around how you actually work.</i></div></li><li><span class="n">5</span><div><b>Automated email + SMS follow-up</b><i>Nurture sequences, so no lead goes cold.</i></div></li><li><span class="n">6</span><div><b>Managed hosting &amp; monitoring</b><i>Security patching and health checks included.</i></div></li><li><span class="n">7</span><div><b>Content &amp; data updates</b><i>Two hours of changes every month.</i></div></li><li><span class="n">8</span><div><b>Technical support</b><i>A real team to email when something matters.</i></div></li></ul>
+    </div>
+    <div class="r">
+      <div class="card"><svg viewBox="0 0 33 33" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><path stroke="#0a0a0c" stroke-width="1" fill="none" d="M2 2.5h7m4 0h2m1 0h2m2 0h1m3 0h7m-29 1h1m5 0h1m2 0h1m1 0h4m1 0h1m1 0h1m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m4 0h2m1 0h1m3 0h1m1 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m4 0h1m1 0h1m4 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m2 0h2m4 0h3m2 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m4 0h1m1 0h2m4 0h1m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h2m3 0h5m1 0h2m-19 1h2m2 0h5m3 0h1m4 0h4m1 0h1m-24 1h1m3 0h1m1 0h2m1 0h1m4 0h1m2 0h5m1 0h1m3 0h1m-28 1h7m2 0h1m1 0h1m4 0h1m4 0h1m2 0h1m1 0h1m-28 1h2m5 0h2m3 0h4m1 0h1m1 0h1m8 0h1m-26 1h1m1 0h2m1 0h1m4 0h1m1 0h1m1 0h1m2 0h2m1 0h1m2 0h3m-28 1h2m7 0h3m2 0h2m2 0h1m2 0h2m1 0h2m1 0h1m-29 1h2m3 0h2m3 0h2m2 0h1m2 0h3m1 0h1m1 0h3m1 0h2m-29 1h1m3 0h2m2 0h2m1 0h1m3 0h1m2 0h3m1 0h1m1 0h2m-25 1h3m1 0h2m2 0h1m1 0h4m2 0h1m1 0h3m1 0h3m1 0h1m-26 1h2m1 0h1m1 0h1m2 0h3m1 0h2m1 0h2m1 0h1m2 0h1m1 0h2m-27 1h1m3 0h1m1 0h1m1 0h3m1 0h2m1 0h1m6 0h2m-22 1h3m5 0h1m2 0h1m5 0h5m2 0h3m-28 1h1m1 0h1m2 0h1m1 0h1m3 0h1m1 0h15m-21 1h3m4 0h1m4 0h1m3 0h2m1 0h2m-29 1h7m1 0h2m1 0h1m1 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h2m-28 1h1m5 0h1m2 0h2m1 0h1m2 0h3m2 0h1m3 0h1m3 0h1m-29 1h1m1 0h3m1 0h1m4 0h2m2 0h4m1 0h7m-27 1h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h1m2 0h1m1 0h1m4 0h2m1 0h1m-28 1h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m1 0h2m1 0h1m-29 1h1m5 0h1m2 0h2m8 0h2m3 0h2m1 0h1m-28 1h7m4 0h3m3 0h4m2 0h1m3 0h1"/></svg><div class="cap">Scan to enter</div><div class="url">nrgtech.ca/draw</div></div>
+      <div class="rnote">Takes 20 seconds.<br><b>Email required &mdash; everything else is optional.</b></div>
+    </div>
+  </div>
+  <div class="bot">
+    <div class="fine">Open to all Ottawa Real Estate Show attendees, 19+. One entry per person; a valid email address is
+      required to enter and to be contacted if you win. Entries close when the show closes on October 22, 2026. One
+      winner is drawn at random on October 23, 2026 and notified by email within two business days; if we
+      don't hear back within 7 days, we draw again. The prize is NRGTech's Agent Essentials package: the full build
+      and setup of everything listed above, plus the first three months of managed hosting, monitoring,
+      content and data updates and support &mdash; after which those continue at NRGTech's standard monthly
+      rate and can be cancelled at any time. Third-party costs are not included and are billed at cost with
+      no markup: MLS&reg; board feed fees, domain registration, and CRM platform fees. Anything outside the
+      package is quoted separately. No cash value and no substitutions. The winner starts with a free NRG AI
+      assessment so we can scope the build. No purchase necessary. We use your details only to run this draw
+      and to contact you about NRGTech, and you can unsubscribe at any time &mdash; see nrgtech.ca/privacy.</div>
+    <div class="pitch"><b>Real Estate's Digital Foundation</b>
+      Website &middot; CRM &middot; MLS/DDF &middot; Marketing &middot; AI &middot; nrgtech.ca</div>
+  </div>
+</div></body></html>

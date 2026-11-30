@@ -41,4 +41,9 @@ once("${a5InquiryPriceCard(proposalJson)}",
      "        ${remindersCardHtml}\n",
      "        ${remindersCardHtml}\n        ${a5InquiryPriceCard(proposalJson)}\n",
      "price card on inquiries")
+# 2026-11-25: attach the MLS® cover before the inquiry page renders the price card (async lookup; the card itself stays sync).
+once("await a5ApplyPriceCover(env, proposal, proposalJson);",
+     "  try { proposalJson = proposal.proposal_json ? JSON.parse(proposal.proposal_json) : null; } catch (e) {}\n",
+     "  try { proposalJson = proposal.proposal_json ? JSON.parse(proposal.proposal_json) : null; } catch (e) {}\n  try { await a5ApplyPriceCover(env, proposal, proposalJson); } catch (e) {} /* A5 price card: MLS cover */\n",
+     "price card MLS cover hook")
 open(W, "w", encoding="utf-8").write(src)

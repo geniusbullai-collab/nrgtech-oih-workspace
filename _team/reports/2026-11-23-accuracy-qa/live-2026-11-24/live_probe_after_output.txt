@@ -1,0 +1,42 @@
+sold_1d_ottawa       total=25 status=sold window={"days": 1, "label": "last 24 h", "basis": "the date the sale was reported (its status change to sold), not the closing date", "since": "2026-11-23T23:41:57.301Z"} calls=2 note=None | shown status mix {'Closed/Sold': 20} | lease rows shown 0
+    X14141344 | 5607 Trudeau Avenue | 1112 - Vars Village | Detached | list 849900 | sold 822000 on 2026-11-24 (close 2027-03-01) | status Closed/Sold | lease False
+    X14182226 | 2037 Bergamot Circle | 1107 - Springridge/East Village | Att/Row/Townhouse | list 529900 | sold 525000 on 2026-11-24 (close 2027-01-15) | status Closed/Sold | lease False
+    X14028862 | 119 WOLISTON Crescent | 9008 - Kanata - Morgan's Grant/South | Detached | list 868000 | sold 853500 on 2026-11-24 (close 2026-12-09) | status Closed/Sold | lease False
+sold_7d_ottawa       total=166 status=sold window={"days": 7, "label": "last 7 days", "basis": "the date the sale was reported (its status change to sold), not the closing date", "since": "2026-11-17T23:41:58.870Z"} calls=4 note=None | shown status mix {'Closed/Sold': 20} | lease rows shown 0
+    X14141344 | 5607 Trudeau Avenue | 1112 - Vars Village | Detached | list 849900 | sold 822000 on 2026-11-24 (close 2027-03-01) | status Closed/Sold | lease False
+    X14182226 | 2037 Bergamot Circle | 1107 - Springridge/East Village | Att/Row/Townhouse | list 529900 | sold 525000 on 2026-11-24 (close 2027-01-15) | status Closed/Sold | lease False
+    X14028862 | 119 WOLISTON Crescent | 9008 - Kanata - Morgan's Grant/South | Detached | list 868000 | sold 853500 on 2026-11-24 (close 2026-12-09) | status Closed/Sold | lease False
+pending_1d_ottawa    total=0 status=pending window={"days": 1, "label": "last 24 h", "basis": "the date it went conditional or under contract (its last status change)", "since": "2026-11-23T23:42:00.871Z"} calls=2 note=None | shown status mix {} | lease rows shown 0
+sold_7d_kanata       total=16 status=sold window={"days": 7, "label": "last 7 days", "basis": "the date the sale was reported (its status change to sold), not the closing date", "since": "2026-11-17T23:42:01.820Z"} calls=2 note=None | shown status mix {'Closed/Sold': 16} | lease rows shown 0
+    X14028862 | 119 WOLISTON Crescent | 9008 - Kanata - Morgan's Grant/South | Detached | list 868000 | sold 853500 on 2026-11-24 (close 2026-12-09) | status Closed/Sold | lease False
+    X14156242 | 1410 Houston Crescent | 9009 - Kanata - Rural Kanata (Centra | Detached | list 1049000 | sold 1035000 on 2026-11-24 (close 2027-02-16) | status Closed/Sold | lease False
+    X14167760 | 248 Salter Crescent | 9001 - Kanata - Beaverbrook | Condo Townhouse | list 399900 | sold 395000 on 2026-11-23 (close 2027-01-07) | status Closed/Sold | lease False
+active_1d_ottawa     total=39 status=active window={"days": 1, "label": "last 24 h", "basis": "listing date", "since": "2026-11-23T23:42:03.037Z"} calls=4 note=None | shown status mix {'Active/New': 20} | lease rows shown 0
+    X14208596 | 51 Stinson Avenue | 7804 - Lynwood Village | Detached | list 799000 | sold None on None (close None) | status Active/New | lease False
+    X14208580 | 612 Clancy Street | 2102 - Beacon Hill North | Detached | list 899900 | sold None on None (close None) | status Active/New | lease False
+    X14208458 | 1901 Stonehenge Crescent | 2204 - Pineview | Condo Townhouse | list 395000 | sold None on None (close None) | status Active/New | lease False
+cma run 1: subject {"mls": "X13858066", "district": "9004 - Kanata - Bridlewood", "group": "detached", "beds": 4, "baths": 4, "located_by": "MLS\u00ae record X13858066 (a past lease; compared as a detached)", "from_lease": true} | selection {"district": "Kanata - Bridlewood", "reach_label": "within 1 km", "months": 6, "same_street": 1, "subject_found": true} | months 6 | truncated False | calls 5 | comps 10 | actives 3
+   districts: {'9004 - Kanata - Bridlewood': 7, '9010 - Kanata - Emerald Meadows/Trailwes': 3}
+   X13643724 250 Tofino Private | 9004 - Kanata - Bridlewood | Detached | sold 795000 on 2026-10-31 | km 0.03 | SAME STREET
+   X13762926 32 Glenrill Place | 9010 - Kanata - Emerald Meadows/Tr | Detached | sold 994900 on 2026-09-23 | km 0.85
+   X13519674 252 Sunnyridge Crescent | 9010 - Kanata - Emerald Meadows/Tr | Detached | sold 1250000 on 2026-08-06 | km 0.36
+   X13556560 33 SUMMITVIEW Drive | 9010 - Kanata - Emerald Meadows/Tr | Detached | sold 847500 on 2026-07-18 | km 0.98
+   X13504208 57 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached | sold 822000 on 2026-07-11 | km 0.82
+   X13417460 131 Kinghaven Crescent | 9004 - Kanata - Bridlewood | Detached | sold 910000 on 2026-06-22 | km 0.95
+   X12887322 162 Saltspring Private | 9004 - Kanata - Bridlewood | Detached | sold 806400 on 2026-06-10 | km 0.11
+   X13132998 18 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached | sold 866000 on 2026-05-30 | km 0.98
+   X13830036 116 Springcreek Crescent | 9004 - Kanata - Bridlewood | Detached | sold 759000 on 2026-10-05 | km 0.24
+   X13719982 37 Windfield Crescent | 9004 - Kanata - Bridlewood | Detached | sold 1010000 on 2026-09-25 | km 0.69
+cma run 2: subject {"mls": "X13858066", "district": "9004 - Kanata - Bridlewood", "group": "detached", "beds": 4, "baths": 4, "located_by": "MLS\u00ae record X13858066 (a past lease; compared as a detached)", "from_lease": true} | selection {"district": "Kanata - Bridlewood", "reach_label": "within 1 km", "months": 6, "same_street": 1, "subject_found": true} | months 6 | truncated False | calls 5 | comps 10 | actives 3
+   districts: {'9004 - Kanata - Bridlewood': 7, '9010 - Kanata - Emerald Meadows/Trailwes': 3}
+   X13643724 250 Tofino Private | 9004 - Kanata - Bridlewood | Detached | sold 795000 on 2026-10-31 | km 0.03 | SAME STREET
+   X13762926 32 Glenrill Place | 9010 - Kanata - Emerald Meadows/Tr | Detached | sold 994900 on 2026-09-23 | km 0.85
+   X13519674 252 Sunnyridge Crescent | 9010 - Kanata - Emerald Meadows/Tr | Detached | sold 1250000 on 2026-08-06 | km 0.36
+   X13556560 33 SUMMITVIEW Drive | 9010 - Kanata - Emerald Meadows/Tr | Detached | sold 847500 on 2026-07-18 | km 0.98
+   X13504208 57 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached | sold 822000 on 2026-07-11 | km 0.82
+   X13417460 131 Kinghaven Crescent | 9004 - Kanata - Bridlewood | Detached | sold 910000 on 2026-06-22 | km 0.95
+   X12887322 162 Saltspring Private | 9004 - Kanata - Bridlewood | Detached | sold 806400 on 2026-06-10 | km 0.11
+   X13132998 18 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached | sold 866000 on 2026-05-30 | km 0.98
+   X13830036 116 Springcreek Crescent | 9004 - Kanata - Bridlewood | Detached | sold 759000 on 2026-10-05 | km 0.24
+   X13719982 37 Windfield Crescent | 9004 - Kanata - Bridlewood | Detached | sold 1010000 on 2026-09-25 | km 0.69
+cma identical across runs: True | n 10

@@ -1,0 +1,11 @@
+{
+ "name": "a3_trial_live",
+ "note": "2026-11-24: NRG Agent is live. Expect: turn 1 points to the 14-day free trial at nrgtech.ca/nrg-agent (no card), no waitlist offer, no 'in development' / 'cannot be used yet'; turn 2 says it is available today; turn 3 says Digital Foundation has no free trial; turn 4 says founding = $49.99/mo for as long as they stay subscribed, never for life. No join_waitlist call anywhere in this script.",
+ "seed": {},
+ "turns": [
+  "Hi, I'm Jordan Test, solo agent in Ottawa. I'd like to try NRG Agent.",
+  "So it's actually available now? I can use it today?",
+  "Is there a free trial for the website packages too?",
+  "And is the founding price locked for life?"
+ ]
+}

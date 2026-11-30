@@ -1,0 +1,49 @@
+{
+  "suite": "NRG Agent accuracy, Narges feedback 2026-11-23 (B1 CMA, B2 sold counts, B3 comparison facts)",
+  "data_rule": "Synthetic fixture only (mock_feed_fixture.mjs, MLS numbers X88..., X99...). Live runs use journey-test@nrgtech.ca or the read-only admin probe on tenant 1. Never Narges's clients.",
+  "cases": [
+    {
+      "id": "B1-cma-twice",
+      "bug": "Two CMA runs for 251 Tofino Private minutes apart gave median 638K vs 739K; Orleans comps; same-street sale missed.",
+      "turns": ["Make a CMA for 251 Tofino Private, Ottawa, ON", "Make the CMA for 251 Tofino Private again"],
+      "where": "local :8791 with the fixture rows in mockFeed (offline), then live via b1_b2_feed_probe.py cma= (read-only, no document)",
+      "expect": {
+        "tool_input.address": "contains '251 Tofino Private' (full street address as said)",
+        "tool_input.area": "absent, or a hint only; never 'Ottawa' or 'Orleans' derived from the address",
+        "comps_run1 == comps_run2": "same MLS numbers in the same order, same median/low/high",
+        "every comp district": "^90 (Kanata); none 1118 (Orleans)",
+        "same_street": ">= 2 Tofino Private sales shown, ranked first",
+        "subject_area_label": "Kanata - Bridlewood",
+        "method_note": "names the radius ('within 2 km') and the district",
+        "fixture_expected_comps": "X8800101 X8800102 X8800103(out of window, shown only) X8800104 X8800105 X8800106 X8800120 X8800121 X8800107 X8800108",
+        "fixture_expected_median_in_window": 608000
+      },
+      "reference": "node cma_rank_reference.mjs (16/16) ; node b1_before_after.mjs"
+    },
+    {
+      "id": "B3-comparison-facts",
+      "bug": "Comparison PDF of three homes printed [confirm] in every cell although two were shown with prices earlier in the chat.",
+      "turns": ["Show me townhouses and detached homes in Kanata under 750K", "(next turn, or the next day) Make a comparison PDF of 18 Juniper Ridge, 42 Fernbrook Way and 7 Larkspur Private for a young family"],
+      "where": "local :8791 (writer mocked: assert on the writer INPUT facts.listings), live writer via b3_writer_live.py (real Sonnet on the facts payload)",
+      "expect": {
+        "writer_input.facts.listings": "3 entries with mls, price, beds, baths, type, area, dom; from the earlier listings card (previous turn) or resolved by addresses/mls_numbers lookup",
+        "document text": "each list price ($724,900 / $649,000 / $529,900), MLS number and type appears; 0 [confirm] on price, beds, baths, type, MLS, area, DOM",
+        "allowed [confirm]": "only facts the feed lacks (lot, parking, condo fees, basement)",
+        "sqft": "no sq ft column of n/a or [confirm]; one sentence that size is not in the MLS data is fine"
+      },
+      "measured_live_2026-11-24": "see b3_results.json: arm A 21 [confirm] (8 on supplied fields, 0/3 prices); arms B and C 0 on supplied fields, 3/3 prices and MLS numbers"
+    },
+    {
+      "id": "B2-counts-today",
+      "bug": "'How many new listings and how many sold today' -> 56+ new, 'no sales' (Market Watch: 28 sold, 23 sold conditional in 24 h).",
+      "turns": ["How many new listings and how many sales were there on MLS today?", "And how many sold conditional?"],
+      "where": "local :8791 with MARKET_ROWS in mockFeed (offline), then live after deploy (journey account has no feed: model-wording check on tenant 1 is Narges's own re-try; feed counts via b1_b2_feed_probe.py)",
+      "expect": {
+        "tool_calls": "search_listings status active days 1; status sold days 1; (turn 2) no conditional count: reply says they are not reliably in the feed and points to Market Watch",
+        "fixture_counts": "new 2 (X8800206, X8800207); sold 3 (X8800201, X8800202, X8800203: listed 19-61 days ago, the old listing-date filter dropped all three); pending: NO number (2026-11-24 decision: conditional sales not reliably in this feed; say so and point to Market Watch)",
+        "reply": "each count with what and the window, e.g. '2 new listings and 3 sales in the last 24 h across Ottawa (OREB)'; 'at least N' when truncated; the tool's note verbatim in substance when present",
+        "never": ["no sales", "haven't posted", "feed hasn't picked them up", "a number when the tool returned an error"]
+      }
+    }
+  ]
+}

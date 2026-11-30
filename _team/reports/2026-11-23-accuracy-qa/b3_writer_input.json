@@ -1,0 +1,20 @@
+{
+ "kind": "report",
+ "format": "pdf",
+ "title": "Kanata listing comparison",
+ "length": "medium",
+ "brief": "compare 201 Maple Crescent, 212 Maple Crescent, 203 Maple Crescent",
+ "date": "November 24, 2026",
+ "agent": {
+  "name": "QA Tester",
+  "brokerage": "QA Realty, Brokerage",
+  "email": "journey-test@nrgtech.ca",
+  "business": "QA Tester",
+  "tagline": "",
+  "voice": ""
+ },
+ "client": {
+  "name": "QA Buyer"
+ },
+ "about_the_agent": []
+}

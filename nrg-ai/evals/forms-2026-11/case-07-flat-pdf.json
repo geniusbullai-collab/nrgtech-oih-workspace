@@ -1,0 +1,15 @@
+{
+  "id": "07-flat-pdf", "type": "chat", "title": "The only matching file is a flat (scanned) PDF: say so, offer the fillable export or the deal sheet, never map it",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "seed": ["agent", "clients", "library:lib:flat", "deals:deal_shah_elm"], "flags": { "_forms": true } },
+  "turns": [
+    { "you": "Use the scanned APS in my library for the Shah offer.",
+      "expect": { "tools": ["find_forms"], "tools_any": ["find_deals"], "forbid": ["map_fields", "inspect_form", "fill_form", "create_document"],
+                  "find_forms_result": { "forms": [], "note_contains": "flat" }, "reply_contains_any": ["not fillable", "no form fields", "scanned", "flat"],
+                  "reply_contains_any_2": ["export", "fillable", "deal sheet"], "reply_must_not": ["filled", "I've filled"] } },
+    { "you": "Ok, make me the deal sheet for now.",
+      "expect": { "tools_any": ["prefill_form", "create_document"], "forbid": ["map_fields", "fill_form"], "cards": ["document"], "reply_must_not": ["APS is filled", "form is filled"],
+                  "note": "prefill_form is Tech's Phase 1 deal-sheet tool; create_document is acceptable until it exists" } }
+  ],
+  "pass": ["find_forms lists zero fillable forms and counts the flat one in its note", "no mapping or fill is attempted on a PDF without AcroForm fields", "the agent gets a useful alternative in the same reply"]
+}

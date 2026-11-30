@@ -1,0 +1,9 @@
+B5 live check 2026-11-24T23:44:31Z
+/api/leads/documents                          no key: {"ok":false,"error":"Unknown lead key."} [401]
+/api/leads/documents                          fake key: {"ok":false,"error":"Unknown lead key."} [401]
+/api/leads/documents?email=x@nrgtech.ca       no key: {"ok":false,"error":"Unknown lead key."} [401]
+/api/leads/documents?email=x@nrgtech.ca       fake key: {"ok":false,"error":"Unknown lead key."} [401]
+/api/leads/documents/2/file                   no key: {"ok":false,"error":"Unknown lead key."} [401]
+/api/leads/documents/2/file                   fake key: {"ok":false,"error":"Unknown lead key."} [401]
+/api/leads/documents                          POST: {"ok":false,"error":"Not found."} [404]
+/api/documents                                signed out: {"ok":false,"error":"Please sign in again.","signed_in":false} [401]

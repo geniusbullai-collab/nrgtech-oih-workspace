@@ -18,8 +18,78 @@
     {
       "name": "pouya-site",
       "runtimeExecutable": "/Users/roozbeh/.local/node/bin/npx",
-      "runtimeArgs": ["wrangler", "dev", "--config", "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Client-Projects/Pouya-Davoudi/site/wrangler.toml", "--port", "8787", "--ip", "127.0.0.1"],
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--config",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Client-Projects/Pouya-Davoudi/site/wrangler.toml",
+        "--port",
+        "8787",
+        "--ip",
+        "127.0.0.1"
+      ],
       "port": 8787
+    },
+    {
+      "name": "sonya-site",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/npx",
+      "runtimeArgs": [
+        "wrangler",
+        "dev",
+        "--config",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Client-Projects/Sonya-Schirmacher/site/wrangler.toml",
+        "--port",
+        "8788",
+        "--ip",
+        "127.0.0.1"
+      ],
+      "port": 8788
+    },
+    {
+      "name": "nrgtech-local",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/node",
+      "runtimeArgs": [
+        "/Users/roozbeh/NRGTech Website-Code-Claude/nrg-ai/scripts/a2_local_server.mjs"
+      ],
+      "port": 8790
+    },
+    {
+      "name": "nrg-agent-local",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/node",
+      "runtimeArgs": [
+        "/Users/roozbeh/NRGTech Website-Code-Claude/nrg-ai/scripts/a2_local_server.mjs",
+        "8791",
+        "app.nrgtech.ca"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "ux-mocks",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_team/reports/mocks"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "admin-redesign-ux",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8767",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/OIH/Admin-Redesign"
+      ],
+      "port": 8767
     }
   ]
 }

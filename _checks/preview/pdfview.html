@@ -1,0 +1,15 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>PDF page preview</title>
+<style>body{margin:0;background:#444;display:flex;justify-content:center}canvas{display:block;margin:12px;box-shadow:0 2px 12px rgba(0,0,0,.4);background:#fff}</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head><body>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search); const file = q.get('f') || 'guide-preview.pdf'; const page = +(q.get('p') || 1);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc = await pdfjsLib.getDocument(file).promise; const pg = await doc.getPage(page);
+  const vp = pg.getViewport({ scale: 1.6 }); const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; document.body.appendChild(c);
+  await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; document.title = 'page ' + page + ' of ' + doc.numPages;
+})();
+</script>
+</body></html>

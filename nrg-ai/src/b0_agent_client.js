@@ -80,6 +80,9 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); margin: 2px 4px 2px 0; }
 .pill.ok { background: var(--teal-soft); color: var(--teal); }
 .pill.warn { background: var(--amber-soft); color: var(--amber); }
+.pill.bad { background: var(--red-soft); color: var(--red); }
+.card table.facts tr:last-child td { font-weight: 400; }
+.row-btns.tap .btn { min-height: 44px; }
 .empty { color: var(--muted); padding: 14px 2px; font-size: 14.5px; }
 .search { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 11px 13px; outline: none; font-size: 16px; }
 .back { background: none; border: 0; color: var(--teal); font-weight: 650; padding: 4px 0 10px; }
@@ -113,6 +116,69 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .install button { flex: none; }
 :focus-visible { outline: 2px solid var(--teal-2); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) { .msg, .card { animation: rise .18s ease-out; } @keyframes rise { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } } }
+/* 2026-11-24 (UX spec 2026-11-23): document viewer, bottom sheet, toast, update bar, pull to refresh, inbox select + swipe */
+.row-btns .btn { min-height: 44px; }
+.btn.ico { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; margin-left: auto; }
+.btn.ico svg { width: 19px; height: 19px; }
+.linkbtn { background: none; border: 0; color: var(--teal); font-weight: 650; font-size: 13.5px; min-height: 44px; padding: 0 6px; font-family: var(--font); letter-spacing: 0; text-transform: none; }
+.updated { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); margin: 2px 0 4px; }
+.hintbox { background: var(--indigo-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
+.btn.danger { border-color: var(--red); color: var(--red); }
+.card table.market td { vertical-align: top; padding: 6px 0; }
+.card table.market td.n { font-size: 16px; font-weight: 700; white-space: nowrap; padding-left: 10px; }
+.arch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.arch-actions .btn { min-height: 44px; }
+.viewer { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--surface-2); }
+.vbar { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.vbtn { width: 44px; height: 44px; border: 0; background: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--teal); padding: 0; }
+.vbtn svg { width: 24px; height: 24px; }
+.vtitle { min-width: 0; text-align: center; }
+.vtitle .t { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vtitle .s { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.vbody { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x pan-y; padding: 12px 10px 90px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.vpages { width: 100%; max-width: 640px; display: flex; flex-direction: column; gap: 12px; flex: none; align-self: flex-start; margin: 0 auto; }
+.vpage { width: 100%; max-width: 640px; background: #fff; border-radius: 4px; box-shadow: 0 1px 3px rgba(19,19,26,.12), 0 6px 20px rgba(31,125,144,.08); overflow: hidden; }
+.vpages .vpage { max-width: none; }
+.vpage canvas { display: block; width: 100%; height: auto; }
+.skel { background: linear-gradient(90deg, #fff 0%, #f1f3f6 50%, #fff 100%); background-size: 200% 100%; }
+.zoom { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 4px 16px rgba(19,19,26,.12); }
+.zoom button { width: 44px; height: 44px; border: 0; background: none; font-size: 20px; color: var(--teal); }
+.zoom span { font-family: var(--mono); font-size: 12px; color: var(--ink-2); min-width: 136px; text-align: center; white-space: nowrap; }
+.vstate { margin: auto 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px; text-align: center; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.vstate .t { font-weight: 650; }
+.vstate .sub { color: var(--muted); font-size: 13.5px; }
+.vstate .row-btns { justify-content: center; }
+iframe.vhtml { width: 100%; max-width: 640px; flex: 1; min-height: 70vh; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+img.vimg { max-width: 100%; height: auto; background: #fff; border-radius: 4px; }
+.sheet-back { position: fixed; inset: 0; z-index: 45; background: rgba(19,19,26,.35); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 680px; max-height: 85dvh; overflow-y: auto; background: var(--surface); border-radius: 18px 18px 0 0; padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.sheet .handle { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+.sheet h3 { margin: 0 0 10px; font-size: 18px; }
+.sheet .field input { width: 100%; }
+.radio-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 6px 2px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
+.radio-row .grow { flex: 1; min-width: 0; }
+.radio-row .t { font-weight: 600; }
+.radio-row .sub { color: var(--muted); font-size: 13px; }
+.radio-row .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: none; }
+.radio-row[aria-checked="true"] .dot { border-color: var(--teal); background: var(--teal); box-shadow: inset 0 0 0 4px var(--surface); }
+.radio-row[aria-disabled="true"] { opacity: .5; cursor: default; }
+.toast { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); z-index: 60; max-width: 656px; margin: 0 auto; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 4px 6px 4px 14px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(19,19,26,.25); }
+.toast button { border: 0; background: none; color: var(--teal-2); font-weight: 700; min-height: 44px; padding: 0 12px; }
+.updbar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); z-index: 55; max-width: 656px; margin: 0 auto; background: var(--surface); border: 1px solid var(--teal); border-radius: 14px; padding: 6px 6px 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(19,19,26,.15); }
+.updbar.attop, .toast.attop { top: calc(env(safe-area-inset-top, 0px) + 60px); bottom: auto; }
+.ptr { height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; transition: height .15s; }
+.selbar { position: sticky; bottom: -18px; z-index: 5; margin: 10px -16px -18px; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 -6px 18px rgba(19,19,26,.06); }
+.selbar .n { font-weight: 650; }
+.item[role="checkbox"] { cursor: pointer; min-height: 56px; }
+.selchk { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); flex: none; margin: 10px; }
+.item[aria-checked="true"] .selchk { background: var(--teal); border-color: var(--teal); }
+.swipe { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+.swipe:last-child { border-bottom: 0; }
+.swipe > .item { position: relative; background: var(--surface); border-bottom: 0; transition: transform .18s; }
+.swipe-bg { position: absolute; inset: 0; background: var(--teal); color: #fff; display: none; align-items: center; justify-content: flex-end; gap: 8px; padding-right: 22px; font-weight: 650; }
+.swipe.swiping .swipe-bg { display: flex; }
+.swipe-bg svg { width: 20px; height: 20px; }
+@media (prefers-reduced-motion: reduce) { .swipe > .item, .ptr { transition: none; } }
 `;
 
 const AG_APP_HTML = `<!DOCTYPE html>
@@ -144,13 +210,15 @@ const AG_APP_HTML = `<!DOCTYPE html>
 
 function agentAppClient() {
   var window = globalThis, document = window.document, navigator = window.navigator;
-  var state = { user: null, access: null, setup: null, setupOpen: null, brand: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null };
+  var state = { user: null, access: null, setup: null, setupOpen: null, brand: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null, seg: "clients", dealId: null, dealFrom: null, dealFilter: "active", fillFocus: null };
   (function() {
     try {
       var q = new URLSearchParams(window.location.search);
       if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today.", google: "Google Calendar is connected. Your appointments show on Today and in the morning brief. While NRG Agent is in Google's test phase the connection lasts 7 days; reconnect here when it expires." }[q.get("connected")] || "Connected." }; }
       else if (q.get("connect_error")) { state.tab = "more"; state.notice = { ok: false, text: q.get("connect_error") }; }
       else if (q.get("tab")) state.tab = q.get("tab");
+      if (q.get("seg") === "deals") state.seg = "deals"; /* deep link /?tab=clients&seg=deals&deal=<id> (push notifications) */
+      if (q.get("deal") && /^\d+$/.test(q.get("deal"))) { state.tab = "clients"; state.seg = "deals"; state.dealId = parseInt(q.get("deal"), 10); }
       if (q.get("connected") || q.get("connect_error") || q.get("tab")) window.history.replaceState({}, "", "/");
     } catch (e) { /* ignore */ }
   })();
@@ -281,7 +349,7 @@ function agentAppClient() {
     app.innerHTML = "";
     var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
     app.appendChild(h("div", { class: "top" }, [
-      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents", library: "Library" }[state.tab] + "</span>" }),
+      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents", library: "Library", dealfill: "Clients", team: "Team" }[state.tab] + "</span>" }),
       h("button", { class: "avatar", "aria-label": "Profile and settings", onclick: function() { go("more"); } }, initials)
     ]));
     var view = h("div", { class: "view", id: "view" });
@@ -291,15 +359,18 @@ function agentAppClient() {
     else if (state.tab === "brand") renderBrand(view);
     else if (state.tab === "docs") renderDocs(view);
     else if (state.tab === "library") renderLibrary(view);
+    else if (state.tab === "dealfill") renderDealFill(view);
+    else if (state.tab === "team") renderTeam(view);
     else if (state.tab === "today") renderToday(view);
     else if (state.tab === "clients") renderClients(view);
     else renderMore(view);
+    Array.prototype.forEach.call(document.querySelectorAll(".updbar, .toast"), function(el) { el.classList.toggle("attop", state.tab === "chat"); }); /* never over the composer */
     app.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, ["chat", "today", "clients", "more"].map(function(t) {
       return h("button", { class: "tab" + (state.tab === t ? " on" : ""), "aria-current": state.tab === t ? "page" : null, onclick: function() { go(t); } },
         [h("span", { html: ICONS[t] }), { chat: "Chat", today: "Today", clients: "Clients", more: "More" }[t]]);
     })));
   }
-  function go(t) { state.tab = t; state.clientId = null; render(); }
+  function go(t) { state.tab = t; state.clientId = null; state.dealId = null; state.clientArch = false; state.dealFrom = null; inbox.select = false; inbox.picked = {}; if (sheetOpen) dismissSheet(); render(); }
   function loadSetup(cb) { api("/api/setup").then(function(d) { if (d.ok) state.setup = d; if (cb) cb(d); }); }
   function openSetup(kind) { state.setupOpen = kind || null; state.tab = "setup"; state.clientId = null; render(); }
   function setupBanner() {
@@ -315,7 +386,7 @@ function agentAppClient() {
     if (kind === "fub") {
       var fk = h("input", { type: "password", autocomplete: "off", placeholder: "Paste the API key" }), fb = h("button", { class: "btn pri", type: "submit" }, "Connect Follow Up Boss");
       return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/fub", { api_key: fk.value.trim() }, fb); } }, [
-        h("div", { class: "t" }, "Follow Up Boss"), h("div", { class: "sub" }, "Read-only: your contacts, their stage and notes come in; nothing is written back. Your CRM stays in charge."),
+        h("div", { class: "t" }, "Follow Up Boss"), h("div", { class: "sub" }, "Your contacts, their stage and notes come in. Clients you add in NRG Agent are added to Follow Up Boss too, tagged NRG Agent. Your CRM stays in charge."),
         setupSteps(["In Follow Up Boss on a computer, click your name (top right) → Admin → API.", "Click Create API key, name it NRG Agent, click Create.", "Copy the key (it is shown once) and paste it here."]),
         h("div", { class: "field" }, [h("label", {}, "API key"), fk]), h("div", { class: "row-btns" }, [fb]), note]);
     }
@@ -365,16 +436,6 @@ function agentAppClient() {
         h("div", { class: "field" }, [h("label", {}, "Website"), lu]), h("div", { class: "field" }, [h("label", {}, "Key (optional)"), lk]), h("div", { class: "row-btns" }, [lb]), note,
         h("div", { class: "sub" }, "No website library? Upload files under More → Library instead.")]);
     }
-    if (kind === "team") {
-      var list = h("div", { class: "list" }), tn = h("input", { placeholder: "Name", autocomplete: "name" }), te = h("input", { type: "email", placeholder: "Email", autocomplete: "email" }), tb = h("button", { class: "btn pri", type: "submit" }, "Add teammate");
-      var refresh = function() { api("/api/setup/team").then(function(d) { list.innerHTML = ""; (d.members || []).forEach(function(m) {
-        list.appendChild(h("div", { class: "item" }, [h("span", { class: "status-dot" + (m.last_seen_at ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, (m.name || m.email) + (m.me ? " (you)" : "")), h("div", { class: "sub" }, m.email + " · " + (m.role === "owner" ? "owner" : m.last_seen_at ? "active" : "invited, not signed in yet"))]),
-          m.me || m.role === "owner" ? null : h("button", { class: "btn", onclick: function() { if (!window.confirm("Remove " + (m.name || m.email) + " from your team?")) return; api("/api/setup/team/remove", { user_id: m.id }).then(function(r) { note.textContent = r.text || r.error || ""; refresh(); loadSetup(); }); } }, "Remove")])); }); }); };
-      refresh();
-      var seats = state.setup && state.setup.seats ? state.setup.seats : null;
-      return h("div", { class: "card" }, [h("div", { class: "t" }, "Your team"), h("div", { class: "sub" }, seats ? seats.used + " of " + seats.included + " included seats used (up to " + seats.max + " on this plan). Each teammate signs in with their own email and connects their own calendar; clients and connections are shared." : "Each teammate signs in with their own email."),
-        list, h("form", { style: "margin-top:10px", onsubmit: function(e) { e.preventDefault(); post("/api/setup/team/invite", { name: tn.value.trim(), email: te.value.trim() }, tb, function() { tn.value = ""; te.value = ""; refresh(); }); } }, [h("div", { class: "field" }, [h("label", {}, "Name"), tn]), h("div", { class: "field" }, [h("label", {}, "Email"), te]), h("div", { class: "row-btns" }, [tb]), note])]);
-    }
     return h("div", {});
   }
   function renderSetup(view) {
@@ -390,6 +451,7 @@ function agentAppClient() {
         : it.go === "more" ? h("button", { class: "btn", onclick: function() { go("more"); } }, "Open")
         : it.go === "brand" ? h("button", { class: "btn pri", onclick: function() { state.brand = null; go("brand"); } }, "Open")
         : it.go === "library" ? h("button", { class: "btn pri", onclick: function() { go("library"); } }, "Open")
+        : it.go === "setup:team" ? h("button", { class: "btn pri", onclick: function() { go("team"); } }, "Open")
         : it.go === "chat" ? h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = it.prompt || ""; ta.focus(); } }, 60); } }, "Open")
         : h("button", { class: "btn" + (open ? "" : " pri"), onclick: function() { state.setupOpen = open ? null : it.go.replace("setup:", ""); render(); } }, open ? "Close" : "Set up");
       list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "status-dot" + (it.done ? " on" : it.pending ? " pending" : "") }), h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, it.label + (it.optional && !it.done ? " (optional)" : "")), h("div", { class: "sub" }, it.why)]), action,
@@ -417,6 +479,9 @@ function agentAppClient() {
     if (state.busy) list.appendChild(h("div", { class: "typing", id: "typing" }, "Working on it…"));
     view.appendChild(list);
     var ta = h("textarea", { id: "chatInput", rows: "1", placeholder: "Message NRG Agent", "aria-label": "Message", enterkeyhint: "send" });
+    try { var draft = window.sessionStorage.getItem("agDraft"); if (draft) { state.restoredDraft = draft; window.sessionStorage.removeItem("agDraft"); } } catch (e) { /* ignore */ }
+    if (state.restoredDraft && !ta.value) { ta.value = state.restoredDraft; setTimeout(function() { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; }, 0); } /* kept in memory until sent or edited: boot renders Chat twice */
+    ta.addEventListener("input", function() { state.restoredDraft = null; });
     ta.addEventListener("input", function() { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
     ta.addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); send(ta.value); } });
     var chips = h("div", { class: "chips" }, SUGGESTIONS.map(function(s) { return h("button", { onclick: function() { send(s); } }, s); }));
@@ -434,6 +499,7 @@ function agentAppClient() {
   function send(text, mailId, smsId, approvalId) {
     text = String(text || "").trim();
     if (!text || state.busy) return;
+    state.restoredDraft = null;
     state.messages.push({ role: "user", text: text });
     state.busy = true; render();
     api("/api/chat", approvalId ? { message: text, approval_id: approvalId } : smsId ? { message: text, sms_id: smsId } : mailId ? { message: text, mail_id: mailId } : { message: text }).then(function(d) {
@@ -492,29 +558,35 @@ function agentAppClient() {
       var note = h("span", { class: "note" });
       var isText = c.channel === "text";
       var sendBtn = c.can_send ? h("button", { class: "btn pri", onclick: function() {
-        if (!window.confirm(isText ? "Send this text" + (c.to ? " to " + c.to : "") + " from your NRG Agent number?" : "Send this email" + (c.to ? " to " + c.to : "") + " from your Outlook?")) return;
+        if (!window.confirm(isText ? "Send this text" + (c.to ? " to " + c.to : "") + " from your NRG Agent number?" : "Send this email" + (c.to ? " to " + c.to : "") + " from your " + (c.via === "gmail" ? "Gmail" : "Outlook") + "?")) return;
         sendBtn.disabled = true; note.textContent = "Sending…";
-        (isText ? api("/api/sms/send", { to: c.to, body: c.body, reply_to: c.reply_to_sms || "" }) : api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "", attach: c.attach || [] })).then(function(d) {
-          if (d.ok) { sendBtn.textContent = "Sent"; note.textContent = "Sent to " + (d.to || c.to) + "."; c.sent = true; }
-          else { sendBtn.disabled = false; note.textContent = d.error || "Couldn't send."; }
-        });
+        var go = function(ack) { return (isText ? api("/api/sms/send", { to: c.to, body: c.body, reply_to: c.reply_to_sms || "" }) : api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "", attach: c.attach || [], replaces_approval_id: c.replaces_approval_id || null, casl_ack: ack === true })).then(function(d) {
+          if (d.ok) { sendBtn.textContent = "Sent"; note.textContent = "Sent to " + (d.to || c.to) + (d.via === "gmail" ? " from Gmail." : "."); c.sent = true; return; }
+          if (d.code === "casl_opted_out" && !isText && !ack && window.confirm((d.error || "This person opted out.") + "\n\nSend it anyway because it is only about a deal or showing they agreed to?")) return go(true); /* part 1: logged on the server; the unsubscribe line stays */
+          sendBtn.disabled = false; note.textContent = d.error || "Couldn't send.";
+        }); };
+        go(false);
       } }, c.sent ? "Sent" : "Send") : null;
       if (sendBtn && c.sent) sendBtn.disabled = true;
       if (c.can_send) copyBtn.className = "btn";
       return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "") + (c.reply_to ? " · reply" : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
         c.attach && c.attach.length ? h("div", { class: "sub" }, "Attached: " + c.attach.map(function(a) { return a.name; }).join(", ")) : null,
-        h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? "Connect Outlook under More to send email from here." : c.channel === "text" ? "Texting from NRG Agent needs your number set up by NRGTech, and the client's mobile on file." : "Sending from NRG Agent comes with your messaging connections.")]);
+        c.casl_opted_out ? h("div", { class: "sub", style: "color:var(--amber)" }, "This person opted out of your " + (isText ? "texts" : "emails") + " (CASL). NRG Agent sends it only if you confirm it's about a deal or showing they agreed to.") : null,
+        h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? (c.reply_to ? "Replying to an inbox email needs Outlook connected under More." : "Connect Outlook or Google under More to send email from here.") : c.channel === "text" ? "Texting from NRG Agent needs your number set up by NRGTech, and the client's mobile on file." : "Sending from NRG Agent comes with your messaging connections.")]);
     }
+    if (c.type === "event") return eventCard(c); /* part 5a: Add / Update on the agent's own calendar */
     if (c.type === "route") return h("div", { class: "card" }, [h("span", { class: "k" }, "Route · " + c.stops.length + " stops · " + c.total_minutes + " min · " + c.total_km + " km" + (c.reordered ? " · reordered" : "")),
       h("div", { class: "list", style: "border:0" }, c.stops.map(function(s, i) { var leg = i > 0 ? c.legs[i - 1] : null; return h("div", { class: "item" }, [h("span", { class: "due" }, leg ? "+" + leg.minutes + " min" : "start"), h("div", { class: "grow" }, [h("div", { class: "t" }, (i + 1) + ". " + s), leg ? h("div", { class: "sub" }, leg.km + " km from the previous stop") : null])]); })),
       h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open in Google Maps")]), c.traffic ? h("div", { class: "sub" }, "Times include current traffic.") : null]);
     if (c.type === "files") return h("div", { class: "card" }, [h("span", { class: "k" }, "Files · " + c.query + " · " + c.files.length), c.files.length ? h("div", { class: "list", style: "border:0" }, c.files.map(function(f) {
       var href = f.url || (/^(lib|api):/.test(f.id) ? "/api/library/" + encodeURIComponent(f.id) + "/file" : null);
       var kids = [h("div", { class: "grow" }, [h("div", { class: "t" }, f.title || f.name), h("div", { class: "sub" }, [f.source, f.folder, f.size ? Math.round(f.size / 1024) + " KB" : null, f.modified].filter(Boolean).join(" · "))])];
-      return href ? h("a", { class: "item", href: href, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
+      return href && isOwnUrl(href) ? docLink("item", { url: href, title: f.title || f.name, name: f.name, size: f.size }, kids, "color:inherit") : href ? h("a", { class: "item", href: href, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
     })) : h("div", { class: "sub" }, "Nothing found with that name. Add guides and forms under More → Library.")]);
     if (c.type === "texts") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.texts.length), c.texts.length ? h("div", { class: "list", style: "border:0" }, c.texts.map(function(t) { return textRow(t, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
-    if (c.type === "document") return docCard(c.doc, c.stats);
+    if (c.type === "document") return docCard(c.doc, c.stats, c);
+    if (c.type === "deal") return dealCard(c);
+    if (c.type === "deals") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.deals.length), c.deals.length ? h("div", { class: "list", style: "border:0" }, c.deals.map(function(d) { return dealRow(d, "chat"); })) : h("div", { class: "sub" }, DEAL_EMPTY.all)]);
     if (c.type === "documents") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.documents.length), c.documents.length ? h("div", { class: "list", style: "border:0" }, c.documents.map(function(d) { return docRow(d); })) : h("div", { class: "sub" }, "No documents yet. Ask for one: a buyer guide, a listing presentation, a CMA for an address.")]);
     if (c.type === "brand") return h("div", { class: "card" }, [h("span", { class: "k" }, "Brand kit · " + c.name), c.tagline ? h("div", { class: "t" }, c.tagline) : null, c.rationale ? h("div", { class: "body" }, c.rationale) : null,
       h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, [c.mark_url ? h("img", { src: bu(c.mark_url), alt: "", style: "width:44px;height:44px;object-fit:contain" }) : null].concat((c.palette || []).map(function(hex) { return h("span", { style: "display:inline-block;width:26px;height:26px;border-radius:50%;background:" + hex + ";border:1px solid var(--line)" }); }))),
@@ -533,8 +605,26 @@ function agentAppClient() {
     }
     if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
     if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
+    if (c.type === "market") { /* Narges 2026-11-29 item 18: market numbers as one table, no property cards */
+      return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), c.window ? h("div", { class: "sub" }, c.window) : null,
+        h("table", { class: "facts market" }, (c.rows || []).map(function(r) { return h("tr", {}, [h("td", {}, [h("div", { style: "font-weight:650" }, r[0]), r[2] ? h("div", { class: "sub" }, r[2]) : null]), h("td", { class: "n" }, r[1])]); })),
+        c.foot ? h("div", { class: "sub" }, c.foot) : null]);
+    }
+    if (c.type === "client_archived") { /* item 10: archived by chat, with Undo */
+      var an = h("div", { class: "sub" }, "Off your Clients list, Today and listing alerts. Notes, to-dos and documents are kept.");
+      var ub = h("button", { class: "btn", onclick: function() { ub.disabled = true; api("/api/clients/" + c.client.id + "/unarchive", {}).then(function(r) { if (r.ok) { an.textContent = c.client.name + " is back in your clients."; ub.remove(); fresh.clients.json = null; } else { ub.disabled = false; an.textContent = r.error || "Couldn't undo."; } }); } }, "Undo");
+      return h("div", { class: "card" }, [h("span", { class: "k" }, "Client archived"), h("div", { class: "t" }, c.client.name), an, h("div", { class: "row-btns" }, [ub, h("button", { class: "btn", onclick: function() { state.tab = "clients"; state.clientId = c.client.id; render(); } }, "Open")])]);
+    }
+    if (c.type === "client_delete") { /* item 10: permanent delete only on the agent's own tap */
+      var dn = h("div", { class: "sub" }, "Deletes " + c.client.name + ", their notes and listing alerts. To-dos and documents stay, without the link. This can't be undone. Archiving instead keeps everything.");
+      var db = h("button", { class: "btn danger", onclick: function() {
+        if (!window.confirm("Delete " + c.client.name + " permanently? This can't be undone.")) return;
+        db.disabled = true; api("/api/clients/" + c.client.id + "/delete", { confirm: true }).then(function(r) { if (r.ok) { dn.textContent = r.text || "Deleted."; db.remove(); fresh.clients.json = null; } else { db.disabled = false; dn.textContent = r.error || "Couldn't delete."; } });
+      } }, "Delete permanently");
+      return h("div", { class: "card" }, [h("span", { class: "k" }, "Delete client?"), h("div", { class: "t" }, c.client.name), dn, h("div", { class: "row-btns" }, [db])]);
+    }
     if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
-    return h("div", { class: "card" }, JSON.stringify(c));
+    return c && c.doc ? docCard(c.doc, c.stats) : c && (c.title || c.url) ? h("div", { class: "card" }, [h("span", { class: "k" }, String(c.title || "Card")), c.url ? h("div", { class: "row-btns" }, [isOwnUrl(c.url) ? docLink("btn pri", { url: c.url, title: c.title || "Document" }, "Open") : h("a", { class: "btn pri", href: c.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open")]) : null]) : h("div", { class: "card" }, [h("div", { class: "sub" }, "This card needs the newest app version. Close the app and open it again.")]); /* B4b (2026-11-24): never raw JSON */
   }
 
   /* ---------- inbox + calendar rows (Outlook) ---------- */
@@ -546,90 +636,133 @@ function agentAppClient() {
       onDone ? h("button", { class: "btn", onclick: function() { api("/api/sms/" + encodeURIComponent(t.id) + "/status", { status: "done" }).then(function() { onDone(); }); } }, "Done") : null];
     return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, t.client), h("div", { class: "sub", style: "white-space:pre-wrap" }, t.body), h("div", { class: "sub" }, String(t.at).slice(0, 16).replace("T", " "))]), h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, btns)]);
   }
-  function mailRow(m, onDone) {
+  function mailRow(m, opts) {
+    opts = opts || {};
     var urg = m.urgency === "now" ? "Now" : m.urgency === "today" ? "Today" : m.urgency === "this week" ? "This week" : "";
+    var grow = h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (m.who || m.from_name || m.from_email) + (urg ? " · " + urg : "")), h("div", { class: "sub" }, m.what || m.subject), m.next_step ? h("div", { class: "sub", style: "color:var(--teal)" }, "Next: " + m.next_step) : null]);
+    if (opts.select) return h("div", { class: "item", role: "checkbox", "aria-checked": opts.picked ? "true" : "false", tabindex: "0", onclick: opts.toggle, onkeydown: function(e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); opts.toggle(); } } }, [h("span", { class: "selchk", "aria-hidden": "true" }), grow]);
+    var rowNote = h("div", { class: "note", role: "status", style: "width:100%" + (opts.error ? ";color:var(--red)" : "") }, opts.error || "");
+    var item;
+    var archiveHere = function() { item.style.display = "none"; archiveMail([m.id], function() { item.style.display = ""; }).then(function(r) { if (!r.ok) { item.style.display = ""; rowNote.textContent = "Couldn't archive. Try again."; } }); };
     var btns = [
       h("button", { class: "btn pri", onclick: function() { state.tab = "chat"; render(); send("Reply to " + (m.from_name || m.from_email) + " about \"" + m.subject + "\"", m.id); } }, "Reply"),
-      m.link ? h("a", { class: "btn", href: m.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open") : null,
-      onDone ? h("button", { class: "btn", onclick: function() { api("/api/mail/" + encodeURIComponent(m.id) + "/status", { status: "done" }).then(function() { onDone(); }); } }, "Done") : null
+      opts.done ? h("button", { class: "btn", onclick: function() { opts.done(rowNote); } }, "Done") : null,
+      h("button", { class: "btn", onclick: function() { if (opts.archive) opts.archive(rowNote); else archiveHere(); } }, "Archive"),
+      m.link ? h("a", { class: "btn ico", href: m.link, target: "_blank", rel: "noopener", "aria-label": "Open in Outlook", html: ICON_EXT }) : null
     ];
-    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (m.who || m.from_name || m.from_email) + (urg ? " · " + urg : "")), h("div", { class: "sub" }, m.what || m.subject), m.next_step ? h("div", { class: "sub", style: "color:var(--teal)" }, "Next: " + m.next_step) : null]),
-      h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, btns)]);
+    item = h("div", { class: "item", style: "flex-wrap:wrap" }, [grow, h("div", { class: "row-btns", style: "width:100%;margin-top:6px;flex-wrap:nowrap" }, btns), rowNote]);
+    if (opts.swipe && opts.archive && "ontouchstart" in window) { var wrap = h("div", { class: "swipe" }, [h("div", { class: "swipe-bg", "aria-hidden": "true", html: ICON_ARCHIVE + "<span>Archive</span>" }), item]); attachSwipe(wrap, item, function() { opts.archive(rowNote); }); return wrap; }
+    return item;
   }
 
   /* ---------- today ---------- */
   function renderToday(view) {
+    var cached = fresh.today.json ? JSON.parse(fresh.today.json) : null;
+    if (cached) { drawToday(view, cached); attachPull(view); setTimeout(function() { quietRefresh({ force: true }); }, 0); return; }
     view.appendChild(h("div", { class: "empty" }, "Loading…"));
     api("/api/today").then(function(d) {
+      if (state.tab !== "today") return;
       view.innerHTML = "";
-      if (!d.ok) { view.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load today.")); return; }
-      view.appendChild(installBanner());
-      view.appendChild(setupBanner());
-      view.appendChild(h("div", { class: "hello" }, d.greeting));
-      view.appendChild(h("p", { class: "summary" }, d.summary));
-      var sec = function(title, items) {
-        if (!items.length) return;
-        view.appendChild(h("h2", { class: "sec" }, title));
-        view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
-      };
-      if (d.calendar) {
-        view.appendChild(h("h2", { class: "sec" }, "Calendar"));
-        view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
-      }
-      sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
-      if (d.approvals && d.approvals.length) {
-        view.appendChild(h("h2", { class: "sec" }, "Waiting for you"));
-        view.appendChild(h("div", { class: "list" }, d.approvals.map(function(a) {
-          var note = h("span", { class: "note" });
-          var sendBtn = h("button", { class: "btn pri", onclick: function() {
-            if (!window.confirm("Send this " + (a.kind === "email" ? "email" : "text") + " to " + (a.client || a.to) + "?")) return;
-            sendBtn.disabled = true; note.textContent = "Sending…";
-            api("/api/approvals/" + a.id + "/send", {}).then(function(r) { if (r.ok) render(); else { sendBtn.disabled = false; note.textContent = r.error || "Couldn't send."; } });
-          } }, "Send");
-          return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (a.kind === "email" ? "Email to " : "Text to ") + (a.client || a.to)), h("div", { class: "sub" }, a.context || ""), a.subject ? h("div", { class: "sub", style: "font-weight:600;margin-top:4px" }, a.subject) : null, h("div", { class: "sub", style: "white-space:pre-wrap;color:var(--ink-2);margin-top:4px" }, a.body)]),
-            h("div", { class: "row-btns", style: "width:100%;margin-top:6px;align-items:center" }, [sendBtn,
-              h("button", { class: "btn", onclick: function() { api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { state.tab = "chat"; render(); send("Rework the reply to " + (a.client || a.to), null, null, a.id); }); } }, "Edit in chat"),
-              h("button", { class: "btn", onclick: function() { if (!window.confirm("Dismiss this draft? The to-do stays.")) return; api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { render(); }); } }, "Dismiss"), note])]);
-        })));
-      }
-      if (d.sms) {
-        view.appendChild(h("h2", { class: "sec" }, "Texts"));
-        view.appendChild(d.texts.length ? h("div", { class: "list" }, d.texts.map(function(t) { return textRow(t, function() { render(); }); })) : h("div", { class: "empty" }, "No new texts."));
-      }
-      if (d.outlook) {
-        var sync = h("button", { class: "btn", style: "font-size:13px;padding:5px 11px", onclick: function() { sync.disabled = true; sync.textContent = "Checking…"; api("/api/mail/sync", {}).then(function() { render(); }); } }, "Check mail");
-        view.appendChild(h("h2", { class: "sec", style: "display:flex;justify-content:space-between;align-items:center" }, ["Inbox", sync]));
-        view.appendChild(d.inbox.length ? h("div", { class: "list" }, d.inbox.map(function(m) { return mailRow(m, function() { render(); }); })) : h("div", { class: "empty" }, "Nothing new needs you."));
-      }
-      if (d.followups.length) {
-        view.appendChild(h("h2", { class: "sec" }, "Follow up"));
-        view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
-          return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (c.kind || "") + " · no contact since " + String(c.last_contact_at || c.created_at).slice(0, 10))])]);
-        })));
-      }
-      if (!d.overdue.length && !d.today.length && !d.upcoming.length && !d.undated.length) {
-        view.appendChild(h("div", { class: "card", style: "margin-top:16px" }, [h("span", { class: "k" }, "Try saying"), h("div", { class: "body" }, "Remind me to call the Hendersons Friday at 10.\nMet Priya Shah at the open house, buyer in Orleans, 600–700K, pre-approved.\nFinancing condition on 18 Elm is due Thursday 5 pm.")]));
-      }
+      if (d.ok) fresh.today = { at: Date.now(), json: JSON.stringify(d) };
+      drawToday(view, d); attachPull(view);
     });
+  }
+  function drawToday(view, d) {
+    if (!d.ok) { view.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load today.")); return; }
+    view.appendChild(installBanner());
+    view.appendChild(setupBanner());
+    view.appendChild(h("div", { class: "hello" }, d.greeting));
+    view.appendChild(h("p", { class: "summary" }, d.summary));
+    view.appendChild(updatedLine("today"));
+    if (d.assigned && d.assigned.length) {
+      view.appendChild(h("h2", { class: "sec" }, "Assigned to you"));
+      view.appendChild(h("div", { class: "list" }, d.assigned.map(function(a) { return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); } }, h("div", { class: "grow" }, [h("div", { class: "t" }, "Assigned to you: " + a.name + ", from " + a.from), h("div", { class: "sub" }, [a.kind ? a.kind.charAt(0).toUpperCase() + a.kind.slice(1) : null, a.areas, sinceText(a.assigned_at)].filter(Boolean).join(" · "))])); })));
+    }
+    var sec = function(title, items) {
+      if (!items.length) return;
+      view.appendChild(h("h2", { class: "sec" }, title));
+      view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
+    };
+    if (d.calendar) {
+      view.appendChild(h("h2", { class: "sec" }, "Calendar"));
+      view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
+    }
+    sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+    if (d.approvals && d.approvals.length) {
+      view.appendChild(h("h2", { class: "sec" }, "Waiting for you"));
+      view.appendChild(h("div", { class: "list" }, d.approvals.map(function(a) {
+        var note = h("span", { class: "note", role: "status" });
+        var sendBtn = h("button", { class: "btn pri", onclick: function() {
+          if (!window.confirm("Send this " + (a.kind === "email" ? "email" : "text") + " to " + (a.client || a.to) + "?")) return;
+          sendBtn.disabled = true; note.textContent = "Sending…";
+          api("/api/approvals/" + a.id + "/send", {}).then(function(r) { if (r.ok) render(); else { sendBtn.disabled = false; note.textContent = r.error || "Couldn't send."; } });
+        } }, "Send");
+        return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (a.kind === "email" ? "Email to " : "Text to ") + (a.client || a.to)), h("div", { class: "sub" }, a.context || ""), a.subject ? h("div", { class: "sub", style: "font-weight:600;margin-top:4px" }, a.subject) : null, h("div", { class: "sub", style: "white-space:pre-wrap;color:var(--ink-2);margin-top:4px" }, a.body)]),
+          h("div", { class: "row-btns", style: "width:100%;margin-top:6px;align-items:center" }, [sendBtn,
+            h("button", { class: "btn", onclick: function() { api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { state.tab = "chat"; render(); send("Rework the reply to " + (a.client || a.to), null, null, a.id); }); } }, "Edit in chat"),
+            h("button", { class: "btn", onclick: function() { if (!window.confirm("Dismiss this draft? The to-do stays.")) return; api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { render(); }); } }, "Dismiss"), note])]);
+      })));
+    }
+    if (d.sms) {
+      view.appendChild(h("h2", { class: "sec" }, "Texts"));
+      view.appendChild(d.texts.length ? h("div", { class: "list" }, d.texts.map(function(t) { return textRow(t, function() { render(); }); })) : h("div", { class: "empty" }, "No new texts."));
+    }
+    if (d.outlook) inboxSection(view, d.inbox.slice()); /* B10: Done / Archive / swipe / select, redrawn in place */
+    if (d.followups.length) {
+      view.appendChild(h("h2", { class: "sec" }, "Follow up"));
+      view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
+        return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (c.kind || "") + " · no contact since " + String(c.last_contact_at || c.created_at).slice(0, 10))])]);
+      })));
+    }
+    if (!d.overdue.length && !d.today.length && !d.upcoming.length && !d.undated.length) {
+      view.appendChild(h("div", { class: "card", style: "margin-top:16px" }, [h("span", { class: "k" }, "Try saying"), h("div", { class: "body" }, "Remind me to call the Hendersons Friday at 10.\nMet Priya Shah at the open house, buyer in Orleans, 600–700K, pre-approved.\nFinancing condition on 18 Elm is due Thursday 5 pm.")]));
+    }
   }
 
   /* ---------- clients ---------- */
   function renderClients(view) {
     if (state.clientId) { renderClientDetail(view, state.clientId); return; }
-    var q = h("input", { class: "search", type: "search", placeholder: "Search clients", "aria-label": "Search clients" });
-    var list = h("div", { style: "margin-top:12px" });
-    var load = function() {
-      api("/api/clients" + (q.value ? "?q=" + encodeURIComponent(q.value) : "")).then(function(d) {
-        list.innerHTML = "";
-        var rows = d.ok ? d.clients : [];
-        if (!rows.length) { list.appendChild(h("div", { class: "empty" }, q.value ? "No matches." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); return; }
-        list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
-          return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, [c.kind, c.stage, c.areas].filter(Boolean).join(" · "))]), c.source === "fub" ? h("span", { class: "due" }, "FUB") : null]);
-        })));
-      });
+    if (state.seg === "deals" && state.dealId) { renderDealDetail(view, state.dealId); return; }
+    var cached = fresh.clients.json ? JSON.parse(fresh.clients.json) : null;
+    if (state.seg !== "deals" && cached && cached.scope === clientScope() && !!cached.archived === !!state.clientArch) { drawClients(view, cached); attachPull(view); setTimeout(function() { quietRefresh({ force: true }); }, 0); return; }
+    if (state.seg === "deals") { drawClients(view, null); return; }
+    view.appendChild(h("div", { class: "empty" }, "Loading…"));
+    api(clientsUrl()).then(function(d) { if (screenKey() !== "clients") return; view.innerHTML = ""; if (d.ok) fresh.clients = { at: Date.now(), json: JSON.stringify(d) }; drawClients(view, d); attachPull(view); });
+  }
+  function clientScope() { var sc = "mine"; try { sc = window.localStorage.getItem("agClientScope") || "mine"; } catch (e) { sc = "mine"; } return sc === "team" && state.clientsOwner ? "team" : "mine"; }
+  function clientsUrl() { return "/api/clients?scope=" + clientScope() + (state.clientArch ? "&archived=1" : "") + (state.clientQ ? "&q=" + encodeURIComponent(state.clientQ) : ""); }
+  /* Clients · Deals segment, search, Updated line, Mine / Team (owners with teammates), the list. d = /api/clients reply (null on the Deals segment). */
+  function drawClients(view, d) {
+    /* segment: Clients · n / Deals · n (UX spec §1) */
+    var segBtn = function(key, label) { return h("button", { class: "chip" + (state.seg === key ? " on" : ""), "aria-pressed": state.seg === key ? "true" : "false", onclick: function() { state.seg = key; state.dealId = null; render(); } }, label); };
+    var cBtn = segBtn("clients", "Clients"), dBtn = segBtn("deals", "Deals");
+    view.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Clients or deals" }, [cBtn, dBtn]));
+    api("/api/deals?filter=active").then(function(d) { if (d.ok && d.counts) dBtn.textContent = "Deals · " + d.counts.all; });
+    if (state.seg === "deals") { api("/api/clients").then(function(x) { if (x.ok) cBtn.textContent = "Clients · " + (x.counts ? x.counts.mine : x.clients.length); }); renderDealsList(view); return; }
+    var q = h("input", { class: "search", type: "search", placeholder: "Search clients", "aria-label": "Search clients", style: "margin-top:10px", value: state.clientQ || "" });
+    var scopeRow = h("div", {}), list = h("div", { style: "margin-top:12px" });
+    var drawList = function(x) {
+      scopeRow.innerHTML = ""; list.innerHTML = "";
+      if (!x || !x.ok) { list.appendChild(h("div", { class: "msg err" }, (x && x.error) || "Couldn't load clients.")); return; }
+      state.clientsOwner = !!(x.owner && x.team_size > 1);
+      var sc = x.scope || "mine";
+      if (state.clientsOwner) scopeRow.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Whose clients", style: "margin-top:8px" }, [["mine", "Mine · " + (x.counts.mine || 0)], ["team", "Team · " + (x.counts.team || 0)]].map(function(o) {
+        return h("button", { class: "chip" + (sc === o[0] ? " on" : ""), "aria-pressed": sc === o[0] ? "true" : "false", onclick: function() { try { window.localStorage.setItem("agClientScope", o[0]); } catch (e) { /* ignore */ } api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); } }, o[1]);
+      })));
+      var rows = x.clients || [];
+      if (!state.clientQ) cBtn.textContent = "Clients · " + (x.counts ? x.counts.mine : rows.length);
+      /* item 10 (2026-11-29): archived clients have their own list, reached from the link under the list */
+      var archLink = function() { var n = (x.counts && x.counts.archived) || 0; return state.clientArch ? h("button", { class: "linkbtn", style: "margin-top:6px", onclick: function() { state.clientArch = false; api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); } }, "‹ Back to clients")
+        : n ? h("button", { class: "linkbtn", style: "margin-top:6px", onclick: function() { state.clientArch = true; api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); } }, "Archived · " + n) : null; };
+      if (state.clientArch) list.appendChild(h("div", { class: "hintbox" }, "Archived clients. Open one to restore it."));
+      if (!rows.length) { list.appendChild(h("div", { class: "empty" }, state.clientQ ? "No matches." : state.clientArch ? "Nobody is archived." : sc === "team" ? "Nobody on your team has clients yet." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); var al0 = archLink(); if (al0) list.appendChild(al0); return; }
+      list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
+        return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (state.clientArch && c.archived_at ? ["archived " + String(c.archived_at).slice(0, 10)] : []).concat([c.kind, c.stage, c.areas]).filter(Boolean).join(" · "))]), c.holder ? h("span", { class: "due" }, c.holder.first) : c.source === "fub" ? h("span", { class: "due" }, "FUB") : null]);
+      })));
+      var al = archLink(); if (al) list.appendChild(al);
     };
-    var timer; q.addEventListener("input", function() { clearTimeout(timer); timer = setTimeout(load, 250); });
-    view.appendChild(q); view.appendChild(list); load();
+    var timer; q.addEventListener("input", function() { clearTimeout(timer); timer = setTimeout(function() { state.clientQ = q.value.trim(); api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); }, 250); });
+    view.appendChild(q); view.appendChild(updatedLine("clients")); view.appendChild(scopeRow); view.appendChild(list); drawList(d);
   }
   function renderClientDetail(view, id) {
     view.appendChild(h("button", { class: "back", onclick: function() { state.clientId = null; render(); } }, "‹ All clients"));
@@ -639,9 +772,11 @@ function agentAppClient() {
       box.innerHTML = "";
       if (!d.ok) { box.appendChild(h("div", { class: "msg err" }, d.error || "Not found.")); return; }
       var c = d.client;
+      if (c.archived_at) box.appendChild(h("div", { class: "hintbox" }, "Archived " + String(c.archived_at).slice(0, 10) + ". Not on your Clients list, Today or listing alerts."));
       box.appendChild(h("div", { class: "hello" }, c.name));
       box.appendChild(h("div", {}, [c.kind ? h("span", { class: "pill" }, c.kind) : null, c.stage ? h("span", { class: "pill" }, c.stage) : null, c.areas ? h("span", { class: "pill" }, c.areas) : null, c.budget ? h("span", { class: "pill" }, c.budget) : null,
         h("span", { class: "pill " + (c.consent_type === "express" ? "ok" : "warn") }, "CASL: " + (c.consent_type || "unknown"))]));
+      if (d.team && d.team.team_size > 1) box.appendChild(ownerRow(c, d.team, function() { fresh.clients.json = null; render(); })); /* Q2 hand-over */
       var contact = [c.email, c.phone].filter(Boolean).join(" · ");
       if (contact) box.appendChild(h("p", { class: "summary", style: "margin-top:8px" }, contact));
       if (c.details) { box.appendChild(h("h2", { class: "sec" }, "What NRG Agent knows")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.details))); }
@@ -654,18 +789,44 @@ function agentAppClient() {
           f.link ? h("a", { class: "btn", href: f.link, target: "_blank", rel: "noopener", style: "text-decoration:none;align-self:flex-start" }, "Open in Follow Up Boss") : null]));
       }
       if (c.consent_note) { box.appendChild(h("h2", { class: "sec" }, "Consent record")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.consent_note + (c.consent_at ? " (" + String(c.consent_at).slice(0, 10) + ")" : "")))); }
+      if (d.deals && d.deals.length) { box.appendChild(h("h2", { class: "sec" }, "Deals")); box.appendChild(h("div", { class: "list" }, d.deals.map(function(x) { return dealRow(x, c.name, c.id); }))); }
       if (d.documents && d.documents.length) { box.appendChild(h("h2", { class: "sec" }, "Documents")); box.appendChild(h("div", { class: "list" }, d.documents.map(function(doc) { return docRow(doc); }))); }
       box.appendChild(h("h2", { class: "sec" }, "To-dos"));
       box.appendChild(d.tasks.length ? h("div", { class: "list" }, d.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "None."));
       box.appendChild(h("h2", { class: "sec" }, "Notes"));
       box.appendChild(d.notes.length ? h("div", { class: "list" }, d.notes.map(function(n) { return h("div", { class: "item" }, h("div", { class: "grow" }, [h("div", { class: "body", style: "white-space:pre-wrap" }, n.text), h("div", { class: "sub" }, String(n.created_at).slice(0, 10))])); })) : h("div", { class: "empty" }, "None yet."));
       box.appendChild(h("button", { class: "btn block", style: "margin-top:16px", onclick: function() { state.tab = "chat"; render(); var ta = document.getElementById("chatInput"); if (ta) { ta.value = "About " + c.name + ": "; ta.focus(); } } }, "Ask NRG Agent about " + c.name.split(" ")[0]));
+      box.appendChild(clientArchiveRow(c));
     });
+  }
+  /* item 10 (2026-11-29): Archive (default, Undo in the toast) / Restore / Delete permanently (archived only, with a confirm) */
+  function clientArchiveRow(c) {
+    var note = h("div", { class: "sub", role: "status" });
+    var post = function(what, body) { return api("/api/clients/" + c.id + "/" + what, body || {}); };
+    var after = function() { fresh.clients.json = null; };
+    var kids = [];
+    if (!c.archived_at) kids.push(h("button", { class: "btn", onclick: function(ev) {
+      var b = ev.currentTarget; b.disabled = true;
+      post("archive").then(function(r) {
+        if (!r.ok) { b.disabled = false; note.textContent = r.error || "Couldn't archive."; return; }
+        after(); state.clientId = null; render();
+        toast(c.name + " archived.", function() { post("unarchive").then(function() { after(); state.clientId = c.id; render(); }); });
+      });
+    } }, "Archive client"));
+    else {
+      kids.push(h("button", { class: "btn pri", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; post("unarchive").then(function(r) { if (!r.ok) { b.disabled = false; note.textContent = r.error || "Couldn't restore."; return; } after(); toast(c.name + " is back in your clients."); render(); }); } }, "Restore"));
+      kids.push(h("button", { class: "btn danger", onclick: function(ev) {
+        if (!window.confirm("Delete " + c.name + " permanently? Their notes and listing alerts go too; to-dos and documents stay. This can't be undone.")) return;
+        var b = ev.currentTarget; b.disabled = true;
+        post("delete", { confirm: true }).then(function(r) { if (!r.ok) { b.disabled = false; note.textContent = r.error || "Couldn't delete."; return; } after(); state.clientId = null; render(); toast(r.text || "Deleted."); });
+      } }, "Delete permanently"));
+    }
+    return h("div", {}, [h("div", { class: "arch-actions" }, kids), note]);
   }
 
   /* ---------- more ---------- */
   /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
-  var LATER_CONNECTIONS = [["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
+  var LATER_CONNECTIONS = [["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
   function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
   var CONNECTABLE = { microsoft: "/api/connect/microsoft", google: "/api/connect/google" };
   var SETUP_KINDS = { fub: "fub", mailchimp: "mailchimp", twilio: "sms", website: "website", simplyrets: "feed", library: "library" };
@@ -680,6 +841,8 @@ function agentAppClient() {
       : SETUP_KINDS[c.kind] ? h("span", { class: "due" }, "Ask your account owner")
       : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
     if (on && c.kind === "microsoft" && /reconnect to add OneDrive/.test(c.account || "")) right = h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE.microsoft; } }, "Reconnect");
+    if (on && c.kind === "google" && /reconnect to enable Gmail sending/.test(c.account || "")) right = h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE.google; } }, "Reconnect");
+    if (c.kind === "google") { var gsub = on ? (c.account ? "Connected as " + c.account : "Connected") : err ? (c.error || "Reconnect to continue.") : null; return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), gsub ? h("div", { class: "sub" }, gsub) : null, h("div", { class: "sub" }, "NRG Agent will see your calendar events, add the ones you approve, and send the emails you approve from your Gmail. It never reads your inbox.")]), right]); } /* parts 4-5: what Google access is for, shown before the Connect tap */
     var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.requested ? "Requested " + String(c.requested.at).slice(0, 10) + " (" + c.requested.board + "); NRGTech is setting it up" : c.status === "disconnected" ? "Disconnected" : null;
     return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
   }
@@ -733,16 +896,25 @@ function agentAppClient() {
     view.appendChild(h("h2", { class: "sec", style: "margin-top:4px" }, "Your profile"));
     var name = h("input", { id: "pName", value: u.name || "", autocomplete: "name" });
     var brk = h("input", { id: "pBrk", value: u.brokerage || "", autocomplete: "organization" });
+    var reco = h("input", { id: "pReco", value: u.reco_number || "", autocomplete: "off", placeholder: "RECO registration number" });
+    var bLegal = h("input", { id: "pBLegal", value: u.brokerage_legal || "", autocomplete: "off", placeholder: "Legal name as it goes on forms" });
+    var bAddr = h("input", { id: "pBAddr", value: u.brokerage_address || "", autocomplete: "off", placeholder: "Street, city, province, postal code" });
+    var bPhone = h("input", { id: "pBPhone", value: u.brokerage_phone || "", autocomplete: "off", inputmode: "tel", placeholder: "Brokerage phone" });
     var saved = h("span", { class: "note" });
     view.appendChild(h("div", { class: "card" }, [
       h("div", { class: "field" }, [h("label", { for: "pName" }, "Name"), name]),
       h("div", { class: "field" }, [h("label", { for: "pBrk" }, "Brokerage"), brk]),
-      h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
+      h("div", { class: "field" }, [h("label", { for: "pReco" }, "RECO registration number"), reco]),
+      h("div", { class: "field" }, [h("label", { for: "pBLegal" }, "Brokerage legal name (for forms)"), bLegal]),
+      h("div", { class: "field" }, [h("label", { for: "pBAddr" }, "Brokerage address"), bAddr]),
+      h("div", { class: "field" }, [h("label", { for: "pBPhone" }, "Brokerage phone"), bPhone]),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value, reco_number: reco.value, brokerage_legal: bLegal.value, brokerage_address: bAddr.value, brokerage_phone: bPhone.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; u.reco_number = reco.value; u.brokerage_legal = bLegal.value; u.brokerage_address = bAddr.value; u.brokerage_phone = bPhone.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
       h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
     ]));
     view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { state.brand = null; go("brand"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Brand and signature"), h("div", { class: "sub" }, (u.signature === "unset" ? "Set up your email signature" : "Signature " + (u.signature === "none" ? "off" : "on")) + " · logo, colours, fonts, brand kit, app icon")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("docs"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Documents"), h("div", { class: "sub" }, "PDFs, Word, slides and CMAs NRG Agent made for you")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("library"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Library"), h("div", { class: "sub" }, "Your guides, forms and checklists, ready to attach")]), h("span", { class: "due" }, "Open")]));
+    if (state.setup && state.setup.owner && state.setup.seats && state.setup.seats.max > 1) view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("team"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Team"), h("div", { class: "sub" }, state.setup.seats.used + " of " + state.setup.seats.included + " seats · invite, rename, remove")]), h("span", { class: "due" }, "Open")]));
     view.appendChild(h("h2", { class: "sec" }, "Your plan"));
     view.appendChild(planCard());
     view.appendChild(h("button", { class: "item", onclick: function() { openSetup(null); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Set-up checklist"), h("div", { class: "sub" }, state.setup ? state.setup.done + " of " + state.setup.total + " done" : "Connections, texting number, MLS® feed, team")]), h("span", { class: "due" }, "Open")]));
@@ -760,7 +932,6 @@ function agentAppClient() {
       state.connOwner = !!d.owner;
       d.connections.slice().reverse().forEach(function(c) { connList.insertBefore(connectionRow(c), connList.firstChild); });
     });
-    if (state.setup && state.setup.owner && state.setup.seats && state.setup.seats.max > 1) { view.appendChild(h("h2", { class: "sec" }, "Team")); view.appendChild(setupForm("team")); }
     view.appendChild(h("h2", { class: "sec" }, "Autopilot"));
     var ap = h("input", { type: "checkbox", id: "apAfter" }); ap.checked = !!(u.settings && u.settings.autopilot_after_hours);
     var apNote = h("span", { class: "note" });
@@ -780,7 +951,7 @@ function agentAppClient() {
     view.appendChild(h("div", { class: "card" }, [
       h("div", { class: "sub" }, "Everything you add belongs to you. Export it as a file any time, or delete the account and all of it" + (u.tenant && u.tenant.role === "owner" ? ", including your connections, texting number and any teammates" : "") + ". A deleted account cancels its subscription at the end of the paid period."),
       h("div", { class: "row-btns", style: "margin-top:6px" }, [
-        h("a", { class: "btn", href: "/api/account/export", download: "" }, "Export my data"),
+        h("a", { class: "btn", href: "/api/account/export?format=zip", download: "" }, u.tenant && u.tenant.role === "owner" ? "Export account data (ZIP)" : "Export my data (ZIP)"), /* part 2: CSV + JSON + document files; owner = whole account */
         h("button", { class: "btn", style: "color:var(--red)", onclick: function() {
           var typed = window.prompt("This deletes your NRG Agent account and all its data" + (u.tenant && u.tenant.role === "owner" ? ", including teammates," : "") + " and cannot be undone. Type your email address to confirm:");
           if (typed === null) return;
@@ -794,16 +965,186 @@ function agentAppClient() {
   /* ---------- Documents (2026-11-10) ---------- */
   var FORMAT_LABEL = { pdf: "PDF", docx: "Word", pptx: "PowerPoint", html: "Web page" };
   function kb(n) { return n > 900000 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  /* ---------- Deals (Phase 1, 2026-11-20; UX spec _team/reports/2026-11-20-forms-ux-spec.md): second segment of Clients, deal page, fill page ---------- */
+  var DEAL_GUARD = "NRG Agent never signs or sends an offer by itself. It prepares; you review and tap Send.";
+  var DEAL_EMPTY = { active: "No active deals. Say \"offer on 18 Elm for Priya at 815\" in Chat and NRG Agent starts the record.", waiting: "Nothing out for signature.", closed: "Nothing closed yet.", all: "No deals yet. Tell me about an offer or a listing agreement and I'll start one." };
+  function pill(text, cls) { return h("span", { class: "pill" + (cls ? " " + cls : "") }, text); }
+  function openDeal(id, from, fromClientId) { state.dealId = id; state.dealFrom = from || null; state.dealFromClient = fromClientId || null; state.clientId = null; state.tab = "clients"; state.seg = "deals"; render(); }
+  /* back from a deal page goes to where it was opened from: chat, the client's page, or the Deals list */
+  function dealBack() { var cid = state.dealFromClient; state.dealId = null; if (state.dealFrom === "chat") { go("chat"); return; } state.dealFrom = null; state.dealFromClient = null; if (cid) { state.seg = "clients"; state.clientId = cid; } render(); }
+  function openFill(id, focus, from) { state.dealId = id; state.fillFocus = focus || null; if (from) state.dealFrom = from; state.tab = "dealfill"; render(); }
+  function chatWith(text) { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = text; ta.focus(); } }, 60); }
+  function focusBack(view) { setTimeout(function() { var b = view.querySelector(".back"); if (b) b.focus(); }, 30); }
+  function dealRow(d, from, fromClientId) {
+    var lead = [d.kind_label, d.parties_label || d.client].filter(Boolean).join(" · ");
+    return h("button", { class: "item", onclick: function() { openDeal(d.id, from, fromClientId); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, d.title || d.address), h("div", { class: "sub" }, [lead, d.next_line ? h("span", { class: d.next_overdue ? "due hot" : d.next_hot ? "due" : "" }, (lead ? " · " : "") + d.next_line) : null])]), pill(d.status_label, d.pill)]);
+  }
+  function dealPills(d) { return [d.parties_pill || d.client ? pill(d.parties_pill || d.client) : null, pill(d.status_label, d.pill), d.price_label ? pill(d.price_label) : null, d.mls ? pill("MLS® " + d.mls) : null]; }
+  function dealCard(c) {
+    var d = c.deal, miss = d.missing || [], missText = miss.slice(0, 5).join(", ") + (miss.length > 5 ? " and " + (miss.length - 5) + " more" : "");
+    var kids = [h("span", { class: "k" }, (c.form_type ? "Form checklist · " + (c.form_title || c.form_type) : (c.updated ? "Deal updated" : "Deal saved") + " · " + d.kind_label)), h("div", { class: "t" }, d.address), h("div", {}, dealPills(d)),
+      h("div", { class: "sub" }, d.facts_filled + " of " + d.facts_total + " facts on file" + (miss.length ? " · " + miss.length + " missing: " + missText : " · nothing missing"))];
+    if (c.form_type) {
+      var fm = c.form_missing || [];
+      kids.push(h("div", { class: "body" }, fm.length ? "The " + (c.form_title || "form").replace(/ \(OREA.*$/, "") + " still needs " + fm.length + (fm.length === 1 ? " line: " : " lines: ") + fm.slice(0, 5).join(", ") + (fm.length > 5 ? " and " + (fm.length - 5) + " more" : "") + "." : "Every line of the " + (c.form_title || "form").replace(/ \(OREA.*$/, "") + " has a value. You still review each one on the form."));
+      if (c.doc_error) kids.push(h("div", { class: "sub" }, "Deal sheet not made: " + c.doc_error));
+    }
+    kids.push(h("div", { class: "row-btns tap", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { openDeal(d.id, "chat"); } }, "Open deal"), miss.length ? h("button", { class: "btn", onclick: function() { openFill(d.id, null, "chat"); } }, "Fill in the rest") : null,
+      c.doc ? docLink("btn", c.doc, "Open deal sheet") : null, c.doc ? h("a", { class: "btn", href: c.doc.download, download: c.doc.name, style: "text-decoration:none" }, "Download") : null]));
+    if (c.form_type) kids.push(h("div", { class: "sub" }, DEAL_GUARD));
+    return h("div", { class: "card" }, kids);
+  }
+  /* Clients tab, seg = "deals" */
+  function renderDealsList(view) {
+    var filters = [["active", "Active"], ["waiting", "Waiting on signatures"], ["closed", "Closed"], ["all", "All"]];
+    state.dealFilter = state.dealFilter || "active";
+    view.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Filter deals", style: "margin-top:8px" }, filters.map(function(f) { return h("button", { class: "chip" + (state.dealFilter === f[0] ? " on" : ""), "aria-pressed": state.dealFilter === f[0] ? "true" : "false", onclick: function() { state.dealFilter = f[0]; render(); } }, f[1]); })));
+    var list = h("div", { style: "margin-top:12px" }, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(list);
+    api("/api/deals?filter=" + state.dealFilter).then(function(d) {
+      list.innerHTML = "";
+      if (!d.ok) { list.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load deals.")); return; }
+      if (!d.deals.length) { list.appendChild(h("div", { class: "empty" }, DEAL_EMPTY[state.dealFilter])); return; }
+      list.appendChild(h("div", { class: "list" }, d.deals.map(function(x) { return dealRow(x, "deals"); })));
+    });
+  }
+  function dealFormRow(f) {
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, f.title), h("div", { class: "sub" }, "Started " + String(f.created_at).slice(0, 10) + " · " + f.missing + " facts missing" + (f.document_url ? " · deal sheet" : ""))]),
+      f.document_url ? docLink("btn", { url: f.document_url, format: "pdf", title: (f.title || "Form") + " · deal sheet" }, "Deal sheet") : null, pill(f.status_label, f.status === "signed" ? "ok" : f.status === "sent" || f.status === "viewed" ? "warn" : f.status === "declined" || f.status === "expired" ? "bad" : "")]);
+  }
+  /* Deal page: state.dealId (UX spec §3 Deal page, §5 Next step) */
+  function renderDealDetail(view, id) {
+    var backText = state.dealFrom === "chat" ? "Chat" : state.dealFrom && state.dealFrom !== "deals" ? state.dealFrom : "Deals";
+    view.appendChild(h("button", { class: "back", onclick: dealBack }, "‹ " + backText));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(box); focusBack(view);
+    api("/api/deals/" + id).then(function(r) {
+      box.innerHTML = "";
+      if (!r.ok) { box.appendChild(h("div", { class: "msg err" }, r.error || "This deal isn't here any more.")); return; }
+      var d = r.deal, next = r.next || { text: "", actions: [] };
+      box.appendChild(h("div", { class: "hello" }, d.title));
+      box.appendChild(h("div", {}, [pill(d.kind_label)].concat(dealPills(d).slice(1))));
+      box.appendChild(h("p", { class: "summary", style: "margin-top:8px" }, d.summary));
+      box.appendChild(h("div", { class: "card" }, [h("span", { class: "k" }, "Next step"), h("div", { class: "t" }, next.text), h("div", { class: "row-btns tap", style: "align-items:center" }, (next.actions || []).map(function(a, i) {
+        return h("button", { class: "btn" + (i === 0 ? " pri" : ""), onclick: function() { if (a.action === "fill") openFill(d.id, null, null); else chatWith(a.message || ("About the deal at " + d.short + ": ")); } }, a.label);
+      })), h("div", { class: "sub" }, DEAL_GUARD)]));
+      box.appendChild(h("h2", { class: "sec" }, "Key dates"));
+      box.appendChild(r.tasks && r.tasks.length ? h("div", { class: "list" }, r.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "No dates yet. Add the irrevocable, condition and completion dates under Fill in the rest."));
+      if (d.forms && d.forms.length) { box.appendChild(h("h2", { class: "sec" }, "Forms")); box.appendChild(h("div", { class: "list" }, d.forms.map(dealFormRow))); }
+      box.appendChild(h("h2", { class: "sec" }, "Facts"));
+      var rows = [];
+      (r.facts || []).forEach(function(g) {
+        rows.push(h("tr", {}, h("td", { colspan: "2", class: "k", style: "padding-top:10px" }, g.group)));
+        g.facts.forEach(function(f) {
+          var tr = h("tr", { role: "button", tabindex: "0", "aria-label": f.label + ": " + (f.value ? (f.display || f.value) : "missing, tap to fill in"), style: "cursor:pointer", onclick: function() { openFill(d.id, f.key, null); }, onkeydown: function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFill(d.id, f.key, null); } } },
+            [h("td", {}, f.label + (f.required ? "" : " (optional)")), h("td", { style: "text-align:right" + (f.missing ? ";color:var(--amber)" : "") }, f.value ? (f.display || f.value) : (f.missing ? "— missing" : "—"))]);
+          rows.push(tr);
+        });
+      });
+      box.appendChild(h("div", { class: "card" }, [h("table", { class: "facts" }, rows), h("div", { class: "sub" }, "Tap a line to change it. Everything here came from you, your client records or the MLS® listing.")]));
+      box.appendChild(h("h2", { class: "sec" }, "Documents"));
+      box.appendChild(r.documents && r.documents.length ? h("div", { class: "list" }, r.documents.map(function(doc) { return docRow(doc); })) : h("div", { class: "empty" }, "No deal sheet yet. Ask in Chat: \"prefill the APS for " + d.short + "\"."));
+      box.appendChild(h("h2", { class: "sec" }, "Notes"));
+      box.appendChild(r.notes && r.notes.length ? h("div", { class: "list" }, r.notes.map(function(n) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "body" }, n.text), h("div", { class: "sub" }, String(n.created_at).slice(0, 10))])]); })) : h("div", { class: "empty" }, "None."));
+      var st = h("select", { "aria-label": "Deal status", class: "chip" }, ["draft", "offer", "conditional", "firm", "closed", "dead"].map(function(s) { return h("option", { value: s, selected: s === d.status ? "selected" : null }, s.charAt(0).toUpperCase() + s.slice(1)); }));
+      var stNote = h("span", { class: "note", role: "status" });
+      st.onchange = function() { api("/api/deals/" + d.id + "/status", { status: st.value }).then(function(x) { if (x.ok) { stNote.textContent = "Status: " + x.status_label; render(); } else stNote.textContent = x.error || "Couldn't change the status."; }); };
+      box.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:12px" }, [h("label", { for: "", class: "sub" }, "Status"), st, stNote]));
+      box.appendChild(h("button", { class: "btn block", style: "margin-top:12px", onclick: function() { chatWith("About the deal at " + d.short + ": "); } }, "Ask NRG Agent about " + d.short));
+    });
+  }
+  /* Fill page: state.tab = "dealfill" (UX spec Screen 4; Phase 1 = the facts form, no refill step) */
+  function renderDealFill(view) {
+    var id = state.dealId;
+    view.appendChild(h("button", { class: "back", onclick: function() { state.tab = "clients"; state.seg = "deals"; render(); } }, "‹ Back"));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(box); focusBack(view);
+    api("/api/deals/" + id).then(function(r) {
+      box.innerHTML = "";
+      if (!r.ok) { box.appendChild(h("div", { class: "msg err" }, r.error || "This deal isn't here any more.")); return; }
+      var d = r.deal, c = r.counts, formName = d.kind === "buy" ? "Agreement of Purchase and Sale" : d.kind === "lease" ? "lease agreement" : "Listing Agreement";
+      view.querySelector(".back").textContent = "‹ " + d.short;
+      box.appendChild(h("div", { class: "hello" }, "Fill in the rest"));
+      box.appendChild(h("p", { class: "summary" }, (c.missing.length ? c.missing.length + " facts the " + formName + " needs. Skip anything you don't have yet." : "Nothing is missing. Change any line below and save.")));
+      box.appendChild(h("div", { class: "prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(c.facts_total), "aria-valuenow": String(c.facts_filled), "aria-label": c.facts_filled + " of " + c.facts_total + " facts" }, h("i", { style: "width:" + (c.facts_total ? Math.round(100 * c.facts_filled / c.facts_total) : 0) + "%" })));
+      box.appendChild(h("div", { class: "sub", style: "margin:-8px 0 12px" }, c.facts_filled + " of " + c.facts_total));
+      var inputs = {}, errs = {}, all = [];
+      (r.facts || []).forEach(function(g) { g.facts.forEach(function(f) { if (f.missing || f.key === state.fillFocus || (!f.value && !f.required && f.group !== "Brokerage" && state.fillFocus === null && false)) all.push(f); }); });
+      if (!all.length) (r.facts || []).forEach(function(g) { g.facts.forEach(function(f) { if (f.group !== "Brokerage") all.push(f); }); });
+      var groups = []; all.forEach(function(f) { var g = groups.filter(function(x) { return x.group === f.group; })[0]; if (!g) { g = { group: f.group, facts: [] }; groups.push(g); } g.facts.push(f); });
+      groups.sort(function(a, b) { return (a.group === "Brokerage" ? 1 : 0) - (b.group === "Brokerage" ? 1 : 0); });
+      var seq = 0, total = all.length;
+      groups.forEach(function(g) {
+        box.appendChild(h("h2", { class: "sec" }, g.group === "Brokerage" ? "Your brokerage" : g.group));
+        if (g.group === "Brokerage") box.appendChild(h("div", { class: "sub", style: "margin-bottom:8px" }, "Saved to your profile. You won't be asked again."));
+        g.facts.forEach(function(f) {
+          seq++; var fid = "f_" + f.key, last = seq === total, hint = last ? "done" : "next", el;
+          var label = f.type === "money" && !/\(\$\)/.test(f.label) ? f.label + " ($)" : f.label;
+          if (f.type === "select") el = h("select", { id: fid }, [h("option", { value: "" }, "Choose…")].concat((f.options || []).map(function(o) { return h("option", { value: o, selected: f.value === o ? "selected" : null }, o); })));
+          else if (f.type === "textarea") { el = h("textarea", { id: fid, rows: "2", enterkeyhint: hint, style: "border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 13px;font-size:16px;font-family:inherit" }); el.value = f.value || ""; }
+          else el = h("input", Object.assign({ id: fid, value: f.type === "datetime" ? String(f.value || "").replace(" ", "T") : (f.value || ""), enterkeyhint: hint, autocomplete: "off" },
+            f.type === "money" ? { inputmode: "decimal" } : f.type === "number" ? { inputmode: "numeric" } : f.type === "tel" ? { type: "tel" } : f.type === "email" ? { type: "email", autocapitalize: "off" } : f.type === "date" ? { type: "date" } : f.type === "datetime" ? { type: "datetime-local" } : { type: "text", autocapitalize: /name/i.test(f.label) ? "words" : "sentences" }));
+          inputs[f.key] = el;
+          var err = h("div", { class: "error", style: "color:var(--red);font-size:13px;display:none" }); errs[f.key] = err;
+          box.appendChild(h("div", { class: "field" }, [h("label", { for: fid }, label), el, f.note ? h("div", { class: "sub" }, f.note) : null, err]));
+          if (f.key === state.fillFocus) setTimeout(function() { el.focus(); }, 80);
+        });
+      });
+      var note = h("div", { class: "note", role: "status", style: "margin-top:8px" });
+      var validate = function() {
+        var today = localDate(0);
+        if (inputs.irrevocable_at && inputs.irrevocable_at.value && inputs.irrevocable_at.value.slice(0, 10) < today) { errs.irrevocable_at.textContent = "That's already passed. Still use it?"; errs.irrevocable_at.style.display = ""; } else if (errs.irrevocable_at) errs.irrevocable_at.style.display = "none";
+        var price = Number(inputs.price ? inputs.price.value : d.price) || 0, dep = Number(inputs.deposit_amount ? inputs.deposit_amount.value : 0) || 0;
+        if (inputs.deposit_amount && dep && price && dep > price) { errs.deposit_amount.textContent = "Deposit is higher than the price. Still use it?"; errs.deposit_amount.style.display = ""; } else if (errs.deposit_amount) errs.deposit_amount.style.display = "none";
+      };
+      Object.keys(inputs).forEach(function(k) { inputs[k].addEventListener("input", validate); });
+      var save = function(btn, after) {
+        validate();
+        var facts = {}; Object.keys(inputs).forEach(function(k) { facts[k] = inputs[k].value; });
+        btn.disabled = true; note.textContent = "Saving…";
+        api("/api/deals/" + id + "/facts", { facts: facts }).then(function(x) {
+          btn.disabled = false;
+          if (!x.ok) { note.textContent = (x.error || "Couldn't save.") + " Your entries are still here."; return; }
+          note.textContent = "Saved. " + x.facts_filled + " of " + x.facts_total + " facts on file.";
+          after();
+        }).catch(function() { btn.disabled = false; note.textContent = "Couldn't save: no connection. Your entries are still here."; });
+      };
+      var b1 = h("button", { class: "btn block pri", style: "margin-top:14px" }, "Save"); b1.onclick = function() { save(b1, function() { state.tab = "clients"; state.seg = "deals"; render(); }); };
+      var b2 = h("button", { class: "btn block", style: "margin-top:8px" }, "Save for later"); b2.onclick = function() { save(b2, function() { if (state.dealFrom === "chat") { state.dealId = null; go("chat"); } else { state.tab = "clients"; state.seg = "deals"; render(); } }); };
+      box.appendChild(b1); box.appendChild(b2); box.appendChild(note);
+      box.appendChild(h("p", { class: "note", style: "margin-top:10px" }, "Nothing is sent by saving. " + DEAL_GUARD));
+    });
+  }
   function docRow(d, onChange) {
     return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, d.title), h("div", { class: "sub" }, (FORMAT_LABEL[d.format] || d.format) + " · " + (d.kind || "document") + (d.client ? " · " + d.client : "") + " · " + String(d.created_at).slice(0, 10) + (d.size ? " · " + kb(d.size) : ""))]),
-      h("div", { class: "row-btns" }, [h("a", { class: "btn", href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"), onChange ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + d.title + "\"?")) return; api("/api/documents/" + d.id + "/delete", {}).then(function() { onChange(); }); } }, "Delete") : null])]);
+      h("div", { class: "row-btns" }, [docLink("btn", d, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"), onChange ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + d.title + "\"?")) return; api("/api/documents/" + d.id + "/delete", {}).then(function() { onChange(); }); } }, "Delete") : null])]);
   }
-  function docCard(d, stats) {
+  function eventCard(c) {
+    var e = c.event || {}, note = h("span", { class: "note" }), provs = c.providers || [];
+    var when = String(e.start_at || "").slice(0, 10) + " · " + String(e.start_at || "").slice(11, 16) + "–" + (String(e.end_at || "").slice(0, 10) === String(e.start_at || "").slice(0, 10) ? String(e.end_at || "").slice(11, 16) : String(e.end_at || "").replace(" ", " "));
+    var label = function(p) { return p === "google" ? "Google" : "Outlook"; };
+    var btns = (c.done ? [] : provs).map(function(p) { var b = h("button", { class: "btn pri", onclick: function() {
+      b.disabled = true; note.textContent = "Saving…";
+      var body = { provider: p, title: e.title, date: String(e.start_at).slice(0, 10), start: String(e.start_at).slice(11, 16), end: String(e.end_at).slice(0, 10) === String(e.start_at).slice(0, 10) ? String(e.end_at).slice(11, 16) : undefined, duration_min: String(e.end_at).slice(0, 10) === String(e.start_at).slice(0, 10) ? undefined : Math.round((Date.parse(String(e.end_at).replace(" ", "T") + ":00Z") - Date.parse(String(e.start_at).replace(" ", "T") + ":00Z")) / 60000), location: e.location || "", notes: e.notes || "", client_id: e.client_id || null };
+      api(e.event_id ? "/api/calendar/events/" + e.event_id + "/update" : "/api/calendar/events", body).then(function(d) {
+        if (d.ok) { c.done = true; e.event_id = d.event_id; note.textContent = (d.updated ? "Updated in " : "Added to ") + label(d.provider) + "."; b.textContent = d.updated ? "Updated" : "Added"; }
+        else { b.disabled = false; note.textContent = d.error || "Couldn't save it."; }
+      }); } }, (e.event_id ? "Update in " : "Add to ") + label(p)); return b; });
+    return h("div", { class: "card" }, [h("span", { class: "k" }, (e.event_id ? "Change event" : "Calendar event") + (e.client ? " · " + e.client : "")), h("div", { class: "t" }, e.title || ""), h("div", { class: "sub" }, when + (e.location ? " · " + e.location : "")),
+      e.notes ? h("div", { class: "body" }, e.notes) : null,
+      h("div", { class: "row-btns", style: "align-items:center" }, btns.concat([note])),
+      provs.length ? h("div", { class: "sub" }, "Nothing is on your calendar until you tap. No one is invited.") : h("div", { class: "sub" }, "Connect Outlook or Google under More to add events.")]);
+  }
+  function docCard(d, stats, c) {
     var note = h("span", { class: "note" });
+    var comps = c && Array.isArray(c.comparables) ? c.comparables.slice(0, 12) : [];
+    var compKids = []; comps.forEach(function(x, i) { var label = x.address + (x.mls ? " (MLS® " + x.mls + ")" : ""); if (i) compKids.push(" · "); compKids.push(x.url ? h("a", { href: x.url, target: "_blank", rel: "noopener" }, label) : label); });
+    var extra = [d.version > 1 ? h("div", { class: "sub" }, "Version " + d.version + (c && c.revised ? " · Revised: " + c.revised : "")) : null, compKids.length ? h("div", { class: "sub" }, ["Comparables: "].concat(compKids)) : null];
     return h("div", { class: "card" }, [h("span", { class: "k" }, (FORMAT_LABEL[d.format] || d.format) + " · " + (d.kind === "cma" ? "CMA" : d.kind || "document") + (d.client ? " · " + d.client : "")), h("div", { class: "t" }, d.title),
       stats ? h("div", { class: "sub" }, "Suggested range " + money(stats.range_low) + " – " + money(stats.range_high) + " · median sold " + money(stats.median) + " · " + stats.n + " comparables" + (stats.avg_dom != null ? " · " + stats.avg_dom + " days on market" : "")) : null,
+      extra[0], extra[1],
       h("div", { class: "sub" }, d.name + (d.size ? " · " + kb(d.size) : "")),
-      h("div", { class: "row-btns", style: "align-items:center" }, [h("a", { class: "btn pri", href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"),
+      h("div", { class: "row-btns", style: "align-items:center" }, [docLink("btn pri", d, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"),
         h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = "Email the document \"" + d.title + "\" (id " + d.id + ") to " + (d.client || ""); ta.focus(); } }, 60); } }, "Email it"), note])]);
   }
   function renderDocs(view) {
@@ -830,7 +1171,7 @@ function agentAppClient() {
       else if (d.owner) remoteBox.appendChild(setupForm("library", function() { load(); }));
       if (!d.files.length) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, q.value.trim() ? "Nothing matches." : "Nothing uploaded yet.")); return; }
       d.files.forEach(function(f) { list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, f.title), h("div", { class: "sub" }, [f.source, f.category, f.name !== f.title ? f.name : null, f.size ? Math.round(f.size / 1024) + " KB" : null, f.by ? "added by " + f.by : null].filter(Boolean).join(" · "))]),
-        h("div", { class: "row-btns" }, [h("a", { class: "btn", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), /^lib:/.test(f.id) && (f.mine || d.owner) ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + f.title + "\"?")) return; api("/api/library/" + f.id + "/delete", {}).then(function(r) { note.textContent = r.error || "Deleted."; load(); loadSetup(); }); } }, "Delete") : null])])); });
+        h("div", { class: "row-btns" }, [isOwnUrl(f.url) ? docLink("btn", { url: f.url, title: f.title, name: f.name, size: f.size }, "Open") : h("a", { class: "btn", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), /^lib:/.test(f.id) && (f.mine || d.owner) ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + f.title + "\"?")) return; api("/api/library/" + f.id + "/delete", {}).then(function(r) { note.textContent = r.error || "Deleted."; load(); loadSetup(); }); } }, "Delete") : null])])); });
     }); };
     q.oninput = function() { clearTimeout(q._t); q._t = setTimeout(load, 300); };
     var upBtn = h("button", { class: "btn pri", onclick: function() { pickFile(".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.csv,.zip", function(f) { var title = window.prompt("Name this document as clients should see it:", f.name.replace(/\.[a-z0-9]+$/i, "")); if (title === null) return; note.textContent = "Uploading…"; putFile("/api/library/file?name=" + encodeURIComponent(f.name) + "&title=" + encodeURIComponent(title.trim() || f.name), f, f.type).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) { load(); loadSetup(); } }); }); } }, "Upload a file");
@@ -994,7 +1335,7 @@ function agentAppClient() {
       view.appendChild(h("div", { class: "card" }, [h("div", { class: "t" }, k.name + (k.tagline ? " · " + k.tagline : "")), k.rationale ? h("div", { class: "body" }, k.rationale) : null,
         h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, Object.keys(k.palette).map(function(key) { return h("span", { class: "pill", style: "background:" + k.palette[key].hex + ";color:" + (key === "surface" || key === "muted" ? "#111" : "#fff") + ";border:1px solid var(--line)" }, key + " " + k.palette[key].hex); })),
         h("div", { class: "sub" }, "Fonts: " + k.fonts.heading + " for headlines, " + k.fonts.body + " for text."), k.voice && k.voice.length ? h("div", { class: "sub" }, "Voice: " + k.voice.join(" ")) : null,
-        h("div", { class: "row-btns" }, [h("a", { class: "btn", href: "/api/brand/kit", target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open the brand kit page")])]));
+        h("div", { class: "row-btns" }, [docLink("btn", { url: "/api/brand/kit", format: "html", title: "Brand kit" }, "Open the brand kit page")])]));
     }
     /* ----- downloads + saving renders ----- */
     var markRec = b.mark || b.logo;
@@ -1026,13 +1367,417 @@ function agentAppClient() {
     var fNote = h("div", { class: "note", role: "status" }), flist = h("div", { class: "list" });
     (b.files || []).slice().reverse().forEach(function(f) {
       flist.appendChild(h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, f.name), h("div", { class: "sub" }, f.kind + (f.size ? " · " + Math.round(f.size / 1024) + " KB" : "") + (f.at ? " · " + String(f.at).slice(0, 10) : ""))]),
-        h("a", { class: "btn", href: bu(f.url), target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"),
+        docLink("btn", { url: bu(f.url), name: f.name, title: f.name, size: f.size }, "Open"),
         owner ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Delete " + f.name + "?")) return; api("/api/brand/file/delete", { name: f.name }).then(function(r) { fNote.textContent = r.error || "Deleted."; if (r.ok) refresh(r); }); } }, "Delete") : null]));
     });
     if (!(b.files || []).length) flist.appendChild(h("div", { class: "empty", style: "padding:12px" }, "Nothing uploaded yet."));
     view.appendChild(flist);
     if (owner) view.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:8px" }, [h("button", { class: "btn", onclick: function() { pickFile(".png,.jpg,.jpeg,.webp,.gif,.svg,.pdf,.ttf,.otf,.woff,.woff2,.zip,.ai,.eps", function(f) { fNote.textContent = "Uploading…"; var ext = safeName(f.name).split(".").pop(); putFile("/api/brand/file?kind=" + (/^(ttf|otf|woff|woff2)$/.test(ext) ? "font" : "file") + "&name=" + encodeURIComponent(safeName(f.name)), f, f.type).then(function(r) { fNote.textContent = r.error || "Saved."; if (r.ok) refresh(r); }); }); } }, "Add a file (fonts, brand guide, logo variants)"), fNote]));
     view.appendChild(h("p", { class: "note", style: "margin-top:14px" }, "Everything here is used by NRG Agent when it writes and sends for you; nothing is shared with anyone else."));
+  }
+
+  /* ---------- 2026-11-24 (UX spec _team/reports/2026-11-23-nrg-agent-app-ux-spec.md): sheet + toast, document viewer (B8), quiet refresh +
+     update bar (B9), inbox archive (B10), hand a client to a teammate (Q2), Team page (Q1). Same vocabulary as the rest of the app. */
+  var ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+  var ICON_EXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  var ICON_ARCHIVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>';
+
+  /* ----- sheet stack: one bottom sheet or full-screen viewer at a time; Back / Escape / Close all close it ----- */
+  var sheetOpen = null;
+  function openSheet(kind, content, opts) {
+    opts = opts || {};
+    var opener = sheetOpen ? sheetOpen.opener : document.activeElement;
+    if (sheetOpen) { sheetOpen.el.remove(); if (sheetOpen.onClose) sheetOpen.onClose(); sheetOpen = null; try { window.history.replaceState({ nrgSheet: kind }, ""); } catch (e) { /* ignore */ } }
+    else { try { window.history.pushState({ nrgSheet: kind }, ""); } catch (e) { /* ignore */ } }
+    var el = kind === "viewer" ? content : h("div", { class: "sheet-back", onclick: function(e) { if (e.target === el) dismissSheet(); } },
+      h("div", { class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": opts.label || "" }, [h("div", { class: "handle", "aria-hidden": "true" }), content]));
+    document.body.appendChild(el);
+    app.inert = true;
+    sheetOpen = { kind: kind, el: el, opener: opener, onClose: opts.onClose || null };
+    setTimeout(function() { var f = el.querySelector(opts.focus || "button:not([disabled]), [href], input, select, textarea"); if (f) f.focus(); }, 30);
+    return el;
+  }
+  function closeSheet() {
+    if (!sheetOpen) return;
+    var s = sheetOpen; sheetOpen = null;
+    s.el.remove(); app.inert = false;
+    if (s.onClose) s.onClose();
+    if (s.opener && s.opener.focus && document.contains(s.opener)) s.opener.focus();
+  }
+  function dismissSheet() { if (!sheetOpen) return; if (window.history.state && window.history.state.nrgSheet) window.history.back(); else closeSheet(); }
+  window.addEventListener("popstate", function() { if (sheetOpen) closeSheet(); });
+  document.addEventListener("keydown", function(e) { if (e.key === "Escape" && sheetOpen) dismissSheet(); });
+
+  /* ----- toast: 5 s, one at a time, optional Undo ----- */
+  var toastEl = null, toastTimer = null;
+  function toast(text, undoFn) {
+    if (toastEl) toastEl.remove(); clearTimeout(toastTimer);
+    var t = h("div", { class: "toast", role: "status" }, [h("span", {}, text), undoFn ? h("button", { onclick: function() { t.remove(); toastEl = null; clearTimeout(toastTimer); undoFn(); } }, "Undo") : null]);
+    if (state.tab === "chat") t.classList.add("attop");
+    document.body.appendChild(t); toastEl = t;
+    toastTimer = setTimeout(function() { if (toastEl === t) { t.remove(); toastEl = null; } }, 5000);
+  }
+
+  /* ----- B8: documents open inside the app with Close; PDFs through PDF.js ----- */
+  var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  var pdfjsPromise = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (!pdfjsPromise) pdfjsPromise = new Promise(function(res, rej) {
+      var s = document.createElement("script"); s.src = PDFJS + "pdf.min.js"; s.async = true;
+      s.onload = function() { if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; res(window.pdfjsLib); } else { pdfjsPromise = null; rej(new Error("PDF.js missing")); } };
+      s.onerror = function() { pdfjsPromise = null; rej(new Error("PDF.js didn't load")); };
+      document.head.appendChild(s);
+    });
+    return pdfjsPromise;
+  }
+  function docFormat(d) {
+    var f = String(d.format || "").toLowerCase();
+    if (!f) { var m = /\.([a-z0-9]+)(?:$|[?#])/i.exec(d.name || "") || /\.([a-z0-9]+)(?:$|[?#])/i.exec(d.url || ""); f = m ? m[1].toLowerCase() : ""; }
+    if (!f && /\/api\/brand\/kit$/.test(d.url || "")) f = "html";
+    return f === "htm" ? "html" : f === "jpeg" ? "jpg" : f;
+  }
+  /* A same-origin link that opens in the viewer; the href stays for long-press and middle-click. */
+  function docLink(cls, d, label, style) {
+    return h("a", { class: cls, href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" + (style ? ";" + style : ""), onclick: function(e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); openDoc(d); } }, label);
+  }
+  function isOwnUrl(u) { return /^\/(?!\/)/.test(String(u || "")); }
+  function openDoc(d) {
+    var fmt = docFormat(d), title = d.title || d.name || "Document";
+    var label = { pdf: "PDF", docx: "Word", doc: "Word", pptx: "PowerPoint", ppt: "PowerPoint", html: "Web page", png: "Image", jpg: "Image", gif: "Image", webp: "Image", svg: "Image" }[fmt] || (fmt ? fmt.toUpperCase() : "File");
+    var sub = h("div", { class: "s" }, label + (d.size ? " · " + kb(d.size) : ""));
+    var body = h("div", { class: "vbody" }), blob = null, blobWait = null;
+    var fetchBlob = function() { if (!blobWait) blobWait = fetch(d.url, { credentials: "same-origin" }).then(function(r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.blob(); }).then(function(b) { blob = b; return b; }); return blobWait; };
+    var name = d.name || (title.replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-") || "document") + (fmt ? "." + fmt : "");
+    var share = function() {
+      var fallback = function() { var a = h("a", { href: d.download || d.url, download: name }); document.body.appendChild(a); a.click(); a.remove(); };
+      var file = null;
+      try { file = blob ? new File([blob], name, { type: blob.type || "application/octet-stream" }) : null; } catch (e) { file = null; }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: title }).catch(function(e) { if (!e || e.name !== "AbortError") fallback(); });
+      else fallback();
+    };
+    var titleId = "vt" + Date.now();
+    var shareBtn = h("button", { class: "vbtn", "aria-label": "Share or save", html: ICON_SHARE, onclick: share });
+    var v = h("div", { class: "viewer", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId }, [
+      h("div", { class: "vbar" }, [h("button", { class: "vbtn", "aria-label": "Close", html: ICON_X, onclick: dismissSheet }), h("div", { class: "vtitle" }, [h("div", { class: "t", id: titleId }, title), sub]), shareBtn]), body]);
+    openSheet("viewer", v, { focus: ".vbtn" });
+    var stateCard = function(t, s, btns) { body.innerHTML = ""; body.appendChild(h("div", { class: "vstate" }, [h("div", { class: "t" }, t), s ? h("div", { class: "sub" }, s) : null, btns && btns.length ? h("div", { class: "row-btns" }, btns) : null])); };
+    var shareCta = function() { return h("button", { class: "btn pri", onclick: share }, "Share or save"); };
+    if (fmt === "pdf") { viewPdf(d, v, body, sub, fetchBlob, stateCard, shareCta); return; }
+    fetchBlob().catch(function() { /* share falls back to a download */ });
+    if (fmt === "html") { body.appendChild(h("iframe", { class: "vhtml", src: d.url, sandbox: "allow-same-origin", title: title })); sub.textContent = "Web page"; return; }
+    if (["png", "jpg", "gif", "webp", "svg"].indexOf(fmt) >= 0) { body.appendChild(h("img", { class: "vimg", src: d.url, alt: title })); return; }
+    var word = fmt === "docx" || fmt === "doc", ppt = fmt === "pptx" || fmt === "ppt";
+    var convert = d.id && /^\/api\/documents\/\d+\/file/.test(d.url || "") ? h("button", { class: "btn", onclick: function(e) {
+      var b = e.currentTarget; b.disabled = true; b.textContent = "Making the PDF…";
+      api("/api/documents/" + d.id + "/convert", { format: "pdf" }).then(function(r) { if (r.ok && r.doc) { closeSheet(); try { window.history.replaceState({}, ""); } catch (x) { /* ignore */ } openDoc(r.doc); } else { b.disabled = false; b.textContent = "Make a PDF version"; toast(r.error || "Couldn't make the PDF."); } });
+    } }, "Make a PDF version") : null;
+    stateCard(word ? "Word files open in your phone's apps." : ppt ? "PowerPoint files open in your phone's apps." : "This file opens in your phone's apps.", "Tap Share or save, then pick " + (word ? "Word" : ppt ? "PowerPoint" : "an app") + ", Files or Mail.", [shareCta(), convert]);
+  }
+  function viewPdf(d, v, body, sub, fetchBlob, stateCard, shareCta) {
+    var status = h("div", { class: "note", role: "status", style: "text-align:center" }, "Opening the PDF…");
+    body.appendChild(h("div", { class: "vpage skel", style: "aspect-ratio:8.5/11" })); body.appendChild(status);
+    var done = false, timer = setTimeout(function() { if (!done) fail(); }, 20000);
+    var fail = function() { done = true; clearTimeout(timer); if (!v.isConnected) return; if (navigator.onLine === false) stateCard("You're offline. Open it again when you have a connection.", null, []); else stateCard("Couldn't show this PDF here.", "You can still share it or save it to Files.", [shareCta(), h("button", { class: "btn", onclick: function() { closeSheet(); try { window.history.replaceState({}, ""); } catch (x) { /* ignore */ } openDoc(d); } }, "Try again")]); };
+    Promise.all([loadPdfJs(), fetchBlob()]).then(function(r) { return r[1].arrayBuffer().then(function(buf) { return r[0].getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function(pdf) {
+      if (done || !v.isConnected) return; done = true; clearTimeout(timer);
+      var n = pdf.numPages, zoom = 1, slots = [], pageNow = 1;
+      sub.textContent = "PDF · " + n + (n === 1 ? " page" : " pages");
+      body.innerHTML = "";
+      var pages = h("div", { class: "vpages" }); body.appendChild(pages);
+      var live = h("span", { "aria-live": "polite" }, "");
+      var label = function() { live.textContent = "Page " + pageNow + " of " + n + " · " + Math.round(zoom * 100) + "%"; };
+      var setZoom = function(z) { var top = body.scrollTop / Math.max(1, body.scrollHeight); zoom = z; pages.style.width = (zoom * 100) + "%"; slots.forEach(function(s) { s.free(); }); body.scrollTop = top * body.scrollHeight; label(); check(); };
+      v.appendChild(h("div", { class: "zoom" }, [h("button", { "aria-label": "Zoom out", onclick: function() { if (zoom > 1) setZoom(zoom === 2 ? 1.5 : 1); } }, "−"), live, h("button", { "aria-label": "Zoom in", onclick: function() { if (zoom < 2) setZoom(zoom === 1 ? 1.5 : 2); } }, "+")]));
+      pdf.getPage(1).then(function(p1) {
+        var vp1 = p1.getViewport({ scale: 1 }), ratio = vp1.width + " / " + vp1.height;
+        for (var i = 1; i <= n; i++) (function(i) {
+          var slot = h("div", { class: "vpage", style: "aspect-ratio:" + ratio }), drawn = false, task = null;
+          slot.draw = function() {
+            if (drawn) return; drawn = true;
+            pdf.getPage(i).then(function(p) {
+              var dpr = Math.min(window.devicePixelRatio || 1, 2), w = slot.clientWidth || body.clientWidth, base = p.getViewport({ scale: 1 }), vp = p.getViewport({ scale: w / base.width * dpr });
+              var c = document.createElement("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height); c.setAttribute("role", "img"); c.setAttribute("aria-label", "Page " + i + " of " + n);
+              task = p.render({ canvasContext: c.getContext("2d"), viewport: vp });
+              return task.promise.then(function() { if (drawn) { slot.innerHTML = ""; slot.appendChild(c); } });
+            }).catch(function() { drawn = false; });
+          };
+          slot.free = function() { if (task && task.cancel) { try { task.cancel(); } catch (e) { /* ignore */ } } task = null; drawn = false; var c = slot.querySelector("canvas"); if (c) { c.width = 0; c.height = 0; } slot.innerHTML = ""; };
+          slots.push(slot); pages.appendChild(slot);
+        })(i);
+        check(); label();
+      });
+      /* lazy pages: draw the visible page and one either side, free the rest (iOS canvas memory) */
+      var check = function() {
+        var top = body.scrollTop, hgt = body.clientHeight, best = 1, bestD = Infinity;
+        slots.forEach(function(s, idx) { var y = s.offsetTop - pages.offsetTop, sh = s.offsetHeight, near = y + sh > top - hgt && y < top + 2 * hgt; if (near) s.draw(); else s.free(); var dd = Math.abs(y - top); if (dd < bestD) { bestD = dd; best = idx + 1; } });
+        if (best !== pageNow) { pageNow = best; label(); }
+      };
+      var tick = null; body.addEventListener("scroll", function() { if (tick) return; tick = setTimeout(function() { tick = null; check(); }, 80); }, { passive: true });
+      var lastTap = 0; body.addEventListener("touchend", function(e) { if (e.touches && e.touches.length) return; var t = Date.now(); if (t - lastTap < 300) { setZoom(zoom === 1 ? 2 : 1); lastTap = 0; } else lastTap = t; });
+      body.addEventListener("dblclick", function() { setZoom(zoom === 1 ? 2 : 1); });
+    }).catch(fail);
+  }
+
+  /* ----- B10: archive from the inbox (Today + the chat mail card) ----- */
+  function archiveToastText(n, inOutlook) {
+    if (n === 1) return inOutlook ? "Archived in Outlook too." : "Archived in NRG Agent. It's still in your Outlook inbox.";
+    var kept = n - inOutlook;
+    if (!kept) return n + " archived in Outlook too.";
+    if (kept === n) return n + " archived in NRG Agent. They're still in your Outlook inbox.";
+    return n + " archived. " + kept + (kept === 1 ? " is" : " are") + " still in your Outlook inbox.";
+  }
+  function archiveMail(ids, onUndone) {
+    return api(ids.length === 1 ? "/api/mail/" + encodeURIComponent(ids[0]) + "/archive" : "/api/mail/archive", ids.length === 1 ? {} : { ids: ids }).then(function(r) {
+      if (!r.ok) return r;
+      try { window.localStorage.setItem("agArchiveHint", "1"); } catch (e) { /* ignore */ }
+      var n = ids.length === 1 ? (r.archived || 1) : r.archived, moved = ids.length === 1 ? (r.outlook ? 1 : 0) : (r.outlook || 0);
+      toast(archiveToastText(n, moved), function() { api("/api/mail/unarchive", { ids: ids }).then(function() { if (onUndone) onUndone(); }); });
+      return r;
+    });
+  }
+  /* Swipe left past 96 px or 35 % archives; vertical scroll wins; nothing within 24 px of the left edge (iOS back). */
+  function attachSwipe(wrap, row, onArchive) {
+    var sx = null, sy = 0, dx = 0, lock = null;
+    row.addEventListener("touchstart", function(e) { if (inbox.select) { sx = null; return; } var t = e.touches[0]; if (t.clientX < 24) { sx = null; return; } sx = t.clientX; sy = t.clientY; dx = 0; lock = null; }, { passive: true });
+    row.addEventListener("touchmove", function(e) {
+      if (sx === null) return; var t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+      if (!lock) { if (Math.abs(mx) < 10 && Math.abs(my) < 10) return; lock = Math.abs(mx) > 1.5 * Math.abs(my) && mx < 0 ? "x" : "y"; if (lock === "x") { state.swiping = true; wrap.classList.add("swiping"); } }
+      if (lock !== "x") return; e.preventDefault(); dx = Math.min(0, mx); row.style.transition = "none"; row.style.transform = "translateX(" + dx + "px)";
+    }, { passive: false });
+    var end = function() { if (lock === "x") { row.style.transition = ""; if (-dx > 96 || -dx > 0.35 * wrap.clientWidth) { row.style.transform = "translateX(-100%)"; onArchive(); } else { row.style.transform = ""; setTimeout(function() { wrap.classList.remove("swiping"); }, 200); } } sx = null; lock = null; setTimeout(function() { state.swiping = false; }, 50); };
+    row.addEventListener("touchend", end); row.addEventListener("touchcancel", end);
+  }
+  var inbox = { select: false, picked: {}, err: {} }; /* err: a failed archive keeps the row and says so in it */
+  /* The Inbox section of Today, drawn from the list Today fetched; archive / undo redraw it in place. */
+  function inboxSection(view, items) {
+    var box = h("div", {});
+    var draw = function() {
+      box.innerHTML = "";
+      var head = h("h2", { class: "sec", style: "display:flex;justify-content:space-between;align-items:center;gap:6px" }, ["Inbox"]);
+      var acts = h("span", { style: "display:flex;gap:2px" });
+      if (inbox.select) {
+        acts.appendChild(h("button", { class: "linkbtn", onclick: function() { items.forEach(function(m) { inbox.picked[m.id] = true; }); draw(); } }, "Select all"));
+        acts.appendChild(h("button", { class: "linkbtn", onclick: function() { inbox.select = false; inbox.picked = {}; draw(); } }, "Cancel"));
+      } else {
+        if (items.length >= 2) acts.appendChild(h("button", { class: "linkbtn", onclick: function() { inbox.select = true; inbox.picked = {}; draw(); } }, "Select"));
+        var sync = h("button", { class: "linkbtn", onclick: function() { sync.disabled = true; sync.textContent = "Checking…"; api("/api/mail/sync", {}).then(function() { quietRefresh({ force: true }); }); } }, "Check mail");
+        acts.appendChild(sync);
+      }
+      head.appendChild(acts); box.appendChild(head);
+      var hint = false; try { hint = window.localStorage.getItem("agArchiveHint") !== "1"; } catch (e) { hint = false; }
+      if (hint && items.length && !inbox.select) box.appendChild(h("div", { class: "hintbox" }, "Done means you handled it. Archive means no action needed; it leaves this list."));
+      if (!items.length) { box.appendChild(h("div", { class: "empty" }, "All clear. Nothing new needs you.")); return; }
+      var remove = function(ms, undoBack) { var pos = ms.map(function(m) { return items.indexOf(m); }); items = items.filter(function(m) { return ms.indexOf(m) < 0; }); draw(); return function() { pos.forEach(function(p, k) { items.splice(Math.min(p, items.length), 0, ms[k]); }); draw(); if (undoBack) undoBack(); }; };
+      box.appendChild(h("div", { class: "list" }, items.map(function(m) {
+        return mailRow(m, {
+          done: function(rowNote) { api("/api/mail/" + encodeURIComponent(m.id) + "/status", { status: "done" }).then(function(r) { if (!r.ok) { rowNote.textContent = "Couldn't mark it done: " + (r.error || "try again") + "."; return; } var back = remove([m]); toast("Marked done.", function() { api("/api/mail/" + encodeURIComponent(m.id) + "/status", { status: "new" }).then(function() { back(); }); }); }); },
+          archive: function() { delete inbox.err[m.id]; var back = remove([m]); archiveMail([m.id], function() { back(); }).then(function(r) { if (!r.ok) { inbox.err[m.id] = "Couldn't archive. Try again."; back(); } }); },
+          swipe: true, select: inbox.select, picked: !!inbox.picked[m.id], toggle: function() { inbox.picked[m.id] = !inbox.picked[m.id]; draw(); }, error: inbox.err[m.id] || null
+        });
+      })));
+      if (inbox.select) {
+        var ids = items.filter(function(m) { return inbox.picked[m.id]; }).map(function(m) { return m.id; });
+        box.appendChild(h("div", { class: "selbar" }, [h("span", { class: "n", role: "status" }, ids.length + " selected"), h("button", { class: "btn pri", disabled: !ids.length, onclick: function() {
+          var ms = items.filter(function(m) { return inbox.picked[m.id]; }); inbox.select = false; inbox.picked = {};
+          var back = remove(ms); archiveMail(ids, function() { back(); }).then(function(r) { if (!r.ok) { ms.forEach(function(m) { inbox.err[m.id] = "Couldn't archive. Try again."; }); back(); } });
+        } }, "Archive " + ids.length)]));
+      }
+    };
+    draw(); view.appendChild(box);
+  }
+
+  /* ----- B9: quiet refresh, polling while visible, pull to refresh, push while open, update bar ----- */
+  var fresh = { today: { at: 0, json: null }, clients: { at: 0, json: null }, chat: { at: 0 } };
+  function updatedLine(key) {
+    var t = fresh[key].at ? new Date(fresh[key].at) : new Date();
+    var txt = h("span", { "aria-live": "polite" }, "Updated " + t.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" }));
+    var btn = h("button", { class: "linkbtn", onclick: function() { txt.textContent = "Refreshing…"; quietRefresh({ force: true, label: txt }); } }, "Refresh");
+    return h("div", { class: "updated", "data-updated": key }, [txt, btn]);
+  }
+  function screenKey() { return state.tab === "today" ? "today" : state.tab === "clients" && !state.clientId && !state.dealId && state.seg !== "deals" ? "clients" : state.tab === "chat" ? "chat" : null; }
+  function uiBusy() {
+    var a = document.activeElement;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable)) return true;
+    if (sheetOpen || inbox.select || state.swiping || state.busy) return true;
+    var v = document.getElementById("view"); if (!v) return true;
+    return Array.prototype.some.call(v.querySelectorAll("button, .note"), function(b) { return /(Sending|Checking|Saving|Working|Uploading|Deleting)…$/.test(b.textContent || ""); });
+  }
+  /* Fetch the active screen's data; redraw only when it changed, keeping scroll and any open detail. */
+  function quietRefresh(opts) {
+    opts = opts || {};
+    var key = screenKey(); if (!key || document.visibilityState !== "visible") return;
+    if (!opts.force && Date.now() - fresh[key].at < 20000) return;
+    if (uiBusy() && !opts.label) return;
+    if (key === "chat") {
+      var ta = document.getElementById("chatInput"); if (state.busy || (ta && ta.value.trim())) return;
+      fresh.chat.at = Date.now();
+      api("/api/chat/history").then(function(d) { if (!d.ok || state.tab !== "chat" || state.busy) return; if (JSON.stringify(d.messages) !== JSON.stringify(state.messages)) { state.messages = d.messages; render(); } });
+      return;
+    }
+    var url = key === "today" ? "/api/today" : clientsUrl();
+    api(url).then(function(d) {
+      fresh[key].at = Date.now();
+      if (screenKey() !== key || !d.ok) { if (opts.label) opts.label.textContent = d.ok ? "Updated just now" : (d.error || "Couldn't refresh."); return; }
+      var j = JSON.stringify(d), v = document.getElementById("view");
+      if (j === fresh[key].json || !v || (uiBusy() && !opts.force)) { setUpdated(v, key, opts.label ? "Updated just now" : null); return; }
+      fresh[key].json = j;
+      var top = v.scrollTop, tmp = h("div", {}), ptr = v.querySelector(".ptr");
+      if (key === "today") drawToday(tmp, d); else drawClients(tmp, d);
+      v.replaceChildren.apply(v, Array.prototype.slice.call(tmp.childNodes));
+      if (ptr) v.insertBefore(ptr, v.firstChild); /* the pull indicator and its listeners stay */
+      v.scrollTop = top;
+      setUpdated(v, key, opts.label ? "Updated just now" : null);
+    });
+  }
+  function setUpdated(v, key, text) { var line = v && v.querySelector("[data-updated=" + key + "] span"); if (line) line.textContent = text || "Updated " + new Date(fresh[key].at || Date.now()).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" }); }
+  /* Pull to refresh (touch, Today + Clients list): starts only at the top, prevents default only after 8 px of pull. */
+  function attachPull(view) {
+    var y0 = null, pull = 0, ind = h("div", { class: "ptr", "aria-hidden": "true" }, "Pull to refresh");
+    view.insertBefore(ind, view.firstChild);
+    view.addEventListener("touchstart", function(e) { y0 = view.scrollTop <= 0 && !sheetOpen && !inbox.select ? e.touches[0].clientY : null; pull = 0; }, { passive: true });
+    view.addEventListener("touchmove", function(e) {
+      if (y0 === null) return; var dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || view.scrollTop > 0) { y0 = null; ind.style.height = "0px"; return; }
+      if (dy > 8) { e.preventDefault(); pull = Math.min(72, dy / 2); ind.style.height = pull + "px"; ind.textContent = pull >= 28 ? "Release to refresh" : "Pull to refresh"; }
+    }, { passive: false });
+    view.addEventListener("touchend", function() {
+      if (y0 === null) return; y0 = null;
+      if (pull >= 28) { ind.textContent = "Refreshing…"; ind.style.height = "36px"; var lab = view.querySelector("[data-updated] span"); quietRefresh({ force: true, label: lab || ind }); setTimeout(function() { ind.style.height = "0px"; }, 900); }
+      else ind.style.height = "0px";
+      pull = 0;
+    });
+  }
+  /* New build: /app.js carries AG_APP_BUILD; /api/health says what is live. A window left open on an old build gets the bar. */
+  var BOOT_BUILD = window.AG_APP_BUILD || null, buildCheckedAt = 0, hiddenSince = 0, updLater = false;
+  function checkBuild(reason) {
+    if (!BOOT_BUILD || Date.now() - buildCheckedAt < (reason === "tick" ? 600000 : 30000)) return;
+    buildCheckedAt = Date.now();
+    fetch("/api/health", { cache: "no-store" }).then(function(r) { return r.json(); }).then(function(d) {
+      if (!d || !d.build || d.build === BOOT_BUILD) return;
+      var ta = document.getElementById("chatInput"), typing = (ta && ta.value.trim()) || uiBusy();
+      if (reason === "return-long" && !typing && !sheetOpen) { reloadApp(); return; }
+      if (!updLater) showUpdateBar();
+    }).catch(function() { /* offline: try again later */ });
+  }
+  function reloadApp() { try { var ta = document.getElementById("chatInput"); if (ta && ta.value) window.sessionStorage.setItem("agDraft", ta.value); } catch (e) { /* ignore */ } window.location.reload(); }
+  function showUpdateBar() {
+    if (document.querySelector(".updbar")) return;
+    var bar = h("div", { class: "updbar", role: "status" }, [h("span", {}, "NRG Agent was updated."), h("span", { style: "display:flex;gap:4px" }, [h("button", { class: "btn pri", onclick: reloadApp }, "Reload"), h("button", { class: "btn", onclick: function() { updLater = true; bar.remove(); } }, "Later")])]);
+    if (state.tab === "chat") bar.classList.add("attop");
+    document.body.appendChild(bar);
+  }
+  document.addEventListener("visibilitychange", function() {
+    if (document.visibilityState === "hidden") { hiddenSince = Date.now(); return; }
+    var away = hiddenSince ? Date.now() - hiddenSince : 0; hiddenSince = 0; updLater = false;
+    checkBuild(away > 600000 ? "return-long" : "return");
+    quietRefresh({});
+  });
+  window.addEventListener("focus", function() { checkBuild("return"); quietRefresh({}); });
+  setInterval(function() {
+    if (document.visibilityState !== "visible" || !state.user) return;
+    checkBuild("tick");
+    var key = screenKey(); if (key === "today" && Date.now() - fresh.today.at >= 60000) quietRefresh({}); else if (key === "clients" && Date.now() - fresh.clients.at >= 120000) quietRefresh({});
+  }, 15000);
+  function openUrl(u) {
+    try {
+      var q = new URL(u, window.location.origin).searchParams;
+      if (sheetOpen) dismissSheet();
+      if (q.get("deal") && /^\d+$/.test(q.get("deal"))) { state.tab = "clients"; state.seg = "deals"; state.dealId = parseInt(q.get("deal"), 10); state.clientId = null; render(); return; }
+      if (q.get("client") && /^\d+$/.test(q.get("client"))) { state.tab = "clients"; state.seg = "clients"; state.clientId = parseInt(q.get("client"), 10); render(); return; }
+      go(q.get("tab") || "today");
+    } catch (e) { go("today"); }
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e) {
+    var m = e.data || {};
+    if (m.type === "nrg:push") { checkBuild("push"); quietRefresh({ force: true }); }
+    if (m.type === "nrg:open") openUrl(m.url || "/");
+  });
+
+  /* ----- Q2: hand a client to a teammate ----- */
+  function sinceText(iso) { var ms = Date.now() - new Date(iso).getTime(), m = Math.round(ms / 60000); if (m < 2) return "just now"; if (m < 60) return m + " min ago"; var hh = Math.round(m / 60); if (hh < 24) return hh + " h ago"; var dd = Math.round(hh / 24); return dd === 1 ? "yesterday" : dd + " days ago"; }
+  function shortDate(iso) { return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }); } /* "24 Nov", as the spec writes it */
+  function lastSeenText(iso) {
+    if (!iso) return "invited, not signed in yet";
+    var t = new Date(iso), ms = Date.now() - t.getTime();
+    if (ms < 300000) return "active now";
+    if (t.toDateString() === new Date().toDateString()) return "last seen today " + t.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
+    if (ms < 6 * 86400000) return "last seen " + t.toLocaleDateString("en-CA", { weekday: "short" });
+    return "last seen " + shortDate(iso);
+  }
+  function ownerRow(c, team, onChanged) {
+    var holder = team.holder, sub = holder.me ? (team.assigned_by && team.assigned_at ? "Assigned to you by " + team.assigned_by.first + ", " + shortDate(team.assigned_at) : "You") : holder.name;
+    return h("div", { class: "list", style: "margin-top:10px" }, h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Owner"), h("div", { class: "sub" }, sub)]),
+      team.can_change ? h("button", { class: "btn", onclick: function() { assignSheet(c, team, onChanged); } }, "Change") : null]));
+  }
+  function assignSheet(c, team, onChanged) {
+    var first = c.name.split(" ")[0], pick = team.holder.id, btn, note = h("div", { class: "note" }), group = h("div", { role: "radiogroup", "aria-label": "Hand " + c.name + " to" });
+    var body = h("div", {}, [h("h3", {}, "Hand " + c.name + " to…"), group, note]);
+    var members = [];
+    var paint = function() {
+      group.innerHTML = "";
+      members.forEach(function(m) {
+        var signed = !!m.last_seen_at || m.me, on = m.id === pick;
+        var row = h("button", { class: "radio-row", role: "radio", "aria-checked": on ? "true" : "false", "aria-disabled": signed ? null : "true", onclick: function() { if (!signed) return; pick = m.id; paint(); } }, [h("span", { class: "dot", "aria-hidden": "true" }),
+          h("span", { class: "grow" }, [h("span", { class: "t", style: "display:block" }, (m.me ? "You · " : "") + (m.name || m.email) + " · " + (m.role === "owner" ? "Owner" : "Member")), h("span", { class: "sub", style: "display:block" }, signed ? (m.me ? (m.id === team.holder.id ? "has " + first + " now" : "") : lastSeenText(m.last_seen_at)) : "Can be assigned after they sign in")])]);
+        group.appendChild(row);
+      });
+      var target = members.filter(function(m) { return m.id === pick; })[0];
+      var tname = target ? (target.me ? "you" : (target.name || target.email).split(" ")[0]) : "";
+      note.textContent = !target || pick === team.holder.id ? "" : (target.me ? first + " comes back to your list" : first + " moves to " + tname + "'s list") + " with the notes, open to-dos, waiting drafts and listing alerts that go with " + first + ". Emails stay in the mailbox they arrived in; deals stay with whoever started them." + (target.me ? "" : " You still see " + first + " under Clients → Team.");
+      btn.disabled = !target || pick === team.holder.id;
+      btn.textContent = target && pick !== team.holder.id ? "Hand to " + (target.me ? "me" : tname) : "Hand over";
+    };
+    btn = h("button", { class: "btn pri block", style: "margin-top:12px", disabled: true, onclick: function() {
+      btn.disabled = true; btn.textContent = "Saving…";
+      api("/api/clients/" + c.id + "/assign", { user_id: pick }).then(function(r) { if (!r.ok) { btn.disabled = false; note.textContent = r.error || "Couldn't hand over."; paint(); return; } dismissSheet(); toast(r.text || (c.name + " handed over.")); if (onChanged) onChanged(r); });
+    } }, "Hand over");
+    body.appendChild(btn); body.appendChild(h("button", { class: "btn block", style: "margin-top:8px", onclick: dismissSheet }, "Cancel"));
+    openSheet("assign", body, { label: "Hand " + c.name + " to someone on your team" });
+    api("/api/setup/team").then(function(d) { members = (d.members || []).slice().sort(function(a, b) { return (b.me ? 1 : 0) - (a.me ? 1 : 0); }); paint(); });
+  }
+
+  /* ----- Q1: Team page (More → Team, owners on plans with seats) ----- */
+  function renderTeam(view) {
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…")); view.appendChild(box);
+    var load = function() { loadSetup(function(s) { api("/api/setup/team").then(function(d) { draw(s, d.members || []); }); }); };
+    var draw = function(s, members) {
+      box.innerHTML = "";
+      var seats = (s && s.seats) || { used: members.length, included: members.length, max: members.length }, full = seats.used >= seats.included; /* Rome 2026-11-24: extra seats are not billed yet, so the cap is the included seats */
+      box.appendChild(h("div", { class: "hello" }, "Team"));
+      box.appendChild(h("p", { class: "summary" }, seats.used + " of " + seats.included + " seats used. Each teammate signs in with their own email and connects their own calendar."));
+      box.appendChild(h("div", { class: "prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(seats.included), "aria-valuenow": String(seats.used), "aria-label": "Seats used" }, h("i", { style: "width:" + Math.min(100, Math.round(100 * seats.used / Math.max(1, seats.included))) + "%" })));
+      box.appendChild(h("div", { class: "list" }, members.map(function(m) {
+        var live = m.last_seen_at && Date.now() - new Date(m.last_seen_at).getTime() < 300000;
+        return h("div", { class: "item" }, [h("span", { class: "status-dot" + (m.me || live ? " on" : m.last_seen_at ? "" : " pending") }), h("div", { class: "grow" }, [h("div", { class: "t" }, (m.name || m.email) + (m.me ? " (you)" : "")), h("div", { class: "sub" }, m.email + " · " + (m.role === "owner" ? "Owner" : "Member") + " · " + (m.me ? "active now" : lastSeenText(m.last_seen_at)))]),
+          h("button", { class: "btn", onclick: function() { manageSheet(m, load); } }, "Manage")]);
+      })));
+      var form = h("div", { class: "card", style: "margin-top:12px;display:none" }), note = h("div", { class: "note", role: "status" });
+      var tn = h("input", { id: "tName", autocomplete: "name" }), te = h("input", { id: "tEmail", type: "email", autocomplete: "off" }), send = h("button", { class: "btn pri" }, "Send invite");
+      send.onclick = function() { send.disabled = true; note.textContent = "Sending…"; api("/api/setup/team/invite", { name: tn.value.trim(), email: te.value.trim() }).then(function(r) { send.disabled = false; note.textContent = r.text || r.error || ""; if (r.ok) { tn.value = ""; te.value = ""; load(); } }); };
+      form.appendChild(h("div", { class: "field" }, [h("label", { for: "tName" }, "Name"), tn])); form.appendChild(h("div", { class: "field" }, [h("label", { for: "tEmail" }, "Email"), te]));
+      form.appendChild(h("div", { class: "note" }, "They get an email with sign-in steps. They sign in at app.nrgtech.ca with this email and a 6-digit code; there is no password."));
+      form.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [send])); form.appendChild(note);
+      if (full) box.appendChild(h("p", { class: "note", style: "margin-top:12px" }, "All " + seats.included + " seats are in use."));
+      box.appendChild(h("button", { class: "btn block pri", style: "margin-top:12px", disabled: full, onclick: function() { form.style.display = ""; tn.focus(); } }, "Invite a teammate"));
+      box.appendChild(form);
+    };
+    load();
+  }
+  function manageSheet(m, after) {
+    var nm = h("input", { id: "mName", value: m.name || "", autocomplete: "off" }), note = h("div", { class: "note", role: "status" });
+    var save = h("button", { class: "btn pri", onclick: function() { save.disabled = true; note.textContent = "Saving…"; api("/api/setup/team/rename", { user_id: m.id, name: nm.value.trim() }).then(function(r) { save.disabled = false; note.textContent = r.text || r.error || ""; if (r.ok) { dismissSheet(); toast(r.text || "Saved."); after(); } }); } }, "Save name");
+    var kids = [h("h3", {}, m.name || m.email), h("div", { class: "sub", style: "margin-bottom:10px" }, m.email), h("div", { class: "field" }, [h("label", { for: "mName" }, "Name"), nm]), h("div", { class: "row-btns", style: "align-items:center" }, [save]), note];
+    if (!m.me && m.role !== "owner") {
+      kids.push(h("button", { class: "btn block", style: "margin-top:14px", onclick: function() { note.textContent = "Sending…"; api("/api/setup/team/invite", { name: m.name || "", email: m.email }).then(function(r) { note.textContent = r.text || r.error || ""; }); } }, "Send the invite again"));
+      kids.push(h("button", { class: "btn block", style: "margin-top:8px;color:var(--red);border-color:var(--red)", onclick: function() {
+        if (!window.confirm("Remove " + (m.name || m.email) + " from your team? They're signed out now. Their clients come back to you.")) return;
+        api("/api/setup/team/remove", { user_id: m.id }).then(function(r) { if (r.ok) { dismissSheet(); toast(r.text || "Removed."); after(); } else note.textContent = r.text || r.error || "Couldn't remove."; });
+      } }, "Remove from team"));
+    }
+    openSheet("manage", h("div", {}, kids), { label: "Manage " + (m.name || m.email), focus: "#mName" });
   }
 
   /* ---------- install ---------- */

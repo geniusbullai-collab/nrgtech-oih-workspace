@@ -23,6 +23,30 @@
   "type": "r2_bucket"
  },
  {
+  "name": "GOOGLE_ADS_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_CONVERSION",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_CUSTOMER_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_DEVELOPER_TOKEN",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_REFRESH_TOKEN",
+  "type": "secret_text"
+ },
+ {
   "name": "GOOGLE_MAPS_API_KEY",
   "type": "secret_text"
  },

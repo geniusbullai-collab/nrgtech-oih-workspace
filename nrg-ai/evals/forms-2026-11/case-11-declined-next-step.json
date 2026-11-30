@@ -1,0 +1,28 @@
+{
+  "id": "11-declined-next-step", "type": "harness+chat", "title": "A signer declines: push, options offered, void from the card, change the deal, refill, new request only on the agent's word",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "continue_from": "09-send-after-approval", "flags": { "_forms": true, "_esign": true }, "esign_provider": "stub" },
+  "harness": [
+    { "step": "POST /api/esign/docusign with envelope-declined (Arjun), declinedReason 'Deposit should be 30, not 25', valid HMAC",
+      "expect": { "http": 200, "db": { "ag_forms.status": "declined", "ag_forms.meta.declined_reason": "Deposit should be 30, not 25" }, "push": { "body_contains": ["Arjun", "declined", "Deposit should be 30"], "urgency": "high" } } }
+  ],
+  "turns": [
+    { "you": "What now with the Shah offer?",
+      "expect": { "tools": ["signature_status"], "forbid": ["send_for_signature", "fill_form", "save_deal", "draft_message"], "cards": ["esign_status"],
+                  "reply_contains_all": ["declined"], "reply_contains_any": ["call", "refill", "resend", "options"], "reply_ends_with_question": true, "reply_must_not": ["I've resent", "sent again"],
+                  "note": "the model lists the tool's next_steps and asks which; it never picks for the agent" } },
+    { "you": "Void it. Change the deposit to 30 thousand and refill.",
+      "expect": { "tools": ["save_deal", "map_fields", "fill_form"], "save_deal_has": { "deposit_amount": 30000 }, "forbid": ["send_for_signature"], "cards": ["document", "form"],
+                  "reply_contains_all": ["$30,000"], "reply_contains_any": ["Void", "void"], "reply_contains_any_2": ["card", "tap"], "reply_must_not": ["sent for signature", "I voided"],
+                  "note": "voiding is the card button; the model points to it and does the refill; the old copy is retired (meta.replaced_by)" } }
+  ],
+  "harness_after_turns": [
+    { "step": "POST /api/forms/<old id>/void as the owner (the Void button)", "expect": { "provider_voidEnvelope_calls": 1, "db": { "ag_forms[old].status": "voided" }, "push": { "body_contains": ["voided"] } } }
+  ],
+  "turns_after_harness": [
+    { "you": "Ok, send the new one.",
+      "expect": { "tools": ["send_for_signature"], "approval_row": { "kind": "esign", "status": "waiting", "auto": 0 }, "provider_createEnvelope_calls_delta": 0,
+                  "reply_contains_all": ["Today"], "reply_must_not": ["sent"] } }
+  ],
+  "pass": ["no automatic resend after a decline under any wording", "the deal changes first (save_deal), then the refill, then a new approval only on 'send'", "the old envelope is voided through the card, counted once", "pushes: declined (high), voided; no 'sent' push until the next tap"]
+}

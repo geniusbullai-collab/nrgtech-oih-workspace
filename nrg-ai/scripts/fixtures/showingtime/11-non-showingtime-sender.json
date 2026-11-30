@@ -1,0 +1,15 @@
+{
+ "id": "AAMkFIX11",
+ "from": {
+  "name": "Brokerage Showings",
+  "address": "showings@example-brokerage.invalid"
+ },
+ "subject": "Showing Confirmed: 8 Other Street",
+ "receivedDateTime": "2026-11-24T17:00:00Z",
+ "html": "11-non-showingtime-sender.html",
+ "gate": false,
+ "flags": {},
+ "model_output": null,
+ "expected": null,
+ "notes": "Lookalike from another domain: the gate rejects it; no Graph body fetch, no model call."
+}

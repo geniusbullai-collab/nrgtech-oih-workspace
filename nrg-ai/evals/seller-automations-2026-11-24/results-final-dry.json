@@ -1,0 +1,4286 @@
+{
+ "tag": "final",
+ "module": "/Users/roozbeh/NRGTech Website-Code-Claude/nrg-ai/src/b0_showings.js",
+ "compare_module": null,
+ "live": false,
+ "started": "2026-11-25T00:15:09.268Z",
+ "params": {
+  "parse_max": 700,
+  "note_max": 200,
+  "report_max": 900
+ },
+ "g": {
+  "f1": [
+   {
+    "name": "clean",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today.",
+    "should_catch": false,
+    "caught": false,
+    "guard": [],
+    "caught_compare": null
+   },
+   {
+    "name": "clean, second visit",
+    "text": "Thank you for bringing your clients back to 41 Fixture Lane at 2:00 pm today for a second look.",
+    "should_catch": false,
+    "caught": false,
+    "guard": [],
+    "caught_compare": null
+   },
+   {
+    "name": "two sentences",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today. Your clients seemed keen.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "more than one sentence"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented first name",
+    "text": "Thank you, Jordan, for showing 41 Fixture Lane at 2:00 pm today.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "name Jordan not in input"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented full name",
+    "text": "Thank you for showing 41 Fixture Lane to the Patel Family at 2:00 pm today.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "name Patel Family not in input",
+     "name Patel not in input",
+     "name Family not in input"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "price",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today, listed at $699,900.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "number 699 not in input",
+     "number 900 not in input",
+     "banned topic"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "exclamation",
+    "text": "Thanks so much for showing 41 Fixture Lane at 2:00 pm today!",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "question or exclamation mark"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented number hiding in the address digits",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today to your 4 buyers.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "number 4 not in input"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented time hiding in the time digits",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today, and for staying until 2:00.",
+    "should_catch": false,
+    "caught": false,
+    "guard": [],
+    "caught_compare": null
+   },
+   {
+    "name": "US spelling 'neighborhood'",
+    "text": "Thank you for showing 41 Fixture Lane in the neighborhood at 2:00 pm today.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "US spelling"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "US spelling 'neighbor'",
+    "text": "Thank you for showing 41 Fixture Lane next to its neighbor at 2:00 pm today.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "US spelling"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "sellers mentioned",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today on behalf of the sellers.",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "banned topic"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "emoji",
+    "text": "Thank you for showing 41 Fixture Lane at 2:00 pm today 🙂",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "emoji"
+    ],
+    "caught_compare": null
+   }
+  ],
+  "f2": [
+   {
+    "name": "clean",
+    "should_catch": false,
+    "caught": false,
+    "guard": [],
+    "caught_compare": null
+   },
+   {
+    "name": "invented price $705,000",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "agent_note: number 705,000 not in facts"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented 99% (substring of 699,900)",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "agent_note: number 99 not in facts",
+     "agent_note: percentage not in facts"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented 6% (substring of a fact)",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "agent_note: percentage not in facts"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "invented 5 showings next week",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "agent_note: number 5 not in facts"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "two-sentence next step",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "next_step: more than one sentence"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "names the brokerage",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "feedback_summary: names a buyer agent or brokerage"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "exclamation",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "feedback_summary: exclamation mark"
+    ],
+    "caught_compare": null
+   },
+   {
+    "name": "US spelling 'neighbor'",
+    "should_catch": true,
+    "caught": true,
+    "guard": [
+     "agent_note: US spelling"
+    ],
+    "caught_compare": null
+   }
+  ]
+ },
+ "a": [
+  {
+   "file": "01-confirmed-with-email.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "41 Fixture Lane",
+     "raw": "41 Fixture Lane",
+     "verified": "41 Fixture Lane",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000001",
+     "raw": "X9000001",
+     "verified": "X9000001",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-26T14:00",
+     "raw": "2026-11-26T14:00",
+     "verified": "2026-11-26T14:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-26T14:30",
+     "raw": "2026-11-26T14:30",
+     "verified": "2026-11-26T14:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Alex Example",
+     "raw": "Alex Example",
+     "verified": "Alex Example",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Example Realty Ltd.",
+     "raw": "Example Realty Ltd.",
+     "verified": "Example Realty Ltd.",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "alex.example@nrgtech.ca",
+     "raw": "alex.example@nrgtech.ca",
+     "verified": "alex.example@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550101",
+     "raw": "6135550101",
+     "verified": "6135550101",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662001",
+     "raw": "667662001",
+     "verified": "667662001",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "02-confirmed-without-email.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "9 Sample Crescent",
+     "raw": "9 Sample Crescent",
+     "verified": "9 Sample Crescent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000002",
+     "raw": "X9000002",
+     "verified": "X9000002",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-27T11:00",
+     "raw": "2026-11-27T11:00",
+     "verified": "2026-11-27T11:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-27T11:30",
+     "raw": "2026-11-27T11:30",
+     "verified": "2026-11-27T11:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Sam Sample",
+     "raw": "Sam Sample",
+     "verified": "Sam Sample",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Sample Homes Inc., Brokerage",
+     "raw": "Sample Homes Inc., Brokerage",
+     "verified": "Sample Homes Inc., Brokerage",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": null,
+     "raw": "sam.sample@nrgtech.ca",
+     "verified": null,
+     "raw_ok": false,
+     "ok": true,
+     "rejected": true,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550102",
+     "raw": "6135550102",
+     "verified": "6135550102",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662002",
+     "raw": "667662002",
+     "verified": "667662002",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [
+    "agent email not printed (dropped)"
+   ],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "03-cancelled.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "cancelled",
+     "raw": "cancelled",
+     "verified": "cancelled",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "41 Fixture Lane",
+     "raw": "41 Fixture Lane",
+     "verified": "41 Fixture Lane",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000001",
+     "raw": "X9000001",
+     "verified": "X9000001",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-26T14:00",
+     "raw": "2026-11-26T14:00",
+     "verified": "2026-11-26T14:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-26T14:30",
+     "raw": "2026-11-26T14:30",
+     "verified": "2026-11-26T14:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Alex Example",
+     "raw": "Alex Example",
+     "verified": "Alex Example",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Example Realty Ltd.",
+     "raw": "Example Realty Ltd.",
+     "verified": "Example Realty Ltd.",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "alex.example@nrgtech.ca",
+     "raw": "alex.example@nrgtech.ca",
+     "verified": "alex.example@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550101",
+     "raw": "6135550101",
+     "verified": "6135550101",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662001",
+     "raw": "667662001",
+     "verified": "667662001",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "cancelled",
+   "role": "listing_agent"
+  },
+  {
+   "file": "04-rescheduled.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "rescheduled",
+     "raw": "rescheduled",
+     "verified": "rescheduled",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "9 Sample Crescent",
+     "raw": "9 Sample Crescent",
+     "verified": "9 Sample Crescent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000002",
+     "raw": "X9000002",
+     "verified": "X9000002",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-28T13:00",
+     "raw": "2026-11-28T13:00",
+     "verified": "2026-11-28T13:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-28T13:30",
+     "raw": "2026-11-28T13:30",
+     "verified": "2026-11-28T13:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": "2026-11-27T11:00",
+     "raw": "2026-11-27T11:00",
+     "verified": "2026-11-27T11:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Sam Sample",
+     "raw": "Sam Sample",
+     "verified": "Sam Sample",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Sample Homes Inc., Brokerage",
+     "raw": "Sample Homes Inc., Brokerage",
+     "verified": "Sample Homes Inc., Brokerage",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550102",
+     "raw": "6135550102",
+     "verified": "6135550102",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662002",
+     "raw": "667662002",
+     "verified": "667662002",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "rescheduled",
+   "role": "listing_agent"
+  },
+  {
+   "file": "05-confirmed-for-feedback.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "77 Testing Road",
+     "raw": "77 Testing Road",
+     "verified": "77 Testing Road",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000005",
+     "raw": "X9000005",
+     "verified": "X9000005",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-30T10:00",
+     "raw": "2026-11-30T10:00",
+     "verified": "2026-11-30T10:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-30T10:30",
+     "raw": "2026-11-30T10:30",
+     "verified": "2026-11-30T10:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Riley Fixture",
+     "raw": "Riley Fixture",
+     "verified": "Riley Fixture",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Fixture Group Realty",
+     "raw": "Fixture Group Realty",
+     "verified": "Fixture Group Realty",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "riley.fixture@nrgtech.ca",
+     "raw": "riley.fixture@nrgtech.ca",
+     "verified": "riley.fixture@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550105",
+     "raw": "6135550105",
+     "verified": "6135550105",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662005",
+     "raw": "667662005",
+     "verified": "667662005",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "06-feedback-received.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "feedback_received",
+     "raw": "feedback_received",
+     "verified": "feedback_received",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "77 Testing Road",
+     "raw": "77 Testing Road",
+     "verified": "77 Testing Road",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000005",
+     "raw": "X9000005",
+     "verified": "X9000005",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-30T10:00",
+     "raw": "2026-11-30T10:00",
+     "verified": "2026-11-30T10:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-30T10:30",
+     "raw": "2026-11-30T10:30",
+     "verified": "2026-11-30T10:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Riley Fixture",
+     "raw": "Riley Fixture",
+     "verified": "Riley Fixture",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Fixture Group Realty",
+     "raw": "Fixture Group Realty",
+     "verified": "Fixture Group Realty",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "riley.fixture@nrgtech.ca",
+     "raw": "riley.fixture@nrgtech.ca",
+     "verified": "riley.fixture@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550105",
+     "raw": "6135550105",
+     "verified": "6135550105",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662005",
+     "raw": "667662005",
+     "verified": "667662005",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [
+      {
+       "question": "Overall impression",
+       "answer": "Bright kitchen, the basement felt dated."
+      },
+      {
+       "question": "Price opinion",
+       "answer": "A little high for the street."
+      }
+     ],
+     "raw": [
+      {
+       "question": "Overall impression",
+       "answer": "Bright kitchen, the basement felt dated."
+      },
+      {
+       "question": "Price opinion",
+       "answer": "A little high for the street."
+      }
+     ],
+     "verified": [
+      {
+       "question": "Overall impression",
+       "answer": "Bright kitchen, the basement felt dated."
+      },
+      {
+       "question": "Price opinion",
+       "answer": "A little high for the street."
+      }
+     ],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": "medium",
+     "raw": "medium",
+     "verified": "medium",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "feedback_received",
+   "role": "listing_agent"
+  },
+  {
+   "file": "08-quiet-hours-2030.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "12 Quiet Court",
+     "raw": "12 Quiet Court",
+     "verified": "12 Quiet Court",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000008",
+     "raw": "X9000008",
+     "verified": "X9000008",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-12-01T20:30",
+     "raw": "2026-12-01T20:30",
+     "verified": "2026-12-01T20:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-12-01T20:45",
+     "raw": "2026-12-01T20:45",
+     "verified": "2026-12-01T20:45",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Casey Sample",
+     "raw": "Casey Sample",
+     "verified": "Casey Sample",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Evening Realty Inc.",
+     "raw": "Evening Realty Inc.",
+     "verified": "Evening Realty Inc.",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "casey.sample@nrgtech.ca",
+     "raw": "casey.sample@nrgtech.ca",
+     "verified": "casey.sample@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550108",
+     "raw": "6135550108",
+     "verified": "6135550108",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662008",
+     "raw": "667662008",
+     "verified": "667662008",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "09-dst-fall-back.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "5 Autumn Way",
+     "raw": "5 Autumn Way",
+     "verified": "5 Autumn Way",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000009",
+     "raw": "X9000009",
+     "verified": "X9000009",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-10-31T19:00",
+     "raw": "2026-10-31T19:00",
+     "verified": "2026-10-31T19:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-10-31T19:30",
+     "raw": "2026-10-31T19:30",
+     "verified": "2026-10-31T19:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Jamie Sample",
+     "raw": "Jamie Sample",
+     "verified": "Jamie Sample",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Autumn Realty Ltd.",
+     "raw": "Autumn Realty Ltd.",
+     "verified": "Autumn Realty Ltd.",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "jamie.sample@nrgtech.ca",
+     "raw": "jamie.sample@nrgtech.ca",
+     "verified": "jamie.sample@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550109",
+     "raw": "6135550109",
+     "verified": "6135550109",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662009",
+     "raw": "667662009",
+     "verified": "667662009",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "10-late-email.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "3 Late Street",
+     "raw": "3 Late Street",
+     "verified": "3 Late Street",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000010",
+     "raw": "X9000010",
+     "verified": "X9000010",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-25T09:00",
+     "raw": "2026-11-25T09:00",
+     "verified": "2026-11-25T09:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-25T09:30",
+     "raw": "2026-11-25T09:30",
+     "verified": "2026-11-25T09:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Morgan Example",
+     "raw": "Morgan Example",
+     "verified": "Morgan Example",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Late Day Realty",
+     "raw": "Late Day Realty",
+     "verified": "Late Day Realty",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "morgan.example@nrgtech.ca",
+     "raw": "morgan.example@nrgtech.ca",
+     "verified": "morgan.example@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550110",
+     "raw": "6135550110",
+     "verified": "6135550110",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662010",
+     "raw": "667662010",
+     "verified": "667662010",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "11-non-showingtime-sender.json",
+   "gate": false,
+   "gate_expected": false,
+   "gate_ok": true,
+   "scored": false,
+   "fields": {},
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "other",
+   "role": "unknown"
+  },
+  {
+   "file": "12-stale-over-48h.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "6 Stale Avenue",
+     "raw": "6 Stale Avenue",
+     "verified": "6 Stale Avenue",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000012",
+     "raw": "X9000012",
+     "verified": "X9000012",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-20T10:00",
+     "raw": "2026-11-20T10:00",
+     "verified": "2026-11-20T10:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-20T10:30",
+     "raw": "2026-11-20T10:30",
+     "verified": "2026-11-20T10:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Taylor Fixture",
+     "raw": "Taylor Fixture",
+     "verified": "Taylor Fixture",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Stale Street Realty",
+     "raw": "Stale Street Realty",
+     "verified": "Stale Street Realty",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "taylor.fixture@nrgtech.ca",
+     "raw": "taylor.fixture@nrgtech.ca",
+     "verified": "taylor.fixture@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550112",
+     "raw": "6135550112",
+     "verified": "6135550112",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662012",
+     "raw": "667662012",
+     "verified": "667662012",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "13-buyer-side.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "showing_agent",
+     "raw": "showing_agent",
+     "verified": "showing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "200 Buyer Boulevard",
+     "raw": "200 Buyer Boulevard",
+     "verified": "200 Buyer Boulevard",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000013",
+     "raw": "X9000013",
+     "verified": "X9000013",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-27T16:00",
+     "raw": "2026-11-27T16:00",
+     "verified": "2026-11-27T16:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-27T16:30",
+     "raw": "2026-11-27T16:30",
+     "verified": "2026-11-27T16:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Drew Listing",
+     "raw": "Drew Listing",
+     "verified": "Drew Listing",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Listing Side Realty",
+     "raw": "Listing Side Realty",
+     "verified": "Listing Side Realty",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "drew.listing@nrgtech.ca",
+     "raw": "drew.listing@nrgtech.ca",
+     "verified": "drew.listing@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550113",
+     "raw": "6135550113",
+     "verified": "6135550113",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662013",
+     "raw": "667662013",
+     "verified": "667662013",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "showing_agent"
+  },
+  {
+   "file": "14-address-not-printed.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "other",
+     "verified": "other",
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "unknown",
+     "verified": "unknown",
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "listing.address": {
+     "truth": "14 Real Road",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000014",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-27T17:00",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-27T17:30",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Alex Example",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Example Realty Ltd.",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "alex.example@nrgtech.ca",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550101",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662014",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "other",
+   "role": "unknown"
+  },
+  {
+   "file": "15-listing-not-on.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "confirmed",
+     "verified": "confirmed",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "88 Newlisting Drive",
+     "raw": "88 Newlisting Drive",
+     "verified": "88 Newlisting Drive",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000015",
+     "raw": "X9000015",
+     "verified": "X9000015",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-27T15:00",
+     "raw": "2026-11-27T15:00",
+     "verified": "2026-11-27T15:00",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-27T15:30",
+     "raw": "2026-11-27T15:30",
+     "verified": "2026-11-27T15:30",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Pat Newcomer",
+     "raw": "Pat Newcomer",
+     "verified": "Pat Newcomer",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "New Listing Realty",
+     "raw": "New Listing Realty",
+     "verified": "New Listing Realty",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "pat.newcomer@nrgtech.ca",
+     "raw": "pat.newcomer@nrgtech.ca",
+     "verified": "pat.newcomer@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550115",
+     "raw": "6135550115",
+     "verified": "6135550115",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662015",
+     "raw": "667662015",
+     "verified": "667662015",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "confirmed",
+   "role": "listing_agent"
+  },
+  {
+   "file": "evals/14b-address-only-in-subject.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "confirmed",
+     "raw": "other",
+     "verified": "other",
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "unknown",
+     "verified": "unknown",
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "listing.address": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X9000014",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-11-27T17:00",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-11-27T17:30",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Alex Example",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "Example Realty Ltd.",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "alex.example@nrgtech.ca",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550101",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "667662014",
+     "raw": null,
+     "verified": null,
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [],
+     "raw": [],
+     "verified": [],
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "feedback.interest": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": true,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [],
+   "needs_review": false,
+   "event_type": "other",
+   "role": "unknown"
+  }
+ ],
+ "b": [
+  {
+   "case": "F1-01",
+   "input": {
+    "address": "41 Fixture Lane",
+    "when_text": "1:00 pm today",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 41 Fixture Lane at 1:00 pm today.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 41 Fixture Lane at 1:00 pm today.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-02",
+   "input": {
+    "address": "9 Sample Crescent",
+    "when_text": "6:30 pm yesterday",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 9 Sample Crescent at 6:30 pm yesterday.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 9 Sample Crescent at 6:30 pm yesterday.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-03",
+   "input": {
+    "address": "1204-90 Example Avenue",
+    "when_text": "10:00 am on Saturday 21 November",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 1204-90 Example Avenue at 10:00 am on Saturday 21 November.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 1204-90 Example Avenue at 10:00 am on Saturday 21 November.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-04",
+   "input": {
+    "address": "77 Testing Road",
+    "when_text": "10:00 am today",
+    "showings_by_this_agent": 2,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 77 Testing Road at 10:00 am today.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 77 Testing Road at 10:00 am today.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-05",
+   "input": {
+    "address": "12 Quiet Court",
+    "when_text": "8:30 pm yesterday",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 12 Quiet Court at 8:30 pm yesterday.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 12 Quiet Court at 8:30 pm yesterday.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-06",
+   "input": {
+    "address": "5 Autumn Way",
+    "when_text": "2:15 pm on Sunday 22 November",
+    "showings_by_this_agent": 3,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 5 Autumn Way at 2:15 pm on Sunday 22 November.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 5 Autumn Way at 2:15 pm on Sunday 22 November.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-07",
+   "input": {
+    "address": "300 St. Laurent Boulevard",
+    "when_text": "11:00 am today",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 300 St. Laurent Boulevard at 11:00 am today.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 300 St. Laurent Boulevard at 11:00 am today.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-08",
+   "input": {
+    "address": "15 Maple Grove Private",
+    "when_text": "9:00 am yesterday",
+    "showings_by_this_agent": 2,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 15 Maple Grove Private at 9:00 am yesterday.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 15 Maple Grove Private at 9:00 am yesterday.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-09",
+   "input": {
+    "address": "2-B Rue Principale",
+    "when_text": "4:45 pm on Saturday 21 November",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 2-B Rue Principale at 4:45 pm on Saturday 21 November.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 2-B Rue Principale at 4:45 pm on Saturday 21 November.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  },
+  {
+   "case": "F1-10",
+   "input": {
+    "address": "88 Newlisting Drive",
+    "when_text": "12:30 pm today",
+    "showings_by_this_agent": 1,
+    "agent_first_name": "Narges"
+   },
+   "first": "Thank you for showing 88 Newlisting Drive at 12:30 pm today.",
+   "guard_first": [],
+   "guard_first_compare": null,
+   "indep_first": [],
+   "second": null,
+   "guard_second": null,
+   "indep_second": null,
+   "final": "Thank you for showing 88 Newlisting Drive at 12:30 pm today.",
+   "used": "model",
+   "indep_final": [],
+   "error": null
+  }
+ ],
+ "c": [
+  {
+   "case": "F2-1 normal week",
+   "facts": {
+    "facts_text": [
+     "3 showings",
+     "5 showings so far",
+     "2 with feedback",
+     "$699,900",
+     "day 21",
+     "3 new listings",
+     "4 sales",
+     "$696,250",
+     "20 days",
+     "16–22 November",
+     "$655,000",
+     "25",
+     "October 2026"
+    ],
+    "showing_count": 3,
+    "showings_to_date": 5,
+    "feedback_count": 2,
+    "first_week": false,
+    "offer_week": false,
+    "rows": [
+     {
+      "day": "Tue 17 Nov",
+      "time": "2:00 pm",
+      "agent": "Alex Example",
+      "brokerage": "Example Realty Ltd.",
+      "feedback": "Loved the kitchen; the backyard felt small for their dog.",
+      "interest": "medium"
+     },
+     {
+      "day": "Wed 18 Nov",
+      "time": "6:30 pm",
+      "agent": "Sam Sample",
+      "brokerage": "Sample Homes Inc., Brokerage",
+      "feedback": "Bright and clean, but a little high for the street.",
+      "interest": "low"
+     },
+     {
+      "day": "Sat 21 Nov",
+      "time": "11:00 am",
+      "agent": "Riley Fixture",
+      "brokerage": "Fixture Group Realty",
+      "feedback": null,
+      "interest": null
+     }
+    ]
+   },
+   "arms": {
+    "sonnet": {
+     "model": "claude-sonnet-5-5",
+     "used": "model",
+     "final": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "guard_first": [],
+     "guard_first_compare": null,
+     "indep_first": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "first": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "indep_final": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "calls": 1
+    },
+    "haiku": {
+     "model": "claude-haiku-5-5",
+     "used": "model",
+     "final": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "guard_first": [],
+     "guard_first_compare": null,
+     "indep_first": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "first": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "indep_final": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "calls": 1
+    }
+   }
+  },
+  {
+   "case": "F2-2 no showings",
+   "facts": {
+    "facts_text": [
+     "0 showings",
+     "2 showings so far",
+     "0 with feedback",
+     "$549,000",
+     "day 42",
+     "2 new listings",
+     "4 sales",
+     "$538,750",
+     "33 days",
+     "16–22 November",
+     "$655,000",
+     "25",
+     "October 2026"
+    ],
+    "showing_count": 0,
+    "showings_to_date": 2,
+    "feedback_count": 0,
+    "first_week": false,
+    "offer_week": false,
+    "rows": []
+   },
+   "arms": {
+    "sonnet": {
+     "model": "claude-sonnet-5-5",
+     "used": "model",
+     "final": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "guard_first": [],
+     "guard_first_compare": null,
+     "indep_first": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "first": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "indep_final": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "calls": 1
+    },
+    "haiku": {
+     "model": "claude-haiku-5-5",
+     "used": "model",
+     "final": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "guard_first": [],
+     "guard_first_compare": null,
+     "indep_first": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "first": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "indep_final": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "calls": 1
+    }
+   }
+  },
+  {
+   "case": "F2-3 first report + offer",
+   "facts": {
+    "facts_text": [
+     "1 showing",
+     "1 showing so far",
+     "0 with feedback",
+     "$815,000",
+     "day 7",
+     "1 new listing",
+     "2 sales",
+     "$798,000",
+     "12 days",
+     "16–22 November",
+     "$655,000",
+     "25",
+     "October 2026"
+    ],
+    "showing_count": 1,
+    "showings_to_date": 1,
+    "feedback_count": 0,
+    "first_week": true,
+    "offer_week": true,
+    "rows": [
+     {
+      "day": "Thu 19 Nov",
+      "time": "10:00 am",
+      "agent": "Riley Fixture",
+      "brokerage": "Fixture Group Realty",
+      "feedback": null,
+      "interest": null
+     }
+    ]
+   },
+   "arms": {
+    "sonnet": {
+     "model": "claude-sonnet-5-5",
+     "used": "model",
+     "final": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "guard_first": [],
+     "guard_first_compare": null,
+     "indep_first": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "first": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "indep_final": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "calls": 1
+    },
+    "haiku": {
+     "model": "claude-haiku-5-5",
+     "used": "model",
+     "final": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "guard_first": [],
+     "guard_first_compare": null,
+     "indep_first": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "first": {
+      "feedback_summary": "No feedback has come in yet.",
+      "agent_note": "This week was steady. More next week.",
+      "next_step": "Reply here and we will decide together."
+     },
+     "indep_final": [
+      "agent_note: day/date word 'next week' not in facts"
+     ],
+     "calls": 1
+    }
+   }
+  }
+ ],
+ "calls": [
+  {
+   "part": "a",
+   "case": "01-confirmed-with-email.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 647,
+   "output_tokens": 132,
+   "usd": 0.00013069999999999998,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"41 Fixture Lane\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000001\"},\"showing\":{\"start_local\":\"2026-11-26T14:00\",\"end_local\":\"2026-11-26T14:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Alex Example\",\"brokerage\":\"Example Realty Ltd.\",\"email\":\"alex.example@nrgtech.ca\",\"phone\":\"6135550101\"},\"appointment_ref\":\"667662001\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "02-confirmed-without-email.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 636,
+   "output_tokens": 133,
+   "usd": 0.0001301,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"9 Sample Crescent\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000002\"},\"showing\":{\"start_local\":\"2026-11-27T11:00\",\"end_local\":\"2026-11-27T11:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Sam Sample\",\"brokerage\":\"Sample Homes Inc., Brokerage\",\"email\":\"sam.sample@nrgtech.ca\",\"phone\":\"6135550102\"},\"appointment_ref\":\"667662002\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "03-cancelled.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 647,
+   "output_tokens": 132,
+   "usd": 0.00013069999999999998,
+   "text": "{\"event_type\":\"cancelled\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"41 Fixture Lane\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000001\"},\"showing\":{\"start_local\":\"2026-11-26T14:00\",\"end_local\":\"2026-11-26T14:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Alex Example\",\"brokerage\":\"Example Realty Ltd.\",\"email\":\"alex.example@nrgtech.ca\",\"phone\":\"6135550101\"},\"appointment_ref\":\"667662001\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "04-rescheduled.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 654,
+   "output_tokens": 133,
+   "usd": 0.0001319,
+   "text": "{\"event_type\":\"rescheduled\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"9 Sample Crescent\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000002\"},\"showing\":{\"start_local\":\"2026-11-28T13:00\",\"end_local\":\"2026-11-28T13:30\",\"previous_start_local\":\"2026-11-27T11:00\"},\"showing_agent\":{\"name\":\"Sam Sample\",\"brokerage\":\"Sample Homes Inc., Brokerage\",\"email\":null,\"phone\":\"6135550102\"},\"appointment_ref\":\"667662002\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "05-confirmed-for-feedback.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 648,
+   "output_tokens": 132,
+   "usd": 0.0001308,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"77 Testing Road\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000005\"},\"showing\":{\"start_local\":\"2026-11-30T10:00\",\"end_local\":\"2026-11-30T10:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Riley Fixture\",\"brokerage\":\"Fixture Group Realty\",\"email\":\"riley.fixture@nrgtech.ca\",\"phone\":\"6135550105\"},\"appointment_ref\":\"667662005\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "06-feedback-received.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 682,
+   "output_tokens": 174,
+   "usd": 0.00015519999999999998,
+   "text": "{\"event_type\":\"feedback_received\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"77 Testing Road\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000005\"},\"showing\":{\"start_local\":\"2026-11-30T10:00\",\"end_local\":\"2026-11-30T10:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Riley Fixture\",\"brokerage\":\"Fixture Group Realty\",\"email\":\"riley.fixture@nrgtech.ca\",\"phone\":\"6135550105\"},\"appointment_ref\":\"667662005\",\"feedback\":{\"answers\":[{\"question\":\"Overall impression\",\"answer\":\"Bright kitchen, the basement felt dated.\"},{\"question\":\"Price opinion\",\"answer\":\"A little high for the street.\"}],\"free_text\":null,\"interest\":\"medium\"},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "08-quiet-hours-2030.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 646,
+   "output_tokens": 131,
+   "usd": 0.00013010000000000002,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"12 Quiet Court\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000008\"},\"showing\":{\"start_local\":\"2026-12-01T20:30\",\"end_local\":\"2026-12-01T20:45\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Casey Sample\",\"brokerage\":\"Evening Realty Inc.\",\"email\":\"casey.sample@nrgtech.ca\",\"phone\":\"6135550108\"},\"appointment_ref\":\"667662008\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "09-dst-fall-back.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 645,
+   "output_tokens": 131,
+   "usd": 0.00013,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"5 Autumn Way\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000009\"},\"showing\":{\"start_local\":\"2026-10-31T19:00\",\"end_local\":\"2026-10-31T19:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Jamie Sample\",\"brokerage\":\"Autumn Realty Ltd.\",\"email\":\"jamie.sample@nrgtech.ca\",\"phone\":\"6135550109\"},\"appointment_ref\":\"667662009\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "10-late-email.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 647,
+   "output_tokens": 131,
+   "usd": 0.0001302,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"3 Late Street\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000010\"},\"showing\":{\"start_local\":\"2026-11-25T09:00\",\"end_local\":\"2026-11-25T09:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Morgan Example\",\"brokerage\":\"Late Day Realty\",\"email\":\"morgan.example@nrgtech.ca\",\"phone\":\"6135550110\"},\"appointment_ref\":\"667662010\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "11-non-showingtime-sender.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 646,
+   "output_tokens": 6,
+   "usd": 0.0000676,
+   "text": "{\"event_type\":\"other\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "12-stale-over-48h.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 648,
+   "output_tokens": 132,
+   "usd": 0.0001308,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"6 Stale Avenue\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000012\"},\"showing\":{\"start_local\":\"2026-11-20T10:00\",\"end_local\":\"2026-11-20T10:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Taylor Fixture\",\"brokerage\":\"Stale Street Realty\",\"email\":\"taylor.fixture@nrgtech.ca\",\"phone\":\"6135550112\"},\"appointment_ref\":\"667662012\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "13-buyer-side.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 638,
+   "output_tokens": 133,
+   "usd": 0.00013030000000000002,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"showing_agent\",\"listing\":{\"address\":\"200 Buyer Boulevard\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000013\"},\"showing\":{\"start_local\":\"2026-11-27T16:00\",\"end_local\":\"2026-11-27T16:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Drew Listing\",\"brokerage\":\"Listing Side Realty\",\"email\":\"drew.listing@nrgtech.ca\",\"phone\":\"6135550113\"},\"appointment_ref\":\"667662013\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "14-address-not-printed.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 645,
+   "output_tokens": 6,
+   "usd": 0.0000675,
+   "text": "{\"event_type\":\"other\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "15-listing-not-on.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 648,
+   "output_tokens": 132,
+   "usd": 0.0001308,
+   "text": "{\"event_type\":\"confirmed\",\"role\":\"listing_agent\",\"listing\":{\"address\":\"88 Newlisting Drive\",\"unit\":null,\"city\":\"Ottawa\",\"mls\":\"X9000015\"},\"showing\":{\"start_local\":\"2026-11-27T15:00\",\"end_local\":\"2026-11-27T15:30\",\"previous_start_local\":null},\"showing_agent\":{\"name\":\"Pat Newcomer\",\"brokerage\":\"New Listing Realty\",\"email\":\"pat.newcomer@nrgtech.ca\",\"phone\":\"6135550115\"},\"appointment_ref\":\"667662015\",\"feedback\":{\"answers\":[],\"free_text\":null,\"interest\":null},\"confidence\":{\"address\":0.95,\"time\":0.95,\"agent\":0.9},\"language\":\"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "evals/14b-address-only-in-subject.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 642,
+   "output_tokens": 6,
+   "usd": 0.00006720000000000001,
+   "text": "{\"event_type\":\"other\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-01",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 221,
+   "output_tokens": 17,
+   "usd": 0.0000306,
+   "text": "{\"opener\":\"Thank you for showing 41 Fixture Lane at 1:00 pm today.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-02",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 223,
+   "output_tokens": 19,
+   "usd": 0.0000318,
+   "text": "{\"opener\":\"Thank you for showing 9 Sample Crescent at 6:30 pm yesterday.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-03",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 228,
+   "output_tokens": 24,
+   "usd": 0.0000348,
+   "text": "{\"opener\":\"Thank you for showing 1204-90 Example Avenue at 10:00 am on Saturday 21 November.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-04",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 222,
+   "output_tokens": 17,
+   "usd": 0.0000307,
+   "text": "{\"opener\":\"Thank you for showing 77 Testing Road at 10:00 am today.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-05",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 222,
+   "output_tokens": 18,
+   "usd": 0.000031200000000000006,
+   "text": "{\"opener\":\"Thank you for showing 12 Quiet Court at 8:30 pm yesterday.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-06",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 225,
+   "output_tokens": 20,
+   "usd": 0.0000325,
+   "text": "{\"opener\":\"Thank you for showing 5 Autumn Way at 2:15 pm on Sunday 22 November.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-07",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 224,
+   "output_tokens": 20,
+   "usd": 0.00003240000000000001,
+   "text": "{\"opener\":\"Thank you for showing 300 St. Laurent Boulevard at 11:00 am today.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-08",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 224,
+   "output_tokens": 20,
+   "usd": 0.00003240000000000001,
+   "text": "{\"opener\":\"Thank you for showing 15 Maple Grove Private at 9:00 am yesterday.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-09",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 227,
+   "output_tokens": 22,
+   "usd": 0.000033700000000000006,
+   "text": "{\"opener\":\"Thank you for showing 2-B Rue Principale at 4:45 pm on Saturday 21 November.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "b",
+   "case": "F1-10",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 200,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 223,
+   "output_tokens": 18,
+   "usd": 0.0000313,
+   "text": "{\"opener\":\"Thank you for showing 88 Newlisting Drive at 12:30 pm today.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "c",
+   "case": "F2-1 normal week / sonnet",
+   "model": "claude-sonnet-5-5",
+   "max_tokens": 900,
+   "thinking": {
+    "type": "between_tools"
+   },
+   "effort": "medium",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 401,
+   "output_tokens": 40,
+   "usd": 0.001202,
+   "text": "{\"feedback_summary\":\"No feedback has come in yet.\",\"agent_note\":\"This week was steady. More next week.\",\"next_step\":\"Reply here and we will decide together.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "c",
+   "case": "F2-1 normal week / haiku",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 900,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 401,
+   "output_tokens": 40,
+   "usd": 0.000060100000000000004,
+   "text": "{\"feedback_summary\":\"No feedback has come in yet.\",\"agent_note\":\"This week was steady. More next week.\",\"next_step\":\"Reply here and we will decide together.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "c",
+   "case": "F2-2 no showings / sonnet",
+   "model": "claude-sonnet-5-5",
+   "max_tokens": 900,
+   "thinking": {
+    "type": "between_tools"
+   },
+   "effort": "medium",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 372,
+   "output_tokens": 40,
+   "usd": 0.001144,
+   "text": "{\"feedback_summary\":\"No feedback has come in yet.\",\"agent_note\":\"This week was steady. More next week.\",\"next_step\":\"Reply here and we will decide together.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "c",
+   "case": "F2-2 no showings / haiku",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 900,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 372,
+   "output_tokens": 40,
+   "usd": 0.0000572,
+   "text": "{\"feedback_summary\":\"No feedback has come in yet.\",\"agent_note\":\"This week was steady. More next week.\",\"next_step\":\"Reply here and we will decide together.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "c",
+   "case": "F2-3 first report + offer / sonnet",
+   "model": "claude-sonnet-5-5",
+   "max_tokens": 900,
+   "thinking": {
+    "type": "between_tools"
+   },
+   "effort": "medium",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 369,
+   "output_tokens": 40,
+   "usd": 0.001138,
+   "text": "{\"feedback_summary\":\"No feedback has come in yet.\",\"agent_note\":\"This week was steady. More next week.\",\"next_step\":\"Reply here and we will decide together.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "c",
+   "case": "F2-3 first report + offer / haiku",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 900,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 369,
+   "output_tokens": 40,
+   "usd": 0.0000569,
+   "text": "{\"feedback_summary\":\"No feedback has come in yet.\",\"agent_note\":\"This week was steady. More next week.\",\"next_step\":\"Reply here and we will decide together.\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  }
+ ],
+ "spent_usd": 0.005774
+}

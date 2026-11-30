@@ -1,0 +1,76 @@
+{
+ "kind": "report",
+ "format": "pdf",
+ "title": "Kanata listing comparison",
+ "length": "medium",
+ "brief": "compare 201 Maple Crescent, 203 Maple Crescent, 205 Main St",
+ "date": "November 24, 2026",
+ "facts": {
+  "listings": [
+   {
+    "mls": "X1000101",
+    "address": "201 Maple Crescent",
+    "city": "Kanata",
+    "area": "9003 - Kanata",
+    "status": "Active",
+    "price": 849000,
+    "sold_price": null,
+    "sold_date": null,
+    "beds": 3,
+    "baths": 2.5,
+    "sqft": 1800,
+    "type": "Detached",
+    "dom": 0,
+    "listed": "2026-11-24",
+    "url": null
+   },
+   {
+    "mls": "X1000103",
+    "address": "203 Maple Crescent",
+    "city": "Kanata",
+    "area": "9003 - Kanata",
+    "status": "Active",
+    "price": 479000,
+    "sold_price": null,
+    "sold_date": null,
+    "beds": 2,
+    "baths": 2.5,
+    "sqft": 1800,
+    "type": "Condo Townhouse",
+    "dom": 0,
+    "listed": "2026-11-24",
+    "url": null
+   },
+   {
+    "mls": "X1000105",
+    "address": "205 Main St",
+    "city": "Kanata",
+    "area": "9004 - Kanata",
+    "status": "Active",
+    "price": 389000,
+    "sold_price": null,
+    "sold_date": null,
+    "beds": 2,
+    "baths": 2.5,
+    "sqft": 1800,
+    "type": "Apartment",
+    "dom": 0,
+    "listed": "2026-11-24",
+    "url": null
+   }
+  ],
+  "unresolved": []
+ },
+ "agent": {
+  "name": "QA Tester",
+  "brokerage": "QA Realty, Brokerage",
+  "email": "journey-test@nrgtech.ca",
+  "business": "QA Tester",
+  "tagline": "",
+  "voice": ""
+ },
+ "client": {
+  "name": "QA Buyer"
+ },
+ "about_the_agent": []
+}

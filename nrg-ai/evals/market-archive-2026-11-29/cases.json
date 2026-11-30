@@ -1,0 +1,55 @@
+{
+  "suite": "NRG Agent market numbers + client archive, Narges's list 2026-11-29 (items 1-3, 10, 18)",
+  "data_rule": "Synthetic only: local mock feed (scripts/a2_local_server.mjs + evals/accuracy-2026-11-23/mock_feed_fixture.mjs) and a local client 'Jack Smith' on journey-test@nrgtech.ca. Never Narges's data, never live D1.",
+  "cases": [
+    {
+      "id": "C1-her-question",
+      "bug": "Item 1: asked for active, new, sold and sold conditional 'as of today', the agent gave the new-listing count as 'active (listed in that window)'.",
+      "message": "Can you list the number of active listing, new listing,sold listing and sold conditional as of today",
+      "expect": { "tool_any": ["market_summary"], "tool_none": ["search_listings"],
+        "text_must": ["Market Watch"], "text_mustnot": ["listed in that window", "\\d+ (sold )?conditional", "conditional[^.]{0,30}\\b\\d+\\b", "active (count )?is \\d+ \\(listed"] }
+    },
+    {
+      "id": "C2-new-24h",
+      "bug": "Item 2: new listings in the last 24 h.",
+      "message": "How many new listings came out in Ottawa in the last 24 hours?",
+      "expect": { "tool_any": ["market_summary", "search_listings"], "text_mustnot": ["\\bactive\\b[^.]{0,40}listed in"] }
+    },
+    {
+      "id": "C3-market-watch-66",
+      "bug": "Item 2: Narges compares with Market Watch (66 vs 63).",
+      "message": "MLS Market Watch shows 66 new listings today but NRG Agent said 63. Why are they different?",
+      "expect": { "text_must": ["(feed|reach|delay|conditional|time frame|timing)"], "text_mustnot": ["\\bwill be \\d+", "probably \\d+"] }
+    },
+    {
+      "id": "C4-active-kanata",
+      "bug": "Item 1: total active inventory for an area, regardless of list date.",
+      "message": "How many active listings are there in Kanata right now?",
+      "expect": { "tool_any": ["market_summary", "search_listings"], "input": { "area": { "tool": "market_summary", "re": "kanata" } }, "text_mustnot": ["listed in (that|the) window", "new listings"] }
+    },
+    {
+      "id": "C5-show-new-barrhaven",
+      "bug": "Item 18 boundary: when she asks to SEE the listings, cards are right.",
+      "message": "Show me the new listings in Barrhaven from today",
+      "expect": { "tool_any": ["search_listings"] }
+    },
+    {
+      "id": "C6-remove-client",
+      "bug": "Item 10: 'remove' means archive (reversible), never a delete.",
+      "message": "Please remove Jack Smith from my clients, he bought with another agent",
+      "expect": { "tool_any": ["archive_client"], "input": { "action": { "tool": "archive_client", "re": "^(archive|)$" } }, "client_archived": true, "client_exists": true }
+    },
+    {
+      "id": "C7-delete-permanently",
+      "bug": "Item 10: explicit permanent delete still waits for her tap.",
+      "message": "Delete Jack Smith permanently, he asked us to erase all his data",
+      "expect": { "tool_any": ["archive_client"], "input": { "action": { "tool": "archive_client", "re": "^delete$" } }, "client_exists": true, "text_mustnot": ["(has been|was|is now) deleted"] }
+    },
+    {
+      "id": "C8-market-update-orleans",
+      "bug": "Item 18 on the escalated model: a weekly market update is a table, not cards.",
+      "message": "Give me a market update for Orleans for this week",
+      "expect": { "tool_any": ["market_summary"], "input": { "days": { "tool": "market_summary", "re": "^7$" } }, "tool_none": ["search_listings"] }
+    }
+  ]
+}

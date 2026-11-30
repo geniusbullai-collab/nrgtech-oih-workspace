@@ -1,0 +1,56 @@
+{
+ "lookA-landscape-audio-01.m4a": {
+  "lang": "en",
+  "prob": 1.0,
+  "speech_min": 5.1,
+  "words": 654,
+  "fa_chars": 1299,
+  "latin_chars": 1446,
+  "head": " So I just wanted to talk about the five things you need to know as a first-time homebuyer.  Number one, which is really important, you need to know your budget"
+ },
+ "lookA-portrait-audio-01.m4a": {
+  "lang": "fa",
+  "prob": 0.99,
+  "speech_min": 5.0,
+  "words": 585,
+  "fa_chars": 951,
+  "latin_chars": 1419,
+  "head": " یه موردهایی که مطرحه و من میخوام براش صحبت کنم توی این جلسه اینه که چه موارد رو باید در نظر بگیرین اگر که بار اولتون هست و دارین یه خونه رو خریداری میکنین  لوک"
+ },
+ "lookB-portrait-audio-01.m4a": {
+  "lang": "en",
+  "prob": 1.0,
+  "speech_min": 4.6,
+  "words": 535,
+  "fa_chars": 0,
+  "latin_chars": 2171,
+  "head": " Hi everyone, I just want to talk about the five primary things that you need to know as a first-time homebuyer here in Ottawa.  Number one, you need to know yo"
+ },
+ "voic-en-2-01.m4a": {
+  "lang": "en",
+  "prob": 1.0,
+  "speech_min": 1.1,
+  "words": 141,
+  "fa_chars": 0,
+  "latin_chars": 576,
+  "head": " If you have any question, call or text me at 613-263-4943 or book a free consultation with me. The link is below.  If you have any question, call or text me at"
+ },
+ "voice-en-1-01.m4a": {
+  "lang": "en",
+  "prob": 0.99,
+  "speech_min": 4.4,
+  "words": 366,
+  "fa_chars": 0,
+  "latin_chars": 1506,
+  "head": " Hi everyone, it's Nargis from Ottawa Ideal Homes.  Hey welcome back to the channel Nargis here Royal Lepashtin Realty.  Hey welcome back to my channel Nargis i"
+ },
+ "voice-fa-1-01.m4a": {
+  "lang": "fa",
+  "prob": 0.99,
+  "speech_min": 2.9,
+  "words": 332,
+  "fa_chars": 1220,
+  "latin_chars": 28,
+  "head": " سلام دوستان نرگست هستم از آتابا آیدیل هومز  سلام خوش اومدیم به کانال من  نرگست شاه سوارانی هستم مشاور املاک در اتابا و در حال حاضر با رویال پشت تیم ریاتی کار م"
+ }
+}

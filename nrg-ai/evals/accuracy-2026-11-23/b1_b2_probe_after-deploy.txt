@@ -1,0 +1,75 @@
+== B2 counts (tenant 1, whole OREB region)
+{"area": "Ottawa", "days": 1}                    ok=True status=active total=39 window=last 24 h calls=4 ms=1248
+     X14208596 51 Stinson Avenue | 7804 - Lynwood Village | Detached 4/2 | list 799000 sold None on None
+     X14208580 612 Clancy Street | 2102 - Beacon Hill North | Detached 4/2 | list 899900 sold None on None
+     X14208458 1901 Stonehenge Crescent | 2204 - Pineview | Condo Townhouse 3/2 | list 395000 sold None on None
+{"area": "Ottawa", "status": "sold", "days": 1}  ok=True status=sold total=25 window=last 24 h calls=2 ms=943
+     X14141344 5607 Trudeau Avenue | 1112 - Vars Village | Detached 4/4 | list 849900 sold 822000 on 2026-11-24
+     X14182226 2037 Bergamot Circle | 1107 - Springridge/East Village | Att/Row/Townhouse 3/3 | list 529900 sold 525000 on 2026-11-24
+     X14028862 119 WOLISTON Crescent | 9008 - Kanata - Morgan's Grant/South March | Detached 5/4 | list 868000 sold 853500 on 2026-11-24
+{"area": "Ottawa", "status": "pending", "days": 1} ok=True status=pending total=0 window=last 24 h calls=2 ms=257
+{"area": "Ottawa", "status": "sold", "days": 7}  ok=True status=sold total=166 window=last 7 days calls=4 ms=896
+     X14141344 5607 Trudeau Avenue | 1112 - Vars Village | Detached 4/4 | list 849900 sold 822000 on 2026-11-24
+     X14182226 2037 Bergamot Circle | 1107 - Springridge/East Village | Att/Row/Townhouse 3/3 | list 529900 sold 525000 on 2026-11-24
+     X14028862 119 WOLISTON Crescent | 9008 - Kanata - Morgan's Grant/South March | Detached 5/4 | list 868000 sold 853500 on 2026-11-24
+{"area": "Kanata", "status": "sold", "days": 7}  ok=True status=sold total=16 window=last 7 days calls=2 ms=574
+     X14028862 119 WOLISTON Crescent | 9008 - Kanata - Morgan's Grant/South March | Detached 5/4 | list 868000 sold 853500 on 2026-11-24
+     X14156242 1410 Houston Crescent | 9009 - Kanata - Rural Kanata (Central) | Detached 3/3 | list 1049000 sold 1035000 on 2026-11-24
+     X14167760 248 Salter Crescent | 9001 - Kanata - Beaverbrook | Condo Townhouse 3/2 | list 399900 sold 395000 on 2026-11-23
+{"area": "Bridlewood", "status": "sold", "days": 180} ok=True status=sold total=73 window=last 180 days calls=2 ms=737
+     X14093828 8 Partridge Drive | 9004 - Kanata - Bridlewood | Att/Row/Townhouse 3/3 | list 824900 sold 800000 on 2026-11-13
+     X14084036 3 Moresby Drive | 9004 - Kanata - Bridlewood | Detached 3/3 | list 779500 sold 760000 on 2026-11-13
+     X13757068 25 Moresby Drive | 9004 - Kanata - Bridlewood | Detached 4/2 | list 589900 sold 575000 on 2026-11-12
+   check: pending must not equal the active count; sold days=1 should be same order of magnitude as OREB Market Watch (Narges's ref 2026-11-17: 28 sold, 23 conditional)
+
+== Sale-date fields on Closed rows (is closeDate a future closing date? is contractDate filled?)
+   X14189984 closeDate=2027-01-01T00:00:00Z contractDate=2026-11-17T00:00:00Z closePrice=set modified=2026-11-24T23:05:37Z status=Closed/Leased dom=4 geo=True
+   X14028862 closeDate=2026-12-09T00:00:00Z contractDate=2026-10-13T00:00:00Z closePrice=set modified=2026-11-24T22:17:37Z status=Closed/Sold dom=42 geo=True
+   X14031720 closeDate=2026-12-30T00:00:00Z contractDate=2026-10-14T00:00:00Z closePrice=set modified=2026-11-24T18:38:31Z status=Closed/Leased dom=39 geo=True
+
+== B1 subject lookup
+   found: X13858066 251 Tofino Private | 9004 - Kanata - Bridlewood | Detached 4/4 | list 3200 sold 3200 on 2026-10-29 | status Closed Leased | lease True | matches 1 | same street 2
+     street: X13643724 250 Tofino Private | 9004 - Kanata - Bridlewood | Detached 4/3 | list 814900 sold 795000 on 2026-10-31 | Closed
+     street: X13858066 251 Tofino Private | 9004 - Kanata - Bridlewood | Detached 4/4 | list 3200 sold 3200 on 2026-10-29 | Closed
+
+== B1 CMA selection twice (read-only, no document)
+   run 1 ok=True ms=1307 keys=['actives_ok', 'beds_tolerance', 'calls', 'eligible', 'enough_for_range', 'months', 'ms', 'ok', 'out_of_window', 'reach', 'selection', 'sold_sort', 'subject', 'truncated']
+     subject: {"address": "251 Tofino Private, Ottawa, ON", "mls": "X13858066", "district": "9004 - Kanata - Bridlewood", "district_name": "Kanata - Bridlewood", "lat": 45.287586, "lng": -75.84266, "group": "detached", "group_label": "detached", "beds": 4, "baths": 4, "sqft": null, "located_by": "MLS\u00ae record
+     stats: null | reach: None
+     districts: {'9004 - Kanata - Bridlewo': 7, '9010 - Kanata - Emerald ': 3}
+       X13643724 250 Tofino Private | 9004 - Kanata - Bridlewood | Detached 4/3 | list 814900 sold 795000 on 2026-10-31 | km 0.03 | SAME STREET
+       X13762926 32 Glenrill Place | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 4/4 | list 999800 sold 994900 on 2026-09-23 | km 0.85
+       X13519674 252 Sunnyridge Crescent | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 4/4 | list 1295000 sold 1250000 on 2026-08-06 | km 0.36
+       X13556560 33 SUMMITVIEW Drive | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 4/4 | list 849900 sold 847500 on 2026-07-18 | km 0.98
+       X13504208 57 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached 4/4 | list 839900 sold 822000 on 2026-07-11 | km 0.82
+       X13417460 131 Kinghaven Crescent | 9004 - Kanata - Bridlewood | Detached 4/4 | list 899900 sold 910000 on 2026-06-22 | km 0.95
+       X12887322 162 Saltspring Private | 9004 - Kanata - Bridlewood | Detached 4/4 | list 839800 sold 806400 on 2026-06-10 | km 0.11
+       X13132998 18 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached 4/4 | list 859900 sold 866000 on 2026-05-30 | km 0.98
+       X13830036 116 Springcreek Crescent | 9004 - Kanata - Bridlewood | Detached 4/3 | list 779900 sold 759000 on 2026-10-05 | km 0.24
+       X13719982 37 Windfield Crescent | 9004 - Kanata - Bridlewood | Detached 4/3 | list 1085000 sold 1010000 on 2026-09-25 | km 0.69
+   run 2 ok=True ms=1069 keys=['actives_ok', 'beds_tolerance', 'calls', 'eligible', 'enough_for_range', 'months', 'ms', 'ok', 'out_of_window', 'reach', 'selection', 'sold_sort', 'subject', 'truncated']
+     subject: {"address": "251 Tofino Private, Ottawa, ON", "mls": "X13858066", "district": "9004 - Kanata - Bridlewood", "district_name": "Kanata - Bridlewood", "lat": 45.287586, "lng": -75.84266, "group": "detached", "group_label": "detached", "beds": 4, "baths": 4, "sqft": null, "located_by": "MLS\u00ae record
+     stats: null | reach: None
+     districts: {'9004 - Kanata - Bridlewo': 7, '9010 - Kanata - Emerald ': 3}
+       X13643724 250 Tofino Private | 9004 - Kanata - Bridlewood | Detached 4/3 | list 814900 sold 795000 on 2026-10-31 | km 0.03 | SAME STREET
+       X13762926 32 Glenrill Place | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 4/4 | list 999800 sold 994900 on 2026-09-23 | km 0.85
+       X13519674 252 Sunnyridge Crescent | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 4/4 | list 1295000 sold 1250000 on 2026-08-06 | km 0.36
+       X13556560 33 SUMMITVIEW Drive | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 4/4 | list 849900 sold 847500 on 2026-07-18 | km 0.98
+       X13504208 57 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached 4/4 | list 839900 sold 822000 on 2026-07-11 | km 0.82
+       X13417460 131 Kinghaven Crescent | 9004 - Kanata - Bridlewood | Detached 4/4 | list 899900 sold 910000 on 2026-06-22 | km 0.95
+       X12887322 162 Saltspring Private | 9004 - Kanata - Bridlewood | Detached 4/4 | list 839800 sold 806400 on 2026-06-10 | km 0.11
+       X13132998 18 Rivergreen Crescent | 9004 - Kanata - Bridlewood | Detached 4/4 | list 859900 sold 866000 on 2026-05-30 | km 0.98
+       X13830036 116 Springcreek Crescent | 9004 - Kanata - Bridlewood | Detached 4/3 | list 779900 sold 759000 on 2026-10-05 | km 0.24
+       X13719982 37 Windfield Crescent | 9004 - Kanata - Bridlewood | Detached 4/3 | list 1085000 sold 1010000 on 2026-09-25 | km 0.69
+   identical across runs: True
+
+== Follow-up probe after build 2026-11-25T00:34:51Z (2026-11-25 00:37 UTC)
+{"area": "Ottawa", "status": "sold", "days": 1}    total=27 window=last 24 h | leased rows in result: 0
+     X13798978 1780 Lamoureux Drive #A | Condo Townhouse | list 399900 sold 390000 on 2026-11-24 | Sold
+     X14171918 2039 Deerhurst Court | Detached | list 767000 sold 752000 on 2026-11-24 | Sold
+{"area": "Ottawa", "status": "pending", "days": 1} total=0 window=last 24 h | leased rows in result: 0
+{"area": "Ottawa", "status": "sold", "days": 7}    total=169 window=last 7 days | leased rows in result: 0
+     X13798978 1780 Lamoureux Drive #A | Condo Townhouse | list 399900 sold 390000 on 2026-11-24 | Sold
+     X14171918 2039 Deerhurst Court | Detached | list 767000 sold 752000 on 2026-11-24 | Sold
+   card shape: the sold card maps price := sold_price (list_price kept) in the search_listings tool branch; the admin probe returns the raw search rows, so the card mapping is proven locally (QA2) and these rows show sold_price present
+   final live build 2026-11-25T00:38:39Z (same accuracy code + chat 2's b0_team migration hunk); module_drift: all modules same as live

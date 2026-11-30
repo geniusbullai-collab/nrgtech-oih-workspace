@@ -1,17 +1,17 @@
 {
   "result": {
     "created_on": "2026-08-05T16:04:31.21167Z",
-    "modified_on": "2026-10-16T13:46:30.795967Z",
+    "modified_on": "2026-10-29T17:11:37.231719Z",
     "id": "oih-ai-search",
     "tag": "2bb4450d15ed4a1486b90fad6b51ff48",
     "entry_point": "worker.js",
     "tags": [],
-    "deployment_id": "dea9d409752e407b9e1a672d8d296590",
+    "deployment_id": "6b598348504a4c2faf2f59b18f9707f2",
     "tail_consumers": null,
     "logpush": false,
     "has_assets": false,
     "has_modules": true,
-    "etag": "f231bc2e0ccafde8de770c8fccd005ba3eb2cbe6906bf42320b6ede917ace99f",
+    "etag": "af7d96a176d236c44d1fb67d1625206fda9d0529ce1952dbdc5bf9bcf6993342",
     "handlers": [
       "fetch",
       "scheduled"

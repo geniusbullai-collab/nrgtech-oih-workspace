@@ -3,11 +3,16 @@
 // from WordPress like production. Run: node _checks/preview/render_pages.cjs home narges
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
-const src = fs.readFileSync(path.join(ROOT, 'worker.js'), 'utf8');
+// OIH_WORKER=<path> renders a patched copy instead of worker.js; OIH_PREVIEW_SUFFIX=-x writes <page>-x.html so the
+// usual preview files are left alone (2026-11-28).
+const src = fs.readFileSync(process.env.OIH_WORKER || path.join(ROOT, 'worker.js'), 'utf8');
+const SUFFIX = process.env.OIH_PREVIEW_SUFFIX || '';
 // page name -> [renderer, extra args after chrome]
-const PAGES = { home: ['renderHomePage'], narges: ['renderNargesPage'], about: ['renderAboutPage'], services: ['renderServicesPage'], hai: ['renderChatPage'],
-  blog: ['renderBlogPage', []], hub: ['renderResourceHubPage', 'buyers-guide'], 'hub-ftb': ['renderResourceHubPage', 'first-time-buyers'], 'hub-ottawa': ['renderResourceHubPage', 'ottawa-guide'],
-  buyers: ['renderBuyersPage', { utm: { source: 'bus', medium: 'offline', campaign: 'ideal-buyer-program' } }], 'buyers-terms': ['renderBuyersTermsPage'], 'buyer-guide': ['renderBuyerGuidePage'] };
+const PAGES = { notfound: ['renderNotFoundPage'], kitchen: ['renderResourceDetailPage', 'renovation-hub', 'kitchen-renovations', { unlocked: true }], home: ['renderHomePage'], narges: ['renderNargesPage'], about: ['renderAboutPage'], services: ['renderServicesPage'], hai: ['renderChatPage'],
+  blog: ['renderBlogPage', []], faq: ['renderFAQPage'], hub: ['renderResourceHubPage', 'buyers-guide'], 'hub-ftb': ['renderResourceHubPage', 'first-time-buyers'], 'hub-ottawa': ['renderResourceHubPage', 'ottawa-guide'],
+  buyers: ['renderBuyersPage', { utm: { source: 'bus', medium: 'offline', campaign: 'ideal-buyer-program' } }], 'buyers-terms': ['renderBuyersTermsPage'], 'buyer-guide': ['renderBuyerGuidePage'], 'hub-moving': ['renderResourceDetailPage', 'buyers-guide', 'moving-checklist'],
+  // /buyers as served once the GOOGLE_ADS_CONVERSION_IBP secret exists (placeholder ids; the real tag 404s harmlessly here)
+  'buyers-ads': ['renderBuyersPage', { utm: { source: 'google', medium: 'cpc', campaign: 'ideal-buyer-program' }, gads: { id: 'AW-123456789', guide: 'guideLbl', book: 'bookLbl' } }] };
 const EXPOSE = ['getSharedChrome', ...Object.values(PAGES).map((p) => p[0])];
 const wpHome = '<html><head></head><body><footer class="wp-block-template-part"><div class="wp-block-group alignwide is-content-justification-center is-layout-flex"></div><p class="has-text-align-center has-small-font-size wp-block-paragraph">Powered by NRGTECH</p></footer></body></html>';
 const ctx = { console, URL, URLSearchParams, TextEncoder, TextDecoder, Response, Request, Headers,
@@ -22,7 +27,7 @@ new vm.Script(body, { filename: 'worker.js' }).runInContext(ctx);
   for (const name of process.argv.slice(2)) {
     const spec = PAGES[name]; const fn = spec && ctx.__T[spec[0]]; if (!fn) { console.log('unknown page', name); continue; }
     const html = fn(chrome, ...spec.slice(1)).replace(/(["'(])\/media\//g, '$1media/');
-    fs.writeFileSync(path.join(__dirname, name + '.html'), html);
-    console.log('wrote', name + '.html', html.length, 'bytes');
+    fs.writeFileSync(path.join(__dirname, name + SUFFIX + '.html'), html);
+    console.log('wrote', name + SUFFIX + '.html', html.length, 'bytes');
   }
 })();

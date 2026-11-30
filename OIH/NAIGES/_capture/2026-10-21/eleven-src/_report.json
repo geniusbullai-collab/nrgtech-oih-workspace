@@ -1,0 +1,128 @@
+{
+ "look1-office-landscape-en": {
+  "lang": "en",
+  "sec": 154,
+  "hi_before": -27.8,
+  "shelf_db": 0.0,
+  "hi_after": -27.8,
+  "mid_after": -21.7,
+  "floor_after": -51.6
+ },
+ "look1-office-portrait-en": {
+  "lang": "en",
+  "sec": 175,
+  "hi_before": -26.0,
+  "shelf_db": 0.0,
+  "hi_after": -26.0,
+  "mid_after": -20.9,
+  "floor_after": -51.6
+ },
+ "look2-office-portrait-en": {
+  "lang": "en",
+  "sec": 237,
+  "hi_before": -26.6,
+  "shelf_db": 0.0,
+  "hi_after": -26.6,
+  "mid_after": -21.2,
+  "floor_after": -52.3
+ },
+ "look3-office-landscape-en": {
+  "lang": "en",
+  "sec": 242,
+  "hi_before": -35.7,
+  "shelf_db": 7.7,
+  "hi_after": -28.6,
+  "mid_after": -23.7,
+  "floor_after": -54.3
+ },
+ "look5-hall-landscape-en": {
+  "lang": "en",
+  "sec": 89,
+  "hi_before": -34.5,
+  "shelf_db": 6.5,
+  "hi_after": -28.9,
+  "mid_after": -22.5,
+  "floor_after": -41.4
+ },
+ "look6-armchair-landscape-en": {
+  "lang": "en",
+  "sec": 191,
+  "hi_before": -25.3,
+  "shelf_db": 0.0,
+  "hi_after": -25.3,
+  "mid_after": -19.9,
+  "floor_after": -58.8
+ },
+ "look6-armchair-portrait-en": {
+  "lang": "en",
+  "sec": 199,
+  "hi_before": -37.6,
+  "shelf_db": 9.6,
+  "hi_after": -28.6,
+  "mid_after": -22.5,
+  "floor_after": -53.3
+ },
+ "look1-office-landscape-fa": {
+  "lang": "fa",
+  "sec": 253,
+  "hi_before": -26.8,
+  "shelf_db": 0.0,
+  "hi_after": -26.8,
+  "mid_after": -18.8,
+  "floor_after": -50.3
+ },
+ "look1-office-portrait-fa": {
+  "lang": "fa",
+  "sec": 168,
+  "hi_before": -24.9,
+  "shelf_db": 0.0,
+  "hi_after": -24.9,
+  "mid_after": -18.4,
+  "floor_after": -48.6
+ },
+ "look2-office-portrait-fa": {
+  "lang": "fa",
+  "sec": 165,
+  "hi_before": -26.2,
+  "shelf_db": 0.0,
+  "hi_after": -26.2,
+  "mid_after": -19.2,
+  "floor_after": -50.0
+ },
+ "look3-office-landscape-fa": {
+  "lang": "fa",
+  "sec": 247,
+  "hi_before": -26.1,
+  "shelf_db": 0.0,
+  "hi_after": -26.1,
+  "mid_after": -19.2,
+  "floor_after": -55.1
+ },
+ "look4-hall-landscape-fa": {
+  "lang": "fa",
+  "sec": 123,
+  "hi_before": -24.7,
+  "shelf_db": 0.0,
+  "hi_after": -24.7,
+  "mid_after": -21.0,
+  "floor_after": -44.9
+ },
+ "look6-armchair-landscape-fa": {
+  "lang": "fa",
+  "sec": 211,
+  "hi_before": -26.0,
+  "shelf_db": 0.0,
+  "hi_after": -26.0,
+  "mid_after": -19.1,
+  "floor_after": -55.4
+ },
+ "look6-armchair-portrait-fa": {
+  "lang": "fa",
+  "sec": 239,
+  "hi_before": -38.7,
+  "shelf_db": 10.7,
+  "hi_after": -27.6,
+  "mid_after": -19.8,
+  "floor_after": -50.1
+ }
+}

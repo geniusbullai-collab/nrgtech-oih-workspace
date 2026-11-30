@@ -61,7 +61,7 @@ python3 "$HERE/check_live_page.py" https://nrgtech.ca/nrg-ai || rollback "NRG AI
 python3 "$HERE/check_live_page.py" https://nrgtech.ca/ || rollback "HOME PAGE SCRIPT BROKEN"
 [[ "$FORCE_ROLLBACK_TEST" == "1" ]] && rollback "FORCED ROLLBACK TEST (FORCE_ROLLBACK_TEST=1)"
 if [[ "$SKIP_JOURNEY" != "1" ]]; then
-  # one retry before rolling back: a single network reset in the 39 steps must not undo a good deploy
+  # one retry before rolling back: a single network reset in the 41 steps must not undo a good deploy
   python3 "$HERE/journey_test.py" || { echo "journey failed once; waiting 20 s and running it again"; sleep 20; python3 "$HERE/journey_test.py" || rollback "CLIENT JOURNEY TEST FAILED TWICE"; }
 fi
 echo "DEPLOY OK"

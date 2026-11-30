@@ -1,0 +1,42 @@
+{
+ "session": "a79eda72e1044c8a8ea9263e7ca12518",
+ "history": [
+  {
+   "role": "assistant",
+   "content": "Hi there, welcome! I'm NRG AI, here to help figure out what NRGTech can do for your real estate business.\n\nTo start, could I get your name and the best email to reach you?"
+  },
+  {
+   "role": "user",
+   "content": "Hi, I'm Jordan Test, solo agent in Ottawa. I'd like to try NRG Agent."
+  },
+  {
+   "role": "assistant",
+   "content": "Great to meet you, Jordan. For NRG Agent, you'll want to start the free trial yourself since I can't kick it off for you: head to nrgtech.ca/nrg-agent, fill out the short start-free-trial form (takes about a minute), then sign in at app.nrgtech.ca with that same email. It's 14 days, no card needed.\n\nWhile that's fresh, can I grab your best email so the NRGTech team has it on file for your account and any follow-up?"
+  },
+  {
+   "role": "user",
+   "content": "So it's actually available now? I can use it today?"
+  },
+  {
+   "role": "assistant",
+   "content": "Yes, it's live today. You can go to nrgtech.ca/nrg-agent right now, start the 14-day free trial (no card needed), then sign in at app.nrgtech.ca with the same email.\n\nSince you're a solo agent in Ottawa, do you currently have a website and CRM, or would NRG Agent be sitting on top of nothing right now?"
+  },
+  {
+   "role": "user",
+   "content": "Is there a free trial for the website packages too?"
+  },
+  {
+   "role": "assistant",
+   "content": "No, the 14-day free trial is just for NRG Agent. The Digital Foundation services, websites, CRM, marketing, don't have a free trial, but there's no setup fee and no long contract hassle beyond the standard 12-month minimum on monthly website/CRM/branding plans.\n\nSo, back to your setup: do you currently have a website or CRM for your real estate business, or starting from scratch?"
+  },
+  {
+   "role": "user",
+   "content": "And is the founding price locked for life?"
+  },
+  {
+   "role": "assistant",
+   "content": "Not quite, just to be precise: the first 20 solo agents lock in $49.99/mo for as long as they stay subscribed, not \"for life\" in the sense of a lifetime guarantee regardless of circumstances, just that the rate doesn't go up while you remain a subscriber.\n\nNow, back to your setup: do you currently have a website or CRM, or would you be starting from scratch?"
+  }
+ ],
+ "open_questions": []
+}

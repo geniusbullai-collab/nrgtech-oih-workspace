@@ -1,0 +1,13 @@
+B5 live check 2026-11-24T12:21:36Z
+/api/documents                   no auth: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/documents                   fake key: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/documents/2/file            no auth: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/documents/2/file            fake key: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/leads/documents             no auth: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/leads/documents             fake key: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/leads/documents/2/file      no auth: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+/api/leads/documents/2/file      fake key: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+OIH worker.js references to NRG Agent documents:
+0
+1748:      await fetch("https://app.nrgtech.ca/api/leads/in", {
+2358:// site already holds for posting leads to app.nrgtech.ca, so there is nothing new to configure. Read-only; never public.

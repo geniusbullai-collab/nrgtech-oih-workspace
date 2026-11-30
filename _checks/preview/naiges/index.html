@@ -1,0 +1,103 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>NAIGES — project hub — NAIGES hub — Ottawa Ideal Homes</title><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+  :root { --ink:#1d1d1f; --mute:#6e6e73; --line:#e5e5ea; --soft:#f5f5f7; --accent:#1d1d1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
+  a { color:var(--ink); }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(255,255,255,.92); backdrop-filter:saturate(180%) blur(12px); z-index:5; }
+  .top .brand { display:flex; align-items:center; gap:10px; font-weight:600; text-decoration:none; font-size:15px; }
+  .top .brand small { color:var(--mute); font-weight:500; }
+  .top nav a { font-size:13px; color:var(--mute); text-decoration:none; margin-left:16px; }
+  .top nav a:hover { color:var(--ink); }
+  .wrap { display:grid; grid-template-columns:260px minmax(0,1fr); gap:0; max-width:1240px; margin:0 auto; }
+  .side { border-right:1px solid var(--line); padding:22px 18px 40px 22px; position:sticky; top:57px; height:calc(100vh - 57px); overflow:auto; }
+  .side h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:18px 0 8px 0; }
+  .side h4:first-child { margin-top:0; }
+  .side a { display:block; font-size:13.5px; text-decoration:none; padding:6px 10px; border-radius:8px; color:var(--ink); }
+  .side a:hover { background:var(--soft); }
+  .side a.on { background:var(--ink); color:#fff; }
+  .side a[dir=rtl] { font-family:Vazirmatn,Inter,sans-serif; text-align:right; }
+  .side details { display:none; }
+  main { padding:34px 48px 80px 48px; max-width:860px; }
+  main h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px 0; }
+  main .blurb { color:var(--mute); font-size:15px; margin:0 0 28px 0; }
+  main h2 { font-size:21px; margin:36px 0 12px 0; letter-spacing:-.01em; padding-top:8px; border-top:1px solid var(--line); }
+  main h3 { font-size:16.5px; margin:26px 0 8px 0; }
+  main p, main li { font-size:15.5px; line-height:1.65; }
+  main p.lead { font-size:18px; line-height:1.6; color:#3a3a3c; }
+  main p.meta { color:var(--mute); font-size:13px; }
+  main table { border-collapse:collapse; width:100%; margin:14px 0 18px 0; font-size:14px; }
+  main th, main td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  main th { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); }
+  main code { background:var(--soft); padding:1px 5px; border-radius:5px; font-size:13px; }
+  main pre { background:var(--soft); padding:12px 14px; border-radius:10px; overflow:auto; font-size:12.5px; line-height:1.5; }
+  main pre code { background:none; padding:0; }
+  main blockquote { margin:12px 0; padding:8px 16px; border-left:3px solid var(--line); color:#3a3a3c; }
+  main hr { border:none; border-top:1px solid var(--line); margin:28px 0; }
+  main .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin:16px 0 6px 0; }
+  main .card { display:block; text-decoration:none; border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#fff; }
+  main .card:hover { background:var(--soft); }
+  main .card strong { display:block; font-size:15px; margin-bottom:4px; }
+  main .card span { display:block; font-size:13px; color:var(--mute); line-height:1.45; }
+  main ol.steps li { margin-bottom:10px; }
+  main ul.status { list-style:none; padding:0; }
+  main ul.status li { padding-left:26px; position:relative; margin:6px 0; }
+  main ul.status li::before { content:""; position:absolute; left:0; top:7px; width:14px; height:14px; border-radius:50%; border:1.5px solid var(--mute); }
+  main ul.status li.done::before { background:#177a44; border-color:#177a44; }
+  main ul.status li.done { color:#3a3a3c; }
+  main[dir=rtl] { font-family:Vazirmatn,Inter,sans-serif; }
+  main[dir=rtl] th, main[dir=rtl] td { text-align:right; }
+  main[dir=rtl] blockquote { border-left:none; border-right:3px solid var(--line); }
+  .foot { color:var(--mute); font-size:12.5px; margin-top:40px; }
+  .gate { max-width:520px; margin:80px auto; padding:0 24px; text-align:center; }
+  .gate a.btn { display:inline-block; margin-top:18px; background:var(--ink); color:#fff; text-decoration:none; padding:11px 22px; border-radius:980px; font-size:14px; font-weight:500; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns:1fr; }
+    .side { position:static; height:auto; border-right:none; border-bottom:1px solid var(--line); padding:12px 16px; }
+    .side details { display:block; }
+    .side details summary { cursor:pointer; font-weight:600; font-size:14px; padding:6px 0; list-style:none; }
+    .side details summary::after { content:" ▾"; color:var(--mute); }
+    .side .groups { display:none; }
+    .side details[open] + .groups, .side details .groups { display:block; }
+    main { padding:22px 18px 60px 18px; }
+    main h1 { font-size:24px; }
+    .top nav a { margin-left:10px; }
+  }
+  @media print { .top, .side { display:none; } .wrap { display:block; } main { max-width:none; padding:0; } main p, main li { font-size:12.5pt; } }
+</style></head><body><header class="top"><a class="brand" href="/naiges"><svg viewBox="26 24 75 81" style="width:0.833em;height:0.9em;display:inline-block;vertical-align:0;margin-right:0.108em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg> NAIGES <small>· project hub</small></a><nav><a href="/admin">Admin (Video Studio)</a><a href="/naiges/videos">Transcripts</a></nav></header><div class="wrap"><aside class="side"><details><summary>Contents</summary><div class="groups"><h4>Start here</h4><a href="/naiges" class="on">NAIGES — project hub</a><h4>For Narges</h4><a href="/naiges/recording-guide" class="">Recording guide</a><a href="/naiges/voice-script-en" class="">Voice script — English</a><a href="/naiges/voice-script-fa" class="" dir="rtl">متن ضبط صدا — فارسی</a><a href="/naiges/consent" class="">Consent &amp; disclosure</a><h4>How she talks</h4><a href="/naiges/persona" class="">How Narges talks (persona)</a><h4>Project</h4><a href="/naiges/plan" class="">Project plan</a><a href="/naiges/account-setup" class="">Account setup</a><a href="/naiges/video-studio-design" class="">Video Studio design</a><h4>Her videos (transcripts)</h4><a href="/naiges/videos" class="">Her videos — transcripts</a></div></details><div class="groups"><h4>Start here</h4><a href="/naiges" class="on">NAIGES — project hub</a><h4>For Narges</h4><a href="/naiges/recording-guide" class="">Recording guide</a><a href="/naiges/voice-script-en" class="">Voice script — English</a><a href="/naiges/voice-script-fa" class="" dir="rtl">متن ضبط صدا — فارسی</a><a href="/naiges/consent" class="">Consent &amp; disclosure</a><h4>How she talks</h4><a href="/naiges/persona" class="">How Narges talks (persona)</a><h4>Project</h4><a href="/naiges/plan" class="">Project plan</a><a href="/naiges/account-setup" class="">Account setup</a><a href="/naiges/video-studio-design" class="">Video Studio design</a><h4>Her videos (transcripts)</h4><a href="/naiges/videos" class="">Her videos — transcripts</a></div></aside><main><h1>NAIGES — project hub</h1>
+<p class="lead">NAIGES is the internal name for the AI version of Narges that will present some of Ottawa Ideal Homes' videos — her face, her voice, her way of talking, in English and Farsi. Nothing is ever published without Narges approving the script and the finished video. This hub holds every document for the project.</p>
+
+<h2 id="narges-start">Narges — start here</h2>
+<ol class="steps">
+  <li><strong>Read the <a href="/naiges/recording-guide">Recording guide</a></strong> (10 minutes). It says what to set up and what to record. Your reels already use the right settings: the Royal LePage office with the red wall, and the rocking chair.</li>
+  <li><strong>Read and sign the <a href="/naiges/consent">Consent &amp; disclosure</a></strong>. It is what protects you: what the AI version may and may never be used for, and how to withdraw.</li>
+  <li><strong>Pick a recording afternoon</strong> (about 2 hours). Tell Roozbeh the date, because the HeyGen consent link he sends you only works for 24 hours.</li>
+  <li><strong>On the day</strong>: two avatar takes (3–5 minutes each, one continuous take), the consent clip, then the two voice sessions reading the <a href="/naiges/voice-script-en">English script</a> and the <a href="/naiges/voice-script-fa">Farsi script</a> (45–60 minutes each). Print the scripts or read them from this page on a tablet.</li>
+  <li><strong>Afterwards</strong>: read <a href="/naiges/persona">How Narges talks</a> and correct anything that is not you. Section 9 has five questions for you.</li>
+</ol>
+
+<h2 id="roozbeh-start">Roozbeh — current status (2026-10-16)</h2>
+<ul class="status">
+  <li class="done">Plan, guides, consent draft, voice scripts, persona v0.2, account setup guide, Video Studio design — written.</li>
+  <li class="done">14 of her videos harvested and transcribed (6 YouTube in Farsi, 8 Instagram reels in English) — see <a href="/naiges/videos">transcripts</a>.</li>
+  <li class="done">Video Studio step 1 live in the <a href="/admin">admin</a>: brief → script in her voice → facts panel → her approval.</li>
+  <li class="todo">First real test brief in Video Studio (sign in, Video Studio, + New video).</li>
+  <li class="todo">HeyGen + ElevenLabs accounts and API keys — <a href="/naiges/account-setup">Account setup</a>, section 1 and 2.</li>
+  <li class="todo">Narges's recording session + HeyGen consent link on the day.</li>
+  <li class="todo">Brokerage answer on AI-likeness advertising + exact legal name for the disclosure.</li>
+  <li class="todo">Video Studio steps 2–5: voice, render, publish, b-roll, "record once → translate".</li>
+</ul>
+
+<h2 id="documents">All documents</h2>
+<div class="cards">
+  <a class="card" href="/naiges/recording-guide"><strong>Recording guide</strong><span>For Narges: setup, the avatar takes, the consent clip, the voice sessions.</span></a>
+  <a class="card" href="/naiges/voice-script-en"><strong>Voice script — English</strong><span>What she reads for the English voice clone.</span></a>
+  <a class="card" href="/naiges/voice-script-fa"><strong>متن ضبط صدا — فارسی</strong><span>What she reads for the Farsi voice clone.</span></a>
+  <a class="card" href="/naiges/consent"><strong>Consent &amp; disclosure</strong><span>The consent she signs; the disclosure on every video; usage rules.</span></a>
+  <a class="card" href="/naiges/persona"><strong>How Narges talks</strong><span>Her structure, phrases, Farsi fillers, English phrase bank, on-camera looks.</span></a>
+  <a class="card" href="/naiges/plan"><strong>Project plan</strong><span>The approach, the phases, what we need, the risks.</span></a>
+  <a class="card" href="/naiges/account-setup"><strong>Account setup</strong><span>HeyGen, ElevenLabs, YouTube, Instagram: who does what, in order.</span></a>
+  <a class="card" href="/naiges/video-studio-design"><strong>Video Studio design</strong><span>How the admin tab turns a topic into a published video.</span></a>
+  <a class="card" href="/naiges/videos"><strong>Her videos — transcripts</strong><span>14 videos, Farsi and English, with links to the originals.</span></a>
+</div>
+<p class="meta">This page is private: it is only shown to people signed into the Ottawa Ideal Homes admin, and search engines are told not to index it. Documents are generated from the project files; last build 2026-10-16.</p>
+<p class="foot">Hub built 2026-10-16 · private, not indexed.</p></main></div></body></html>

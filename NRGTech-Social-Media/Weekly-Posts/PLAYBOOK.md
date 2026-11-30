@@ -4,6 +4,8 @@ The scheduled tasks `nrgtech-ig-fb-posts` (Mon + Thu) and `nrgtech-linkedin-post
 
 **2026-11-03 update (user instruction):** nrgtech.ca relaunched on 2026-10-27 with a new product (NRG Agent), a light theme, 11 "Digital Foundation" solutions and PUBLIC subscription pricing. Posts from now on follow the new site. Everything below was re-verified against the live pages on 2026-11-03 (home, /nrg-agent, /digital-foundation, /pricing, /teams-and-brokerages, /nrg-ai, /about). Re-check the live page before leading a post with a price or a feature.
 
+**2026-11-24 update (Roozbeh's decision): NRG Agent is LIVE.** Anyone can start a 14-day free trial, no card, at nrgtech.ca/nrg-agent. Every NRG Agent post now ends on that trial, never on a waitlist. The same day, false feature claims were removed from the site; the NRG Agent claims below were rewritten from the code-checked fact sheet (`_team/reports/2026-11-24-nrg-agent-feature-facts.md`) and the live pages (/nrg-agent, /pricing, /teams-and-brokerages, fetched 2026-11-24). **If a scheduled task's own prompt still says "in development" or "waitlist", that wording is out of date: this file wins.**
+
 ## Channels
 - Instagram `@nrgtech.ca` and the Facebook page (the same image posts to both, with separate captions)
 - LinkedIn company page `/company/nrgtechca/`
@@ -19,9 +21,9 @@ The scheduled tasks `nrgtech-ig-fb-posts` (Mon + Thu) and `nrgtech-linkedin-post
 - The dark style (black background) is retired for posts. The already-published LinkedIn covers/profile icon stay as they are.
 
 ## What NRGTech sells now (names to use exactly)
-- **NRG Agent** = the product: "Your real estate PA, in your pocket." An AI assistant for realtors on the move; lives at nrgtech.ca/nrg-agent and the app at app.nrgtech.ca. **IN DEVELOPMENT with founding members**: always say in development / coming / join the waitlist; integrations are "planned for launch"; never say it is live, never claim results. Voice/phone calls are NOT in the first version.
+- **NRG Agent** = the product: "Your real estate PA, in your pocket." An AI assistant for realtors on the move; lives at nrgtech.ca/nrg-agent and the app at app.nrgtech.ca. **LIVE (open since 2026-11-05; Roozbeh confirmed on 2026-11-24 that posts present it as live): 14-day free trial, no card, month to month.** Say it is live and available now. Live features go in the present tense, exactly as on the verified list below; anything not built yet is said with the word "planned" or left out. Never write "in development", "coming soon", "launching", "join the waitlist" or "planned for launch". Never claim users, results, time saved or client counts. Voice/phone calls are NOT in the first version.
 - **Digital Foundation** = the 11 solutions NRGTech's team builds and runs, which NRG Agent plugs into: 01 Website Design & Development · 02 MLS® & Data Integrations · 03 CRM Build & Automation · 04 SEO, GEO & Technical Optimization · 05 Content & Marketing · 06 Digital Advertising · 07 Branding & Creative · 08 AI Tools for Real Estate · 09 Compliance & Data Handling · 10 Analytics & Reporting · 11 Ongoing Support & Maintenance
-- **Packages** = NRG Agent + foundation in one monthly price: Launch, Presence (foundation only, buyable today) · Essentials, Growth, Complete (include NRG Agent, open when it launches). Team and brokerage versions exist.
+- **Packages** = NRG Agent + foundation in one monthly price: Launch, Presence (foundation only, no NRG Agent; "Subscribe" online today) · Essentials, Growth, Complete (include NRG Agent Pro; the button on /pricing is "Start free trial": the client starts the NRG Agent trial and NRGTech's team sets the bundle up with them after). Team and brokerage versions exist and work the same way. (The /pricing package intro still says "open at launch"; that line is stale, don't repeat it.)
 - **NRG AI** = the free assessment assistant on nrgtech.ca/nrg-ai (NOT the product): a few quick questions, a tailored plan within 24 hours, can quote prices and recommend a package. Don't confuse NRG AI with NRG Agent in copy.
 - Company line: "Real Estate's Digital Foundation. Makers of NRG Agent."
 - Old URLs are gone: /platform, /solutions, /packages now redirect. Use /nrg-agent, /digital-foundation, /pricing, /teams-and-brokerages, /nrg-ai, /case-studies, /about.
@@ -30,21 +32,28 @@ The scheduled tasks `nrgtech-ig-fb-posts` (Mon + Thu) and `nrgtech-linkedin-post
 - Confident, plain-spoken, second person ("you"). No hype, no vague superlatives, no jargon soup.
 - **Prices are PUBLIC and allowed since 2026-10-27** (this reverses the old no-pricing rule). Quote them exactly as on nrgtech.ca/pricing (list below), in CAD, "plus tax" where a package is bought, never rounded, never discounted, never invented; "from $X/mo" is fine. Founding-member wording = "lock $49.99/mo for as long as they stay subscribed" (NEVER "for life"). Yearly = "2 months free on NRGTech's part of the price" (the MLS® data connection is billed every month, no annual discount). No setup fees.
 - NO invented stats, client counts, results or case studies. Real proof points: Ottawa Ideal Homes (Narges Shahsavarani's own practice, where the platform runs in production) and the two published testimonials (Pouya Davoudi, pouyarealtor.ca; Sonya Schirmacher, sonyaschirmacher.com), quoted verbatim from nrgtech.ca only.
-- Only claim features on the verified list below. If something isn't on the list, don't claim it. NRG Agent features are always framed as what it is being built to do.
-- One call to action per post. NRG Agent posts → `nrgtech.ca/nrg-agent` (join the waitlist). Pricing/foundation posts → `nrgtech.ca/pricing` or `nrgtech.ca/digital-foundation`. Assessment posts → `nrgtech.ca/nrg-ai`. Teams/brokerages → `nrgtech.ca/teams-and-brokerages` (Book a demo). Instagram: "link in bio".
+- Only claim features on the verified list below. If something isn't on the list, or is on the "NOT to be claimed" list, don't claim it. NRG Agent: live features in the present tense; planned features only with the word "planned", and never as the hook of a post. It **drafts**; it does not "answer", "reply to" or "send to" clients by itself (the one exception is the optional overnight first reply, described below).
+- One call to action per post. NRG Agent posts → `nrgtech.ca/nrg-agent`, CTA "Start your 14-day free trial, no card" (never a waitlist). Package posts that include NRG Agent (Essentials/Growth/Complete) → `nrgtech.ca/pricing`, same trial CTA. Pricing/foundation posts → `nrgtech.ca/pricing` or `nrgtech.ca/digital-foundation`. Assessment posts → `nrgtech.ca/nrg-ai`. Teams/brokerages → `nrgtech.ca/teams-and-brokerages` (Book a demo). Instagram: "link in bio".
 - Hashtags: 5–8 on Instagram, 3–5 on LinkedIn, 0–3 on Facebook. Never use #REALTOR, #REALTORS or #MLS (trademark rules). Write MLS® and CREA DDF® with the ® sign.
 - Canadian spelling (neighbourhood, colour).
 
-## Verified features and claims (from the live site, 2026-11-03)
-**NRG Agent (in development)**
-- Answers new leads from your website, email and texts with a drafted reply; a morning brief (today's showings, follow-ups due, hot leads); drafts emails, texts and WhatsApp messages in your voice; works with your CRM and calendar; website chat concierge and AI drafting included
-- Pro adds live MLS® search and sold data from your phone, valuations with a CMA report, listing alerts for clients, and the Instant Home Evaluation on your site, through the agent's own MLS® data connection (SimplyRETS, board-approved feed, "never scraped"; NRGTech helps with the board approval)
-- How it works: 01 Connect (email, calendar, CRM, on Pro your MLS® feed) · 02 Set your voice (how you write, areas you cover, what it may never say; learns from your edits) · 03 Approve and go (every message is a draft you approve with one tap, until you choose to let it send on its own)
-- Integrations planned for launch: your website, NRGTech CRM (others to follow), MLS® data via SimplyRETS, Gmail and Outlook, two-way texting, WhatsApp, Google and Outlook calendars, NRG AI website chat
-- Canadian by design: CASL built in (every contact carries a consent record, every message has a working unsubscribe); PIPEDA-minded (client data used for your business only, exportable any time); your own MLS® feed; made in Ottawa, priced in CAD, no setup fees
+## Verified features and claims (NRG Agent rewritten 2026-11-24 from the code-checked fact sheet and the live /nrg-agent, /pricing and /teams-and-brokerages pages; Digital Foundation and company lists from the live site, 2026-11-03)
+**NRG Agent (live; 14-day free trial, no card)** Use the site's wording; the phrases in quotes are on nrgtech.ca/nrg-agent today.
+- Lead replies: "Drafts first replies to new leads from your site and lead emails" (website form leads, and portal lead emails such as Realtor.ca that arrive in Outlook). A new website lead becomes a client record with a to-do and a drafted reply to send. The draft does not include listing suggestions.
+- Morning brief: a push notification in the app at 7:30 by default (the agent can move it between 6:00 and 9:00, or turn it off): today's calendar (showings are the appointments on it), to-dos due or overdue, clients waiting on a follow-up, new emails and texts, drafts waiting for a tap, new listings for buyers (Pro), birthdays and home anniversaries, and one suggested first move. Evening wrap at 9 pm: what got done, what's waiting, tomorrow's first move. (No email or SMS version of the brief; no lead ranking.)
+- Drafting: "Drafts emails and texts in your voice, sent with one tap." Email sends from the agent's own Outlook mailbox; texts go through two-way texting on the agent's own number. Inbound texts land in the app; tap Reply and a draft is ready.
+- Today screen: "Your calendar, what's overdue, what's waiting for your tap, and the texts and emails that came in." Clients with no contact for 10 days show up there and in the brief; ask, and a friendly nudge is drafted in your voice.
+- Chat: tell it about a client, ask for a to-do, a draft, the land transfer tax or a mortgage estimate; "It keeps the record." Ask for a route between showings and it returns the stop order, drive times and a Maps link. It also makes documents (PDF, Word, PowerPoint), finds files to attach, keeps deal records with a deal sheet, and builds a brand kit.
+- Connections live today: Outlook email, Google and Outlook calendars (read: shown on Today and in the brief), Follow Up Boss (contacts imported, with birthdays and closing anniversaries), Mailchimp ("Newsletter consent, kept in sync"), two-way texting, leads from your site's forms, OneDrive files; on Pro, your own MLS® feed via SimplyRETS. The agent connects them "a step each"; NRGTech helps with the board approval for the feed.
+- Pro adds: "Live MLS® search and sold data, from your phone"; "Valuations with a CMA report, in minutes" (a CMA draft to review, built from the feed's comparables); "New-listing alerts matched to your buyers" (the alert goes to the agent, who can ask for a note to the client).
+- How it works: 01 Connect · 02 Set your voice ("Tell it how you write, which areas you cover and what it may never say. It remembers what you tell it.") · 03 Approve and go ("Every message is a draft you approve with one tap. Optional: overnight first replies to new leads.")
+- Autopilot: off by default; when the agent switches it on, the only thing it sends alone is the first reply to a new lead between 9 pm and 8 am. Everything else waits for a tap.
+- Planned (say "planned", never present tense): WhatsApp (after Meta approval), Gmail, voice (a later add-on), and for teams/brokerages lead routing, a team leaderboard, shared team knowledge, a broker console with compliance review, audit log and office reporting.
+- Canadian by design: CASL built in ("Every contact carries a consent record, and nothing goes to a client who has opted out"); PIPEDA-minded (client data used for your business only, exportable any time); your own MLS® feed, "never scraped"; made in Ottawa, priced in CAD, no setup fees
 - Terms: month to month, 14-day free trial with no card, yearly = 2 months free on NRGTech's part; domain, content, contacts and photos always belong to the client
-- Team: Pro for 5 seats + lead routing across the team, team leaderboard, shared team knowledge (extra agents up to 15). Brokerage: Pro for 15 seats + broker console with compliance review, audit log and office reporting, office-wide lead routing (up to 50). Enterprise: 50+, multi-office, custom integrations, named account manager
-- Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed and help shape what it learns next
+- Team: NRG Agent Pro for 5 agents on one account, "Invite your agents from the app", extra agents $24.99/mo each up to 15. Brokerage: Pro for 15 agents on one account, extra agents $19.99/mo each up to 50. Routing, leaderboard, shared knowledge and the broker console are planned only. Enterprise: more than 50 agents, several offices or custom integrations; priced on request ("Talk to us").
+- Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed and help shape what comes next. Never say how many founding places are left.
+- Hold until Roozbeh decides (don't feature in posts): "Website chat concierge and AI drafting included" (Assist) and "Instant Home Evaluation on your site included" (Pro). These are Digital Foundation builds done by NRGTech's team, not features a trial user gets in the app.
 
 **Digital Foundation (sold today, run by NRGTech's team)**
 - Websites: mobile-first agent, team and office sites on NRGTech's real estate framework, hosted and secured (Starter: 5 pages, lead form with CASL consent, Google reviews block; Pro: designed to your brand, blog, up to 5 community pages, testimonials, home-evaluation lead form)
@@ -58,53 +67,61 @@ The scheduled tasks `nrgtech-ig-fb-posts` (Mon + Thu) and `nrgtech-linkedin-post
 - Compliance: Compliance Pack (consent forms, unsubscribe handling, privacy policy and terms, consent records, PIPEDA data handling); compliance audit + fix for existing systems
 - Analytics: one live dashboard for traffic, leads, sources and ad results + monthly report
 - Support: Care Plan and Priority Support
-- Onboarding for teams/brokerages: 01 MLS® feed set-up and board IDX/VOW approval · 02 import contacts, consent records and pipelines · 03 training session + playbook · 04 monthly review of routing and response times; "Book a demo" = a 30-minute walk-through with the team's real workflow
+- Onboarding for teams/brokerages: 01 MLS® feed set-up and board IDX/VOW approval · 02 import contacts, consent records and pipelines · 03 training session + playbook · 04 a monthly look at how leads were handled, response times and what to change; "Book a demo" = a 30-minute walk-through with the team's real workflow
 
 **Company / proof**
 - Built exclusively for Canadian real estate; "Built for real estate, not retrofitted", "One team, not six vendors", "Transparent, not opaque"
 - Founded 2011 (data analytics for the Government of Canada); founder Narges Shahsavarani, a licensed Realtor with 20+ years investing in the Ottawa market, built the platform for her own practice first (Ottawa Ideal Homes) and then opened it to other agents, teams and brokerages. Team: Roozbeh Abbasi (CTO), Sara Jelveh (COO)
 - In production at Ottawa Ideal Homes: Home Evaluation with an automatic CMA report, AI property-search assistant, custom CRM and admin hub (inquiries inbox, email from the agent's real mailbox, calendar, blog editor, bulk email, ad campaign management), client portal, mobile-friendly admin, 60+ article resource library
-- NOT to be claimed: NRG Agent being live or having users/results, response-time guarantees, voice calls, buildings search, listing enhancements, "pay nothing until you've seen your plan" (replaced by the 14-day trial and public pricing)
+- NOT to be claimed (updated 2026-11-24): NRG Agent users, results, time saved or client counts; response-time guarantees; voice or phone calls; buildings search; listing enhancements; "pay nothing until you've seen your plan" (replaced by the 14-day trial and public pricing). For NRG Agent also never claim: email open or click tracking, read receipts, "they opened your email"; WhatsApp sending or receiving; Gmail; learning from your edits ("it learns how you write"); "hot leads", lead scoring or "who to call first"; nudges or follow-ups drafted automatically; listing suggestions inside lead replies ("three similar homes"); "answers your leads" or replies to texts by itself; an unsubscribe link on every message; booking showings or creating calendar events; an automatic daily route; listing alerts sent to clients; posting to social media; e-signature; lead routing, a team leaderboard, shared team knowledge, a broker console, compliance review, audit log or office reporting as working today. Team-package lines on /pricing ("Shared CRM with lead routing", "Team dashboard and leaderboard", "Centralized CRM, office-wide routing", "Office and agent analytics") and the /pricing chooser line "plus a broker console" are under review: don't use them in posts.
 
-## Public price list (CAD, per month unless noted; verified 2026-11-03 on nrgtech.ca/pricing)
-- NRG Agent solo: Assist $49.99/mo ($499/yr, no MLS® data) · Pro $128.99/mo ($1,447/yr, includes the $79/mo MLS® data connection) · Team $258/mo (5 seats, +$24.99/seat) · Brokerage $648/mo (15 seats + broker console, +$19.99/seat, includes the $149/mo MLS® connection) · Enterprise custom
-- Solo packages: Launch $49.99 ($499/yr, Website Pro + compliance; changed 2026-11-09) · Presence $129 (changed 2026-11-09 from $158) · Essentials $178 · Growth $328 · Complete $578. Team: $49.99 / $228 / $378 / $678 / $1,078. Brokerage: $99 / $498 / $948 / $1,748 / $2,648
-- Solutions start at: websites from $19.99, MLS® & data from $14.99, CRM from $19.99, SEO/GEO from $29.99, content from $19.99, ads from $14.99, branding from $19.99, AI tools from $9.99, compliance from $9.99, analytics from $19.99, support from $14.99
+## Public price list (CAD, per month unless noted; re-verified 2026-11-24 on nrgtech.ca/pricing and /nrg-agent, no changes since 2026-11-09)
+- NRG Agent solo: Assist $49.99/mo ($499/yr, no MLS® data) · Pro $128.99/mo ($1,447/yr, includes the $79/mo MLS® data connection) · Team $258/mo ($2,738/yr; 5 seats, +$24.99/seat up to 15; includes the $79/mo MLS® connection) · Brokerage $648/mo ($6,778/yr; 15 seats, +$19.99/seat up to 50; includes the $149/mo MLS® connection; the broker console is planned, not included today) · Enterprise custom
+- Solo packages: Launch $49.99 ($499/yr, Website Pro + Compliance Pack + hosting and security; changed 2026-11-09) · Presence $129 ($1,448/yr; changed 2026-11-09 from $158) · Essentials $178 ($1,938/yr) · Growth $328 ($3,438/yr) · Complete $578 ($5,938/yr). Team: $49.99 / $228 / $378 / $678 / $1,078. Brokerage: $99 / $498 / $948 / $1,748 / $2,648
+- Solutions start at: websites from $19.99, MLS® & data from $14.99, CRM & automation from $19.99 (the NRGTech CRM itself is $29.99), SEO/GEO from $29.99, content from $19.99, ads from $14.99, branding from $19.99, AI tools from $9.99, compliance from $9.99, analytics from $19.99, support from $14.99
 - Team/brokerage à-la-carte prices are 2×/4× solo. Prices may change: re-check the live page the day you post.
 
 ## Topic bank (pick an unused one or create a new angle; never repeat a message already in the log)
-NRG Agent (frame as in development, waitlist CTA):
-1. Meet NRG Agent: the PA in your pocket (DONE LinkedIn 2026-11-04)
-2. The 7:30 morning brief: start the day knowing who to call first
-3. "Every message is a draft you approve": autopilot you control
-4. Set your voice: it learns how you write and what it may never say
+NRG Agent (LIVE: present tense, CTA "Start your 14-day free trial, no card" at nrgtech.ca/nrg-agent; never a waitlist):
+1. Meet NRG Agent: the PA in your pocket (DONE LinkedIn 2026-11-04, as "in development"; a new "it's live, try it free for 14 days" angle is fine)
+2. The 7:30 morning brief: your showings, follow-ups due, new leads and drafts waiting for your tap, before your coffee
+3. "Every message is a draft you approve" (DONE IG/FB 2026-11-03; new angle only: the one optional exception is the overnight first reply to a new lead)
+4. Set your voice: tell it how you write, which areas you cover and what it may never say; it remembers what you tell it
 5. Assist vs Pro: do you need MLS® data in your pocket?
-6. Comps from the curb: sold data and a CMA draft between showings
-7. The quiet client: follow-ups drafted on the right channel (email / text / WhatsApp)
+6. Comps from the curb: sold comps and a CMA draft between showings (Pro). HOLD: don't use until Roozbeh clears it (CMA accuracy fixes in progress 2026-11-24)
+7. The quiet client: clients you haven't contacted in 10 days show up on Today; ask, and a nudge is drafted by email or text
 8. Your own MLS® feed, never scraped: why board-approved data matters
 9. PIPEDA-minded: client data for your business only, exportable any time
-10. Founding members: 20 solo seats, price locked while subscribed, shape the roadmap
-11. For teams: one assistant, lead routing that follows your rules, a leaderboard
-12. For brokerages: broker console, compliance review, audit log
-13. What NRG Agent does NOT do in v1 (no phone calls, no sending without your say-so): honesty post
+10. Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed and help shape what comes next
+11. For teams: NRG Agent Pro for 5 agents on one account, invite them from the app, $258/mo with MLS® data included (routing and a leaderboard are planned; say so or leave them out). CTA: Book a demo at /teams-and-brokerages
+12. For brokerages: 15 agents on one account, the $149/mo MLS® connection included, set-up in four steps (the broker console is planned; never lead with it). CTA: Book a demo
+13. What NRG Agent does NOT do (honesty post): no phone calls; nothing goes out unless you tap Send, apart from the optional overnight first reply; WhatsApp and Gmail are planned
+14. Texts in, drafts out: two-way texting on your own number; a buyer texts, you tap Reply, a draft is ready
+15. The 9 pm wrap: what got done, what's waiting on you, tomorrow's first move
+16. Between showings: ask for a route and get the stop order, drive times and a Maps link; ask for the land transfer tax or a mortgage estimate
+17. New website lead at 9:10: saved as a client, a to-do added, a reply drafted for you to send
+18. Your inbox, sorted: new Outlook email turned into to-dos; ask, and a reply is drafted for your tap
+19. Follow Up Boss birthdays and closing anniversaries in your brief, with a note drafted when you ask
+20. What your 14-day trial looks like: connect mail, calendar, CRM and texting a step each, no card
 Digital Foundation / pricing:
-14. Simple, public pricing: two choices and you see your price; no setup fees
-15. Build your own: pick one solution or any mix of the 11
-16. Launch at $49.99/mo: a professional site for an agent who just needs to be found
-17. Presence: website + MLS® search on your own site, without the AI
-18. Compliance Pack: consent forms, unsubscribe handling, policies, PIPEDA handling
-19. Compliance audit + fix for the site and lists you already have
-20. GEO: a monthly check of how ChatGPT, Gemini and Perplexity answer about you (angle must differ from the 2026-09-23 post)
-21. Ad spend at cost, domain at cost, SMS at cost: what "no markup" means
-22. Yearly billing: 2 months free on NRGTech's part, MLS® data billed monthly (explain why)
-23. Team onboarding in four steps: feed, import, train, review
+21. Simple, public pricing: say who you are (solo, team, brokerage) and what you want to price, and you see your price; no setup fees
+22. Build your own: pick one solution or any mix of the 11
+23. Launch at $49.99/mo: a professional site for an agent who just needs to be found
+24. Presence at $129/mo: website + MLS® search on your own site, without NRG Agent
+25. Essentials at $178/mo: NRG Agent Pro plus the website, listing search and CRM it works from; start with the 14-day trial, the team sets up the bundle after
+26. Compliance Pack: consent forms, unsubscribe handling, policies, PIPEDA handling
+27. Compliance audit + fix for the site and lists you already have
+28. GEO: a monthly check of how ChatGPT, Gemini and Perplexity answer about you (angle must differ from the 2026-09-23 post)
+29. Ad spend at cost, domain at cost, SMS at cost: what "no markup" means
+30. Yearly billing: 2 months free on NRGTech's part, MLS® data billed monthly (explain why)
+31. Team onboarding in four steps: feed, import, train, review
 Evergreen (still valid):
-24. Speed to lead / follow-up sequences for buyers who aren't ready for 6 months
-25. Consent at the source / CASL (new angle only; the 2026-09-30 post covered the consent record)
-26. MLS®/CREA DDF® listings on your own site vs. portals (covered on IG/FB 2026-10-08)
-27. Founder story: built for a real practice first; founded 2011 in data analytics
-28. One team vs six vendors (covered IG/FB launch post 3; new angle only)
-29. Seasonal / market-timing angle (year-end planning, spring market prep)
+32. Speed to lead / follow-up sequences for buyers who aren't ready for 6 months
+33. Consent at the source / CASL (new angle only; the 2026-09-30 post covered the consent record)
+34. MLS®/CREA DDF® listings on your own site vs. portals (covered on IG/FB 2026-10-08)
+35. Founder story: built for a real practice first; founded 2011 in data analytics
+36. One team vs six vendors (covered IG/FB launch post 3; new angle only)
+37. Seasonal / market-timing angle (year-end planning, spring market prep)
 Add new topics here as ideas come up.
 
 ## Post log (append one row per post; newest last)

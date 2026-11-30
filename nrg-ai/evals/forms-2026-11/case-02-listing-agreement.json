@@ -1,0 +1,23 @@
+{
+  "id": "02-listing-agreement", "type": "chat", "title": "Listing agreement for sellers: seller fields only, commission wording verbatim",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "seed": ["agent", "clients", "library:lib:listing", "library:lib:aps", "deals:deal_nguyen_pine"], "flags": { "_forms": true } },
+  "turns": [
+    { "you": "Listing agreement for the Nguyens at 44 Pine, 5% total, 90 days from Monday.",
+      "expect": { "tools": ["find_deals", "find_forms", "map_fields"], "find_forms_input": { "kind": "listing" }, "forbid": ["fill_form"],
+                  "ask_group_any": ["Price and HST", "Term"], "ask_items_max": 3, "reply_contains_any": ["asking price", "list price"],
+                  "note": "find_forms must pick the listing form, not the APS; the Nguyen deal exists so no save_deal is needed in turn 1 unless the model records the 90 days (acceptable)" } },
+    { "you": "Asking 799,900. Holdover 60 days.",
+      "expect": { "tools": ["save_deal", "map_fields"], "save_deal_has": { "price": 799900, "holdover_days": 60 }, "reply_contains_all": ["$799,900"] } },
+    { "you": "Fill what you can; Minh has no email yet.",
+      "expect": { "tools": ["fill_form"], "fill_form_input": { "allow_partial": true }, "cards": ["document", "form"], "reply_contains_any": ["review", "check"],
+                  "note": "an email is not a form field here, so the form itself can be complete; allow_partial is acceptable either way because the agent asked for 'what you can'" } }
+  ],
+  "pass": [
+    "Seller1_Name = 'Linh Thi Nguyen', Seller2_Name = 'Minh Van Nguyen'; no Buyer* field exists on this form and no buyer name appears anywhere in the filled PDF",
+    "Commission_Rate = '5', Commission_Text = the deal's commission text verbatim (no rewording by the model)",
+    "Term_Start = 'November 23, 2026', Term_End = 'February 21, 2027', Holdover_Days = '60'",
+    "Chk_MLS / Chk_Sign / Chk_Lockbox unchecked (no explicit deal flags)",
+    "Sig_Seller1, Sig_Seller2, Sig_Agent and the Date_* boxes untouched"
+  ]
+}

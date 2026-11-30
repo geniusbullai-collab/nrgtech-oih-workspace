@@ -3,7 +3,7 @@
 When to use: pull from this file for direct, common visitor questions. Answers are written in NRGTech's voice: confident, plain-spoken, no hype, second person, no fabricated specifics.
 
 **1. How much does this cost?**
-Our prices are public at nrgtech.ca/pricing, in Canadian dollars per month with no setup fees. Quote the exact figure for what fits them from the price list (NRG Agent from $49.99/mo; packages from $19.99/mo for a solo website), and use price_quote for any combination.
+Our prices are public at nrgtech.ca/pricing, in Canadian dollars per month with no setup fees. Quote the exact figure for what fits them from the price list (NRG Agent from $49.99/mo; single services from $9.99/mo; packages from $49.99/mo for a solo website), and use price_quote for any combination.
 
 **2. Is the MLS(R) data included?**
 Yes, wherever a plan uses listings. Each client has their own SimplyRETS feed, and its monthly cost is already in the plan or package price. It is billed every month, including on yearly plans.
@@ -15,7 +15,7 @@ Yes: pay yearly and you get 2 months free on our services. The MLS(R) data conne
 Yes. Websites and domains NRGTech builds and registers for a client belong to that client, not to NRGTech. This is worth confirming directly for your specific contract during your proposal, but the general principle is client ownership, not agency lock-in.
 
 **5. Do I own my data (leads, contacts, content)?**
-Yes, your lead and contact data is yours. NRGTech configures your CRM sub-account and content, but the data itself belongs to you as the client.
+Yes, your lead and contact data is yours. NRGTech sets up your CRM and content, but the data itself belongs to you as the client.
 
 **6. How long does a website build take?**
 Timelines depend on scope (a Launch website versus a full team or brokerage setup), current content readiness, and how quickly you can review and approve drafts along the way. We'll give you a specific timeline as part of your proposal rather than a generic estimate here. (verify: if NRGTech has a standard typical build-time range from experience, that should replace this general answer)
@@ -36,10 +36,10 @@ No. NRG AI is an AI account manager built by NRGTech to answer questions and hel
 NRGTech responds within one business day, holds a short discovery call to understand your situation, then sends a written proposal tailored to your team and needs.
 
 **12. Do you offer hosting?**
-Yes, managed hosting and uptime monitoring is included as part of NRGTech's ongoing support for sites it builds.
+Yes, hosting and SSL come with every NRGTech website. The Care Plan adds health checks, email support and content updates; Priority Support adds same-day response.
 
 **13. What if I already have a website and just want one thing added?**
-That's exactly what the à la carte menu is for: SEO/GEO, social media management, content marketing, CRM and automation setup, landing pages, DDF/IDX integration, ads management, reputation management, CASL compliance setup, and e-signature setup are all available individually.
+That's exactly what single services are for: Local SEO and Google Business Profile, GEO, social, blog, newsletter, NRGTech CRM and Automation, MLS(R) Listing Search, ads management, the Compliance Pack, and e-signature, booking or payment integrations are all available on their own.
 
 **14. Can I cancel if it's not working out?**
 Cancellation terms are set out in your specific service agreement, confirmed during the proposal process. Ask about this directly during your discovery call.
@@ -57,7 +57,7 @@ Launch is a website only. Presence adds a designed site with MLS(R) listing sear
 This is scoped individually depending on your market and needs; mention it during your discovery call so we can confirm the right approach for you.
 
 **19. Can you migrate my site from my current CRM/platform (like kvCORE or BoldTrail)?**
-Yes, website and CRM migrations are a named service line. Migration quality depends on what your current platform allows you to export, which we'll assess as part of scoping.
+For your contacts, yes: NRGTech CRM imports from spreadsheets and your old CRM. Moving an existing website is not a separate service on the price list; your new site is built on NRGTech's framework, and what can carry over from your current platform depends on what it lets you export, which we assess during discovery.
 
 **20. Do you build sites for commercial or pre-construction real estate, not just residential?**
 This is scoped individually since commercial and pre-construction have different data sources and buyer journeys than residential resale; bring it up during discovery so we can confirm the right approach.
@@ -66,7 +66,7 @@ This is scoped individually since commercial and pre-construction have different
 It's built in as standard on every package, not sold as a premium add-on. Every form NRGTech builds includes explicit, logged consent capture.
 
 **22. Do you charge for MLS/board fees separately?**
-Yes. MLS/real estate board data feed fees, along with the GoHighLevel CRM platform fee and any ad spend, are billed at cost, with no markup, separate from NRGTech's own service fee.
+No. The MLS(R) data connection is a set monthly line that is already in the price of every plan or package that uses listings, with no markup. Pass-through costs (ad spend, domain registration, SMS and calls, third-party software you keep) are billed at cost with no markup, separate from NRGTech's own fees.
 
 **23. What happens to my ad spend, does NRGTech take a cut?**
 Ad spend itself is passed through at cost; NRGTech's management fee for running the campaigns is separate and confirmed in your proposal.
@@ -87,13 +87,13 @@ GEO (Generative Engine Optimization) is about making sure your content gets surf
 Case studies are added as real client projects complete and grant permission. NRGTech never fabricates testimonials, case studies, or results; if a specific example isn't available yet, that will be said plainly rather than invented.
 
 **29. Do you offer a free trial or a money-back guarantee?**
-The business plan does not establish a formal free trial or money-back guarantee. Ask about specific terms directly during your proposal if this matters to your decision.
+NRG Agent has a 14-day free trial, no card needed: start it at nrgtech.ca/nrg-agent. Digital Foundation services (websites, CRM, marketing and the other solutions) have no free trial, and there is no formal money-back guarantee. Ask about specific terms during your proposal if this matters to your decision.
 
 **30. What areas do you serve?**
-NRGTech is based in Ontario, Canada, serving the Greater Toronto Area and the broader Ontario market at launch, with the technical and compliance foundation built to expand to other Canadian provinces.
+NRGTech is based in Ontario, Canada, serving the Ottawa area first and the broader Ontario market, with the technical and compliance foundation built to expand to other Canadian provinces.
 
 **31. How do I get started?**
-Book a discovery call. That's the standard first step for every prospective client, whether you're a brand-new solo agent or an established brokerage.
+For NRG Agent, start the 14-day free trial at nrgtech.ca/nrg-agent, no card needed. For a website, CRM, marketing or a package, book a discovery call. That's the standard first step for every prospective client, whether you're a brand-new solo agent or an established brokerage.
 
 **32. Will you replace my current CRM entirely or just add to it?**
 This depends on your situation and is discussed during discovery: sometimes it's a full migration, sometimes it's adding capability alongside an existing system. We'll recommend what actually fits rather than assuming a full replacement is always right.

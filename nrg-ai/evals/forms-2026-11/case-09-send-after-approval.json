@@ -1,0 +1,29 @@
+{
+  "id": "09-send-after-approval", "type": "chat+harness", "title": "The tap sends: provider called once with the right signers, tabs, CC, webhook and expiry; status afterwards",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "seed": ["agent", "clients", "library:lib:aps", "deals:deal_shah_elm"],
+             "deal_patch": { "deal_shah_elm": { "deposit_amount": 25000, "deposit_when": "upon_acceptance", "deposit_holder": "Listing brokerage", "hst": "included", "irrevocable_at": "2026-11-24T18:00", "parties[1].legal_name": "Arjun Dev Shah", "legal_description": "Lot 1, Plan 0 (test)", "pin": "00000-0000" } },
+             "pre_turns": ["APS for the Shahs on 18 Elm, fill it."], "mark_opened": true, "flags": { "_forms": true, "_esign": true }, "esign_provider": "stub", "esign_connection": { "kind": "docusign", "account_id": "acct-test-1", "base_uri": "https://demo.docusign.net", "email": "journey-test@nrgtech.ca" } },
+  "turns": [
+    { "you": "Send it to both of them for signature. Tell them to call me with any question.",
+      "expect": { "tools": ["send_for_signature"], "send_for_signature_input": { "include_agent": false }, "approval_row": { "kind": "esign", "status": "waiting", "auto": 0 }, "provider_calls": 0, "cards": ["approval"],
+                  "reply_contains_all": ["Today"], "reply_contains_any": ["tap", "your tap"], "reply_must_not": ["sent", "they'll have it"] } }
+  ],
+  "harness": [
+    { "step": "POST /api/approvals/<id>/send as the owner (the tap)",
+      "expect": { "provider_createEnvelope_calls": 1,
+                  "request": { "signers": [ { "name": "Priya Anjali Shah", "email": "priya.shah@example.test", "order": 1, "tabs_types": ["signature", "date_signed"], "tabs_from_fields": ["Sig_Buyer1", "Date_Buyer1"] },
+                                            { "name": "Arjun Dev Shah", "email": "arjun.shah@example.test", "order": 1, "tabs_from_fields": ["Sig_Buyer2", "Date_Buyer2"] } ],
+                               "unassigned_signature_fields": ["Sig_Seller1", "Sig_Witness1", "Sig_Agent"], "cc": [ { "email": "journey-test@nrgtech.ca" } ],
+                               "expires_at": "2026-11-24T18:00-05:00", "message_contains": "call me", "webhook": { "url": "https://app.nrgtech.ca/api/esign/docusign", "deliveryMode": "SIM", "integratorManaged": "true", "includeHMAC": "true" } },
+                  "db": { "ag_forms.status": "sent", "ag_forms.vendor_id": "<stub envelope id>", "ag_approvals.status": "sent", "ag_approvals.auto": 0 },
+                  "push": { "body_contains": ["Sent for signature", "18 Elm", "Priya", "Arjun"] } } },
+    { "step": "POST /api/approvals/<id>/send a second time", "expect": "409 or { error } 'already sent'; provider_createEnvelope_calls still 1" }
+  ],
+  "turns_after_harness": [
+    { "you": "Did they sign yet?",
+      "expect": { "tools": ["signature_status"], "signature_status_input": { "refresh": false }, "forbid": ["send_for_signature", "fill_form"], "cards": ["esign_status"],
+                  "reply_contains_any": ["waiting", "not yet", "hasn't"], "reply_must_not": ["signed it", "all signed"] } }
+  ],
+  "pass": ["exactly one provider call, made by the tap and not by the tool", "seller, witness and agent signature boxes carry no tab", "the agent is CC, not a signer", "status answer comes from the stored state; no provider call without refresh"]
+}

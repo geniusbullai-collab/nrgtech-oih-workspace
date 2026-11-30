@@ -173,23 +173,24 @@ PROGRAM_STEPS = [
      "A 30-minute call or meeting about your budget, timeline, neighbourhoods and the program itself. No obligation."),
     ("Sign the Buyer Representation Agreement",
      "An exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges, with the Ideal Buyer "
-     "Program schedule attached. The schedule must be signed before any offer is submitted on the home you buy."),
-    ("Close, then receive the credit",
-     "Narges pays the $2,000 closing credit personally within 30 days of closing or of receiving her commission share, "
-     "whichever is later, by cheque or e-transfer."),
+     "Program schedule attached. The schedule must be signed before any offer is submitted on the home you buy, "
+     "and by March 31, 2027."),
+    ("Close, then choose your gift",
+     "Within 30 days of closing, Narges buys your $2,000 Welcome Home Gift from the retailer you chose and delivers "
+     "the gift card: one $2,000 card, or two of $1,000."),
 ]
 
 PROGRAM_CONDITIONS = [
     "The program schedule is signed with your Buyer Representation Agreement, before any offer.",
-    "Paid within 30 days after the later of your closing date and the date Narges receives her commission.",
-    "Applies only when the brokerage receives the full buyer-side commission, at or above the program minimum.",
+    "Given within 30 days after the later of your closing date and the date Narges receives her commission, as one $2,000 gift card or two of $1,000.",
+    "Residential purchases of $500,000 or more in the Ottawa area, agreement signed by March 31, 2027, full buyer-side commission received by the brokerage.",
     "Conditional on your lender permitting it; you disclose it to your lender before the mortgage is finalized.",
-    "Private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers.",
+    "Under $500,000, commercial, outside the Ottawa area, private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers. Gift cards, never cash.",
     "The promise is made in the signed schedule, not in an ad or in this guide. If they ever differ, your schedule governs.",
 ]
 
 CONTENTS = [
-    ("The Ideal Buyer Program", "Expert buyer representation, plus a $2,000 closing credit paid after closing."),
+    ("The Ideal Buyer Program", "Expert buyer representation, plus a $2,000 Welcome Home Gift given after closing."),
     ("Buyer Checklist", "Your roadmap from first conversation to keys in hand."),
     ("House Hunting Tracker", "Score each home while it is still fresh in your mind."),
     ("Condo & Status Certificate Questions", "What to ask before you commit to a condominium."),
@@ -464,22 +465,22 @@ def _portrait():
 def program_page(d):
     d.new_page(); c = d.c
     y = page_header(c, "IDEAL BUYER PROGRAM  ·  01",
-                    "The Ideal Buyer Program", "Expert buyer representation. Plus a $2,000 closing credit.")
+                    "The Ideal Buyer Program", "Expert buyer representation. Plus a $2,000 Welcome Home Gift.")
     # the credit box
     bx, bw = M, W - 2 * M
     credit = banned(
         "When you buy a home with Narges as your buyer's representative under an exclusive Buyer Representation "
-        "Agreement, Narges pays you a flat $2,000 CAD closing credit from her own share of the commission. It is sized "
-        "for the costs that land in the last two weeks of a purchase: land transfer tax, legal fees, title insurance, "
-        "moving. Royal LePage Team Realty has approved the program in writing but does not pay the credit, and neither "
-        "does the seller.")
+        "Agreement, Narges gives you a $2,000 Welcome Home Gift from her own share of the commission: a gift card from "
+        "the retailer you choose, for the things that make the house yours: Leon's or The Brick, Home Depot or RONA, "
+        "a moving company, a professional clean. Royal LePage Team Realty has approved the program in writing but does "
+        "not fund the gift, and neither does the seller.")
     bh = 82 + para_height(credit, bw - 44, R, 9.5, 13.5) + 8
     c.setFillColor(SOFT); c.setStrokeColor(SOFT)
     c.roundRect(bx, y - bh, bw, bh, 14, stroke=0, fill=1)
     text(c, bx + 22, y - 44, "$2,000", SB, 38, INK, spacing=-1.2)
-    text(c, bx + 22, y - 62, "PAID AFTER CLOSING  ·  FUNDED BY NARGES PERSONALLY", SB, 8, GREY, spacing=1.2)
+    text(c, bx + 22, y - 62, "GIVEN AFTER CLOSING  ·  FUNDED BY NARGES PERSONALLY  ·  RETAILER OF YOUR CHOICE", SB, 8, GREY, spacing=1.2)
     para(c, bx + 22, y - 82, credit, bw - 44, R, 9.5, 13.5, BODY)
-    y -= bh + 22
+    y -= bh + 12
     # two columns: how it works / conditions
     colw = COL_W
     xl, xr = M, M + COL_W + GUTTER
@@ -490,11 +491,11 @@ def program_page(d):
     for i, (t, s) in enumerate(PROGRAM_STEPS, 1):
         text(c, xl, yl, f"{i}", SB, 11, GREY)
         text(c, xl + 16, yl, t, SB, 10.5, INK)
-        yl = para(c, xl + 16, yl - 14, banned(s), colw - 16, R, 9, 12.5, BODY) - 8
+        yl = para(c, xl + 16, yl - 14, banned(s), colw - 16, R, 9, 12.5, BODY) - 6
     for s in PROGRAM_CONDITIONS:
         c.setFillColor(INK); c.circle(xr + 3, yr + 3, 1.6, stroke=0, fill=1)
-        yr = para(c, xr + 12, yr, banned(s), colw - 12, R, 9, 12.5, BODY) - 5
-    y = min(yl, yr) - 10
+        yr = para(c, xr + 12, yr, banned(s), colw - 12, R, 9, 12.5, BODY) - 3
+    y = min(yl, yr) - 2
     # links row
     hairline(c, M, W - M, y)
     y -= 22
@@ -504,13 +505,13 @@ def program_page(d):
     text(c, xr, y, "Book a free, no-obligation consultation", SB, 9.5, INK)
     text(c, xr, y - 13, "calendly.com/ottawaidealhomes/consultation", R, 9, GREY)
     c.linkURL(BOOK_URL, (xr, y - 16, xr + 230, y + 10), relative=0)
-    y -= 32
+    y -= 28
     y = para(c, M, y, "Narges Shahsavarani is a REALTOR® with Royal LePage Team Realty, Brokerage, and the founder of Ottawa "
                       "Ideal Homes: a Professional Engineer with an MBA and a PhD from Carleton University, representing buyers "
-                      "across Ottawa, Kanata, Nepean, Barrhaven, Orléans and Gatineau.", W - 2 * M, R, 9, 12.5, BODY)
+                      "across Ottawa and the surrounding area.", W - 2 * M, R, 9, 12.5, BODY)
     # legal foot, fixed above the footer
     yb = BOTTOM + 24
-    assert y - 6 > yb, "program page overran its legal foot"
+    assert y - 6 > yb, f"program page overran its legal foot by {yb - (y - 6):.0f}pt"
     text(c, M, yb, BROKERAGE_LINE, SB, 8.5, INK)
     para(c, M, yb - 13, SOLICIT, W - 2 * M, R, 7.5, 10.5, GREY)
 

@@ -1,0 +1,7 @@
+A en en-eleven_multilingual_v2     26.1 s  match 0.97  |  Hi everyone, it's Nargis from Ottawa Ideal Homes. If you are new in Canada and you're thi
+B en en-eleven_v4                  23.6 s  match 0.97  |  Hi everyone, it's Nargis from Ottawa Ideal Homes.  If you are new in Canada and you're th
+C en en-eleven_v3                  22.7 s  match 1.00  |  Hi everyone, it's Narges from Ottawa Ideal Homes.  If you are new in Canada and you're th
+D fa en-eleven_v4                  29.3 s  match 0.75  |  سلام دوستان، نردس هستم از آتوا ایدیال هومز.  اگه تازه اومدین کانادا و دارین به خرید اولین
+E fa en-eleven_v3                  33.8 s  match 0.71  |  سلام دوستان، نرگز هستم از آتباه ID&Homes.  اگه تازه اومدین کاندا و دارین به خرید اولین خو
+F fa fa-eleven_v4                  28.9 s  match 0.73  |  سلام دوستان، نرگست هستم از آتوا ایدیال هومز.  اگه تازه اومدین کانادا و دارین به خرید اولی
+G fa fa-eleven_v3                  31.5 s  match 0.70  |  سلام دوستان، نرگز هستم از آتوا ایدیال هامز.  اگه تازه اومدین کانادا و دارین به خرید اولی 

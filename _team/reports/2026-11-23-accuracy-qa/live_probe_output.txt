@@ -1,0 +1,50 @@
+probe run 2026-11-24T12:19:51Z
+status=sold&days=1                            total=27+ area='Ottawa (OREB)' ms=1712 query={"area": null, "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": 1, "max_results": 10, "sort": null}
+    X14206046 | 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | list $989900 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205816 | 231 Dagenham Street | 8203 - Stittsville (South) | list $999999 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14203512 | 80 John Street | 3301 - New Edinburgh | list $1649000 | sold $None on None | listed 2026-11-23 | upd 2026-11-24 | status Active/New | Link
+status=sold&days=7                            total=149+ area='Ottawa (OREB)' ms=1397 query={"area": null, "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": 7, "max_results": 10, "sort": null}
+    X14206046 | 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | list $989900 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205816 | 231 Dagenham Street | 8203 - Stittsville (South) | list $999999 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14203512 | 80 John Street | 3301 - New Edinburgh | list $1649000 | sold $None on None | listed 2026-11-23 | upd 2026-11-24 | status Active/New | Link
+status=sold&area=Kanata                       total=253+ area='Kanata' ms=1186 query={"area": "Kanata", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14203672 | 16 Haywood Crescent N | 9002 - Kanata - Katimavik | list $699900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14204434 | 143 Palomino Drive | 9004 - Kanata - Bridlewood | list $729900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14202992 | 362 Gloaming Crescent | 9010 - Kanata - Emerald Meadows/Trailwest | list $1168900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+area=Tofino                                   total=0 area='Tofino' ms=106 query={"area": "Tofino", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+area=Tofino%20Private                         total=0 area='Tofino Private' ms=210 query={"area": "Tofino Private", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+area=Bridlewood                               total=25 area='Bridlewood' ms=118 query={"area": "Bridlewood", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14204434 | 143 Palomino Drive | 9004 - Kanata - Bridlewood | list $729900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14201214 | 57 Chickasaw Crescent | 9004 - Kanata - Bridlewood | list $599900 | sold $None on None | listed 2026-11-21 | upd 2026-11-21 | status Active/New | Detached
+    X14199970 | 2 Thunderbird Crescent | 9004 - Kanata - Bridlewood | list $774900 | sold $None on None | listed 2026-11-20 | upd 2026-11-20 | status Active/New | Detached
+area=Orleans&status=sold                      total=329+ area='Orleans' ms=1366 query={"area": "Orleans", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14203940 | 208 Teal Crescent | 1101 - Chatelaine Village | list $419500 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Condo Townhouse
+    X14203490 | 385 Princess Louise Drive | 1103 - Fallingbrook/Ridgemount | list $529900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Att/Row/Townhouse
+    X14203212 | 1020 Clubmoss Avenue | 1119 - Notting Hill/Summerside | list $864900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+area=Ottawa                                   total=442+ area='Ottawa (whole region)' ms=964 query={"area": "Ottawa", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14206046 | 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | list $989900 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205816 | 231 Dagenham Street | 8203 - Stittsville (South) | list $999999 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14203512 | 80 John Street | 3301 - New Edinburgh | list $1649000 | sold $None on None | listed 2026-11-23 | upd 2026-11-24 | status Active/New | Link
+area=Ottawa%2C                                total=268 area='Ottawa,' ms=529 query={"area": "Ottawa,", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14204004 | 1035 Bank Street #701 | 4402 - Glebe | list $589900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Condo Apartment
+    X14203744 | 61 Marlowe Crescent | 4405 - Ottawa East | list $739000 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14201612 | 116 Hamilton Avenue N | 4303 - Ottawa West | list $840000 | sold $None on None | listed 2026-11-21 | upd 2026-11-21 | status Active/New | Detached
+area=Kanata%2C                                total=335 area='Kanata,' ms=1000 query={"area": "Kanata,", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14203672 | 16 Haywood Crescent N | 9002 - Kanata - Katimavik | list $699900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14204434 | 143 Palomino Drive | 9004 - Kanata - Bridlewood | list $729900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14202992 | 362 Gloaming Crescent | 9010 - Kanata - Emerald Meadows/Trailwest | list $1168900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+area=Kanata                                   total=253+ area='Kanata' ms=828 query={"area": "Kanata", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": null, "max_results": 10, "sort": null}
+    X14203672 | 16 Haywood Crescent N | 9002 - Kanata - Katimavik | list $699900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14204434 | 143 Palomino Drive | 9004 - Kanata - Bridlewood | list $729900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+    X14202992 | 362 Gloaming Crescent | 9010 - Kanata - Emerald Meadows/Trailwest | list $1168900 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Detached
+days=1                                        total=27+ area='Ottawa (OREB)' ms=1177 query={"area": null, "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": 1, "max_results": 10, "sort": null}
+    X14206046 | 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | list $989900 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205816 | 231 Dagenham Street | 8203 - Stittsville (South) | list $999999 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205180 | 485 Richmond Road #802 | 5102 - Westboro West | list $475000 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Condo Apartment
+days=1&area=Ottawa                            total=27+ area='Ottawa (whole region)' ms=1101 query={"area": "Ottawa", "type": "any", "max_price": null, "min_price": null, "min_beds": null, "days": 1, "max_results": 10, "sort": null}
+    X14206046 | 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | list $989900 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205816 | 231 Dagenham Street | 8203 - Stittsville (South) | list $999999 | sold $None on None | listed 2026-11-24 | upd 2026-11-24 | status Active/New | Detached
+    X14205180 | 485 Richmond Road #802 | 5102 - Westboro West | list $475000 | sold $None on None | listed 2026-11-23 | upd 2026-11-23 | status Active/New | Condo Apartment
+district mix for area=Ottawa%2C&max_results=20 (total 268, 20 rows): {'Glebe': 1, 'Ottawa East': 2, 'Ottawa West': 5, 'Ottawa Centre': 8, 'South of Fallowfield Road': 1, 'Ottawa Centre/Golden Triangle': 3} | city field: {'Glebe - Ottawa East and Area': 3, 'Tunneys Pasture and Ottawa West': 5, 'Ottawa Centre': 11, 'Fallowfield Rd South of Ottawa': 1}
+district mix for area=Kanata%2C&max_results=20&sort=price_asc (total 335, 20 rows): {'Kanata': 20} | city field: {'Kanata': 20}
+district mix for area=Ottawa%2C&max_results=20&sort=price_asc (total 268, 20 rows): {'Ottawa Centre': 15, 'Ottawa East': 2, 'Ottawa Centre/Golden Triangle': 2, 'Ottawa West': 1} | city field: {'Ottawa Centre': 17, 'Glebe - Ottawa East and Area': 2, 'Tunneys Pasture and Ottawa West': 1}

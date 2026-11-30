@@ -1,0 +1,99 @@
+{
+ "id": "AAMkREAL03",
+ "from": {
+  "name": "ShowingTime on behalf of Fixture Team Realty",
+  "address": "callcenter@showingtime.com"
+ },
+ "subject": "SHOWING CONFIRMED | 88 Samplecrest Private, Ottawa, ON K2Q 0Q8 Tue, 10/13 3:00 PM",
+ "receivedDateTime": "2026-10-12T19:04:00Z",
+ "html": "R03-showing-confirmed.html",
+ "gate": true,
+ "flags": {},
+ "real": true,
+ "model_output": {
+  "event_type": "confirmed",
+  "role": "listing_agent",
+  "listing": {
+   "address": "88 Samplecrest Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000103"
+  },
+  "showing": {
+   "start_local": "2026-10-13T15:00",
+   "end_local": "2026-10-13T15:15",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Casey Sample",
+   "brokerage": "SAMPLE NORTH REALTY",
+   "email": "casey.sample@nrgtech.ca",
+   "phone": "6135550161"
+  },
+  "appointment_ref": "990000103",
+  "feedback": {
+   "answers": [],
+   "free_text": null,
+   "interest": null
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en"
+ },
+ "expected": {
+  "event_type": "confirmed",
+  "role": "listing_agent",
+  "listing": {
+   "address": "88 Samplecrest Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000103"
+  },
+  "showing": {
+   "start_local": "2026-10-13T15:00",
+   "end_local": "2026-10-13T15:15",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Casey Sample",
+   "brokerage": "SAMPLE NORTH REALTY",
+   "email": "casey.sample@nrgtech.ca",
+   "phone": "6135550161"
+  },
+  "appointment_ref": "990000103",
+  "feedback": {
+   "answers": [],
+   "free_text": null,
+   "interest": null
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en",
+  "needs_review": false
+ },
+ "notes": "REAL sample, redacted 2026-11-29 (Lux upload of 5 notices sent to the owner's old brokerage mailbox; raw deleted). Every name, phone, email, address, subdivision, MLS, ref, note and URL is fake; labels, layout, struck-out markup, date/time formats, subject pattern and sender are ShowingTime's. Received by Google Workspace (the old mailbox), not M365: the headers are that shape, redacted. model_output is hand-written (what a correct reading returns), not a live model answer. Layout: heading 'Showing Confirmed', 'Appointment Details / Showing / Tuesday, October 13, 2026 / 3:00 PM - 3:15 PM' (no label on the time), agent name + brokerage repeated under it, 'Buyer's Agent Details' block (mobile, office main line, email), 'Listing Contacts' with an occupant (name, mobile, email), a ShowingTime promo block, 'LA BSQ CONF <9 digits>'.",
+ "headers": [
+  {
+   "name": "ARC-Authentication-Results",
+   "value": "i=1; mx.example.invalid; dkim=pass header.i=@showingtime.com header.s=s1 header.b=FIXTURE0; spf=pass (example.invalid: domain of bounces+fixture@em2884.showingtime.com designates 192.0.2.10 as permitted sender) smtp.mailfrom=\"bounces+fixture@em2884.showingtime.com\"; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=showingtime.com"
+  },
+  {
+   "name": "Received-SPF",
+   "value": "pass (example.invalid: domain of bounces+fixture@em2884.showingtime.com designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;"
+  },
+  {
+   "name": "Authentication-Results",
+   "value": "mx.example.invalid; dkim=pass header.i=@showingtime.com header.s=s1 header.b=FIXTURE0; spf=pass (example.invalid: domain of bounces+fixture@em2884.showingtime.com designates 192.0.2.10 as permitted sender) smtp.mailfrom=\"bounces+fixture@em2884.showingtime.com\"; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=showingtime.com"
+  },
+  {
+   "name": "DKIM-Signature",
+   "value": "v=1; a=rsa-sha256; c=relaxed/relaxed; d=showingtime.com; h=from:date:subject:mime-version:reply-to:to:content-type:content-transfer-encoding:cc:content-type:date:from:subject:to; s=s1; t=0; bh=FIXTURE=; b=FIXTURE="
+  }
+ ]
+}

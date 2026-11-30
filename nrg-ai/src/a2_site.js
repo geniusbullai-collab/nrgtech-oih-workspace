@@ -33,13 +33,13 @@ function a2MlsNote(seg) {
 
 const A2_CATEGORIES = [
   { key: "website", short: "Websites", name: "Website Design & Development", blurb: "Mobile-first agent, team and office sites on our real estate framework, hosted and secured." },
-  { key: "mls", short: "MLS® integration", name: "MLS® & Data Integrations", blurb: "MLS® listing search and sold data on your site through your own feed, plus e-sign, booking and payment connections." },
+  { key: "mls", short: "MLS® integration", name: "MLS® & Data Integrations", blurb: "MLS® listing search on your site through your own feed, with sold data where your board's feed provides it, plus e-sign, booking and payment connections." },
   { key: "crm", short: "CRM & automation", name: "CRM Build & Automation", blurb: "A CRM built for real estate, with pipelines, CASL consent records and automated nurture." },
   { key: "seo", short: "SEO & GEO", name: "SEO, GEO & Technical Optimization", blurb: "Local SEO, Google Business Profile, and GEO so AI answer engines can find and cite you." },
   { key: "content", short: "Content & marketing", name: "Content & Marketing", blurb: "Blog posts, social, newsletters, market reports and reels, written in your voice." },
   { key: "ads", short: "Digital advertising", name: "Digital Advertising", blurb: "Google and Meta campaigns and listing boosts, with ad spend passed through at cost." },
   { key: "branding", short: "Branding & creative", name: "Branding & Creative", blurb: "Logo, palette and templates, plus a creative studio for flyers and presentations." },
-  { key: "ai_tools", short: "AI tools", name: "AI Tools for Real Estate", blurb: "Website chat concierge, instant home evaluation and AI drafting, included with NRG Agent." },
+  { key: "ai_tools", short: "AI tools", name: "AI Tools for Real Estate", blurb: "Website chat concierge, instant home evaluation and AI drafting, for your site and your content." },
   { key: "compliance", short: "Compliance", name: "Compliance & Data Handling", blurb: "CASL and PIPEDA built in: consent, unsubscribe handling, policies and audits." },
   { key: "analytics", short: "Analytics", name: "Analytics & Reporting", blurb: "One dashboard for traffic, leads, sources and ad results, with a monthly report." },
   { key: "support", short: "Support", name: "Ongoing Support & Maintenance", blurb: "Care and Priority plans for updates, health checks and strategy." }
@@ -52,16 +52,20 @@ function a2CategoryFrom(key, seg) {
 }
 
 const A2_TIER_POINTS = {
-  "solo-assist": ["Replies to new leads from your website, email and texts", "A morning brief: today's showings, follow-ups and hot leads", "Drafts emails, texts and WhatsApp messages in your voice", "Works with your CRM and calendar", "Website chat concierge and AI drafting included"],
-  "solo-pro": ["Everything in Assist", "Live MLS® search and sold data, from your phone", "Valuations with a CMA report, in minutes", "Listing alerts for your clients", "Instant Home Evaluation on your site included"],
-  "team": ["NRG Agent Pro for 5 agents", "Lead routing across the team", "Team leaderboard", "Shared team knowledge", "Extra agents " + offerMoney(OFFER_2027.segments.team.extraSeat) + "/mo each, up to " + OFFER_2027.segments.team.maxAgents],
-  "brokerage": ["NRG Agent Pro for 15 agents", "Broker console with compliance review", "Audit log and office reporting", "Office-wide lead routing", "Extra agents " + offerMoney(OFFER_2027.segments.brokerage.extraSeat) + "/mo each, up to " + OFFER_2027.segments.brokerage.maxAgents]
+  "solo-assist": ["Drafts first replies to new leads from your site and lead emails", "A morning brief: today's showings, follow-ups and new leads", "Drafts emails and texts in your voice, sent with one tap", "Works with Follow Up Boss and your calendar"],
+  "solo-pro": ["Everything in Assist", "Live MLS® search, and sold data where your board's feed provides it", "Valuations with a CMA report, in minutes", "New-listing alerts matched to your buyers"],
+  "team": ["NRG Agent Pro for 5 agents", "Invite your agents from the app", "Planned: lead routing and a team leaderboard", "Planned: shared team knowledge", "Extra agents " + offerMoney(OFFER_2027.segments.team.extraSeat) + "/mo each, up to " + OFFER_2027.segments.team.maxAgents],
+  "brokerage": ["NRG Agent Pro for 15 agents", "Invite your agents from the app", "Planned: broker console with compliance review", "Planned: audit log, office reporting and routing", "Extra agents " + offerMoney(OFFER_2027.segments.brokerage.extraSeat) + "/mo each, up to " + OFFER_2027.segments.brokerage.maxAgents]
 };
 
+/* R2 (2026-11-25, Roozbeh): Team and Brokerage NRG Agent (plans and the packages that include it) are sold through a demo until both are
+   fully deployed: their cards show the price and a "Book a demo" button (CALENDLY_EVENT_URL), never Subscribe or the trial. Solo unchanged. */
+function a2DemoOnly(segment) { return segment === "team" || segment === "brokerage"; }
+function a2DemoHref(calendly) { return calendly || "/nrg-ai"; }
 function a2TierCard(t, pv, opts) {
   const o = opts || {};
   const mls = t.mls ? a2Mls(t.segment) : 0;
-  const points = (A2_TIER_POINTS[t.id] || []).map(function(p) { return "<li>" + escapeHtml(p) + "</li>"; }).join("");
+  const points = (A2_TIER_POINTS[t.id] || []).map(a2Li).join("");
   const fine = t.mls ? a2MlsNote(t.segment) : "No MLS® data. Add it any time by moving to Pro.";
   const summary = String(t.summary).split("MLS®").join("MLS").split("MLS").join("MLS®");
   return `<div class="a2-card${o.featured ? " featured" : ""}">
@@ -71,12 +75,21 @@ function a2TierCard(t, pv, opts) {
       <div class="a2-price">${a2PriceHtml(t.monthly, t.annual, mls)}</div>
       <div class="a2-fine">${escapeHtml(fine)}</div>
       <ul class="a2-list">${points}</ul>
-      <form method="post" action="/checkout" class="a2-buy">
+      ${a2DemoOnly(t.segment)
+        ? `<a class="btn ${o.featured ? "btn-primary" : "btn-ghost"} a2-card-cta" href="${escapeHtml(a2DemoHref(o.calendly))}">Book a demo</a>
+      <div class="a2-cta-note">Plus tax. ${escapeHtml(OFFER_2027.segments[t.segment].label)} plans start with a 30-minute demo; we set the account up with your agents.</div>`
+        : `<form method="post" action="/checkout" class="a2-buy">
         <input type="hidden" name="segment" value="${t.segment}"><input type="hidden" name="agent" value="${t.id}"><input type="hidden" name="billing" value="monthly" class="a2-bill-input">
         <button type="submit" class="btn ${o.featured ? "btn-primary" : "btn-ghost"} a2-card-cta">Subscribe</button>
       </form>
-      <div class="a2-cta-note">Plus tax. Or <a href="${a2Href("/nrg-agent#waitlist", pv)}">start the ${OFFER_2027.terms.trialDays}-day free trial</a> first.</div>
+      <div class="a2-cta-note">Plus tax. Or <a href="${a2Href("/nrg-agent#waitlist", pv)}">start the ${OFFER_2027.terms.trialDays}-day free trial</a> first.</div>`}
     </div>`;
+}
+
+/* 2026-11-28 claims clean-up: a "Planned:" bullet gets a muted open-circle marker and muted text, never the live tick. */
+function a2Li(text) {
+  const s = String(text == null ? "" : text);
+  return (s.indexOf("Planned:") === 0 ? '<li class="a2-planned">' : "<li>") + escapeHtml(s) + "</li>";
 }
 
 function a2EnterpriseCard(pv, calendly) {
@@ -86,14 +99,14 @@ function a2EnterpriseCard(pv, calendly) {
       <p class="a2-card-sub">More than ${OFFER_2027.segments.brokerage.maxAgents} agents, several offices, or integrations built for you.</p>
       <div class="a2-price"><span class="a2-custom">Custom</span></div>
       <div class="a2-fine">Priced on agents, offices and integrations.</div>
-      <ul class="a2-list"><li>Everything in Brokerage</li><li>Multi-office routing and reporting</li><li>Custom integrations and data exports</li><li>Named account manager</li></ul>
+      <ul class="a2-list"><li>Everything in Brokerage</li><li class="a2-planned">Planned: multi-office routing and reporting</li><li>Custom integrations and data exports</li><li>Named account manager</li></ul>
       <a class="btn btn-ghost a2-card-cta" href="${escapeHtml(calendly || "/nrg-ai")}">Talk to us</a>
     </div>`;
 }
 
-function a2PackageCard(p, pv) {
+function a2PackageCard(p, pv, calendly) {
   const mls = p.usesMls ? a2Mls(p.segment) : 0;
-  const hl = p.highlights.map(function(h) { return "<li>" + escapeHtml(h) + "</li>"; }).join("");
+  const hl = p.highlights.map(a2Li).join("");
   const featured = p.id.slice(-6) === "growth";
   return `<div class="a2-card a2-pkg${featured ? " featured" : ""}">
       <div class="a2-pkg-top">${p.agent ? '<span class="a2-badge">+ NRG Agent</span>' : '<span class="a2-badge a2-badge-quiet">Foundation only</span>'}</div>
@@ -102,7 +115,10 @@ function a2PackageCard(p, pv) {
       <div class="a2-price">${a2PriceHtml(p.monthly, p.annual, mls)}</div>
       <div class="a2-fine">${p.usesMls ? escapeHtml(a2MlsNote(p.segment)) : "No MLS® data needed."}</div>
       <ul class="a2-list">${hl}</ul>
-      ${p.agent
+      ${p.agent && a2DemoOnly(p.segment)
+        ? `<a class="btn ${featured ? "btn-primary" : "btn-ghost"} a2-card-cta" href="${escapeHtml(a2DemoHref(calendly))}">Book a demo</a>
+      <div class="a2-cta-note">Plus tax. Starts with a 30-minute demo; we set the bundle up with your team. <a href="/nrg-ai?package=${encodeURIComponent(p.id)}">Ask NRG AI</a></div>`
+        : p.agent
         ? `<a class="btn ${featured ? "btn-primary" : "btn-ghost"} a2-card-cta" href="${a2Href("/nrg-agent#waitlist", pv)}">Start free trial</a>
       <div class="a2-cta-note">Start with the NRG Agent trial; we set the bundle up with you after. <a href="/nrg-ai?package=${encodeURIComponent(p.id)}">Ask NRG AI</a></div>`
         : `<form method="post" action="/checkout" class="a2-buy">
@@ -118,7 +134,6 @@ function a2ServiceRows(seg) {
     const rows = a2CategoryServices(c.key).map(function(s) {
       const price = offerServicePrice(s.id, seg);
       const tags = [];
-      if (s.includedWithAgent) tags.push("Included with NRG Agent");
       if (s.includedWithWebsiteOrCrm) tags.push("Free with a website or CRM");
       if (s.minimumMonths) tags.push(s.minimumMonths + "-month minimum on monthly billing");
       const tagHtml = tags.map(function(t) { return '<span class="a2-tag">' + escapeHtml(t) + "</span>"; }).join("");
@@ -162,7 +177,7 @@ function a2ShotsHtml() {
   const shots = [
     ["shot-chat.webp", "Chat", "Tell it about a client, ask for a to-do, a draft or the land transfer tax. It keeps the record."],
     ["shot-today.webp", "Today", "Your calendar, what's overdue, what's waiting for your tap, and the texts and emails that came in."],
-    ["shot-setup.webp", "Set up", "Connect your mail, calendar, CRM and texting number yourself, one tap each."]
+    ["shot-setup.webp", "Set up", "Connect your mail, calendar, CRM and texting number yourself, a step each."]
   ];
   return '<div class="a2-shots">' + shots.map(function(s) { return '<figure class="a2-shot"><img src="/assets/' + s[0] + '" width="375" height="812" loading="lazy" alt="NRG Agent ' + s[1] + ' screen"><figcaption><b>' + s[1] + '</b> ' + escapeHtml(s[2]) + '</figcaption></figure>'; }).join("") + '</div>';
 }
@@ -171,7 +186,7 @@ function a2PhoneHtml() {
     <div class="a2-screen">
       <div class="a2-app-top">${MESH_ICON_SVG}<span>NRG Agent</span><em>now</em></div>
       <div class="a2-bub ai" style="--d:.2s"><b>Good morning.</b> Three showings today, the first at 10:30. Two new leads came in overnight, and I drafted a reply to each.</div>
-      <div class="a2-bub ai" style="--d:.9s">The Hendersons opened your listing email twice. Want me to suggest a second viewing?</div>
+      <div class="a2-bub ai" style="--d:.9s">The Hendersons emailed asking for a second viewing. Want me to draft a reply?</div>
       <div class="a2-bub me" style="--d:1.6s">Yes. And pull comps for 42 Maple, 3 bed semi.</div>
       <div class="a2-bub ai" style="--d:2.4s">Six sales nearby in the last 90 days. Your CMA draft is ready to review.</div>
       <div class="a2-chips" style="--d:3.1s"><span>Send replies</span><span>Open CMA</span><span>Today's route</span></div>
@@ -181,11 +196,11 @@ function a2PhoneHtml() {
 }
 
 const A2_DAY = [
-  ["7:30", "Morning brief", "Showings, follow-ups due and the leads worth calling first, before your coffee."],
-  ["9:10", "New website lead", "A buyer asks about a listing. NRG Agent drafts a reply with three similar homes for you to send."],
-  ["11:45", "Between showings", "Ask for sold comps on the street you're standing on. A CMA draft is waiting when you're back in the car."],
-  ["14:00", "Follow-ups", "Clients who went quiet get a friendly nudge drafted, in your voice, on the right channel."],
-  ["18:30", "WhatsApp from a buyer", "Questions about strata fees or offer dates are answered from the listing and your notes, ready to approve."],
+  ["7:30", "Morning brief", "Showings, follow-ups due and replies waiting for your tap, before your coffee."],
+  ["9:10", "New website lead", "A buyer asks about a listing. NRG Agent saves the client, adds a to‑do and drafts a reply to send."],
+  ["11:45", "Between showings", "Ask for sold comps on the street you're standing on (Pro, where your board's feed has them). A CMA draft is waiting when you're back in the car."],
+  ["14:00", "Follow-ups", "Clients who went quiet show up on Today. Ask, and a friendly nudge is drafted in your voice."],
+  ["18:30", "Text from a buyer", "A buyer texts about condo fees or offer dates. Tap Reply and a draft from your notes is ready to send."],
   ["21:00", "Day wrap", "What got done, what's waiting on you, and tomorrow's first move."]
 ];
 function a2DayHtml() {
@@ -195,24 +210,24 @@ function a2DayHtml() {
 }
 
 const A2_INTEGRATIONS = [
-  ["website", "Your website", "Leads and chats from your site"],
-  ["crm", "Your CRM", "NRGTech CRM, with others to follow"],
+  ["website", "Your website", "Leads from your site's forms"],
+  ["crm", "Your CRM", "Follow Up Boss, with others to follow"],
   ["mls", "MLS® data", "Your own feed via " + OFFER_2027.mlsData.provider],
-  ["email", "Email", "Gmail and Outlook"],
+  ["email", "Email", "Outlook today, Gmail sending coming soon"],
   ["sms", "Text messages", "Two-way texting"],
-  ["whatsapp", "WhatsApp", "For clients who live there"],
+  ["whatsapp", "WhatsApp", "Planned, after Meta approval"],
   ["calendar", "Calendar", "Google and Outlook calendars"],
-  ["chat", "NRG AI", "Website chat and drafting"]
+  ["shield", "Mailchimp", "Newsletter consent, kept in sync"]
 ];
 function a2IntegrationsHtml() {
   return `<div class="a2-int">${A2_INTEGRATIONS.map(function(x) {
     return `<div class="a2-int-tile">${a2Icon(x[0])}<div><b>${escapeHtml(x[1])}</b><span>${escapeHtml(x[2])}</span></div></div>`;
   }).join("")}</div>
-  <p class="a2-note">The integrations planned for launch. Founding members help decide what comes next.</p>`;
+  <p class="a2-note">Live today, except WhatsApp, which is planned, and sending from Gmail, which is coming soon. Founding members help decide what comes next.</p>`;
 }
 
 const A2_PILLARS = [
-  ["shield", "CASL built in", "Every contact carries a consent record, and every message has a working unsubscribe."],
+  ["shield", "CASL built in", "Every contact carries a consent record, and nothing goes to a client who has opted out."],
   ["lock", "PIPEDA-minded", "Client data is used for your business only, and you can export it any time."],
   ["mls", "Your own MLS® feed", "Listing data comes through your own board-approved feed, never scraped."],
   ["leaf", "Made in Ottawa", "Built by a Canadian team, priced in Canadian dollars, with no setup fees."]
@@ -454,7 +469,7 @@ function renderA2HomePage(pv) {
     <div>
       <div class="eyebrow">NRGTech · Makers of NRG Agent</div>
       <h1 class="a2-h1">Meet <span class="a2-accent">NRG Agent</span>, your real estate assistant on the move.</h1>
-      <p class="a2-lede">NRG Agent answers your leads, briefs you every morning, drafts your follow-ups and pulls live MLS® data, all from your phone. Underneath it sits the digital foundation we build and run for Canadian agents, teams and brokerages.</p>
+      <p class="a2-lede">NRG Agent drafts replies to your leads, briefs you every morning, writes your follow-ups and pulls live MLS® data, all from your phone. Underneath it sits the digital foundation we build and run for Canadian agents, teams and brokerages.</p>
       <div class="a2-ctas">
         <a class="btn btn-primary" href="${a2Href("/nrg-agent#waitlist", pv)}">Start your free trial</a>
         <a class="btn btn-ghost" href="${a2Href("/pricing", pv)}">See pricing</a>
@@ -464,10 +479,10 @@ function renderA2HomePage(pv) {
     ${a2PhoneHtml()}
   </div>
 </section>
-${a2Section("A day with NRG Agent", "It works your day with you.", "From the morning brief to the last WhatsApp of the night, NRG Agent does the busywork and leaves the decisions to you.", a2DayHtml())}
+${a2Section("A day with NRG Agent", "It works your day with you.", "From the morning brief to the last text of the night, NRG Agent does the busywork and leaves the decisions to you.", a2DayHtml())}
 ${a2Section("Integrations", "Connected to the tools you already use.", "One assistant across your website, CRM, MLS® data, inbox and phone.", a2IntegrationsHtml())}
 ${a2Section("Canadian by design", "Built for how real estate works here.", "", a2PillarsHtml())}
-${a2Section("Plans", "Start with NRG Agent.", "Assist works without MLS® data. Pro adds live listings, sold data and valuations through your own feed.", '<div class="a2-grid a2-grid-2 a2-narrow">' + tierCards + '</div><p class="a2-note"><a href="' + a2Href("/teams-and-brokerages", pv) + '">Team and brokerage plans</a> · <a href="' + a2Href("/pricing", pv) + '">Full pricing</a></p>')}
+${a2Section("Plans", "Start with NRG Agent.", "Assist works without MLS® data. Pro adds live listings and valuations through your own feed, plus sold data where your board's feed provides it.", '<div class="a2-grid a2-grid-2 a2-narrow">' + tierCards + '</div><p class="a2-note"><a href="' + a2Href("/teams-and-brokerages", pv) + '">Team and brokerage plans</a> · <a href="' + a2Href("/pricing", pv) + '">Full pricing</a></p>')}
 ${a2Section("Digital Foundation", "Real Estate's Digital Foundation.", "Eleven solutions, run by our team, that NRG Agent plugs into. Take one, or let us run all of it.", a2DfGridHtml(pv))}
 ${a2Section("Packages", "NRG Agent and your foundation, one monthly price.", "Solo agent prices shown. Team and brokerage packages are on the pricing page.", '<div class="a2-grid a2-grid-5">' + pkgCards + "</div>")}
 ${quotes ? a2Section("Proof", "Agents who already run on NRGTech.", "", '<div class="a2-grid a2-grid-2">' + quotes + '</div><p class="a2-note"><a href="/case-studies">Read the case studies</a></p>') : ""}
@@ -504,17 +519,18 @@ function renderA2TrialStartedPage(env, seg) {
   return a2Chrome("Your NRG Agent trial has started — NRGTech", "Next steps for your free NRG Agent trial: open app.nrgtech.ca, sign in with your email, add it to your home screen.", body, { light: true, head: head, image: "og-nrg-agent.png" });
 }
 function renderA2NrgAgentPage(pv, env) {
-  const tiers = OFFER_2027.agentTiers.map(function(t) { return a2TierCard(t, pv, { featured: t.id === "solo-pro" }); }).join("");
+  const calendly = (env && env.CALENDLY_EVENT_URL) || "";
+  const tiers = OFFER_2027.agentTiers.map(function(t) { return a2TierCard(t, pv, { featured: t.id === "solo-pro", calendly: calendly }); }).join("");
   const steps = [
     ["Connect", "Link your email, calendar, CRM and, on Pro, your own MLS® feed. We help with the board approval for the feed."],
-    ["Set your voice", "Tell it how you write, which areas you cover and what it may never say. It learns from your edits."],
-    ["Approve and go", "Every message is a draft you approve with one tap, until you choose to let it send on its own."]
+    ["Set your voice", "Tell it how you write, which areas you cover and what it may never say. It remembers what you tell it."],
+    ["Approve and go", "Every message is a draft you approve with one tap. Optional: overnight first replies to new leads."]
   ].map(function(s, i) { return `<div class="a2-step"><span class="a2-num">0${i + 1}</span><h3>${s[0]}</h3><p>${escapeHtml(s[1])}</p></div>`; }).join("");
   const faq = a2Faq([
-    ["When can I use NRG Agent?", "Now. Start the " + OFFER_2027.terms.trialDays + "-day free trial and you are in within minutes, no card needed. The first " + OFFER_2027.terms.foundingMembers.seats + " solo agents."],
-    ["Do I need MLS® data?", "No. Assist works without it. Pro adds live listings, sold data and valuations through your own " + OFFER_2027.mlsData.provider + " feed, which costs " + a2Money(a2Mls("solo")) + "/mo and is already in the Pro price."],
+    ["When can I use NRG Agent?", "Now. Start the " + OFFER_2027.terms.trialDays + "-day free trial and you are in within minutes, no card needed. The first " + OFFER_2027.terms.foundingMembers.seats + " solo agents lock " + a2Money(OFFER_2027.terms.foundingMembers.lockedPrice) + "/mo for as long as they stay subscribed."],
+    ["Do I need MLS® data?", "No. Assist works without it. Pro adds live listings and valuations through your own " + OFFER_2027.mlsData.provider + " feed, plus sold data where your board's feed provides it. The feed costs " + a2Money(a2Mls("solo")) + "/mo and is already in the Pro price."],
     ["Is there a contract?", "NRG Agent is month to month, with a " + OFFER_2027.terms.trialDays + "-day free trial and no card needed. Pay yearly and you get 2 months free on our part of the price."],
-    ["Will it send messages without me?", "Not unless you allow it. Everything starts as a draft you approve."],
+    ["Will it send messages without me?", "Only if you switch on autopilot, and then only the first reply to a new lead overnight. Everything else is a draft you approve."],
     ["Does it take phone calls?", "Not in the first version. Voice is planned as a later add-on."],
     ["Who owns my data?", OFFER_2027.terms.ownership]
   ]);
@@ -524,7 +540,7 @@ function renderA2NrgAgentPage(pv, env) {
     <div>
       <div class="eyebrow">NRG Agent · New from NRGTech</div>
       <h1 class="a2-h1">Your real estate <span class="a2-accent">PA</span>, in your pocket.</h1>
-      <p class="a2-lede">NRG Agent is an AI assistant for realtors on the move. It answers your leads, briefs you every morning, drafts your follow-ups across email, text and WhatsApp, and pulls live MLS® data while you're between showings.</p>
+      <p class="a2-lede">NRG Agent is an AI assistant for realtors on the move. It drafts replies to new leads, briefs you every morning, writes your follow-ups by email and text, and pulls live MLS® data while you're between showings.</p>
       <div class="a2-ctas">
         <a class="btn btn-primary" href="#waitlist">Start your free trial</a>
         <a class="btn btn-ghost" href="${a2Href("/pricing", pv)}">See plans</a>
@@ -599,7 +615,7 @@ function a2Pick(v, allowed, dflt) { return allowed.indexOf(v) >= 0 ? v : dflt; }
 const A2_SEG_OPTIONS = [
   { id: "solo", label: "Solo agent", caption: "Just you. One licence.", icon: "person" },
   { id: "team", label: "Team", caption: OFFER_2027.segments.team.seatsIncluded + " agents included, up to " + OFFER_2027.segments.team.maxAgents + ".", icon: "people" },
-  { id: "brokerage", label: "Brokerage", caption: OFFER_2027.segments.brokerage.seatsIncluded + " agents included, up to " + OFFER_2027.segments.brokerage.maxAgents + ", plus a broker console.", icon: "office" }
+  { id: "brokerage", label: "Brokerage", caption: OFFER_2027.segments.brokerage.seatsIncluded + " agents included, up to " + OFFER_2027.segments.brokerage.maxAgents + ", broker console planned.", icon: "office" }
 ];
 /* What is being priced: the three tabs, each with a plain description of what it shows. Ids stay (links use ?tab=). */
 const A2_TAB_OPTIONS = [
@@ -633,10 +649,10 @@ function a2PanelHead(seg, tab) {
   const copy = {
     agent: {
       solo: ["NRG Agent on its own, for " + segName + ".", "Just the AI assistant, nothing else bundled. Pro includes your own MLS® data connection. Need a website or CRM too? See Packages or Build your own."],
-      team: ["NRG Agent on its own, for " + segName + ".", "One assistant shared by " + segs.seatsIncluded + " agents, with lead routing. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."],
-      brokerage: ["NRG Agent on its own, for " + segName + ".", "One assistant for " + segs.seatsIncluded + " agents plus the broker console. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."]
+      team: ["NRG Agent on its own, for " + segName + ".", "NRG Agent for " + segs.seatsIncluded + " agents on one account; lead routing is planned. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."],
+      brokerage: ["NRG Agent on its own, for " + segName + ".", "NRG Agent for " + segs.seatsIncluded + " agents on one account; the broker console is planned. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."]
     },
-    packages: ["Ready-made packages for " + segName + ".", "Each package bundles the website, CRM and marketing under one monthly price. Packages marked \"+ NRG Agent\" include the assistant and open at launch; Launch and Presence have no NRG Agent and can be bought today."],
+    packages: ["Ready-made packages for " + segName + ".", "Each package bundles the website, CRM and marketing under one monthly price. Packages marked \"+ NRG Agent\" include the assistant: start its free trial and we set the bundle up with you after; Launch and Presence have no NRG Agent and can be bought today."],
     services: ["Build your own, " + segName.replace(/^an? /, "") + " prices.", "Pick one service or any mix from the 11 Digital Foundation solutions. Tick what you want and the total updates below. NRG Agent itself is not on this list; add it from the NRG Agent only tab or a package."]
   };
   const c = tab === "agent" ? copy.agent[seg] : copy[tab];
@@ -649,17 +665,17 @@ function renderA2PricingPage(pv, url, calendly) {
   const bill = a2Pick(url.searchParams.get("bill"), ["monthly", "annual"], "monthly");
   const panels = ["solo", "team", "brokerage"].map(function(s) {
     const tiers = OFFER_2027.agentTiers.filter(function(t) { return t.segment === s; });
-    let agentCards = tiers.map(function(t) { return a2TierCard(t, pv, { featured: t.mls }); }).join("");
+    let agentCards = tiers.map(function(t) { return a2TierCard(t, pv, { featured: t.mls, calendly: calendly }); }).join("");
     if (s === "brokerage") agentCards += a2EnterpriseCard(pv, calendly);
     const seats = OFFER_2027.segments[s];
     const seatNote = s === "solo"
       ? "Founding members: the first " + OFFER_2027.terms.foundingMembers.seats + " solo agents lock " + a2Money(OFFER_2027.terms.foundingMembers.lockedPrice) + "/mo for as long as they stay."
       : seats.seatsIncluded + " agents included. Extra agents " + a2Money(seats.extraSeat) + "/mo each, up to " + seats.maxAgents + ".";
-    const pkgs = OFFER_2027.packages[s].map(function(p) { return a2PackageCard(p, pv); }).join("");
+    const pkgs = OFFER_2027.packages[s].map(function(p) { return a2PackageCard(p, pv, calendly); }).join("");
     return `<div class="a2-seg" data-seg="${s}">
       <div class="a2-tab" data-tab="agent">
         ${a2PanelHead(s, "agent")}
-        <div class="a2-callout">NRG Agent is live. Start the free ${OFFER_2027.terms.trialDays}-day trial, no card needed, or subscribe today; founding members lock their price for as long as they stay.</div>
+        <div class="a2-callout">${a2DemoOnly(s) ? "NRG Agent is live. " + escapeHtml(OFFER_2027.segments[s].label) + " plans start with a 30-minute demo: we walk your agents through it and set the account up with you." : "NRG Agent is live. Start the free " + OFFER_2027.terms.trialDays + "-day trial, no card needed, or subscribe today; founding members lock their price for as long as they stay."}</div>
         <div class="a2-grid ${tiers.length + (s === "brokerage" ? 1 : 0) > 1 ? "a2-grid-2" : "a2-grid-1"} a2-narrow">${agentCards}</div>
         <p class="a2-note">${escapeHtml(seatNote)}</p>
       </div>
@@ -683,7 +699,7 @@ function renderA2PricingPage(pv, url, calendly) {
     ["No setup fees", "We build your site, CRM and brand as part of the subscription."],
     ["2 months free yearly", "Pay annually and you are charged for 10 months of our services. The MLS® data connection is billed for all 12."],
     ["Month to month", "NRG Agent, marketing and ads are month to month. Website, branding and CRM have a " + t.minimumMonthsOnMonthlyBilling.website + "-month minimum on monthly billing."],
-    [t.trialDays + "-day free trial", "Try NRG Agent free for " + t.trialDays + " days. No card needed."],
+    [t.trialDays + "-day free trial", "Solo agents try NRG Agent free for " + t.trialDays + " days. No card needed. Teams and brokerages start with a demo."],
     ["Passed through at cost", OFFER_2027.passThrough.map(function(x, i) { return i ? x.charAt(0).toLowerCase() + x.slice(1) : x; }).join(", ") + "."],
     ["You own your business", t.ownership]
   ].map(function(x) { return `<div class="a2-term"><h3>${escapeHtml(x[0])}</h3><p>${escapeHtml(x[1])}</p></div>`; }).join("");
@@ -726,31 +742,31 @@ ${a2FinalCta("Not sure which fits?", "Tell NRG AI about your business and it wil
 function renderA2TeamsPage(pv, calendly) {
   const team = OFFER_2027.agentTiers.filter(function(t) { return t.segment === "team"; })[0];
   const brk = OFFER_2027.agentTiers.filter(function(t) { return t.segment === "brokerage"; })[0];
-  const pk = function(seg) { return '<div class="a2-grid a2-grid-5">' + OFFER_2027.packages[seg].map(function(p) { return a2PackageCard(p, pv); }).join("") + "</div>"; };
+  const pk = function(seg) { return '<div class="a2-grid a2-grid-5">' + OFFER_2027.packages[seg].map(function(p) { return a2PackageCard(p, pv, calendly); }).join("") + "</div>"; };
   const onboarding = [
     ["MLS® feed", "We set up your " + OFFER_2027.mlsData.provider + " feed and walk you through your board's IDX and VOW approval."],
     ["Import", "Contacts, consent records and pipelines come over from spreadsheets or your old CRM."],
     ["Train", "A live session for your agents, and a playbook for every new hire."],
-    ["Review", "A monthly look at routing, response times and what to change."]
+    ["Review", "A monthly look at how leads were handled, response times and what to change."]
   ].map(function(s, i) { return `<div class="a2-step"><span class="a2-num">0${i + 1}</span><h3>${s[0]}</h3><p>${escapeHtml(s[1])}</p></div>`; }).join("");
   const body = `<section class="page-header">
   <div class="hero-aurora"></div>
   <div class="wrap page-header-inner">
     <div class="eyebrow page-header-eyebrow">Teams &amp; Brokerages</div>
-    <h1>One assistant for the <span class="a2-accent">whole office</span>.</h1>
-    <p class="lede">NRG Agent for every agent, lead routing that follows your rules, and a broker console that keeps the office compliant.</p>
+    <h1>NRG Agent for the <span class="a2-accent">whole office</span>.</h1>
+    <p class="lede">NRG Agent for every agent on one account, with lead routing and a broker console planned as the next team features.</p>
     <div class="a2-ctas a2-ctas-center">
       <a class="btn btn-primary" href="${escapeHtml(calendly || "/nrg-ai")}">Book a demo</a>
       <a class="btn btn-ghost" href="${a2Href("/pricing?seg=team", pv)}">See team pricing</a>
     </div>
   </div>
 </section>
-${a2Section("Plans", "Built for teams and offices.", "MLS® data is included in every price below.", '<div class="a2-grid a2-grid-3">' + a2TierCard(team, pv, { featured: true }) + a2TierCard(brk, pv) + a2EnterpriseCard(pv, calendly) + "</div>")}
+${a2Section("Plans", "Built for teams and offices.", "MLS® data is included in every price below.", '<div class="a2-grid a2-grid-3">' + a2TierCard(team, pv, { featured: true, calendly: calendly }) + a2TierCard(brk, pv, { calendly: calendly }) + a2EnterpriseCard(pv, calendly) + "</div>")}
 ${a2Section("Team packages", "NRG Agent Team with the foundation under it.", "", pk("team"))}
 ${a2Section("Brokerage packages", "Every agent equipped, the broker in control.", "", pk("brokerage"))}
 ${a2Section("Onboarding", "We set it up with you.", "", '<div class="a2-steps a2-steps-4">' + onboarding + "</div>")}
 ${a2FinalCta("See NRG Agent with your own listings.", "A 30-minute walk-through with your team's real workflow.", escapeHtml(calendly || "/nrg-ai"), "Book a demo")}`;
-  return a2Chrome("Teams & Brokerages · NRGTech", "NRG Agent and Digital Foundation packages for Canadian real estate teams and brokerages: lead routing, broker console, compliance and public pricing.", body, { preview: pv, path: "/teams-and-brokerages" });
+  return a2Chrome("Teams & Brokerages · NRGTech", "NRG Agent and Digital Foundation packages for Canadian real estate teams and brokerages: a seat for every agent, setup help, compliance and public pricing.", body, { preview: pv, path: "/teams-and-brokerages" });
 }
 
 /* ---------- browser code (injected with toString) ---------- */
@@ -833,6 +849,12 @@ function a2WaitlistClient() {
       .then(function(r) { return r.json().catch(function() { return {}; }).then(function(d) { return { ok: r.ok, d: d }; }); })
       .then(function(res) {
         btn.disabled = false;
+        if (res.ok && res.d.ok && res.d.demo) {
+          msg.textContent = (res.d.message || "Team and brokerage plans start with a demo.") + " ";
+          var a = document.createElement("a"); a.href = res.d.demo_url || "/nrg-ai"; a.textContent = "Book a demo"; a.className = "btn btn-primary btn-sm"; msg.appendChild(a);
+          msg.className = "a2-form-msg success";
+          return;
+        }
         if (res.ok && res.d.ok && !res.d.already) { window.location.href = "/nrg-agent/started?seg=" + encodeURIComponent(data.segment); return; }
         if (res.ok && res.d.ok) {
           msg.textContent = res.d.converted ? "You already have an NRG Agent subscription. Open app.nrgtech.ca and sign in with this email." : res.d.already ? "Your trial is already running. Open app.nrgtech.ca and sign in with this email; we've re-sent nothing, your code arrives when you ask for it there." : "Your trial has started. Check your email, then open app.nrgtech.ca on your phone and sign in with this address.";
@@ -903,6 +925,13 @@ async function handleNrgAgentTrial(request, env, ctx) {
   if (body.consent !== true) return json({ ok: false, error: "Please tick the consent box so we can email you your sign-in details." }, 400);
   /* honeypot: the hidden "website" field is filled only by bots; answer success and do nothing */
   if (String(body.website || "").trim()) return json({ ok: true, already: false, app_url: "https://app.nrgtech.ca" });
+  const segIn = String(body.segment || "").trim().toLowerCase();
+  if (a2DemoOnly(segIn)) {
+    /* R2: teams and brokerages start with a demo, not the self-serve trial. Keep the lead (waitlist row + info@ note) and hand back the demo link. */
+    const w = await addNrgAgentWaitlistEntry(env, ctx, { name: body.name, email: body.email, segment: segIn, company: body.company, source: "trial form, " + segIn + " (demo)", consentText: A2_CONSENT_TEXT, country: request.headers.get("cf-ipcountry") || null });
+    if (!w.ok) return json({ ok: false, error: w.error }, w.status || 400);
+    return json({ ok: true, demo: true, demo_url: a2DemoHref(env.CALENDLY_EVENT_URL || ""), message: "Thanks. " + OFFER_2027.segments[segIn].label + " plans start with a 30-minute demo, so we can set NRG Agent up for your agents. Pick a time that suits you:" });
+  }
   const r = await startNrgAgentTrial(env, ctx, { name: body.name, email: body.email, segment: body.segment, company: body.company, source: body.source, attrib: body.attrib, country: request.headers.get("cf-ipcountry") || "", ip: request.headers.get("cf-connecting-ip") || "" });
   return r.ok ? json(r) : json({ ok: false, error: r.error }, r.status || 400);
 }
@@ -1146,6 +1175,8 @@ const A2_CSS = `
   .a2-list { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-direction: column; gap: 10px; flex: 1; }
   .a2-list li { position: relative; padding-left: 22px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
   .a2-list li::before { content: ""; position: absolute; left: 1px; top: 6px; width: 10px; height: 5px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+  .a2-list li.a2-planned { color: var(--text-muted); }
+  .a2-list li.a2-planned::before { left: 2px; top: 5px; width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--text-muted); border-radius: 50%; transform: none; opacity: .75; }
   .a2-card-cta { margin-top: 22px; width: 100%; }
   .a2-pkg .a2-price { font-size: 27px; }
   .a2-pkg .a2-card-title { font-size: 18px; }

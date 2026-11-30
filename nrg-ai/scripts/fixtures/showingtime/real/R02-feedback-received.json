@@ -1,0 +1,105 @@
+{
+ "id": "AAMkREAL02",
+ "from": {
+  "name": "noreply@showingtime.com",
+  "address": "callcenter@showingtime.com"
+ },
+ "subject": "FEEDBACK RECEIVED | 73 Fixtureview Private, Ottawa, ON K2M 0Z2",
+ "receivedDateTime": "2026-10-08T17:31:46Z",
+ "html": "R02-feedback-received.html",
+ "gate": true,
+ "flags": {},
+ "real": true,
+ "model_output": {
+  "event_type": "feedback_received",
+  "role": "listing_agent",
+  "listing": {
+   "address": "73 Fixtureview Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000102"
+  },
+  "showing": {
+   "start_local": "2026-10-07T13:25",
+   "end_local": "2026-10-07T13:40",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Drew MacSample",
+   "brokerage": "FX/FIX SAMPLE GROUP",
+   "email": "drew.macsample@nrgtech.ca",
+   "phone": "6135550143"
+  },
+  "appointment_ref": "990000102",
+  "feedback": {
+   "answers": [
+    {
+     "question": "Is your client interested in this listing?",
+     "answer": "Not interested"
+    },
+    {
+     "question": "Please rate your overall experience at this showing.",
+     "answer": "Excellent"
+    }
+   ],
+   "free_text": "Buyer is comparing rentals. Unit shows nicely. Thank you",
+   "interest": "none"
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en"
+ },
+ "expected": {
+  "event_type": "feedback_received",
+  "role": "listing_agent",
+  "listing": {
+   "address": "73 Fixtureview Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000102"
+  },
+  "showing": {
+   "start_local": "2026-10-07T13:25",
+   "end_local": "2026-10-07T13:40",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Drew MacSample",
+   "brokerage": "FX/FIX SAMPLE GROUP",
+   "email": "drew.macsample@nrgtech.ca",
+   "phone": "6135550143"
+  },
+  "appointment_ref": "990000102",
+  "feedback": {
+   "answers": [
+    {
+     "question": "Is your client interested in this listing?",
+     "answer": "Not interested"
+    },
+    {
+     "question": "Please rate your overall experience at this showing.",
+     "answer": "Excellent"
+    }
+   ],
+   "free_text": "Buyer is comparing rentals. Unit shows nicely. Thank you",
+   "interest": "none"
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en",
+  "needs_review": false
+ },
+ "notes": "REAL sample, redacted 2026-11-25 (Lux upload; raw deleted). Received the day after the showing. Questions 3-4 unanswered. 'Not interested' and 'Excellent' are ShowingTime answer options (kept), the comment is synthetic. Has a 'Listing Contacts' block (occupant name, mobile, email: all fake) after the buyer's agent block; the parser must never take it as the agent's. Every name, phone, email, address, MLS, ref and URL is fake. Convention (prompt 2026-11-25): answered numbered questions go in answers, unanswered ones are left out, the COMMENTS / RECOMMENDATIONS answer is free_text (it becomes the seller-facing feedback_text).",
+ "headers": [
+  {
+   "name": "Authentication-Results",
+   "value": "mx.example.invalid; dkim=pass header.d=showingtime.com; spf=pass smtp.mailfrom=em2884.showingtime.com; dmarc=pass header.from=showingtime.com"
+  }
+ ]
+}

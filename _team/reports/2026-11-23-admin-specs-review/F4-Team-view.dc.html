@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OIH Admin — Team view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F4F2}
+a{color:#0F5F59;text-decoration:none}a:hover{color:#0A4440;text-decoration:underline}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #18181B; background: #F4F4F2; min-height: 100vh; padding: 28px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Team overview</h1>
+      <span style="font-size: 14px; color: #52525B">Shown when a team lead switches the toggle to “Team”</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+      <div role="group" aria-label="View" style="display: flex; background: #E4E4E7; border-radius: 10px; padding: 4px; height: 44px; box-sizing: border-box">
+        <button type="button" style="border: 0; background: transparent; border-radius: 7px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 500; color: #3F3F46">Me</button>
+        <button type="button" style="border: 0; background: #FFFFFF; border-radius: 7px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; color: #18181B; box-shadow: 0 1px 2px rgba(0,0,0,0.08)">Team</button>
+      </div>
+      <button type="button" style="height: 44px; border: 1px solid #E4E4E7; background: #FFFFFF; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 14px; color: #18181B">This quarter ▾</button>
+      <button type="button" style="height: 44px; border: 0; background: #18181B; color: #FFFFFF; border-radius: 10px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600">Invite agent</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+    <div style="background: #18181B; color: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; color: #D4D4D8; font-weight: 500">Team GCI vs goal</span>
+      <span style="font-size: 26px; font-weight: 700">$[TEAM YTD]</span>
+      <div style="height: 6px; background: #3F3F46; border-radius: 3px"><div style="width: 55%; height: 6px; background: #5EEAD4; border-radius: 3px"></div></div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #52525B; font-weight: 500">Unassigned leads</span>
+      <span style="font-size: 26px; font-weight: 700; color: #B91C1C">[#]</span>
+      <a href="#" style="font-size: 13px; font-weight: 600">Assign now</a>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #52525B; font-weight: 500">Team speed to lead</span>
+      <span style="font-size: 26px; font-weight: 700">[TIME]</span>
+      <span style="font-size: 12px; color: #52525B">Median, first reply</span>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #52525B; font-weight: 500">Deals closing in 30 days</span>
+      <span style="font-size: 26px; font-weight: 700">[#]</span>
+      <span style="font-size: 12px; color: #52525B">$[VOLUME] volume</span>
+    </div>
+  </div>
+
+  <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Agent performance</h2>
+      <a href="#" style="font-size: 13px; font-weight: 600">Full report</a>
+    </div>
+    <div style="overflow-x: auto">
+      <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+        <thead>
+          <tr style="text-align: left; color: #52525B; font-size: 12px">
+            <th style="padding: 10px 8px; font-weight: 600">Agent</th>
+            <th style="padding: 10px 8px; font-weight: 600">New leads</th>
+            <th style="padding: 10px 8px; font-weight: 600">Not contacted</th>
+            <th style="padding: 10px 8px; font-weight: 600">Speed to lead</th>
+            <th style="padding: 10px 8px; font-weight: 600">Appointments</th>
+            <th style="padding: 10px 8px; font-weight: 600">Under contract</th>
+            <th style="padding: 10px 8px; font-weight: 600">GCI vs goal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-top: 1px solid #F0F0EE"><td style="padding: 12px 8px; font-weight: 600">Agent 1</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[TIME]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px"><div style="height: 6px; width: 120px; background: #E4E4E7; border-radius: 3px"><div style="width: 80%; height: 6px; background: #0F766E; border-radius: 3px"></div></div></td></tr>
+          <tr style="border-top: 1px solid #F0F0EE"><td style="padding: 12px 8px; font-weight: 600">Agent 2</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px; color: #B45309; font-weight: 600">[#]</td><td style="padding: 12px 8px">[TIME]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px"><div style="height: 6px; width: 120px; background: #E4E4E7; border-radius: 3px"><div style="width: 45%; height: 6px; background: #0F766E; border-radius: 3px"></div></div></td></tr>
+          <tr style="border-top: 1px solid #F0F0EE"><td style="padding: 12px 8px; font-weight: 600">Agent 3</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[TIME]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px"><div style="height: 6px; width: 120px; background: #E4E4E7; border-radius: 3px"><div style="width: 62%; height: 6px; background: #0F766E; border-radius: 3px"></div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+    <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Lead routing</h2>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Website / HAI chat</span><span style="font-weight: 600">Round robin</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Home evaluation (sellers)</span><span style="font-weight: 600">Listing agent</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Farsi-speaking leads</span><span style="font-weight: 600">Narges</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>No reply in 15 min</span><span style="font-weight: 600">Reassign + alert lead</span></div>
+      <a href="#" style="font-size: 13px; font-weight: 600">Edit rules</a>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Needs the team lead</h2>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Deals missing documents (compliance)</span><span style="font-weight: 600; color: #B45309">[#]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Conditions expiring in 48 h</span><span style="font-weight: 600; color: #B45309">[#]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Listings over 30 days, no price review</span><span style="font-weight: 600">[#]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Commission splits to approve</span><span style="font-weight: 600">[#]</span></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

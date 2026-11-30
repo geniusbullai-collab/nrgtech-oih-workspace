@@ -175,12 +175,16 @@ async function handleA5CustomersPage(request, env, session) {
       ? `<form method="POST" action="/api/admin/customers/${r.id}/mls"><select name="mls_status" onchange="this.form.submit()" style="background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:5px 8px;max-width:210px;">${A5_MLS_STEPS.map(function(s) { return `<option value="${s[0]}" ${(r.mls_status || "not_started") === s[0] ? "selected" : ""}>${s[1]}</option>`; }).join("")}</select>
           <input name="mls_board" value="${a5Esc(r.mls_board || "")}" placeholder="Board (e.g. OREB)" style="margin-top:6px;width:150px;background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:5px 8px;" onchange="this.form.submit()"></form>`
       : `<span style="font-size:12px;color:#a1a1a6;">Not needed</span>`;
+    /* MLS(R) cover alert flag (2026-11-30): what the double-charge guard told info@ (or did) for this subscription, and which subscription carries MLS */
+    const mlsAlert = String(r.mls_alert || ""), mlsHandled = /^Handled \d{4}-\d{2}-\d{2}: /.test(mlsAlert), mlsAuto = /removed automatically/.test(mlsAlert);
+    const mlsFlag = (mlsAlert ? `<div style="margin-top:6px;font-size:12px;line-height:1.4;max-width:260px;color:${mlsHandled || mlsAuto ? "#a1a1a6" : "#f0b45a"};" data-mls-alert="${mlsHandled ? "handled" : mlsAuto ? "auto" : "open"}">${a5Badge(mlsHandled ? "MLS® alert handled" : mlsAuto ? "MLS® duplicate removed" : "MLS® cover alert", mlsHandled || mlsAuto ? "" : "lost")} ${a5Esc(mlsAlert.replace(/^Handled \d{4}-\d{2}-\d{2}: /, ""))}${!mlsHandled && !mlsAuto ? `<form method="POST" action="/api/admin/customers/${r.id}/mls-alert" style="margin-top:4px;"><button class="admin-btn" type="submit" style="font-size:11.5px;padding:3px 8px;">Mark handled</button></form>` : ""}</div>` : "")
+      + (r.mls_covered_by && !mlsAlert ? `<div style="margin-top:6px;font-size:12px;color:#a1a1a6;">MLS® carried by ${a5Esc(r.mls_covered_by)}</div>` : "");
     return `<tr>
       <td><b>${a5Esc(r.name || "(no name yet)")}</b><div style="font-size:12px;color:#a1a1a6;">${a5Esc(r.email || "")}</div>${proposal ? `<div style="font-size:12px;"><a href="/admin/proposals/${proposal[1]}" style="color:#4fa7b8;">Inquiry #${proposal[1]}</a></div>` : ""}</td>
       <td style="max-width:280px;font-size:13px;">${a5Esc(planText)}<div style="font-size:12px;color:#a1a1a6;">${a5Esc(OFFER_2027.segments[r.segment] ? OFFER_2027.segments[r.segment].label : r.segment)} · ${a5Esc(r.billing)}${r.minimum_months ? " · " + r.minimum_months + "-month minimum" : ""}</div></td>
       <td>${r.monthly_total != null ? a5Esc(offerMoney(r.monthly_total)) + "/mo" : ""}${r.billing === "annual" && r.period_total ? `<div style="font-size:12px;color:#a1a1a6;">${a5Esc(offerMoney(r.period_total))}/yr</div>` : ""}</td>
       <td>${a5Badge(r.status, a5StatusKind(r.status))} ${r.livemode ? "" : a5Badge("sandbox", "")}</td>
-      <td>${mls}</td>
+      <td>${mls}${mlsFlag}</td>
       <td>${a5Date(r.created_at)}${r.stripe_customer_id ? `<div><a href="${stripeBase}customers/${a5Esc(r.stripe_customer_id)}" target="_blank" rel="noopener" style="font-size:12px;color:#4fa7b8;">Stripe ↗</a></div>` : ""}</td>
     </tr>`;
   }).join("") : `<tr><td colspan="6"><div class="admin-empty">Nothing here yet.</div></td></tr>`;
@@ -192,6 +196,7 @@ async function handleA5CustomersPage(request, env, session) {
       <div style="display:flex;gap:28px;flex-wrap:wrap;">
         <div><div style="font-size:28px;font-weight:700;">${live.length}</div><div style="font-size:12.5px;color:#a1a1a6;">live subscriptions</div></div>
         <div><div style="font-size:28px;font-weight:700;">${a5Esc(offerMoney(Math.round(mrr * 100) / 100))}</div><div style="font-size:12.5px;color:#a1a1a6;">monthly recurring revenue (live, before tax)</div></div>
+        <div><div style="font-size:28px;font-weight:700;" data-mls-open-alerts>${rows.filter(function(r) { return r.mls_alert && !/^Handled /.test(String(r.mls_alert)) && !/removed automatically/.test(String(r.mls_alert)) && r.status !== "test"; }).length}</div><div style="font-size:12.5px;color:#a1a1a6;">MLS® cover alerts to handle</div></div>
         <div><div style="font-size:28px;font-weight:700;">${groups.active.filter(function(r) { return a5NeedsMls(r) && (r.mls_status || "not_started") !== "connected"; }).length}</div><div style="font-size:12.5px;color:#a1a1a6;">MLS® feeds still to connect</div></div>
       </div>
       ${sandboxNote}
@@ -206,6 +211,13 @@ async function handleA5CustomersPage(request, env, session) {
   return new Response(getAdminChrome("Customers — NRGTech Admin", "customers", session, html), { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
 }
 
+/* Marks a customer's MLS cover alert as handled. The alert text is kept (prefixed), so the same alert is never sent again for this row. */
+async function handleA5MlsAlertHandled(env, id) {
+  if (!env.DB) return a5Redirect("/admin/customers");
+  await env.DB.prepare("UPDATE nrg_customers SET mls_alert = 'Handled ' || ? || ': ' || mls_alert, updated_at = ? WHERE id = ? AND mls_alert IS NOT NULL AND mls_alert NOT LIKE 'Handled %'").bind(new Date().toISOString().slice(0, 10), new Date().toISOString(), id).run();
+  return a5Redirect("/admin/customers");
+}
+
 async function handleA5CustomerMls(request, env, id) {
   const f = await request.formData();
   const st = String(f.get("mls_status") || "");
@@ -217,6 +229,22 @@ async function handleA5CustomerMls(request, env, id) {
 }
 
 /* ---------- 2027 price card on an inquiry ---------- */
+/* 2026-11-25: the card shows what the client sees. Before rendering, the inquiry page attaches the same MLS® cover the portal uses
+   (a4bApplyMlsCover: this proposal's own subscription, else another active subscription for the client's email that already bills MLS®). */
+async function a5ApplyPriceCover(env, proposal, pj) {
+  const cp = pj && pj.client_proposal;
+  if (!cp || !proposal || !a4bIs2027(pj)) return;
+  await a4bApplyMlsCover(env, { proposalId: proposal.id, email: proposal.contact_email }, cp);
+}
+function a5AgentStartText(t) {
+  if (!t.agentParts.length) return "";
+  return "; " + t.agentParts.join(", ") + " is not in this checkout: " + (t.demoOnly ? "it starts with a 30-minute demo" : "the client starts it with the " + OFFER_2027.terms.trialDays + "-day free trial (no card)");
+}
+function a5CoverText(t, cover) {
+  const label = String(t.mlsCoverLabel || "another subscription");
+  const who = label.indexOf("your ") === 0 ? "the client's " + label.slice(5) : label;
+  return "MLS® already paid on " + who + (cover && cover.by ? " (" + cover.by + ")" : "") + ", so these totals leave it out, as the client's portal does.";
+}
 function a5InquiryPriceCard(pj) {
   const cp = pj && pj.client_proposal;
   if (!cp) return "";
@@ -232,7 +260,8 @@ function a5InquiryPriceCard(pj) {
   }).join("");
   return `<div class="admin-card" id="priceModelCard">
       <h3 style="font-size:15px;margin-bottom:6px;">2027 pricing (${a5Esc(OFFER_2027.segments[cp.pricing_segment] ? OFFER_2027.segments[cp.pricing_segment].label : "Solo agent")})</h3>
-      <p style="font-size:13px;color:#a1a1a6;line-height:1.6;margin-bottom:12px;">Monthly subscription, no setup fee, no deposit. If the client selects every section: <b style="color:#f5f5f7;">${a5Esc(offerMoney(t.monthly))}/mo</b>${t.mls ? " (includes " + a5Esc(offerMoney(t.mls)) + "/mo MLS® data)" : ""}; charged at checkout now: <b style="color:#f5f5f7;">${a5Esc(offerMoney(now))}/mo</b> plus tax${t.agentParts.length ? "; " + a5Esc(t.agentParts.join(", ")) + " starts at NRG Agent launch" : ""}.</p>
+      <p style="font-size:13px;color:#a1a1a6;line-height:1.6;margin-bottom:12px;">Monthly subscription, no setup fee, no deposit. If the client selects every section: <b style="color:#f5f5f7;">${a5Esc(offerMoney(t.monthly))}/mo</b>${t.mls ? " (includes " + a5Esc(offerMoney(t.mls)) + "/mo MLS® data)" : ""}; charged at checkout now: <b style="color:#f5f5f7;">${a5Esc(offerMoney(now))}/mo</b> plus tax${a5Esc(a5AgentStartText(t))}.</p>
+      ${t.mlsCovered ? `<p style="font-size:13px;color:#a1a1a6;line-height:1.6;margin-bottom:12px;" data-mls-covered="1">${a5Esc(a5CoverText(t, cp.__a4bMlsCover))}</p>` : ""}
       <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Section</th><th>Catalog ids</th><th>Price</th></tr></thead><tbody>${lines}</tbody></table></div>
     </div>`;
 }
@@ -422,12 +451,18 @@ async function routeA5Admin(request, env, session, path) {
   if (wb && request.method === "POST") return agAdminSetWebsite(request, env, parseInt(wb[1], 10));
   const sm = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/sms$/);
   if (sm && request.method === "POST") return agAdminSetSms(request, env, parseInt(sm[1], 10));
+  const sg = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/segment$/); /* plan size, staff only (2026-11-24) */
+  if (sg && request.method === "POST") return agAdminSetSegment(request, env, parseInt(sg[1], 10), session);
+  const wbk = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/writeback$/); /* CRM write-back switch, staff only (2026-11-24) */
+  if (wbk && request.method === "POST") return agAdminSetWriteback(request, env, parseInt(wbk[1], 10), session);
   const fb = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/fub$/);
   if (fb && request.method === "POST") return agAdminSetFub(request, env, parseInt(fb[1], 10));
   const fbt = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/fub\/test$/);
   if (fbt && request.method === "GET") return agAdminTestFub(request, env, parseInt(fbt[1], 10));
   const ft = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/feed\/test$/);
   if (ft && request.method === "GET") return agAdminTestFeed(request, env, parseInt(ft[1], 10));
+  const ma = path.match(/^\/api\/admin\/customers\/(\d+)\/mls-alert$/);
+  if (ma && request.method === "POST") return handleA5MlsAlertHandled(env, ma[1]); /* MLS cover alert: Mark handled (2026-11-30) */
   const c = path.match(/^\/api\/admin\/customers\/(\d+)\/mls$/);
   if (c && request.method === "POST") return handleA5CustomerMls(request, env, c[1]);
   return null;

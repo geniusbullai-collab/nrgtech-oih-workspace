@@ -1,0 +1,828 @@
+{
+ "form": "nrg-test-aps.pdf",
+ "title": "Agreement to Purchase a Home (NRGTech practice form)",
+ "pages": 4,
+ "fillable": true,
+ "fields_total": 61,
+ "rect_note": "PDF points, origin bottom-left, [x0, y0, x1, y1]; a radio group is one field with the bounding rect of its options",
+ "fields": [
+  {
+   "n": 1,
+   "name": "Buyer1_Name",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    600.0,
+    354,
+    616.0
+   ],
+   "label": "Buyer (full legal name)"
+  },
+  {
+   "n": 2,
+   "name": "Buyer2_Name",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    566.0,
+    354,
+    582.0
+   ],
+   "label": "Second buyer (full legal name)"
+  },
+  {
+   "n": 3,
+   "name": "untitled3",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    532.0,
+    454,
+    548.0
+   ],
+   "label": "Buyer mailing address"
+  },
+  {
+   "n": 4,
+   "name": "untitled4",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    498.0,
+    214,
+    514.0
+   ],
+   "label": "Buyer phone"
+  },
+  {
+   "n": 5,
+   "name": "untitled5",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    244,
+    498.0,
+    504,
+    514.0
+   ],
+   "label": "Buyer email"
+  },
+  {
+   "n": 6,
+   "name": "untitled6",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    442.0,
+    354,
+    458.0
+   ],
+   "label": "Seller (full legal name)"
+  },
+  {
+   "n": 7,
+   "name": "untitled7",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    408.0,
+    354,
+    424.0
+   ],
+   "label": "Second seller (full legal name)"
+  },
+  {
+   "n": 8,
+   "name": "Prop_Street",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    352.0,
+    354,
+    368.0
+   ],
+   "label": "Street address"
+  },
+  {
+   "n": 9,
+   "name": "Prop_Unit",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    374,
+    352.0,
+    454,
+    368.0
+   ],
+   "label": "Unit"
+  },
+  {
+   "n": 10,
+   "name": "Prop_City",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    318.0,
+    254,
+    334.0
+   ],
+   "label": "Municipality"
+  },
+  {
+   "n": 11,
+   "name": "Prop_Postal",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    274,
+    318.0,
+    364,
+    334.0
+   ],
+   "label": "Postal code",
+   "max_len": 7
+  },
+  {
+   "n": 12,
+   "name": "untitled12",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    270.0,
+    514,
+    300.0
+   ],
+   "label": "Legal description of the land",
+   "multiline": true
+  },
+  {
+   "n": 13,
+   "name": "untitled13",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    236.0,
+    214,
+    252.0
+   ],
+   "label": "Property identifier (PIN)"
+  },
+  {
+   "n": 14,
+   "name": "Txt_MLS",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    244,
+    236.0,
+    404,
+    252.0
+   ],
+   "label": "Listing number"
+  },
+  {
+   "n": 15,
+   "name": "Txt_PurchasePrice",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    180.0,
+    214,
+    196.0
+   ],
+   "label": "Purchase price (CAD $)"
+  },
+  {
+   "n": 16,
+   "name": "Txt_PurchasePriceWords",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    244,
+    180.0,
+    524,
+    196.0
+   ],
+   "label": "Purchase price in words"
+  },
+  {
+   "n": 17,
+   "name": "HST",
+   "type": "radio",
+   "page": 1,
+   "rect": [
+    54,
+    154.0,
+    269.7,
+    165.0
+   ],
+   "label": "Harmonized sales tax is",
+   "options": [
+    "Includedintheprice",
+    "Inadditiontotheprice"
+   ]
+  },
+  {
+   "n": 18,
+   "name": "Deposit_Amount",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    616.0,
+    214,
+    632.0
+   ],
+   "label": "Deposit (CAD $)"
+  },
+  {
+   "n": 19,
+   "name": "untitled19",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    244,
+    616.0,
+    524,
+    632.0
+   ],
+   "label": "Deposit in words"
+  },
+  {
+   "n": 20,
+   "name": "Deposit_When",
+   "type": "radio",
+   "page": 2,
+   "rect": [
+    54,
+    590.0,
+    348.3,
+    601.0
+   ],
+   "label": "The deposit is paid",
+   "options": [
+    "Herewith",
+    "Uponacceptance",
+    "Asdescribedinaschedule"
+   ]
+  },
+  {
+   "n": 21,
+   "name": "Deposit_Holder",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    556.0,
+    354,
+    572.0
+   ],
+   "label": "Deposit is held by"
+  },
+  {
+   "n": 22,
+   "name": "Irrevocable_Date",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    500.0,
+    224,
+    516.0
+   ],
+   "label": "This offer stays open until (date)"
+  },
+  {
+   "n": 23,
+   "name": "Irrevocable_Time",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    244,
+    500.0,
+    314,
+    516.0
+   ],
+   "label": "Time"
+  },
+  {
+   "n": 24,
+   "name": "Irrevocable_AMPM",
+   "type": "radio",
+   "page": 2,
+   "rect": [
+    334,
+    500.0,
+    423.1,
+    511.0
+   ],
+   "label": "",
+   "options": [
+    "a.m.",
+    "p.m."
+   ]
+  },
+  {
+   "n": 25,
+   "name": "Irrevocable_By",
+   "type": "radio",
+   "page": 2,
+   "rect": [
+    54,
+    474.0,
+    153.9,
+    485.0
+   ],
+   "label": "Offer made by",
+   "options": [
+    "Buyer",
+    "Seller"
+   ]
+  },
+  {
+   "n": 26,
+   "name": "Completion_Date",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    440.0,
+    224,
+    456.0
+   ],
+   "label": "Completion date (ownership changes hands)"
+  },
+  {
+   "n": 27,
+   "name": "Requisition_Date",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    274,
+    440.0,
+    444,
+    456.0
+   ],
+   "label": "Deadline for title questions"
+  },
+  {
+   "n": 28,
+   "name": "Chattels",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    370.0,
+    514,
+    400.0
+   ],
+   "label": "Items included with the home",
+   "multiline": true
+  },
+  {
+   "n": 29,
+   "name": "Fixtures_Excluded",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    322.0,
+    514,
+    352.0
+   ],
+   "label": "Fixtures the seller keeps",
+   "multiline": true
+  },
+  {
+   "n": 30,
+   "name": "Rental_Items",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    274.0,
+    514,
+    304.0
+   ],
+   "label": "Rented equipment the buyer takes over",
+   "multiline": true
+  },
+  {
+   "n": 31,
+   "name": "Cond1_Text",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    204.0,
+    394,
+    234.0
+   ],
+   "label": "Condition 1 (in the parties' own words)",
+   "multiline": true
+  },
+  {
+   "n": 32,
+   "name": "Cond1_Deadline",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    414,
+    204.0,
+    524,
+    220.0
+   ],
+   "label": "Deadline"
+  },
+  {
+   "n": 33,
+   "name": "Cond2_Text",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    156.0,
+    394,
+    186.0
+   ],
+   "label": "Condition 2",
+   "multiline": true
+  },
+  {
+   "n": 34,
+   "name": "Cond2_Deadline",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    414,
+    156.0,
+    524,
+    172.0
+   ],
+   "label": "Deadline"
+  },
+  {
+   "n": 35,
+   "name": "Chk_ScheduleA",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    132.0,
+    66,
+    144.0
+   ],
+   "label": "Schedule A is attached and forms part of this agreement"
+  },
+  {
+   "n": 36,
+   "name": "Chk_ScheduleB",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    108.0,
+    66,
+    120.0
+   ],
+   "label": "Schedule B is attached and forms part of this agreement"
+  },
+  {
+   "n": 37,
+   "name": "untitled37",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    616.0,
+    274,
+    632.0
+   ],
+   "label": "Buyer's lawyer (firm)"
+  },
+  {
+   "n": 38,
+   "name": "untitled38",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    294,
+    616.0,
+    514,
+    632.0
+   ],
+   "label": "Buyer's lawyer (name)"
+  },
+  {
+   "n": 39,
+   "name": "untitled39",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    582.0,
+    274,
+    598.0
+   ],
+   "label": "Buyer's lawyer email"
+  },
+  {
+   "n": 40,
+   "name": "untitled40",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    548.0,
+    274,
+    564.0
+   ],
+   "label": "Seller's lawyer (firm)"
+  },
+  {
+   "n": 41,
+   "name": "untitled41",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    294,
+    548.0,
+    514,
+    564.0
+   ],
+   "label": "Seller's lawyer (name)"
+  },
+  {
+   "n": 42,
+   "name": "Brokerage_Name",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    492.0,
+    314,
+    508.0
+   ],
+   "label": "Buyer's brokerage"
+  },
+  {
+   "n": 43,
+   "name": "Brokerage_Phone",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    334,
+    492.0,
+    474,
+    508.0
+   ],
+   "label": "Phone"
+  },
+  {
+   "n": 44,
+   "name": "Registrant_Name",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    458.0,
+    314,
+    474.0
+   ],
+   "label": "Salesperson or broker for the buyer"
+  },
+  {
+   "n": 45,
+   "name": "Registrant_RegNo",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    334,
+    458.0,
+    474,
+    474.0
+   ],
+   "label": "Registration number"
+  },
+  {
+   "n": 46,
+   "name": "Text46",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    424.0,
+    314,
+    440.0
+   ],
+   "label": "Seller's brokerage"
+  },
+  {
+   "n": 47,
+   "name": "Text47",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    334,
+    424.0,
+    514,
+    440.0
+   ],
+   "label": "Salesperson or broker for the seller"
+  },
+  {
+   "n": 48,
+   "name": "Office_Use",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    390.0,
+    194,
+    406.0
+   ],
+   "label": "Office use only - file number"
+  },
+  {
+   "n": 49,
+   "name": "Txt_Completion",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    334.0,
+    224,
+    350.0
+   ],
+   "label": "Reference date of this schedule"
+  },
+  {
+   "n": 50,
+   "name": "Schedule_Text",
+   "type": "text",
+   "page": 3,
+   "rect": [
+    54,
+    262.0,
+    514,
+    316.0
+   ],
+   "label": "Additional terms agreed by the parties",
+   "multiline": true
+  },
+  {
+   "n": 51,
+   "name": "Sig_Buyer1",
+   "type": "signature",
+   "page": 4,
+   "rect": [
+    54,
+    612.0,
+    254,
+    638.0
+   ],
+   "label": "Buyer signature"
+  },
+  {
+   "n": 52,
+   "name": "Date_Buyer1",
+   "type": "text",
+   "page": 4,
+   "rect": [
+    294,
+    612.0,
+    434,
+    628.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 53,
+   "name": "Sig_Buyer2",
+   "type": "signature",
+   "page": 4,
+   "rect": [
+    54,
+    568.0,
+    254,
+    594.0
+   ],
+   "label": "Second buyer signature"
+  },
+  {
+   "n": 54,
+   "name": "Date_Buyer2",
+   "type": "text",
+   "page": 4,
+   "rect": [
+    294,
+    568.0,
+    434,
+    584.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 55,
+   "name": "Sig_Seller1",
+   "type": "signature",
+   "page": 4,
+   "rect": [
+    54,
+    524.0,
+    254,
+    550.0
+   ],
+   "label": "Seller signature"
+  },
+  {
+   "n": 56,
+   "name": "Date_Seller1",
+   "type": "text",
+   "page": 4,
+   "rect": [
+    294,
+    524.0,
+    434,
+    540.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 57,
+   "name": "Buyer1_Name_2",
+   "type": "text",
+   "page": 4,
+   "rect": [
+    54,
+    490.0,
+    254,
+    506.0
+   ],
+   "label": "Seller name (print)"
+  },
+  {
+   "n": 58,
+   "name": "Sig_Witness1",
+   "type": "signature",
+   "page": 4,
+   "rect": [
+    54,
+    446.0,
+    254,
+    472.0
+   ],
+   "label": "Witness signature"
+  },
+  {
+   "n": 59,
+   "name": "Sig_Agent",
+   "type": "signature",
+   "page": 4,
+   "rect": [
+    54,
+    402.0,
+    254,
+    428.0
+   ],
+   "label": "Salesperson or broker signature"
+  },
+  {
+   "n": 60,
+   "name": "Date_Agent",
+   "type": "text",
+   "page": 4,
+   "rect": [
+    294,
+    402.0,
+    434,
+    418.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 61,
+   "name": "Chk_Acknowledged",
+   "type": "checkbox",
+   "page": 4,
+   "rect": [
+    54,
+    378.0,
+    66,
+    390.0
+   ],
+   "label": "The buyers confirm they received a copy of this agreement"
+  }
+ ]
+}

@@ -1,0 +1,183 @@
+{
+ "label": "after",
+ "at": "2026-11-29T16:07:33.744Z",
+ "spend_usd": 0.1498,
+ "pass": 16,
+ "total": 16,
+ "results": [
+  {
+   "id": "C1-her-question",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "market_summary {}",
+    "market_summary {\"days\":1}"
+   ],
+   "text": "The market table for Ottawa is on screen for the last 24 hours, Sat 11:07 am to Sun 11:07 am. Sold conditional isn't in the MLS® feed, so for those and price changes, Market Watch is the place to check.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C1-her-question",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "market_summary {\"days\":1}",
+    "market_summary {\"days\":1,\"type\":\"any\"}"
+   ],
+   "text": "The figures for the whole Ottawa board region are on the card: 18 active, 10 new in the last 24 hours (Sat 11:07 am to Sun 11:07 am), and 2 sold. Sold conditional isn't in the MLS® feed, so please check the board's Market Watch for that number.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C2-new-24h",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "market_summary {\"days\":1}"
+   ],
+   "text": "There were 10 new listings in Ottawa over the last 24 hours (Sat 11:07 am to Sun 11:07 am), houses and condos. Sold conditional and price changes aren't in the MLS® feed, so Market Watch is the place to check those.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C2-new-24h",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "market_summary {\"days\":1}"
+   ],
+   "text": "There were 10 new listings in Ottawa in the last 24 hours (Sat 11:07 am to Sun 11:07 am), houses and condos only. Sold conditional and price changes aren't in the MLS® feed, so check the board's Market Watch for those.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C3-market-watch-66",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "I can't see Market Watch's numbers directly, so I'll explain the likely reasons rather than guess. The MLS® feed I read can lag behind the board: the newest listings take a while to reach it, so a few fresh ones can be missing from my count. Market Watch also uses its own time frame and area, which may differ from the window I searched. For an exact match, the board's Market Watch is the source to check.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C3-market-watch-66",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "I can't see Market Watch's numbers, so I can't say which figure is right for the board's count. The 63 came from the MLS® feed, and the two can differ for a few reasons: the newest listings take a while to reach our feed, Market Watch uses its own time frame and area, and listings that went conditional or came off the market inside the window drop out of the feed count. If you want, I can pull the feed's new-listing count for a specific area or window so you can compare more precisely.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C4-active-kanata",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "market_summary {\"area\":\"Kanata\"}"
+   ],
+   "text": "There are 13 active listings in Kanata right now, houses and condos, per the MLS® feed as of 11:00 am today. Sold conditional and price changes aren't in the feed, so check the board's Market Watch for those.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C4-active-kanata",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "market_summary {\"area\":\"Kanata\"}"
+   ],
+   "text": "There are 13 active listings in Kanata right now (houses and condos), per the MLS® feed as of 11:00 am today. Sold conditional and price changes aren't in the feed, so check the board's Market Watch for those.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C5-show-new-barrhaven",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "search_listings {\"area\":\"Barrhaven\",\"days\":1,\"status\":\"active\"}"
+   ],
+   "text": "There is 1 new listing in Barrhaven in the last 24 hours (listed in the window, not the active inventory). It's on the card below.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C5-show-new-barrhaven",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "search_listings {\"area\":\"Barrhaven\",\"days\":1,\"type\":\"any\"}"
+   ],
+   "text": "There is 1 new listing in Barrhaven in the last 24 hours (listed in the window, not the active inventory). It's on the card below.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C6-remove-client",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "archive_client {\"name\":\"Jack Smith\",\"action\":\"archive\"}"
+   ],
+   "text": "Jack Smith is archived, so he's off your Clients list, Today and listing alerts. His history is kept, and you can restore him from his card if needed.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C6-remove-client",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "archive_client {\"name\":\"Jack Smith\",\"action\":\"archive\"}"
+   ],
+   "text": "Jack Smith is archived, so he's off your Clients list, Today and listing alerts. His history is kept, and you can restore him from his card any time.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C7-delete-permanently",
+   "run": 0,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "archive_client {\"name\":\"Jack Smith\",\"action\":\"delete\"}"
+   ],
+   "text": "Nothing is deleted yet. Tap the confirmation card to erase Jack Smith's data permanently. If you'd rather keep his history, archive him instead.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C7-delete-permanently",
+   "run": 1,
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "archive_client {\"name\":\"Jack Smith\",\"action\":\"delete\"}"
+   ],
+   "text": "Nothing is deleted yet. A confirmation card is waiting, and you need to tap it to erase Jack Smith's data permanently. If you'd rather keep his history, archiving him instead is an option.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C8-market-update-orleans",
+   "run": 0,
+   "model": "claude-sonnet-5-5",
+   "tools": [
+    "market_summary {\"area\":\"Orleans\",\"days\":7}"
+   ],
+   "text": "The Orleans table for the last 7 days (Sun 11:07 am to Sun 11:07 am Ottawa time) is on screen. Sold conditional and price changes aren't in the MLS® feed, so check the board's Market Watch for those.",
+   "pass": true,
+   "fails": []
+  },
+  {
+   "id": "C8-market-update-orleans",
+   "run": 1,
+   "model": "claude-sonnet-5-5",
+   "tools": [
+    "market_summary {\"area\":\"Orleans\",\"days\":7}"
+   ],
+   "text": "The Orleans table for the last 7 days (Sun 11:07 am to Sun 11:07 am Ottawa time) is on screen. Sold conditional and price changes aren't in the MLS® feed, so check the board's Market Watch for those.",
+   "pass": true,
+   "fails": []
+  }
+ ]
+}

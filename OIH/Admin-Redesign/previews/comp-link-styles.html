@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Comp link styles</title>
+<!-- OIH admin redesign, phase A: how a CMA comparable links to its listing page, on the three surfaces.
+     Preview only, sample data. Wording is placeholder until Content's microcopy lands.
+     Screenshots: python3 _source/shoot.py (1280 and 390). Print check: python3 _source/print_check.py -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1d1f;--slate:#6e6e73;--fog:#f5f5f7;--hair:#d2d2d7;--line:#ebebed;--amber:#8a6100;--amber-bg:#fff3cd;
+--font:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 16px 64px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:0 0 8px}
+h1{font-size:clamp(26px,4vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.15;margin:0 0 10px}
+.lede{font-size:16px;color:var(--slate);max-width:760px;margin:0 0 14px}
+.flag{display:inline-block;background:var(--fog);border:1px solid var(--line);border-radius:980px;padding:5px 12px;font-size:12.5px;margin:0 6px 6px 0}
+section.s{margin-top:48px}
+h2{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.ss{color:var(--slate);margin:0 0 16px;max-width:760px}
+.spec{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px;font-size:13.5px}
+.spec li{border-top:1px solid var(--line);padding-top:8px}
+.spec b{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--slate)}
+.stage{background:var(--fog);border-radius:18px;padding:24px}
+@media (max-width:600px){.stage{padding:12px;border-radius:14px}.wrap{padding-top:28px}}
+
+/* ===== the link itself (screen) ===== */
+.cl{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:var(--hair);text-underline-offset:3px;cursor:pointer}
+.cl:hover{text-decoration-color:var(--ink)}
+.cl:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:3px}
+.cl.hov{text-decoration-color:var(--ink)}
+.cl svg{width:12px;height:12px;margin-left:3px;vertical-align:-1px;color:var(--slate)}
+.mls{display:block;font-size:12px;font-weight:400;color:var(--slate);font-variant-numeric:tabular-nums}
+.agent{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--slate);border:1px solid var(--hair);border-radius:980px;padding:0 8px;line-height:18px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.plain{font-weight:600}
+.nw{white-space:nowrap}
+
+/* ===== 1. admin Edit & Regenerate table ===== */
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.panel h4{font-size:12px;font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.04em;margin:0 0 8px}
+.tbl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{background:var(--fog);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);text-align:left;padding:7px 8px;font-weight:600}
+.tbl td{padding:9px 8px;border-top:1px solid #f0f0f2;vertical-align:top;white-space:nowrap}
+.tbl td.addr{white-space:normal;min-width:220px}
+.tbl td.why{white-space:normal;color:var(--slate)}
+.tbl tr.off td:not(.addr):not(.use){color:var(--slate)}
+.tbl input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--ink)}
+.cards{display:none}
+@media (max-width:700px){
+  .tbl{display:none}
+  .cards{display:flex;flex-direction:column;gap:8px}
+}
+.ccard{display:grid;grid-template-columns:44px minmax(0,1fr);border:1px solid var(--line);border-radius:12px;background:#fff}
+.ccard label{display:flex;align-items:flex-start;justify-content:center;padding-top:14px;border-right:1px solid var(--line)}
+.ccard label input{width:20px;height:20px;accent-color:var(--ink)}
+.ccard .cb{padding:10px 12px;min-width:0}
+.ccard .cl{display:inline-block;padding:4px 0;font-size:15px}
+.ccard .meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--slate);margin-top:4px}
+.ccard .meta strong{color:var(--ink);font-weight:600}
+.ccard.off .meta strong{color:var(--slate)}
+.ccard .st{font-size:12.5px;color:var(--slate);margin-top:4px}
+
+/* ===== 2. PDF table, print-safe (matches live .cma-table) ===== */
+.paper-fit{overflow:hidden}
+.paper{width:816px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.08);padding:40px 48px 36px;transform-origin:0 0;font-size:11px;color:#3a3a3c}
+.paper .rh{display:flex;justify-content:space-between;font-size:9.5px;color:var(--slate);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px}
+.paper h3{font-size:16px;color:var(--ink);margin:0 0 4px;font-weight:700}
+.paper .sub{font-size:10.5px;color:var(--slate);margin:0 0 12px}
+.cma-table{width:100%;border-collapse:collapse;font-size:11px}
+.cma-table th{text-align:left;background:#1d1d1f;color:#fff;padding:8px;font-weight:600}
+.cma-table td{padding:7px 8px;border-bottom:1px solid #ebebed;color:#3a3a3c;vertical-align:top}
+.cma-table tbody tr:nth-child(even){background:#f7f7f8}
+.pl{color:#1d1d1f;font-weight:600;text-decoration:underline;text-decoration-color:#1d1d1f;text-decoration-thickness:.75px;text-underline-offset:2px}
+.pl svg{width:8px;height:8px;margin-left:2px;vertical-align:0;color:#1d1d1f}
+.pmls{white-space:nowrap;color:#6e6e73;margin-left:6px;font-variant-numeric:tabular-nums}
+.pagent{white-space:nowrap;color:#6e6e73;margin-left:6px}
+.pnote{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;font-size:10px;color:#6e6e73}
+.pnote svg{width:9px;height:9px;flex:0 0 auto;margin-top:2px;color:#1d1d1f}
+.grey{filter:grayscale(1)}
+
+/* ===== 3. client report page (screen) ===== */
+.rp{max-width:760px;background:#fff;border-radius:18px;padding:24px}
+.rp h3{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0 0 2px}
+.rp .sub{font-size:14px;color:var(--slate);margin:0 0 14px}
+.cc{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.cc-b{background:var(--fog);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cc-p{font-size:15px;font-weight:700}
+.cc-a{font-size:14px;min-width:0}
+.cc-a .cl{font-size:14px}
+.cc-m{display:flex;gap:12px;font-size:12px;color:var(--slate);flex-wrap:wrap}
+.cc-body{display:flex;gap:14px;padding:12px 16px 14px;align-items:center;flex-wrap:wrap}
+.ph{width:120px;height:84px;border-radius:8px;background:linear-gradient(135deg,#e8e8ed,#d9d9de);flex:0 0 auto}
+.cc-specs{flex:1 1 200px;display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;font-size:12.5px;color:var(--slate)}
+.cc-specs b{color:var(--ink);font-weight:600}
+.view{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--hair);border-radius:980px;background:#fff;color:var(--ink);font:500 13.5px var(--font);padding:0 16px;text-decoration:none;white-space:nowrap}
+.view svg{width:12px;height:12px}
+.rnote{font-size:13px;color:var(--slate);margin:4px 0 0}
+@media (max-width:600px){
+  .rp{padding:16px 14px}
+  .cc-b{flex-direction:column;align-items:flex-start;gap:4px}
+  .view{width:100%;min-height:44px;font-size:14.5px}
+  .cc-body{padding:12px 14px 14px}
+}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:16px}
+.lg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px}
+.lg b{display:block;margin-bottom:6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--slate)}
+.foot{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;font-size:13.5px;color:var(--slate)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-out" viewBox="0 0 12 12"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="wrap">
+  <p class="eyebrow">Phase A &middot; Design &middot; OIH admin and CMA</p>
+  <h1>Comparable links: one style, three surfaces</h1>
+  <p class="lede">Every comparable&rsquo;s address becomes a link to its listing page on ottawaidealhomes.ca. The link is always off-black, underlined and followed by a small arrow, so it reads as a link without colour. The MLS&reg; number sits next to it as the printed fallback.</p>
+  <span class="flag">Preview only: sample addresses and numbers</span><span class="flag">Wording is placeholder until Content&rsquo;s microcopy</span><span class="flag">No teal: OIH kit</span>
+
+  <ul class="spec">
+    <li><b>Link text</b>#1D1D1F, Inter 600, the comp&rsquo;s address</li>
+    <li><b>Underline (screen)</b>1 px #D2D2D7, offset 3 px; #1D1D1F on hover</li>
+    <li><b>Underline (PDF/print)</b>0.75 px solid #1D1D1F, offset 2 px</li>
+    <li><b>Arrow</b>12 px (screen) / 8 px (PDF) line arrow, opens a new tab; kept on the line with the last word</li>
+    <li><b>Focus</b>2 px #1D1D1F outline, 2 px offset</li>
+    <li><b>MLS&reg; number</b>12 px #6E6E73, tabular figures; under the address on screen, beside it in the PDF</li>
+    <li><b>Agent-supplied</b>No underline, no arrow, a grey outlined &ldquo;Agent-supplied&rdquo; pill</li>
+    <li><b>Target</b><code>https://ottawaidealhomes.ca/search?mlsId=&lt;id&gt;</code> (Tech confirms the path)</li>
+  </ul>
+
+  <!-- 1 -->
+  <section class="s">
+    <h2>1 &middot; Admin: Edit &amp; Regenerate, Comparable sales</h2>
+    <p class="ss">Same columns as the live table. Rows HAI didn&rsquo;t use keep their link but grey their numbers, and the status column says so in words. On a phone the table becomes one card per comp with a 44&nbsp;px checkbox column; the address line is the tap target.</p>
+    <div class="stage">
+      <div class="panel">
+        <h4>Comparable sales</h4>
+        <div class="tbl"><table>
+          <thead><tr><th>Use</th><th>Address</th><th>Sold</th><th>When &middot; dist.</th><th>Bd / Ba</th><th>Match</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="use"><input type="checkbox" checked aria-label="Use 14 Sample Lane"></td><td class="addr"><a class="cl" href="#" target="_blank" rel="noopener">14 Sample Lane, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="mls">MLS&reg; X1234567</span></td><td>$712,000</td><td>21 d &middot; 0.4 km</td><td>3 / 3</td><td>92 &middot; Strong</td><td class="why">used by HAI &middot; 31% of estimate</td></tr>
+            <tr><td class="use"><input type="checkbox" checked aria-label="Use 9 Example Way"></td><td class="addr"><a class="cl hov" href="#" target="_blank" rel="noopener">9 Example Way, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="mls">MLS&reg; X1234568 &middot; shown in hover state</span></td><td>$689,500</td><td>44 d &middot; 0.9 km</td><td>3 / 2</td><td>88 &middot; Strong</td><td class="why">used by HAI &middot; 26% of estimate</td></tr>
+            <tr class="off"><td class="use"><input type="checkbox" aria-label="Use 210 Placeholder Cres"></td><td class="addr"><a class="cl" href="#" target="_blank" rel="noopener">210 Placeholder Cres, <span class="nw">Nepean<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="mls">MLS&reg; X1234569</span></td><td>$655,000</td><td>97 d &middot; 2.6 km</td><td>4 / 3</td><td>61 &middot; Fair</td><td class="why">Not used &middot; older than 90 days</td></tr>
+            <tr><td class="use"><input type="checkbox" checked aria-label="Use 31 Sample Court"></td><td class="addr"><span class="plain">31 Sample Court, Barrhaven</span><span class="agent">Agent-supplied</span><span class="mls">No MLS&reg; record</span></td><td>$701,000</td><td>35 d &middot; 0.6 km</td><td>3 / 3</td><td>&mdash;</td><td class="why">added by Narges</td></tr>
+          </tbody>
+        </table></div>
+        <div class="cards">
+          <div class="ccard"><label><input type="checkbox" checked aria-label="Use 14 Sample Lane"></label><div class="cb"><a class="cl" href="#" target="_blank" rel="noopener">14 Sample Lane, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="mls">MLS&reg; X1234567</span><div class="meta"><strong>$712,000</strong><span>21 d &middot; 0.4 km</span><span>3 / 3</span><span>Match 92</span></div><div class="st">Used by HAI &middot; 31% of estimate</div></div></div>
+          <div class="ccard off"><label><input type="checkbox" aria-label="Use 210 Placeholder Cres"></label><div class="cb"><a class="cl" href="#" target="_blank" rel="noopener">210 Placeholder Cres, <span class="nw">Nepean<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="mls">MLS&reg; X1234569</span><div class="meta"><strong>$655,000</strong><span>97 d &middot; 2.6 km</span><span>4 / 3</span><span>Match 61</span></div><div class="st">Not used &middot; older than 90 days</div></div></div>
+          <div class="ccard"><label><input type="checkbox" checked aria-label="Use 31 Sample Court"></label><div class="cb"><span class="plain" style="display:inline-block;padding:4px 0">31 Sample Court, Barrhaven</span><span class="agent">Agent-supplied</span><span class="mls">No MLS&reg; record</span><div class="meta"><strong>$701,000</strong><span>35 d &middot; 0.6 km</span><span>3 / 3</span></div><div class="st">Added by Narges</div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="s">
+    <h2>2 &middot; CMA PDF table, print-safe</h2>
+    <p class="ss">Same table as the live CMA (11&nbsp;px, off-black header, zebra rows). The address is underlined in solid off-black with an 8&nbsp;px arrow, so it still reads as a link printed in black and white. The MLS&reg; number sits beside it, so a printed copy can still be looked up. One line under the table says what the links do.</p>
+    <div class="stage">
+      <div class="paper-fit"><div class="paper">
+        <div class="rh"><span>Comparative Market Analysis &middot; 12 Subject Street, Barrhaven</span><span>November 30, 2026</span></div>
+        <h3>Recent comparable sales</h3>
+        <p class="sub">Closed sales within 1.5 km in the last 6 months</p>
+        <table class="cma-table">
+          <thead><tr><th>Address</th><th>Sold price</th><th>Sold date</th><th>Bd</th><th>Ba</th><th>Sub type</th><th>DOM</th></tr></thead>
+          <tbody>
+            <tr><td><a class="pl" href="https://ottawaidealhomes.ca/search?mlsId=0000001">14 Sample Lane, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="pmls">MLS&reg; X1234567</span></td><td>$712,000</td><td>Nov 9, 2026</td><td>3</td><td>3</td><td>Townhouse</td><td>8</td></tr>
+            <tr><td><a class="pl" href="https://ottawaidealhomes.ca/search?mlsId=0000002">9 Example Way, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="pmls">MLS&reg; X1234568</span></td><td>$689,500</td><td>Oct 17, 2026</td><td>3</td><td>2</td><td>Townhouse</td><td>14</td></tr>
+            <tr><td><a class="pl" href="https://ottawaidealhomes.ca/search?mlsId=0000003">1102&ndash;45 Placeholder Ave, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="pmls">MLS&reg; X1234570</span></td><td>$498,000</td><td>Sep 30, 2026</td><td>2</td><td>2</td><td>Condo apt</td><td>22</td></tr>
+            <tr><td>31 Sample Court, Barrhaven<span class="pagent">Agent-supplied</span></td><td>$701,000</td><td>Oct 26, 2026</td><td>3</td><td>3</td><td>Townhouse</td><td>&mdash;</td></tr>
+          </tbody>
+        </table>
+        <p class="pnote"><svg aria-hidden="true"><use href="#i-out"/></svg><span>Underlined addresses open the listing on ottawaidealhomes.ca. Sold details show after a free sign-in. The MLS&reg; number finds the same listing on any MLS&reg; search. (placeholder wording)</span></p>
+      </div></div>
+      <div class="paper-fit" style="margin-top:16px"><div class="paper grey" style="padding-top:20px;padding-bottom:20px">
+        <table class="cma-table">
+          <thead><tr><th>Same rows printed in greyscale</th><th>Sold price</th><th>Sold date</th></tr></thead>
+          <tbody>
+            <tr><td><a class="pl" href="https://ottawaidealhomes.ca/search?mlsId=0000001">14 Sample Lane, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a><span class="pmls">MLS&reg; X1234567</span></td><td>$712,000</td><td>Nov 9, 2026</td></tr>
+            <tr><td>31 Sample Court, Barrhaven<span class="pagent">Agent-supplied</span></td><td>$701,000</td><td>Oct 26, 2026</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="s">
+    <h2>3 &middot; Client report page</h2>
+    <p class="ss">The comp card from the live report. The address in the grey banner is the link. A &ldquo;View listing&rdquo; pill in the card body is the larger tap target: beside the facts on desktop, full width and 44&nbsp;px tall on a phone. Agent-supplied comps have no pill.</p>
+    <div class="stage">
+      <div class="rp">
+        <h3>Recent comparable sales</h3>
+        <p class="sub">Homes like yours that sold nearby</p>
+        <div class="cc">
+          <div class="cc-b"><span class="cc-p">$712,000</span><span class="cc-a"><a class="cl" href="#" target="_blank" rel="noopener">14 Sample Lane, <span class="nw">Barrhaven<svg aria-hidden="true"><use href="#i-out"/></svg></span></a></span><span class="cc-m"><span>Sold Nov 9, 2026</span><span>MLS&reg; X1234567</span></span></div>
+          <div class="cc-body"><span class="ph" aria-hidden="true"></span><div class="cc-specs"><span>Beds <b>3</b></span><span>Baths <b>3</b></span><span>Sub type <b>Townhouse</b></span><span>Days on market <b>8</b></span></div><a class="view" href="#" target="_blank" rel="noopener">View <span class="nw">listing<svg aria-hidden="true"><use href="#i-out"/></svg></span></a></div>
+        </div>
+        <div class="cc">
+          <div class="cc-b"><span class="cc-p">$701,000</span><span class="cc-a"><span class="plain">31 Sample Court, Barrhaven</span><span class="agent">Agent-supplied</span></span><span class="cc-m"><span>Sold Oct 26, 2026</span></span></div>
+          <div class="cc-body"><span class="ph" aria-hidden="true"></span><div class="cc-specs"><span>Beds <b>3</b></span><span>Baths <b>3</b></span><span>Sub type <b>Townhouse</b></span><span>Days on market <b>&mdash;</b></span></div></div>
+        </div>
+        <p class="rnote">Underlined addresses open the listing on ottawaidealhomes.ca. (placeholder wording)</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Built as a static sheet in <code>OIH/Admin-Redesign/previews/</code>; screenshots by <code>_source/shoot.py</code>, PDF link check by <code>_source/print_check.py</code>. Nothing here is built or live.</p>
+</div>
+<script>
+(function(){
+  function fit(){
+    var f=document.querySelectorAll('.paper-fit');
+    for(var i=0;i<f.length;i++){
+      var box=f[i],p=box.firstElementChild,k=Math.min(1,box.clientWidth/816);
+      p.style.transform='scale('+k+')';
+      box.style.height=Math.ceil(p.offsetHeight*k)+'px';
+    }
+  }
+  window.addEventListener('resize',fit);window.addEventListener('load',fit);fit();
+})();
+</script>
+</body>
+</html>

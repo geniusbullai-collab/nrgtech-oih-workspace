@@ -12,3 +12,25 @@ node_modules/
 .DS_Store
 # scratch used while building the transcript bundle
 _claude-backup/_work/
+
+# nrg-ai local tooling
+nrg-ai/tools/node_modules/
+nrg-ai/src/.prev.raw
+nrg-ai/src/worker.prev.js
+OIH/NAIGES/_twin/.trigger-token
+OIH/NAIGES/_capture/_bin/
+OIH/NAIGES/_capture/_test/
+NRGTech-Google-Ads/video/.elevenlabs.key
+NRGTech-Google-Ads/video/_venv-kokoro/
+NRGTech-Google-Ads/video/_models/
+NRGTech-Google-Ads/video/_tmp/
+nrg-ai/src/worker.live.js
+
+# 2026-11-30 checkpoint: keep large media and raw chat transcripts (they hold secrets) out of git; GitHub refuses files over 100 MB
+*.mp4
+*.mov
+*.MOV
+*.webm
+*.m4a
+*.wav
+_claude-backup/chat-merges/

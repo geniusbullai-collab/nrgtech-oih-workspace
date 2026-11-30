@@ -3,11 +3,13 @@ P = json.load(open("pricing.json")); S = P["S"]; Bn = P["bundles"]; TB = P["team
 def m(x): return ("$%.2f" % x) if abs(x - round(x)) > 0.001 else ("$%d" % round(x)) if x < 1000 else "${:,}".format(int(round(x)))
 def ann(x): return "${:,}".format(int(math.floor(x * 10)))
 e = html.escape
+# Display label only (2026-11-25): NRGTech does not offer a DDF feed. pricing.py keeps its category key, as nrg-ai/scripts/gen_offer_catalog.py does.
+CAT_LABEL = {"MLS/IDX/DDF & Data Integrations": "MLS/IDX & Data Integrations"}
 # service catalog grouped by category, with what's included
 INC = {
  "web_start": "5-page mobile-first site on NRGTech's real estate framework, hosting, SSL, lead form with CASL consent, Google reviews block, basic SEO, 1 edit a month. Domain at cost.",
  "web_pro": "Designed to your brand, blog, up to 5 community pages, testimonials, home-evaluation lead form, edits within 2 hours a month.",
- "idx": "MLS® listing search on your site, with sold data, through your own feed. Needs the MLS® data connection below.",
+ "idx": "MLS® listing search on your site through your own feed, plus sold data where your board's feed provides it. Needs the MLS® data connection below.",
  "integ": "Each extra connection: e-signature, showing booking, payments, or a custom API.",
  "crm": "Contacts, pipeline, shared inbox, tasks and reminders, CASL consent records, import from spreadsheets and your old CRM.",
  "auto": "Email nurture sequences, new-listing alerts, birthday and home-anniversary touches. SMS at cost.",
@@ -40,9 +42,9 @@ for k, (cat, name, price) in S.items():
 svc_rows = ""
 for i, (cat, items) in enumerate(cats, 1):
     for j, (k, name, price) in enumerate(items):
-        incl = " Included with NRG Agent." if cat == "AI Tools for Real Estate" else (" Included free with every website and CRM plan." if k == "comp" else "")
+        incl = " Included free with every website and CRM plan." if k == "comp" else ""
         svc_rows += "<tr>%s<td><b>%s</b><div class=sub>%s%s</div></td><td class=num>%s</td><td class=num>%s</td></tr>" % (
-            ("<th rowspan=%d class=cat><span class=n>%d</span>%s</th>" % (len(items), i, e(cat))) if j == 0 else "",
+            ("<th rowspan=%d class=cat><span class=n>%d</span>%s</th>" % (len(items), i, e(CAT_LABEL.get(cat, cat)))) if j == 0 else "",
             e(name), e(INC[k]), e(incl), m(price), ann(price))
 BUNDLE_DESC = {
  "Launch": ("Website only", "A professional site for an agent who just needs to be found.", ["Website Pro", "Compliance Pack", "Hosting and security"]),
@@ -64,15 +66,15 @@ SEG_DESC = {
  "team": {
   "Launch": ("Team website", "A team site with a profile page for every agent.", ["Team website, up to 10 agent profiles", "Compliance Pack", "Hosting and security"]),
   "Presence": ("Website + listings, no AI", "A designed team site with MLS® search for every agent.", ["Designed team website and agent pages", "Listing Search (MLS®)", "Compliance Pack", "Care Plan"]),
-  "Essentials": ("NRG Agent Team + foundation", "One assistant for the whole team that routes every lead.", ["NRG Agent Team, 5 seats", "Everything in Team Presence", "Shared CRM with lead routing"]),
-  "Growth": ("Agent + team marketing engine", "Leads for the whole team, with a leaderboard to show who converts them.", ["Everything in Team Essentials", "Automation", "Local SEO + Google Business Profile", "GEO: AI-answer visibility", "Blog, 4 posts/month", "Social, 12 posts/month", "Market reports", "Team dashboard and leaderboard"]),
+  "Essentials": ("NRG Agent Team + foundation", "NRG Agent for the whole team, with the shared CRM under it.", ["NRG Agent Team, 5 seats", "Everything in Team Presence", "Shared CRM", "Planned: lead routing"]),
+  "Growth": ("Agent + team marketing engine", "Leads for the whole team. Planned: a leaderboard to show who converts them.", ["Everything in Team Essentials", "Automation", "Local SEO + Google Business Profile", "GEO: AI-answer visibility", "Blog, 4 posts/month", "Social, 12 posts/month", "Market reports", "Planned: team dashboard and leaderboard"]),
   "Complete": ("Everything for the team", "NRG Agent Team plus all 11 solutions, run by our team.", ["Everything in Team Growth", "Ads management, 1 platform", "Team brand system", "Monthly newsletter", "Social upgraded to 20 posts, 3 platforms", "Priority Support"]),
  },
  "brokerage": {
   "Launch": ("Office website", "An office site with a roster of every agent.", ["Office website, up to 50 agent profiles", "Compliance Pack", "Hosting and security"]),
   "Presence": ("Site network, no AI", "Office site plus a page for every agent, all with MLS® search.", ["Designed office site and agent pages", "Listing Search (MLS®)", "Compliance Pack", "Care Plan"]),
-  "Essentials": ("NRG Agent Brokerage + foundation", "Every agent gets NRG Agent; the broker gets oversight.", ["NRG Agent Brokerage, 15 seats + broker console", "Everything in Brokerage Presence", "Centralized CRM, office-wide routing"]),
-  "Growth": ("Agent + office marketing engine", "Office-wide lead generation with production reporting.", ["Everything in Brokerage Essentials", "Automation", "Multi-location local SEO", "GEO: AI-answer visibility", "Blog, 4 posts/month", "Social, 12 posts/month", "Market reports", "Office and agent analytics"]),
+  "Essentials": ("NRG Agent Brokerage + foundation", "Every agent gets NRG Agent; the broker gets one account for the office.", ["NRG Agent Brokerage, 15 seats (broker console planned)", "Everything in Brokerage Presence", "Centralized CRM", "Planned: office-wide routing"]),
+  "Growth": ("Agent + office marketing engine", "Office-wide lead generation. Planned: production reporting.", ["Everything in Brokerage Essentials", "Automation", "Multi-location local SEO", "GEO: AI-answer visibility", "Blog, 4 posts/month", "Social, 12 posts/month", "Market reports", "Planned: office and agent analytics"]),
   "Complete": ("Everything for the office", "NRG Agent plus all 11 solutions, with a named account manager.", ["Everything in Brokerage Growth", "Ads on Google and Meta", "Brokerage brand system", "Monthly newsletter", "Social upgraded to 20 posts, 3 platforms", "Priority Support, named account manager"]),
  }}
 def seg_cards(seg, prefix):

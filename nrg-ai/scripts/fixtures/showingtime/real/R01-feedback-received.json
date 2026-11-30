@@ -1,0 +1,97 @@
+{
+ "id": "AAMkREAL01",
+ "from": {
+  "name": "noreply@showingtime.com",
+  "address": "callcenter@showingtime.com"
+ },
+ "subject": "FEEDBACK RECEIVED | 41 Sampleview Private, Ottawa, ON K2J 0Z1",
+ "receivedDateTime": "2025-08-14T03:10:55Z",
+ "html": "R01-feedback-received.html",
+ "gate": true,
+ "flags": {},
+ "real": true,
+ "model_output": {
+  "event_type": "feedback_received",
+  "role": "listing_agent",
+  "listing": {
+   "address": "41 Sampleview Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000101"
+  },
+  "showing": {
+   "start_local": "2025-08-13T17:20",
+   "end_local": "2025-08-13T17:50",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Jordan Sample",
+   "brokerage": "EXAMPLE REALTY",
+   "email": "jordan.sample@nrgtech.ca",
+   "phone": "6135550141"
+  },
+  "appointment_ref": "990000101",
+  "feedback": {
+   "answers": [
+    {
+     "question": "Is your client interested in this listing?",
+     "answer": "Maybe"
+    }
+   ],
+   "free_text": "Overall, the client’s view is good space and a practical layout. Will compare, then see others.",
+   "interest": "medium"
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en"
+ },
+ "expected": {
+  "event_type": "feedback_received",
+  "role": "listing_agent",
+  "listing": {
+   "address": "41 Sampleview Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000101"
+  },
+  "showing": {
+   "start_local": "2025-08-13T17:20",
+   "end_local": "2025-08-13T17:50",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Jordan Sample",
+   "brokerage": "EXAMPLE REALTY",
+   "email": "jordan.sample@nrgtech.ca",
+   "phone": "6135550141"
+  },
+  "appointment_ref": "990000101",
+  "feedback": {
+   "answers": [
+    {
+     "question": "Is your client interested in this listing?",
+     "answer": "Maybe"
+    }
+   ],
+   "free_text": "Overall, the client’s view is good space and a practical layout. Will compare, then see others.",
+   "interest": "medium"
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en",
+  "needs_review": false
+ },
+ "notes": "REAL sample, redacted 2026-11-25 (Lux upload; raw deleted). Feedback received the same evening as the showing (received 23:10 EDT). Five numbered questions; questions 2-4 unanswered (empty row). 'Maybe' is ShowingTime's answer option (kept), the comment is synthetic. Ref printed as 'LA FB REC <9 digits>'. Every name, phone, email, address, MLS, ref and URL is fake. Convention (prompt 2026-11-25): answered numbered questions go in answers, unanswered ones are left out, the COMMENTS / RECOMMENDATIONS answer is free_text (it becomes the seller-facing feedback_text).",
+ "headers": [
+  {
+   "name": "Authentication-Results",
+   "value": "mx.example.invalid; dkim=pass header.d=showingtime.com; spf=pass smtp.mailfrom=em2884.showingtime.com; dmarc=pass header.from=showingtime.com"
+  }
+ ]
+}

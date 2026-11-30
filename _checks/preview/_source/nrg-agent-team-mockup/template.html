@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRG Agent Team View</title>
+<style>
+/*FONTS*/
+/* App tokens copied from AG_APP_CSS (nrg-ai/src/b0_agent_client.js:4-9), light only */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef2f5; --ink: #13131a; --ink-2: #3b3d48; --muted: #6b6e7a;
+  --line: rgba(19,19,26,.10); --teal: #1f7d90; --teal-2: #4fa7b8; --teal-soft: rgba(79,167,184,.15); --indigo: #6b79d6; --indigo-ink: #4f5cb8; --indigo-soft: rgba(107,121,214,.13);
+  --red: #b4432f; --red-soft: rgba(196,80,60,.12); --amber: #a5670f; --amber-soft: rgba(214,150,40,.16);
+  --font: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  color: var(--ink); font-family: var(--font); font-size: 15.5px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  background-color: #f6f7f9;
+  background-image:
+    radial-gradient(900px 520px at 12% 10%, rgba(79,167,184,.13), transparent 70%),
+    radial-gradient(900px 620px at 88% 88%, rgba(107,121,214,.12), transparent 70%),
+    radial-gradient(700px 420px at 72% 16%, rgba(79,167,184,.09), transparent 70%),
+    radial-gradient(rgba(19,19,26,.07) 1px, transparent 1.2px);
+  background-size: auto, auto, auto, 22px 22px;
+}
+button { font: inherit; color: inherit; cursor: default; }
+.page { max-width: 1240px; margin: 0 auto; padding: 36px 20px 40px; }
+
+/* ---------- mockup document chrome (not part of the app) ---------- */
+.eyebrow { font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--teal); }
+.doc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 28px; align-items: end; margin-bottom: 26px; }
+.doc-head h1 { font-size: 38px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; margin: 8px 0 10px; }
+.doc-head h1 span { background: linear-gradient(90deg, #1f7d90, #6b79d6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.doc-head p { margin: 0; color: var(--ink-2); max-width: 640px; }
+.sample { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase;
+  color: var(--red); border: 1.5px dashed var(--red); border-radius: 999px; padding: 6px 14px; background: #fff; }
+.legend { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; box-shadow: 0 10px 30px rgba(31,125,144,.08); min-width: 300px; }
+.legend .ttl { font-family: var(--mono); font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13.5px; color: var(--ink-2); }
+.legend li { display: flex; gap: 10px; align-items: baseline; }
+.legend li .tag { flex: none; min-width: 96px; justify-content: center; }
+
+.tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-weight: 600; font-size: 10px; letter-spacing: .8px; text-transform: uppercase;
+  border-radius: 6px; padding: 2px 6px; line-height: 1.35; white-space: nowrap; vertical-align: middle; border: 1px solid transparent; }
+.tag::before { content: ""; width: 6px; height: 6px; flex: none; }
+.tag.ex { color: var(--teal); background: var(--teal-soft); border-color: rgba(31,125,144,.35); }
+.tag.ex::before { border-radius: 50%; background: var(--teal); }
+.tag.nw { color: var(--indigo-ink); background: var(--indigo-soft); border-color: rgba(107,121,214,.45); }
+.tag.nw::before { background: var(--indigo); transform: rotate(45deg); }
+.tag.nd { color: var(--amber); background: var(--amber-soft); border-color: rgba(165,103,15,.40); }
+.tag.nd::before { background: var(--amber); clip-path: polygon(50% 0, 100% 100%, 0 100%); width: 7px; height: 7px; }
+.tags { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+
+/* the board: one continuous app column + a stacked notes column (numbered to match) */
+.board { display: grid; grid-template-columns: minmax(0, 1fr) 312px; column-gap: 26px; align-items: start; }
+.appcol { background: var(--bg); border: 1px solid rgba(19,19,26,.14); border-radius: 26px; overflow: hidden; box-shadow: 0 18px 50px rgba(31,125,144,.10); min-width: 0; }
+.a { padding: 0 26px 6px; min-width: 0; }
+.a.first { padding: 0; }
+.a.last { padding-bottom: 26px; }
+.appcol > .n { display: none; }
+.sidecol { display: flex; flex-direction: column; gap: 14px; }
+.num { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 999px; background: linear-gradient(90deg, #1f7d90, #6b79d6); color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .5px; }
+.note h4 .num { margin-right: 6px; vertical-align: 1px; }
+.note { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--teal-2); border-radius: 0 16px 16px 0; padding: 12px 14px; font-size: 13px; color: var(--ink-2); box-shadow: 0 8px 22px rgba(31,125,144,.07); }
+.note h4 { margin: 0 0 6px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.note p { margin: 0 0 6px; }
+.note p:last-child { margin-bottom: 0; }
+.note code, .ev { font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface-2); padding: 0 4px; border-radius: 4px; word-break: break-word; }
+.note ul { margin: 2px 0 6px; padding-left: 16px; }
+.note li { margin: 2px 0; }
+
+/* ---------- the app (styles follow AG_APP_CSS) ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+.brand svg { width: 22px; height: 22px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 0; flex: none; }
+.dtabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.dtabs span { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 6px 14px; border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; }
+.dtabs span svg { width: 17px; height: 17px; }
+.dtabs span.on { color: var(--teal); background: var(--teal-soft); }
+.topR { display: flex; align-items: center; gap: 10px; }
+.tabs { display: none; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); padding: 6px 8px 8px; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 6px 0 4px; }
+.tab svg { width: 22px; height: 22px; }
+.tab.on { color: var(--teal); }
+
+h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h2.sec .r { margin-left: auto; }
+h2.sec .btn { font-family: var(--font); letter-spacing: 0; text-transform: none; color: var(--teal); }
+.hello { font-size: 24px; font-weight: 750; letter-spacing: -.4px; margin: 0 0 2px; }
+.summary { color: var(--ink-2); margin: 0; }
+.headrow { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding-top: 18px; }
+.ctrls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; color: var(--ink-2); flex: none; }
+.chip.on { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); font-weight: 600; }
+.btn { border: 1px solid var(--teal); background: none; color: var(--teal); border-radius: 999px; padding: 8px 14px; font-weight: 650; font-size: 14px; white-space: nowrap; }
+.btn.pri { background: var(--teal); color: #fff; }
+.btn.sm { padding: 5px 11px; font-size: 13px; }
+.btn.block { width: 100%; padding: 12px; font-size: 15px; }
+.with-tag { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.with-tag.row { flex-direction: row; align-items: center; gap: 6px; }
+
+.cards4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px; position: relative; min-width: 0; }
+.card .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.card .big { font-family: var(--mono); font-weight: 600; font-size: 27px; letter-spacing: -.5px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.card .sub { color: var(--muted); font-size: 13px; }
+.card .tags { margin-top: auto; padding-top: 4px; }
+.prog { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog > i { display: block; height: 100%; background: linear-gradient(90deg, #1f7d90, #6b79d6); border-radius: 999px; }
+
+/* agent table (desktop) */
+.tblwrap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+table.perf { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.perf th { text-align: right; font-weight: 600; color: var(--muted); font-size: 12px; padding: 10px 8px 9px; border-bottom: 1px solid var(--line); vertical-align: bottom; background: #fbfcfd; }
+table.perf th:first-child, table.perf td:first-child { text-align: left; padding-left: 14px; }
+table.perf th:last-child, table.perf td:last-child { padding-right: 14px; }
+table.perf th .tag { margin-top: 5px; font-size: 9px; padding: 1px 5px; }
+table.perf th > div { display: flex; flex-direction: column; align-items: flex-end; }
+table.perf th:first-child > div { align-items: flex-start; }
+table.perf td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13.5px; }
+table.perf tr:last-child td { border-bottom: 0; }
+table.perf tr.tot td { background: #fbfcfd; font-weight: 600; }
+.who { display: flex; gap: 10px; align-items: center; font-family: var(--font); }
+.who .avatar { width: 30px; height: 30px; font-size: 12px; }
+.who .avatar.i2 { background: var(--indigo-soft); color: var(--indigo-ink); }
+.who .t { font-weight: 600; font-size: 14px; }
+.who .sub { color: var(--muted); font-size: 12px; display: flex; gap: 5px; align-items: center; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; flex: none; display: inline-block; }
+.status-dot.on { background: var(--teal); opacity: 1; }
+.flag { display: inline-block; font-family: var(--font); font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--red-soft); color: var(--red); margin-left: 4px; }
+.gci { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.gci .prog { width: 96px; height: 5px; }
+.gci small { color: var(--muted); font-size: 11px; }
+
+/* agent cards (phone) */
+.agentcards { display: none; flex-direction: column; gap: 10px; }
+.acard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; }
+.acard .who { margin-bottom: 10px; }
+.acard .who .grow { flex: 1; min-width: 0; }
+.mgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.m { background: var(--bg); border-radius: 10px; padding: 7px 9px 8px; border-top: 3px solid var(--indigo); min-width: 0; }
+.m.nd { border-top-color: #d6962a; }
+.m .l { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+.m .v { font-family: var(--mono); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.m .tag { margin-top: 5px; font-size: 8.5px; padding: 1px 4px; }
+.acard .gcirow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+.acard .gcirow .prog { flex: 1; }
+.keyline { font-size: 12.5px; color: var(--ink-2); background: var(--surface); border: 1px dashed rgba(19,19,26,.2); border-radius: 12px; padding: 8px 10px; }
+
+/* lists */
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.item { display: flex; gap: 12px; align-items: center; padding: 12px 13px; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .t { font-weight: 600; }
+.item .sub { color: var(--muted); font-size: 13px; }
+.item .rt { display: flex; align-items: center; gap: 8px; flex: none; }
+.item.today { background: var(--teal-soft); }
+.count { flex: none; min-width: 30px; height: 30px; border-radius: 9px; background: var(--surface-2); font-family: var(--mono); font-weight: 600; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.count.hot { background: var(--red-soft); color: var(--red); }
+.due { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.due.hot { color: var(--red); font-weight: 600; }
+.arrow { color: var(--muted); font-size: 13px; }
+.goes { font-weight: 600; color: var(--ink); }
+.switch { width: 38px; height: 22px; border-radius: 999px; background: var(--teal); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.switch.off { background: rgba(19,19,26,.18); }
+.switch.off::after { right: auto; left: 3px; }
+.seatbar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0 12px; }
+.seatbar > i { display: block; height: 100%; width: 80%; background: var(--teal); border-radius: 999px; }
+.twocol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.lbl { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; flex-wrap: wrap; }
+.lbl b { font-size: 15px; }
+
+.doc-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+.doc-foot .mark { display: flex; align-items: center; gap: 10px; }
+.doc-foot .mark svg { width: 26px; height: 26px; }
+.doc-foot .mark img { height: 17px; width: auto; }
+
+/* ---------- phone (390) ---------- */
+@media (max-width: 820px) {
+  .page { padding: 22px 16px 28px; }
+  .doc-head { grid-template-columns: minmax(0, 1fr); }
+  .doc-head h1 { font-size: 29px; letter-spacing: -.6px; }
+  .legend { min-width: 0; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .sidecol { display: none; }
+  .appcol { border-radius: 30px; }
+  .appcol > .n { display: block; padding: 10px 14px 6px; }
+  .a { padding: 0 14px 4px; }
+  .a.last { padding-bottom: 0; }
+  .note { border-left-style: dashed; border-left-width: 3px; font-size: 12.5px; box-shadow: none; background: rgba(255,255,255,.85); border-radius: 0 12px 12px 0; }
+  .top { padding: 12px 16px; }
+  .dtabs, .dtag { display: none; }
+  .tabs { display: grid; margin: 18px -14px 0; }
+  .cards4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card .big { font-size: 22px; }
+  .tblwrap { display: none; }
+  .agentcards { display: flex; }
+  .twocol { grid-template-columns: minmax(0, 1fr); }
+  .item { padding: 11px 12px; gap: 10px; align-items: flex-start; }
+  .item .rt { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .hello { font-size: 22px; }
+  .hdrpad { padding: 0 14px 4px !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="doc-head">
+    <div>
+      <div class="eyebrow">NRG Agent · Team plan · Mockup</div>
+      <h1>Team view for a <span>team lead</span></h1>
+      <p>What Narges would see in NRG Agent (app.nrgtech.ca) when she switches Today to <b>Team</b>. Prepared for the meeting on Wednesday 2 December 2026. Nothing on this page is built or live; every element is marked with what exists today.</p>
+      <div style="margin-top:14px"><span class="sample">Sample data · not real people or deals</span></div>
+    </div>
+    <aside class="legend" aria-label="Legend">
+      <div class="ttl">Legend</div>
+      <ul>
+        <li><span class="tag ex">Exists today</span><span>Live in NRG Agent now</span></li>
+        <li><span class="tag nw">New</span><span>Needs building for the Team plan</span></li>
+        <li><span class="tag nd">Needs Deals</span><span>Waits on the Deals module (on hold)</span></li>
+      </ul>
+    </aside>
+  </header>
+
+  <div class="board">
+  <div class="appcol">
+
+    <!-- ===== 1. App shell + header ===== -->
+    <div class="a first">
+      <div class="top">
+        <div class="brand"><!--MESH--><span>Today</span></div>
+        <div class="dtabs" aria-hidden="true">
+          <span><!--I_CHAT-->Chat</span><span class="on"><!--I_TODAY-->Today</span><span><!--I_CLIENTS-->Clients</span><span><!--I_MORE-->More</span>
+        </div>
+        <div class="topR"><span class="tag nw dtag">Wide desktop layout</span><span class="tag ex">App shell</span><div class="avatar">NS</div></div>
+      </div>
+      <div style="padding:0 26px 6px" class="hdrpad">
+        <div class="headrow">
+          <div>
+            <div class="hello"><span class="num" style="vertical-align:4px;margin-right:8px">01</span>Good morning, Narges.</div>
+            <p class="summary">Your team: 4 agents. 3 new leads to hand over, 1 condition due in 48 hours, 2 splits to approve.</p>
+          </div>
+        </div>
+        <div class="ctrls">
+          <span class="chip">Me</span><span class="chip on">Team · 4</span>
+          <span class="tag nw">Me / Team on Today</span>
+          <span style="flex:1"></span>
+          <span class="chip">This quarter ▾</span><span class="tag nw">Period</span>
+          <span class="btn">Invite a teammate</span><span class="tag ex">Invite</span>
+        </div>
+      </div>
+    </div>
+    <div class="n"><div class="note">
+      <h4><span class="num">01</span>Header and switch</h4>
+      <p><b>Exists:</b> the app shell, owner vs member roles, and a Mine / Team switch on Clients that only the owner sees once the team has more than one person <span class="ev">b0_team.js:84-97</span> <span class="ev">b0_agent_client.js:722</span>. Invite uses the live Team page and seat cap <span class="ev">b0_agent_app.js:910-919</span>.</p>
+      <p><b>New:</b> the same switch on Today, a period filter, and a wide desktop layout. Today the app is one 680 px column <span class="ev">b0_agent_client.js:21</span>.</p>
+    </div></div>
+
+    <!-- ===== 2. Number cards ===== -->
+    <div class="a">
+      <h2 class="sec"><span class="num">02</span>Team numbers</h2>
+      <div class="cards4">
+        <div class="card">
+          <div class="k">Team GCI vs goal</div>
+          <div class="big">$186,400</div>
+          <div class="prog"><i style="width:44%"></i></div>
+          <div class="sub">of $420,000 goal · 44%</div>
+          <div class="tags"><span class="tag nw">New</span><span class="tag nd">Needs Deals</span></div>
+        </div>
+        <div class="card">
+          <div class="k">Unassigned leads</div>
+          <div class="big">3</div>
+          <div class="sub">On your list, not handed over yet</div>
+          <div><span class="btn sm pri">Assign now</span></div>
+          <div class="tags"><span class="tag nw">Count: New</span><span class="tag ex">Hand-over</span></div>
+        </div>
+        <div class="card">
+          <div class="k">Team speed to lead</div>
+          <div class="big">14 min</div>
+          <div class="sub">Median first reply sent from NRG Agent. Calls are not counted.</div>
+          <div class="tags"><span class="tag nw">New</span></div>
+        </div>
+        <div class="card">
+          <div class="k">Closing in 30 days</div>
+          <div class="big">2</div>
+          <div class="sub">$1,480,000 volume</div>
+          <div class="tags"><span class="tag nd">Needs Deals</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="n"><div class="note">
+      <h4><span class="num">02</span>Team numbers</h4>
+      <ul>
+        <li><b>GCI vs goal:</b> commission is free text on a deal today <span class="ev">b0_agent_app.js:88</span>; needs a number, closed deals and a goals table.</li>
+        <li><b>Unassigned:</b> every website lead lands on the owner's list <span class="ev">b0_agent_app.js:1032</span> <span class="ev">:1049-1050</span>. Counting the ones not yet routed is new. "Assign now" opens the live hand-over sheet <span class="ev">b0_agent_client.js:1634-1658</span>.</li>
+        <li><b>Speed to lead:</b> computed from drafted first replies, created to sent <span class="ev">b0_agent_app.js:76</span> <span class="ev">:1070</span>. Calls and texts from a personal phone are invisible.</li>
+        <li><b>Closing in 30 days:</b> deal completion date and price are stored <span class="ev">b0_agent_app.js:88</span>; Deals is on hold.</li>
+      </ul>
+    </div></div>
+
+    <!-- ===== 3. Agent performance ===== -->
+    <div class="a">
+      <h2 class="sec"><span class="num">03</span>Agent performance <span class="r with-tag row"><span class="btn sm">Full report ›</span><span class="tag nw">New</span></span></h2>
+      <div class="tblwrap">
+        <table class="perf">
+          <thead><tr>
+            <th><div>Agent<span class="tag ex">Members</span></div></th>
+            <th><div>New leads<span class="tag nw">New</span></div></th>
+            <th><div>Not contacted<span class="tag nw">New</span></div></th>
+            <th><div>Speed to lead<span class="tag nw">New</span></div></th>
+            <th><div>Appointments<span class="tag nw">New</span></div></th>
+            <th><div>Under contract<span class="tag nd">Needs Deals</span></div></th>
+            <th><div>GCI vs goal<span class="tag nd">Needs Deals</span></div></th>
+          </tr></thead>
+          <tbody>
+            <tr><td><div class="who"><div class="avatar">NS</div><div><div class="t">Narges (you)</div><div class="sub"><span class="status-dot on"></span>Team lead · active now</div></div></div></td>
+              <td>6</td><td>1</td><td>9 min</td><td>5</td><td>2</td><td><div class="gci">$92,000<div class="prog"><i style="width:51%"></i></div><small>of $180,000</small></div></td></tr>
+            <tr><td><div class="who"><div class="avatar i2">A1</div><div><div class="t">Agent 1</div><div class="sub"><span class="status-dot on"></span>Member · active now</div></div></div></td>
+              <td>8</td><td>2</td><td>21 min</td><td>4</td><td>1</td><td><div class="gci">$54,200<div class="prog"><i style="width:45%"></i></div><small>of $120,000</small></div></td></tr>
+            <tr><td><div class="who"><div class="avatar i2">A2</div><div><div class="t">Agent 2</div><div class="sub"><span class="status-dot"></span>Member · seen 2 h ago</div></div></div></td>
+              <td>5</td><td>0</td><td>12 min</td><td>3</td><td>1</td><td><div class="gci">$40,200<div class="prog"><i style="width:50%"></i></div><small>of $80,000</small></div></td></tr>
+            <tr><td><div class="who"><div class="avatar i2">A3</div><div><div class="t">Agent 3</div><div class="sub"><span class="status-dot"></span>Member · seen yesterday</div></div></div></td>
+              <td>4</td><td>3<span class="flag">late</span></td><td>2 h 05<span class="flag">slow</span></td><td>1</td><td>0</td><td><div class="gci">$0<div class="prog"><i style="width:0%"></i></div><small>of $40,000</small></div></td></tr>
+            <tr class="tot"><td style="font-family:var(--font)">Team</td><td>23</td><td>6</td><td>14 min</td><td>13</td><td>4</td><td><div class="gci">$186,400<small>of $420,000</small></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="agentcards">
+        <div class="keyline">One card per agent on a phone, instead of the 7-column table. Coloured line on each figure: <span class="tag nw">New</span> <span class="tag nd">Needs Deals</span></div>
+        <div class="acard">
+          <div class="who"><div class="avatar">NS</div><div class="grow"><div class="t">Narges (you)</div><div class="sub"><span class="status-dot on"></span>Team lead · active now</div></div><span class="tag ex">Member</span></div>
+          <div class="mgrid">
+            <div class="m"><div class="l">New leads</div><div class="v">6</div><span class="tag nw">New</span></div>
+            <div class="m"><div class="l">Not contacted</div><div class="v">1</div><span class="tag nw">New</span></div>
+            <div class="m"><div class="l">Speed to lead</div><div class="v">9 min</div><span class="tag nw">New</span></div>
+            <div class="m"><div class="l">Appointments</div><div class="v">5</div><span class="tag nw">New</span></div>
+            <div class="m nd"><div class="l">Under contract</div><div class="v">2</div><span class="tag nd">Deals</span></div>
+            <div class="m nd"><div class="l">GCI vs goal</div><div class="v">51%</div><span class="tag nd">Deals</span></div>
+          </div>
+          <div class="gcirow"><span>$92,000</span><div class="prog"><i style="width:51%"></i></div><span>$180,000</span></div>
+        </div>
+        <div class="acard">
+          <div class="who"><div class="avatar i2">A1</div><div class="grow"><div class="t">Agent 1</div><div class="sub"><span class="status-dot on"></span>Member · active now</div></div></div>
+          <div class="mgrid">
+            <div class="m"><div class="l">New leads</div><div class="v">8</div></div>
+            <div class="m"><div class="l">Not contacted</div><div class="v">2</div></div>
+            <div class="m"><div class="l">Speed to lead</div><div class="v">21 min</div></div>
+            <div class="m"><div class="l">Appointments</div><div class="v">4</div></div>
+            <div class="m nd"><div class="l">Under contract</div><div class="v">1</div></div>
+            <div class="m nd"><div class="l">GCI vs goal</div><div class="v">45%</div></div>
+          </div>
+          <div class="gcirow"><span>$54,200</span><div class="prog"><i style="width:45%"></i></div><span>$120,000</span></div>
+        </div>
+        <div class="acard">
+          <div class="who"><div class="avatar i2">A2</div><div class="grow"><div class="t">Agent 2</div><div class="sub"><span class="status-dot"></span>Member · seen 2 h ago</div></div></div>
+          <div class="mgrid">
+            <div class="m"><div class="l">New leads</div><div class="v">5</div></div>
+            <div class="m"><div class="l">Not contacted</div><div class="v">0</div></div>
+            <div class="m"><div class="l">Speed to lead</div><div class="v">12 min</div></div>
+            <div class="m"><div class="l">Appointments</div><div class="v">3</div></div>
+            <div class="m nd"><div class="l">Under contract</div><div class="v">1</div></div>
+            <div class="m nd"><div class="l">GCI vs goal</div><div class="v">50%</div></div>
+          </div>
+          <div class="gcirow"><span>$40,200</span><div class="prog"><i style="width:50%"></i></div><span>$80,000</span></div>
+        </div>
+        <div class="acard">
+          <div class="who"><div class="avatar i2">A3</div><div class="grow"><div class="t">Agent 3</div><div class="sub"><span class="status-dot"></span>Member · seen yesterday</div></div></div>
+          <div class="mgrid">
+            <div class="m"><div class="l">New leads</div><div class="v">4</div></div>
+            <div class="m"><div class="l">Not contacted</div><div class="v">3<span class="flag">late</span></div></div>
+            <div class="m"><div class="l">Speed to lead</div><div class="v">2 h 05<span class="flag">slow</span></div></div>
+            <div class="m"><div class="l">Appointments</div><div class="v">1</div></div>
+            <div class="m nd"><div class="l">Under contract</div><div class="v">0</div></div>
+            <div class="m nd"><div class="l">GCI vs goal</div><div class="v">0%</div></div>
+          </div>
+          <div class="gcirow"><span>$0</span><div class="prog"><i style="width:0%"></i></div><span>$40,000</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="n"><div class="note">
+      <h4><span class="num">03</span>Agent performance</h4>
+      <p><b>Exists:</b> the member list, roles and last-seen <span class="ev">b0_agent_app.js:882-884</span>; each client has one holder, with who assigned it and when <span class="ev">b0_team.js:19-30</span>.</p>
+      <p><b>New:</b> per-agent counts built from that data: new leads (clients created or handed over this period), not contacted (no reply sent), speed to lead (drafted reply to sent), appointments (showings <span class="ev">b0_showings.js:233</span> plus their own calendar).</p>
+      <p><b>Needs Deals:</b> under contract = conditional or firm deals <span class="ev">b0_deals.js:11</span>; GCI = numeric commission and goals.</p>
+      <p>Phone: cards per agent; the desktop table needs about 760 px.</p>
+    </div></div>
+
+    <!-- ===== 4. Lead routing + needs the team lead ===== -->
+    <div class="a">
+      <div class="twocol">
+        <div>
+          <h2 class="sec"><span class="num">04</span>Lead routing <span class="tag nw">New</span><span class="r with-tag row"><span class="btn sm">Edit rules</span></span></h2>
+          <div class="list">
+            <div class="item today"><div class="grow"><div class="t">How it works today</div><div class="sub">Every new website lead lands on your list with a first reply drafted. A lead from someone already handed to a teammate goes straight to that teammate.</div></div><span class="tag ex">Exists</span></div>
+            <div class="item"><div class="grow"><div class="t">Website / HAI chat leads</div><div class="sub"><span class="arrow">→</span> <span class="goes">Round robin</span> · Agent 1, Agent 2, Agent 3</div></div><div class="rt"><span class="switch"></span></div></div>
+            <div class="item"><div class="grow"><div class="t">Home evaluation (sellers)</div><div class="sub"><span class="arrow">→</span> <span class="goes">Listing agent</span> · set per team</div></div><div class="rt"><span class="switch"></span></div></div>
+            <div class="item"><div class="grow"><div class="t">Farsi-speaking leads</div><div class="sub"><span class="arrow">→</span> <span class="goes">Narges</span></div></div><div class="rt"><span class="switch"></span></div></div>
+            <div class="item"><div class="grow"><div class="t">No reply in 15 min</div><div class="sub"><span class="arrow">→</span> <span class="goes">Reassign to the next agent</span> and alert the team lead</div></div><div class="rt"><span class="switch"></span></div></div>
+          </div>
+        </div>
+        <div>
+          <h2 class="sec"><span class="num">04</span>Needs the team lead</h2>
+          <div class="list">
+            <div class="item"><span class="count">2</span><div class="grow"><div class="t">Deals missing documents</div><div class="sub">Compliance package · Agent 1, Agent 2</div><div class="tags" style="margin-top:5px"><span class="tag nw">New</span><span class="tag nd">Needs Deals</span></div></div><div class="rt"><span class="btn sm">Review</span></div></div>
+            <div class="item"><span class="count hot">1</span><div class="grow"><div class="t">Conditions expiring in 48 h</div><div class="sub">Financing · 12 Sample Crescent · Agent 2 · <span class="due hot">due Thu 6 pm</span></div><div class="tags" style="margin-top:5px"><span class="tag nd">Needs Deals</span></div></div><div class="rt"><span class="btn sm">Open deal</span></div></div>
+            <div class="item"><span class="count">1</span><div class="grow"><div class="t">Listings over 30 days, no price review</div><div class="sub">Listing B · 34 days on market · Agent 1</div><div class="tags" style="margin-top:5px"><span class="tag nw">New</span></div></div><div class="rt"><span class="btn sm">Draft review</span></div></div>
+            <div class="item"><span class="count">2</span><div class="grow"><div class="t">Commission splits to approve</div><div class="sub">Agent 1 · Agent 2</div><div class="tags" style="margin-top:5px"><span class="tag nw">New</span><span class="tag nd">Needs Deals</span></div></div><div class="rt"><span class="btn sm pri">Approve</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="n"><div class="note">
+      <h4><span class="num">04</span>Routing and approvals</h4>
+      <p><b>Exists:</b> leads land with the owner or with the teammate who already holds that client <span class="ev">b0_agent_app.js:1032, 1049-1050</span>; a hand-over moves to-dos, notes, drafts and listing alerts <span class="ev">b0_team.js:43-51</span>, which routing would reuse.</p>
+      <p><b>New:</b> a rules table, round robin, a language field (clients have none <span class="ev">b0_agent_app.js:64</span>), and a 15-minute check on the existing 5-minute cron <span class="ev">b0_team.js:10</span>, written to D1 only.</p>
+      <p><b>Needs Deals:</b> condition deadlines are stored and copied into to-dos <span class="ev">b0_deals.js:172-198</span>; missing documents need the forms checklist; splits need numeric commission. Seller listings with list date exist <span class="ev">b0_showings.js:231</span>; the price-review step is new.</p>
+    </div></div>
+
+    <!-- ===== 5. Team members (live today) ===== -->
+    <div class="a last">
+      <h2 class="sec"><span class="num">05</span>Team members <span class="tag ex">Exists today · More → Team</span></h2>
+      <div class="lbl"><b>4 of 5 seats used.</b><span class="summary" style="font-size:14px">Each teammate signs in with their own email and connects their own calendar.</span></div>
+      <div class="seatbar"><i></i></div>
+      <div class="list">
+        <div class="item"><span class="status-dot on"></span><div class="grow"><div class="t">Narges (you)</div><div class="sub">Owner · active now</div></div><span class="btn sm">Manage</span></div>
+        <div class="item"><span class="status-dot on"></span><div class="grow"><div class="t">Agent 1</div><div class="sub">Member · active now</div></div><span class="btn sm">Manage</span></div>
+        <div class="item"><span class="status-dot"></span><div class="grow"><div class="t">Agent 2</div><div class="sub">Member · seen 2 h ago</div></div><span class="btn sm">Manage</span></div>
+        <div class="item"><span class="status-dot"></span><div class="grow"><div class="t">Agent 3</div><div class="sub">Member · seen yesterday</div></div><span class="btn sm">Manage</span></div>
+      </div>
+      <div style="margin-top:12px"><span class="btn block pri" style="display:block;text-align:center">Invite a teammate</span></div>
+      <nav class="tabs" aria-hidden="true">
+        <span class="tab"><!--I_CHAT-->Chat</span><span class="tab on"><!--I_TODAY-->Today</span><span class="tab"><!--I_CLIENTS-->Clients</span><span class="tab"><!--I_MORE-->More</span>
+      </nav>
+    </div>
+    <div class="n"><div class="note">
+      <h4><span class="num">05</span>Team members</h4>
+      <p><b>Exists:</b> the live Team page: seats used of included, status dot, Manage (rename, send the invite again, remove; their clients come back to the owner) <span class="ev">b0_agent_client.js:1662-1701</span> <span class="ev">b0_team.js:75</span>. OIH is on Team with 5 seats.</p>
+      <p>The bottom tabs Chat, Today, Clients, More are the live phone navigation <span class="ev">b0_agent_client.js:363-366</span>.</p>
+    </div></div>
+
+  </div>
+  <aside class="sidecol" aria-label="Design notes"><!--SIDENOTES--></aside>
+  </div>
+
+  <footer class="doc-foot">
+    <div class="mark"><!--MESH--><img alt="NRGTech" src="data:image/png;base64,/*WORDMARK*/"></div>
+    <div>Real Estate's Digital Foundation. Makers of NRG Agent. · Mockup 2026-11-29 · Source <span class="ev">_checks/preview/_source/nrg-agent-team-mockup/</span></div>
+  </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+CMA: 2 CMA-251-Tofino-Private-Ottawa-ON.pdf 51734 bytes
+(b) chat draft card: {"type":"draft","channel":"email","to":"client@example.com","subject":"CMA – 251 Tofino Private, Ottawa, ON","body":"Hi QA Client,\n\nAttached is the CMA – 251 Tofino Private, Ottawa, ON we talked about.\n\nJordan","reply_to":null,"reply_to_sms":null,"can_send":true,"attach":[{"doc":2,"name":"CMA-251-Tofino-Private-Ottawa-ON.pdf"}]}
+(b) send: 200 {"ok":true,"to":"client@example.com","replied":false}
+(a) send: 200 {"ok":true,"to":"qa-client@nrgtech.ca","replied":false}
+(c) send: 400 {"ok":false,"error":"That email isn't in your triaged inbox any more."}
+(d) send: 400 {"ok":false,"error":"That email isn't in your triaged inbox any more."}
+[
+ {
+  "path": "/me/sendMail",
+  "to": [
+   "client@example.com"
+  ],
+  "subject": "CMA – 251 Tofino Private, Ottawa, ON",
+  "attachments": [
+   {
+    "name": "CMA-251-Tofino-Private-Ottawa-ON.pdf",
+    "contentType": "application/pdf",
+    "b64chars": 68980
+   }
+  ],
+  "body_has_app_link": false,
+  "body_text": " Hi QA Client, Attached is the CMA – 251 Tofino Private, Ottawa, ON we talked about. Jordan "
+ },
+ {
+  "path": "/me/sendMail",
+  "to": [
+   "qa-client@nrgtech.ca"
+  ],
+  "subject": "Your CMA for 251 Tofino Private",
+  "attachments": [],
+  "body_has_app_link": true,
+  "body_text": " Hi QA, Here is the CMA: https://app.nrgtech.ca/api/documents/2/file Narges "
+ }
+]

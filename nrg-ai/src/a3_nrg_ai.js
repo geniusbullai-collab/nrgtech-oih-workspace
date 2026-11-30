@@ -1,4 +1,6 @@
 /* A3 (2026-10-27): NRG AI quotes the public 2027 prices, recommends a plan and adds visitors to the NRG Agent waitlist.
+   2026-11-24: NRG Agent is live; NRG AI points visitors to the free trial, the waitlist is only for those who would rather wait.
+   2026-11-25 (R2): Team and Brokerage NRG Agent, and the team/brokerage packages that include it, start with a demo (offer_booking), never the trial or checkout.
    Source: nrg-ai/src/a3_nrg_ai.js, inserted into worker.js by scripts/patch_a3_nrg_ai.py. Reads OFFER_2027 only. */
 const A3_TOOLS = [
   {
@@ -16,7 +18,7 @@ const A3_TOOLS = [
   },
   {
     name: "join_waitlist",
-    description: "Add the visitor to the NRG Agent waitlist. Only after they clearly said yes to joining, and only with the name and email they gave in this chat.",
+    description: "Add the visitor to the NRG Agent waitlist so the NRGTech team emails them about NRG Agent. It does NOT start the free trial (visitors start that themselves at nrgtech.ca/nrg-agent). Use it only for visitors who would rather wait or asked to be kept posted, only after they clearly said yes to joining, and only with the name and email they gave in this chat.",
     input_schema: { type: "object", properties: {
       name: { type: "string" },
       email: { type: "string" },
@@ -50,7 +52,8 @@ function a3LookupOffer(input) {
     const f = p.usesMls ? mls(p.segment) : 0;
     return { id: p.id, name: p.displayName, segment: p.segment, tagline: p.tagline, description: p.description, includes: p.highlights,
       includes_nrg_agent: !!p.agent, price_per_month: a3LineMoney(p.monthly + f), price_per_year: a3LineMoney(p.annual + f * OFFER_2027.mlsData.billedMonthsPerYear),
-      mls_included: f ? "yes, " + a3LineMoney(f) + "/mo of the monthly price" : "not needed" };
+      mls_included: f ? "yes, " + a3LineMoney(f) + "/mo of the monthly price" : "not needed",
+      how_to_start: p.agent ? (p.segment === "solo" ? "start NRG Agent with the 14-day free trial at nrgtech.ca/nrg-agent; the team sets the rest up after" : "a 30-minute demo (offer_booking); no trial or online checkout") : "subscribe at nrgtech.ca/pricing" };
   });
   const tiers = OFFER_2027.agentTiers.filter(function(t) {
     if (input.package_id) return t.id === input.package_id;
@@ -63,7 +66,7 @@ function a3LookupOffer(input) {
     return { id: t.id, name: t.name, segment: t.segment, summary: t.summary, price_per_month: a3LineMoney(t.monthly + f), price_per_year: a3LineMoney(t.annual + f * OFFER_2027.mlsData.billedMonthsPerYear),
       mls_included: f ? "yes, " + a3LineMoney(f) + "/mo of the monthly price" : "no MLS data on this plan",
       agents_included: segInfo.seatsIncluded, extra_agent: segInfo.extraSeat ? a3LineMoney(segInfo.extraSeat) + "/mo, up to " + segInfo.maxAgents + " agents" : null,
-      status: "in development; waitlist open; founding members (first 20 solo) lock $49.99/mo" };
+      status: t.segment === "solo" ? "live; 14-day free trial, no card, at nrgtech.ca/nrg-agent; founding members (first 20 solo) lock $49.99/mo for as long as they stay subscribed" : "live; starts with a 30-minute demo (offer_booking), no self-serve trial or online checkout for " + t.segment + " plans" };
   });
   if (terms.length && !input.package_id) {
     const svcs = OFFER_2027.services.filter(function(s) { const hay = (s.name + " " + s.category + " " + s.includes + " " + s.id).toLowerCase(); return terms.some(function(t) { return hay.indexOf(t) !== -1; }); });
@@ -102,6 +105,7 @@ function a3PriceQuote(input) {
     agents_included: q.seats || null,
     minimum_term: q.minimumMonths ? q.minimumMonths + " months on monthly billing" : "month to month",
     notes: q.notes,
+    next_step: seg !== "solo" && q.lines.some(function(l) { return l.kind === "agent" || (l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent); }) ? "Team and brokerage NRG Agent starts with a 30-minute demo: offer_booking. No self-serve trial or checkout." : null,
     reminder: "CAD, before tax. Quote these totals word for word."
   };
 }
@@ -112,9 +116,9 @@ async function a3JoinWaitlist(env, input) {
   if (!quote) return { ok: false, error: "Ask the visitor first and pass their exact words of agreement as consent_quote." };
   const r = await addNrgAgentWaitlistEntry(env, null, {
     name: input.name, email: input.email, segment: input.segment, company: input.company,
-    source: "/nrg-ai chat", consentText: "Agreed in the NRG AI chat to join the NRG Agent waitlist and be emailed about early access: “" + quote + "”"
+    source: "/nrg-ai chat", consentText: "Agreed in the NRG AI chat to join the NRG Agent waitlist and be emailed by NRGTech about NRG Agent: “" + quote + "”"
   });
-  return r.ok ? { ok: true, already_on_list: !!r.already, message: r.already ? "They were already on the waitlist; details updated." : "Added to the NRG Agent waitlist." } : r;
+  return r.ok ? { ok: true, already_on_list: !!r.already, message: (r.already ? "They were already on the waitlist; details updated." : "Added to the NRG Agent waitlist.") + " This did not start a trial." } : r;
 }
 
 /* Opening message when a visitor arrives from a "Get this package" button on /pricing. */

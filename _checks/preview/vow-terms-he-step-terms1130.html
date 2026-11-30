@@ -1,0 +1,2336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>
+(function () {
+  function json(body, status) { return Promise.resolve(new Response(JSON.stringify(body), { status: status || 200, headers: { 'content-type': 'application/json' } })); }
+  window.__previewPosts = [];
+  window.fetch = function (u, o) {
+    u = String(u);
+    if (u.indexOf('/api/vow/terms/accept') === 0) { window.__previewPosts.push(JSON.parse((o && o.body) || '{}')); return json({ ok: true }); }
+    if (u.indexOf('/search/api/results') === 0) return json({ listings: [], sold: true });
+    return json({});
+  };
+})();
+</script>
+<!-- PREVIEW ONLY: the account API is stubbed -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Home Evaluation &mdash; Ottawa Ideal Homes</title>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Ottawa Ideal Homes" />
+<meta property="og:title" content="Home Evaluation — Ottawa Ideal Homes" />
+<meta property="og:description" content="Get a rough, AI-driven estimate of your Ottawa home&#39;s current market value in minutes." />
+<meta property="og:url" content="https://ottawaidealhomes.ca/home-evaluation" />
+<link rel="canonical" href="https://ottawaidealhomes.ca/home-evaluation" />
+<meta property="og:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Home Evaluation — Ottawa Ideal Homes" />
+<meta name="twitter:description" content="Get a rough, AI-driven estimate of your Ottawa home&#39;s current market value in minutes." />
+<meta name="twitter:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="apple-mobile-web-app-title" content="Ottawa Ideal Homes" /><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bc6ed2a264bb4b64a9173658e7e4bf5b"}'></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://ottawaidealhomes.ca/#narges","name":"Narges Shahsavarani","alternateName":["نرگس شاهسوارانی"],"jobTitle":"Sales Representative","url":"https://ottawaidealhomes.ca/narges","image":["https://ottawaidealhomes.ca/media/narges-square-1200.jpg","https://ottawaidealhomes.ca/media/narges-share-1200x630.jpg"],"telephone":"+1-613-263-4943","email":"narges@ottawaidealhomes.ca","knowsLanguage":["en","fa"],"worksFor":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"sameAs":["https://www.instagram.com/ottawaidealhomes/","https://www.youtube.com/@ottawaidealhomes","https://www.facebook.com/Ottawaidealhomes","https://www.royallepage.ca/en/agent/ontario/ottawa/narges-shahsavarani/75007/","https://www.realtor.ca/agent/2135650/narges-shahsavarani-1723-carling-avenue-suite-1-ottawa-ontario-k2a1c8","https://iranianagent.com/agent/narges-shahsavarani"],"award":"Sales Achievement Award, Royal LePage (2022)"},{"@type":"RealEstateAgent","@id":"https://ottawaidealhomes.ca/#business","name":"Ottawa Ideal Homes","description":"Buying and selling homes in Ottawa, in English and Persian","url":"https://ottawaidealhomes.ca/","logo":"https://ottawaidealhomes.ca/media/oih-logo-512.png","image":"https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg","telephone":"+1-613-263-4943","founder":{"@id":"https://ottawaidealhomes.ca/#narges"},"parentOrganization":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"},"areaServed":[{"@type":"City","name":"Ottawa"},{"@type":"Place","name":"Kanata"},{"@type":"Place","name":"Barrhaven"},{"@type":"Place","name":"Orléans"},{"@type":"Place","name":"Nepean"},{"@type":"Place","name":"Stittsville"},{"@type":"Place","name":"Riverside South"}],"knowsLanguage":["en","fa"],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"19:00"}]},{"@type":"Organization","@id":"https://ottawaidealhomes.ca/#brokerage","name":"Royal LePage Team Realty, Brokerage","legalName":"Team Realty Inc.","url":"https://www.royallepage.ca/en/office/ontario/ottawa/royal-lepage-team-realty/498/","address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"}}]}</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ffffff; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#1d1d1f; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 32px 24px 96px 24px; }
+  .eyebrow { text-align:center; color:#6e6e73; font-size:13px; font-weight:600; letter-spacing:0.08em; margin-bottom:14px; }
+  h1 { text-align:center; font-size: clamp(28px, 4.5vw, 40px); font-weight:600; letter-spacing:-0.01em; line-height:1.2; margin:0 0 12px 0; }
+  .sub { text-align:center; color:#6e6e73; font-size:16px; line-height:1.6; margin:0 0 40px 0; }
+
+  .progress { display:flex; justify-content:center; gap:8px; margin-bottom:40px; }
+  .progress-dot { width:8px; height:8px; border-radius:50%; background:#d2d2d7; transition:background .2s ease; }
+  .progress-dot.active { background:#1d1d1f; }
+  .progress-dot.done { background:#8a8a8f; }
+
+  .step { display:none; }
+  .step.active { display:block; }
+  .step-title { text-align:center; font-size:22px; font-weight:600; letter-spacing:-0.01em; margin:0 0 8px 0; }
+  .step-hint { text-align:center; color:#8a8a8f; font-size:14px; margin:0 0 28px 0; }
+
+  .opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .opt-card, .check-card {
+    border:1px solid #d2d2d7; background:#ffffff; border-radius:16px; padding:20px 16px;
+    font-size:16px; font-weight:500; color:#1d1d1f; cursor:pointer; text-align:center; font-family:inherit;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .opt-card:hover, .check-card:hover { border-color:#1d1d1f; }
+  .opt-card.selected, .check-card.selected { border-color:#1d1d1f; background:#1d1d1f; color:#ffffff; }
+  .check-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  .field-row { margin-bottom:20px; }
+  .field-row label { display:block; font-size:13px; font-weight:600; color:#6e6e73; letter-spacing:0.04em; margin-bottom:8px; }
+  .field-input, .field-select {
+    display:block; width:100%; border:1px solid #d2d2d7; border-radius:12px; padding:14px 16px;
+    font-size:16px; font-family:inherit; color:#1d1d1f; background:#ffffff;
+  }
+  .consent-check { display:flex; align-items:flex-start; gap:10px; font-size:13px; color:#6e6e73; margin-bottom:24px; cursor:pointer; line-height:1.5; }
+  .consent-check input { margin-top:3px; flex-shrink:0; }
+  .field-select {
+    appearance:none; -webkit-appearance:none;
+    background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="9" viewBox="0 0 14 9"><path d="M1 1l6 6 6-6" stroke="%231d1d1f" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    background-repeat:no-repeat; background-position:right 18px center; padding-right:40px; cursor:pointer;
+  }
+  .field-input:focus, .field-select:focus { outline:2px solid #1d1d1f; outline-offset:1px; }
+  .field-pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .field-hint { font-size:13px; color:#8a8a8f; margin-top:8px; text-align:center; }
+  textarea.field-input { min-height:90px; resize:vertical; line-height:1.5; }
+
+  .addr-wrap { position:relative; }
+  .hv-mode { display:flex; gap:8px; margin:0 0 20px 0; }
+  .hv-mode-btn { flex:1; border:1px solid #d2d2d7; background:#ffffff; color:#1d1d1f; border-radius:980px; padding:11px 14px; font-size:14.5px; font-weight:500; cursor:pointer; font-family:inherit; }
+  .hv-mode-btn.active { background:#1d1d1f; color:#ffffff; border-color:#1d1d1f; }
+  .hv-mode-btn:focus-visible { outline:2px solid #1d1d1f; outline-offset:2px; }
+  .cmp-homes { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:6px; }
+  .cmp-home { border:1px solid #e5e5ea; border-radius:16px; padding:16px; background:#ffffff; min-width:0; }
+  .cmp-home-title { font-size:12px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:#6e6e73; margin:0 0 10px 0; }
+  .cmp-status { font-size:12.5px; color:#6e6e73; margin:-6px 0 12px 0; min-height:17px; line-height:1.45; }
+  @media (max-width:680px) { .cmp-homes { grid-template-columns:1fr; } }
+  .addr-suggestions {
+    display:none; position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:20;
+    background:#ffffff; border:1px solid #d2d2d7; border-radius:14px; overflow:hidden;
+    box-shadow:0 12px 32px rgba(0,0,0,0.12);
+  }
+  .addr-suggestion { padding:13px 16px; font-size:14.5px; color:#1d1d1f; cursor:pointer; border-bottom:1px solid #f0f0f0; }
+  .addr-suggestion:last-child { border-bottom:none; }
+  .addr-suggestion:hover { background:#f5f5f7; }
+
+  .step-nav { display:flex; justify-content:space-between; align-items:center; margin-top:32px; }
+  .btn-back { border:none; background:none; color:#6e6e73; font-size:15px; font-weight:500; cursor:pointer; font-family:inherit; padding:12px 4px; }
+  .btn-back:hover { color:#1d1d1f; }
+  .btn-next { border:none; border-radius:980px; background:#1d1d1f; color:#ffffff; padding:14px 32px; font-size:16px; font-weight:500; cursor:pointer; font-family:inherit; }
+  .btn-next:disabled { opacity:0.4; cursor:default; }
+  .skip-link { display:block; text-align:center; margin-top:16px; color:#8a8a8f; font-size:13px; text-decoration:underline; cursor:pointer; border:none; background:none; font-family:inherit; }
+
+  .results-panel { display:none; }
+  .results-panel.active { display:block; }
+  .eval-loading { text-align:center; padding:60px 0; color:#6e6e73; font-size:16px; }
+  .eval-loading .spin { width:32px; height:32px; border-radius:50%; border:3px solid #e3e2dd; border-top-color:#1d1d1f; margin:0 auto 20px auto; animation:evalspin 0.8s linear infinite; }
+  @keyframes evalspin { to { transform:rotate(360deg); } }
+
+  .eval-result { display:none; }
+  .eval-result.active { display:block; }
+  .eval-range-box { text-align:center; background:#f5f5f7; border-radius:20px; padding:36px 24px; margin-bottom:24px; }
+  .eval-confidence { display:inline-block; font-size:12px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:#6e6e73; background:#ffffff; border:1px solid #d2d2d7; border-radius:980px; padding:5px 14px; margin-bottom:16px; }
+  .eval-range { font-size: clamp(28px, 6vw, 40px); font-weight:600; letter-spacing:-0.01em; color:#1d1d1f; }
+  .eval-address { color:#6e6e73; font-size:14px; margin-top:8px; }
+  .eval-section { margin-top:24px; }
+  .eval-section h3 { font-size:13px; font-weight:600; color:#6e6e73; letter-spacing:0.06em; text-transform:uppercase; margin:0 0 10px 0; }
+  .eval-rationale { font-size:15px; line-height:1.65; color:#3a3a3c; margin:0; }
+  .eval-factors { margin:0; padding-left:20px; color:#3a3a3c; font-size:14.5px; line-height:1.8; }
+  .eval-disclaimer { background:#fbf6ee; border:1px solid #eadfc8; border-radius:14px; padding:16px 18px; font-size:13.5px; color:#6e5a34; line-height:1.6; margin-top:28px; }
+  .eval-vow-banner { border-radius:14px; padding:16px 18px; font-size:13.5px; line-height:1.6; margin-top:24px; }
+  .eval-vow-banner.unlocked { background:#eaf7ef; color:#146c37; border:1px solid #c3e6d0; }
+  .eval-vow-banner.locked { background:#f5f5f7; color:#3a3a3c; border:1px solid #d2d2d7; }
+  .eval-vow-banner a { color:inherit; font-weight:600; text-decoration:underline; }
+  .eval-cta-row { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:24px; }
+  .eval-cta-row a { border-radius:980px; padding:14px 28px; font-size:15px; font-weight:500; text-decoration:none; }
+  .eval-cta-row .primary { background:#1d1d1f; color:#ffffff; }
+  .eval-cta-row .secondary { background:#ffffff; color:#1d1d1f; border:1px solid #1d1d1f; }
+  .start-over { display:block; margin:28px auto 0 auto; color:#8a8a8f; font-size:14px; text-decoration:underline; cursor:pointer; border:none; background:none; font-family:inherit; text-align:center; width:100%; }
+
+  .listing-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:14px; margin:0; text-align:left; }
+  .listing-card { border:1px solid #eee; border-radius:16px; overflow:hidden; background:#ffffff; cursor:pointer; transition:box-shadow .15s ease, transform .15s ease; }
+  .listing-card:hover { box-shadow:0 8px 24px rgba(0,0,0,0.1); transform:translateY(-2px); }
+  .lc-photo-wrap { position:relative; }
+  .lc-badge { position:absolute; bottom:8px; right:8px; font-size:11px; font-weight:600; letter-spacing:0.02em; padding:4px 10px; border-radius:980px; }
+  .listing-card img { width:100%; height:110px; object-fit:cover; display:block; background:#f5f5f7; }
+  .listing-card .lc-photo-placeholder { width:100%; height:110px; background:#f5f5f7; }
+  .listing-card .lc-body { padding:10px 12px; }
+  .listing-card .lc-price { font-size:14px; font-weight:600; color:#1d1d1f; margin:0 0 3px 0; }
+  .listing-card .lc-addr { font-size:12px; color:#3a3a3c; margin:0 0 4px 0; line-height:1.4; }
+  .listing-card .lc-mls { margin:0 0 4px 0 !important; letter-spacing:.01em; }
+  .listing-card .lc-meta { font-size:11px; color:#8a8a8f; margin:0; }
+  .auth-tabs { display:flex; border-radius:980px; background:#f5f5f7; padding:4px; margin-bottom:24px; }
+  .auth-tab { flex:1; border:none; background:none; border-radius:980px; padding:11px 0; font-size:14px; font-weight:500; color:#6e6e73; cursor:pointer; font-family:inherit; }
+  .auth-tab.active { background:#1d1d1f; color:#ffffff; }
+  .auth-panel { display:none; }
+  .auth-panel.active { display:block; }
+
+  .lm-overlay {
+    /* z-index high enough to clear Leaflet's own internal panes/controls (map tiles/markers/
+       popups/zoom-control stack up to z-index:1000 inside .leaflet-container) — otherwise the
+       map view renders visually on top of this modal instead of behind it. */
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 5000;
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 24px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .lm-overlay.active { display: flex; }
+  /* VOW-LISTING-GATE:BEGIN modal-css */
+  .lm-panel.lm-gate-only .lm-gallery-main, .lm-panel.lm-gate-only .lm-thumbs, .lm-panel.lm-gate-only .lm-body > *:not(.lm-sold-gate) { display: none !important; }
+  .lm-panel.lm-gate-only .lm-body { padding-top: 64px; }
+  .lm-panel.lm-gate-only .lm-sold-gate { border: none; background: transparent; padding: 0; margin: 0; }
+  .lm-sold-gate { border: 1px solid #e5e5ea; background: #f5f5f7; border-radius: 18px; padding: 22px 20px; margin: 16px 0 4px 0; }
+  .lm-sold-gate[hidden] { display: none; }
+  .lm-gate-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #6e6e73; margin: 0 0 8px 0; }
+  .lm-sold-gate h3 { margin: 0 0 8px 0; font-size: 22px; font-weight: 600; color: #1d1d1f; letter-spacing: -0.01em; outline: none; }
+  .lm-sold-gate p { margin: 0 0 18px 0; font-size: 15px; line-height: 1.55; color: #6e6e73; }
+  .lm-sold-gate .lm-gate-note { margin: 14px 0 0 0; font-size: 13px; }
+  .lm-sold-gate-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lm-sold-gate-actions a, .lm-sold-gate-actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 980px; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+  .lm-sold-gate-primary { background: #1d1d1f; color: #ffffff; border: 1px solid #1d1d1f; }
+  .lm-sold-gate-secondary { background: #ffffff; color: #1d1d1f; border: 1px solid #d2d2d7; }
+  .lm-sold-gate .lm-gate-text { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; border: none; background: none; font: inherit; font-size: 15px; color: #1d1d1f; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .lm-gate-icon { width: 44px; height: 44px; color: #6e6e73; margin: 0 0 12px 0; display: block; }
+  .lm-skel { height: 14px; border-radius: 7px; background: #f0f0f2; margin: 0 0 12px 0; width: 70%; }
+  .lm-skel-photo { height: 180px; border-radius: 14px; width: 100%; margin-bottom: 20px; }
+  .lm-skel-short { width: 42%; }
+  .lm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lm-sold-line { font-size: 15px; color: #6e6e73; margin: 6px 0 0 0; }
+  .lm-sold-line[hidden] { display: none; }
+  /* VOW-LISTING-GATE:END modal-css */
+  .lm-panel {
+    background: #ffffff; border-radius: 20px; max-width: 720px; width: 100%;
+    margin: 24px auto; position: relative; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+  }
+  .lm-close {
+    position: absolute; top: 14px; right: 14px; z-index: 5;
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: rgba(255,255,255,0.92); color: #1d1d1f; font-size: 22px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .lm-scroll { max-height: 92vh; overflow-y: auto; }
+  .lm-gallery-main { position: relative; background: #f5f5f7; aspect-ratio: 16 / 10; }
+  .lm-gallery-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lm-gallery-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px;
+    border-radius: 50%; border: none; background: rgba(0,0,0,0.42); color: #ffffff; font-size: 24px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .lm-gallery-prev { left: 12px; }
+  .lm-gallery-next { right: 12px; }
+  .lm-gallery-count {
+    position: absolute; bottom: 12px; right: 12px; background: rgba(0,0,0,0.55); color: #ffffff;
+    font-size: 12px; padding: 4px 10px; border-radius: 980px;
+  }
+  .lm-thumbs { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; background: #f5f5f7; }
+  .lm-thumbs img {
+    width: 56px; height: 42px; object-fit: cover; border-radius: 8px; cursor: pointer;
+    opacity: 0.55; flex-shrink: 0; border: 2px solid transparent;
+  }
+  .lm-thumbs img.active { opacity: 1; border-color: #1d1d1f; }
+  .lm-body { padding: 24px 28px 32px 28px; }
+  .lm-badges { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .lm-badge { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; padding: 5px 11px; border-radius: 980px; }
+  .lm-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .lm-price { font-size: 28px; font-weight: 600; color: #1d1d1f; letter-spacing: -0.01em; }
+  .lm-status { font-size: 12px; font-weight: 600; color: #6e6e73; text-transform: uppercase; letter-spacing: 0.06em; background: #f5f5f7; padding: 5px 12px; border-radius: 980px; white-space: nowrap; }
+  .lm-address { font-size: 16px; color: #1d1d1f; margin-top: 6px; font-weight: 500; }
+  .lm-city { font-size: 14px; color: #6e6e73; margin-top: 2px; }
+  .lm-mls { font-size: 12.5px; color: #8a8a8f; margin-top: 4px; letter-spacing: .01em; }
+  .lm-stats { display: flex; gap: 24px; margin-top: 18px; padding: 16px 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  .lm-stat { display: flex; flex-direction: column; }
+  .lm-stat-num { font-size: 18px; font-weight: 600; color: #1d1d1f; }
+  .lm-stat-label { font-size: 12px; color: #8a8a8f; }
+  .lm-cta-row { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+  .lm-btn { border-radius: 980px; padding: 13px 24px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; border: none; text-align: center; }
+  .lm-btn-primary { background: #1d1d1f; color: #ffffff; }
+  .lm-btn-secondary { background: #ffffff; color: #1d1d1f; border: 1px solid #1d1d1f; }
+  .lm-whatsapp-link { font-size: 13px; color: #6e6e73; text-decoration: underline; }
+  .lm-section { margin-top: 28px; }
+  .lm-section h3 { font-size: 13px; font-weight: 600; color: #6e6e73; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 12px 0; }
+  .lm-section p { font-size: 14.5px; line-height: 1.65; color: #3a3a3c; margin: 0; white-space: pre-wrap; }
+  .lm-facts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .lm-fact { display: flex; justify-content: space-between; font-size: 14px; padding: 9px 0; border-bottom: 1px solid #f0f0f0; }
+  .lm-fact-k { color: #6e6e73; }
+  .lm-fact-v { color: #1d1d1f; font-weight: 500; text-align: right; }
+  .lm-mortgage { background: #f5f5f7; border-radius: 16px; padding: 20px; }
+  .lm-mortgage-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lm-mortgage-fields label { display: block; font-size: 11px; font-weight: 600; color: #6e6e73; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .lm-mortgage-fields input {
+    width: 100%; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; box-sizing: border-box; background: #ffffff; color: #1d1d1f;
+  }
+  .lm-mortgage-result { margin-top: 16px; text-align: center; padding-top: 16px; border-top: 1px solid #e3e2dd; }
+  .lm-mortgage-payment { font-size: 26px; font-weight: 600; color: #1d1d1f; }
+  .lm-mortgage-meta { font-size: 12px; color: #6e6e73; margin-top: 6px; }
+  .lm-mortgage-link { display: block; text-align: center; font-size: 12.5px; color: #6e6e73; text-decoration: underline; margin-top: 14px; }
+  .lm-form-section form { display: flex; flex-direction: column; gap: 12px; }
+  .lm-field-row label { display: block; font-size: 11px; font-weight: 600; color: #6e6e73; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .lm-field-row input, .lm-field-row textarea {
+    width: 100%; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; box-sizing: border-box; color: #1d1d1f;
+  }
+  .lm-field-row textarea { min-height: 70px; resize: vertical; }
+  .lm-honey { position: absolute; left: -9999px; }
+  .lm-consent-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: #6e6e73; margin: 4px 0 16px 0; cursor: pointer; line-height: 1.5; }
+  .lm-consent-check input { margin-top: 3px; flex-shrink: 0; }
+  .lm-form-err { color: #c0392b; font-size: 13px; margin: 0 0 12px 0; }
+  .lm-form-sent { background: #f5f5f7; border-radius: 12px; padding: 20px; text-align: center; font-size: 14px; color: #1d1d1f; }
+  .lm-disclaimer { font-size: 11.5px; color: #8a8a8f; margin-top: 24px; line-height: 1.5; }
+  @media (max-width: 640px) {
+    .lm-body { padding: 20px; }
+    .lm-facts-grid { grid-template-columns: 1fr; }
+  }
+
+</style>
+</head>
+<body>
+<style>
+  .oih-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    position: relative;
+    background: #ffffff;
+  }
+  .oih-hdr-logo { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-right { display: flex; align-items: center; gap: 22px; }
+
+  .oih-hdr-nav-desktop { display: none; align-items: center; gap: 20px; }
+  .oih-hdr-nav-desktop a {
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .oih-hdr-more { position: relative; }
+  .oih-hdr-more summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 5px;
+    font-size: 14px; color: #1d1d1f;
+  }
+  .oih-hdr-more summary::-webkit-details-marker { display: none; }
+  .oih-hdr-more summary::marker { content: ""; }
+  .oih-hdr-more-arrow {
+    width: 7px; height: 7px; border-right: 1.5px solid #1d1d1f; border-bottom: 1.5px solid #1d1d1f;
+    transform: rotate(45deg); transition: transform .15s ease; flex-shrink: 0;
+  }
+  .oih-hdr-more[open] .oih-hdr-more-arrow { transform: rotate(-135deg); }
+  .oih-hdr-more-panel {
+    position: absolute; top: calc(100% + 14px); left: 0; background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    padding: 8px; min-width: 190px; display: flex; flex-direction: column; z-index: 9999;
+  }
+  .oih-hdr-more-panel a {
+    padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #1d1d1f;
+    text-decoration: none; white-space: nowrap;
+  }
+  .oih-hdr-more-panel a:hover { background: #f5f5f7; }
+  @media (min-width: 900px) {
+    .oih-hdr-nav-desktop { display: flex; }
+    .oih-hdr-nav-mobile { display: none; }
+  }
+  .oih-hdr-phone { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-cta {
+    background: #1d1d1f;
+    color: #ffffff !important;
+    border-radius: 980px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .oih-hdr-burger {
+    display: flex;
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #1d1d1f;
+    flex-shrink: 0;
+  }
+  @media (min-width: 900px) {
+    .oih-hdr-burger { display: none; }
+  }
+  .oih-hdr-nav-mobile {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 4px 24px 20px;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    z-index: 9999;
+  }
+  .oih-hdr-nav-mobile.oih-open { display: flex; }
+  .oih-hdr-nav-mobile > a {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  /* Categories render identically in the mobile panel as they do on desktop (a <details>
+     dropdown with an expand/collapse arrow) — these overrides only reset positioning so the
+     panel expands in place (pushing content down) instead of floating absolutely like the
+     desktop version does. */
+  .oih-hdr-nav-mobile .oih-hdr-more {
+    position: static;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more summary {
+    padding: 12px 0;
+    font-size: 15px;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel {
+    position: static;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0 0 8px 16px;
+    min-width: 0;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel a {
+    padding: 10px 0;
+    border-radius: 0;
+    font-size: 14px;
+    color: #3a3a3c;
+    border-bottom: none;
+  }
+</style>
+<header class="oih-hdr">
+  <a class="oih-hdr-logo" href="https://ottawaidealhomes.ca/" aria-label="Ottawa Ideal Homes — Home"><svg viewBox="26 24 75 81" style="width:1.574em;height:1.7em;display:inline-block;vertical-align:0;margin-right:0.204em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg></a>
+  <div class="oih-hdr-right">
+    <div class="oih-hdr-nav-desktop">
+      <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+    </div>
+    <button class="oih-hdr-burger" id="oih-hdr-burger" type="button" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5h16v1.5H4z" fill="currentColor"/><path d="M4 15h16v1.5H4z" fill="currentColor"/></svg>
+    </button>
+    <a class="oih-hdr-phone" href="tel:+16132634943" aria-label="Call Ottawa Ideal Homes">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" fill="currentColor"/></svg>
+    </a>
+    <a class="oih-hdr-cta" href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+  </div>
+  <nav class="oih-hdr-nav-mobile" id="oih-hdr-nav-mobile">
+    <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<script>
+(function () {
+  var btn = document.getElementById('oih-hdr-burger');
+  var nav = document.getElementById('oih-hdr-nav-mobile');
+  if (!btn || !nav) return;
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    nav.classList.toggle('oih-open');
+  });
+  nav.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { nav.classList.remove('oih-open'); });
+  });
+  document.addEventListener('click', function (e) {
+    if (nav.classList.contains('oih-open') && !nav.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      nav.classList.remove('oih-open');
+    }
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 900) nav.classList.remove('oih-open');
+  });
+})();
+</script>
+<div style="height:68px" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="eyebrow" id="eval-eyebrow">KNOW YOUR HOME'S VALUE</div>
+  <h1 id="eval-h1">Home Evaluation</h1>
+  <p class="sub" id="eval-sub">Answer a few quick questions and <span style="white-space:nowrap"><svg viewBox="26 24 75 81" style="width:0.852em;height:0.92em;display:inline-block;vertical-align:0;margin-right:0.11em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg>AI</span> will estimate your home's current market value &mdash; grounded in real, currently active comparable listings.</p>
+
+  <div class="hv-mode" role="group" aria-label="Choose what to do">
+    <button type="button" class="hv-mode-btn active" data-mode="single" aria-pressed="true">Value a home</button>
+    <button type="button" class="hv-mode-btn" data-mode="compare" aria-pressed="false">Compare two homes</button>
+  </div>
+  <div class="progress" id="eval-progress">
+    <span class="progress-dot" data-step="1"></span>
+    <span class="progress-dot" data-step="2"></span>
+    <span class="progress-dot" data-step="3"></span>
+    <span class="progress-dot" data-step="4"></span>
+    <span class="progress-dot" data-step="5"></span>
+    <span class="progress-dot" data-step="6"></span>
+    <span class="progress-dot" data-step="7"></span>
+  </div>
+
+  <div id="eval-wizard">
+    <div class="step active" data-step="1">
+      <p class="step-title">What's the property address?</p>
+      <p class="step-hint">Start typing and pick a match, or just type it in.</p>
+      <div class="field-row addr-wrap">
+        <input class="field-input" type="text" id="addr-input" placeholder="e.g. 123 Bank Street, Ottawa" autocomplete="off" />
+        <div class="addr-suggestions" id="addr-suggestions"></div>
+      </div>
+      <div class="field-row">
+        <label>THIS HOME IS</label>
+        <div class="opt-grid">
+          <button class="opt-card selected" type="button" data-field="purpose" data-value="own" data-label="Mine">Mine</button>
+          <button class="opt-card" type="button" data-field="purpose" data-value="live" data-label="Buying to live in">Buying to live in</button>
+          <button class="opt-card" type="button" data-field="purpose" data-value="invest" data-label="Buying as an investment">Buying as an investment</button>
+        </div>
+      </div>
+      <div class="step-nav"><span></span><button class="btn-next" type="button" id="next-1" disabled>Next &rarr;</button></div>
+    </div>
+
+    <div class="step" data-step="2">
+      <p class="step-title">What type of property is it?</p>
+      <div class="opt-grid">
+        <button class="opt-card" type="button" data-field="propertyType" data-value="single-family" data-label="Single Family">Single Family</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="condo" data-label="Condo">Condo</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="townhouse" data-label="Townhouse">Townhouse</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="multi-family" data-label="Multi-Family">Multi-Family</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="land" data-label="Land / Lot">Land / Lot</button>
+      </div>
+      <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><span></span></div>
+    </div>
+
+    <div class="step" data-step="3">
+      <p class="step-title" id="eval-step3-title">Bedrooms &amp; bathrooms</p>
+      <div id="eval-bb-fields">
+      <div class="field-row">
+        <div class="field-pair">
+          <div>
+            <label for="eval-beds">BEDROOMS</label>
+            <select class="field-select" id="eval-beds">
+              <option value="">Select</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5+</option>
+            </select>
+          </div>
+          <div>
+            <label for="eval-baths">FULL BATHROOMS</label>
+            <select class="field-select" id="eval-baths">
+              <option value="">Select</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4+</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-pair">
+          <div>
+            <label for="eval-baths-half">HALF BATHS (POWDER ROOMS)</label>
+            <select class="field-select" id="eval-baths-half">
+              <option value="0">None</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+            </select>
+          </div>
+          <div>
+            <label for="eval-storeys">STOREYS</label>
+            <select class="field-select" id="eval-storeys">
+              <option value="">Select</option>
+              <option value="1">Bungalow / 1 storey</option>
+              <option value="1.5">1½ storey</option>
+              <option value="2">2 storey</option>
+              <option value="2.5">2½ storey</option>
+              <option value="3">3 storey</option>
+              <option value="split">Split-level</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      </div>
+      <div id="eval-land-fields" style="display:none">
+        <p class="step-hint">Enter the lot's frontage and depth, or its total area &mdash; whichever you know.</p>
+        <div class="field-row">
+          <div class="field-pair">
+            <div><label for="eval-land-frontage">FRONTAGE (FT)</label><input class="field-input" type="number" id="eval-land-frontage" min="0" step="1" placeholder="e.g. 105" /></div>
+            <div><label for="eval-land-depth">DEPTH (FT)</label><input class="field-input" type="number" id="eval-land-depth" min="0" step="1" placeholder="e.g. 146" /></div>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-pair">
+            <div><label for="eval-land-area">OR TOTAL LOT AREA</label><input class="field-input" type="number" id="eval-land-area" min="0" step="any" placeholder="e.g. 15330" /></div>
+            <div><label for="eval-land-area-units">UNITS</label><select class="field-select" id="eval-land-area-units"><option value="sqft">Square feet</option><option value="acres">Acres</option></select></div>
+          </div>
+        </div>
+      </div>
+      <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" id="next-3" disabled>Next &rarr;</button></div>
+    </div>
+
+    <div class="step" data-step="4">
+      <p class="step-title" id="eval-step4-title">Size &amp; age</p>
+      <p class="step-hint">Optional &mdash; the more you share, the more accurate the estimate.</p>
+      <div id="eval-home-size-fields">
+      <div class="field-row">
+        <label for="eval-sqft">SQUARE FOOTAGE</label>
+        <input class="field-input" type="number" id="eval-sqft" min="0" step="50" placeholder="e.g. 1800" />
+      </div>
+      <div class="field-row">
+        <div class="field-pair">
+          <div>
+            <label for="eval-year">YEAR BUILT</label>
+            <input class="field-input" type="number" id="eval-year" min="1800" max="2026" placeholder="e.g. 2005" />
+          </div>
+          <div>
+            <label for="eval-lot">LOT SIZE</label>
+            <input class="field-input" type="text" id="eval-lot" placeholder="e.g. 40 x 100 ft" />
+          </div>
+        </div>
+      </div>
+      </div>
+      <div id="eval-land-details" style="display:none">
+        <div class="field-row">
+          <label for="eval-land-zoning">ZONING (IF KNOWN)</label>
+          <input class="field-input" type="text" id="eval-land-zoning" placeholder="e.g. R1FF, R2, RU" />
+        </div>
+        <div class="field-row">
+          <label for="eval-land-services">MUNICIPAL SERVICES</label>
+          <select class="field-select" id="eval-land-services">
+            <option value="">Select</option>
+            <option value="Full municipal water and sewer at the lot line">Full municipal water &amp; sewer</option>
+            <option value="Partial services (e.g. water only, or at the road but not connected)">Partial services</option>
+            <option value="No municipal services (well and septic)">None &mdash; well &amp; septic</option>
+            <option value="Not sure">Not sure</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="eval-land-structure">EXISTING STRUCTURE</label>
+          <select class="field-select" id="eval-land-structure">
+            <option value="">Select</option>
+            <option value="None - vacant lot">None &mdash; vacant lot</option>
+            <option value="Structure to be demolished (teardown)">Old building on it &mdash; teardown</option>
+            <option value="Habitable house or building (could be kept or rented)">Habitable house or building</option>
+          </select>
+        </div>
+      </div>
+      <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" data-next-plain>Next &rarr;</button></div>
+    </div>
+
+    <div class="step" data-step="5">
+      <p class="step-title" id="eval-step5-title">Condition &amp; upgrades</p>
+      <p class="step-hint">Optional &mdash; helps sharpen the estimate.</p>
+      <div id="eval-home-cond-fields">
+      <div class="field-row">
+        <label>OVERALL CONDITION</label>
+        <div class="opt-grid">
+          <button class="opt-card" type="button" data-field="condition" data-value="Excellent" data-label="Excellent">Excellent</button>
+<button class="opt-card" type="button" data-field="condition" data-value="Good" data-label="Good">Good</button>
+<button class="opt-card" type="button" data-field="condition" data-value="Fair" data-label="Fair">Fair</button>
+<button class="opt-card" type="button" data-field="condition" data-value="Needs Work" data-label="Needs Work">Needs Work</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>RECENT UPGRADES (SELECT ANY)</label>
+        <div class="check-grid">
+          <button class="check-card" type="button" data-value="Kitchen">Kitchen</button>
+<button class="check-card" type="button" data-value="Bathroom(s)">Bathroom(s)</button>
+<button class="check-card" type="button" data-value="Basement">Basement</button>
+<button class="check-card" type="button" data-value="Roof">Roof</button>
+<button class="check-card" type="button" data-value="Windows">Windows</button>
+<button class="check-card" type="button" data-value="Flooring">Flooring</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label>BASEMENT</label>
+        <div class="opt-grid">
+          <button class="opt-card" type="button" data-field="basement" data-value="Finished" data-label="Finished">Finished</button>
+<button class="opt-card" type="button" data-field="basement" data-value="Unfinished" data-label="Unfinished">Unfinished</button>
+<button class="opt-card" type="button" data-field="basement" data-value="None" data-label="None">None</button>
+<button class="opt-card" type="button" data-field="basement" data-value="Not Applicable" data-label="Not Applicable">Not Applicable</button>
+        </div>
+      </div>
+      </div>
+      <div id="eval-land-plans" style="display:none">
+        <div class="field-row">
+          <label>ARE YOU CONSIDERING SEVERING OR SUBDIVIDING THE LOT?</label>
+          <div class="opt-grid">
+            <button class="opt-card" type="button" data-field="landSeverance" data-value="Yes" data-label="Yes">Yes</button>
+            <button class="opt-card" type="button" data-field="landSeverance" data-value="No" data-label="No">No</button>
+            <button class="opt-card" type="button" data-field="landSeverance" data-value="Not sure" data-label="Not sure">Not sure</button>
+          </div>
+        </div>
+        <div class="field-row">
+          <label for="eval-land-notes">ANYTHING ELSE? (OPTIONAL)</label>
+          <textarea class="field-input" id="eval-land-notes" rows="3" placeholder="e.g. approvals in hand, easements, mature trees, corner lot, survey available"></textarea>
+        </div>
+      </div>
+      <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" id="next-5">Next &rarr;</button></div>
+    </div>
+
+
+
+    <div class="step" data-step="20">
+      <p class="step-title">Compare two homes</p>
+      <p class="step-hint">Enter both addresses. When a home is listed for sale, we fill in its details from the listing. Narges reviews every comparison and emails you the full report within 24 hours.</p>
+      <div class="field-row">
+        <label>WHAT ARE YOU COMPARING THEM FOR?</label>
+        <div class="opt-grid">
+          <button class="opt-card selected" type="button" data-field="cmpPurpose" data-value="live" data-label="Buying to live in">Buying to live in</button>
+          <button class="opt-card" type="button" data-field="cmpPurpose" data-value="invest" data-label="Buying as an investment">Buying as an investment</button>
+        </div>
+      </div>
+      <div class="cmp-homes">
+        <div class="cmp-home">
+          <p class="cmp-home-title">Home A</p>
+          <div class="field-row addr-wrap"><label>ADDRESS</label><input class="field-input" type="text" id="eval-cmp-addr-a" placeholder="e.g. 123 Bank Street, Ottawa" autocomplete="off" /><div class="addr-suggestions" id="eval-cmp-sugg-a"></div></div>
+          <p class="cmp-status" id="eval-cmp-status-a" aria-live="polite"></p>
+          <div class="field-row"><label>PROPERTY TYPE</label><select class="field-input" id="eval-cmp-type-a"><option value="">Choose</option><option value="single-family">Single Family</option><option value="townhouse">Townhouse</option><option value="condo">Condo</option><option value="multi-family">Multi-Family</option></select></div>
+          <div class="field-row"><div class="field-pair">
+            <div><label>BEDROOMS</label><select class="field-input" id="eval-cmp-beds-a"><option value="">Choose</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+            <div><label>FULL BATHS</label><select class="field-input" id="eval-cmp-fb-a"><option value="">Choose</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+          </div></div>
+          <div class="field-row"><div class="field-pair">
+            <div><label>HALF BATHS</label><select class="field-input" id="eval-cmp-hb-a"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></div>
+            <div><label>STOREYS</label><select class="field-input" id="eval-cmp-st-a"><option value="">Not sure</option><option value="1">1 (bungalow)</option><option value="1.5">1&frac12;</option><option value="2">2</option><option value="2.5">2&frac12;</option><option value="3">3</option><option value="split">Split level</option></select></div>
+          </div></div>
+          <div class="field-row"><label>CONDITION (OPTIONAL)</label><select class="field-input" id="eval-cmp-cond-a"><option value="">Not sure</option><option value="Excellent">Excellent</option><option value="Good">Good</option><option value="Fair">Fair</option><option value="Needs Work">Needs Work</option></select></div>
+          <div class="field-row"><label>PRICE TO USE (OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-cmp-price-a" placeholder="Blank: asking price if listed, else our estimate" /></div>
+          <div class="field-row" id="eval-cmp-condo-wrap-a" style="display:none"><label>CONDO FEE ($/MONTH)</label><input class="field-input" type="number" min="0" id="eval-cmp-condo-a" placeholder="e.g. 450" /></div>
+          <div class="field-row" id="eval-cmp-rent-wrap-a" style="display:none"><label>EXPECTED RENT ($/MONTH, OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-cmp-rent-a" placeholder="Blank: estimated from nearby leases" /></div>
+        </div>
+        <div class="cmp-home">
+          <p class="cmp-home-title">Home B</p>
+          <div class="field-row addr-wrap"><label>ADDRESS</label><input class="field-input" type="text" id="eval-cmp-addr-b" placeholder="e.g. 123 Bank Street, Ottawa" autocomplete="off" /><div class="addr-suggestions" id="eval-cmp-sugg-b"></div></div>
+          <p class="cmp-status" id="eval-cmp-status-b" aria-live="polite"></p>
+          <div class="field-row"><label>PROPERTY TYPE</label><select class="field-input" id="eval-cmp-type-b"><option value="">Choose</option><option value="single-family">Single Family</option><option value="townhouse">Townhouse</option><option value="condo">Condo</option><option value="multi-family">Multi-Family</option></select></div>
+          <div class="field-row"><div class="field-pair">
+            <div><label>BEDROOMS</label><select class="field-input" id="eval-cmp-beds-b"><option value="">Choose</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+            <div><label>FULL BATHS</label><select class="field-input" id="eval-cmp-fb-b"><option value="">Choose</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+          </div></div>
+          <div class="field-row"><div class="field-pair">
+            <div><label>HALF BATHS</label><select class="field-input" id="eval-cmp-hb-b"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></div>
+            <div><label>STOREYS</label><select class="field-input" id="eval-cmp-st-b"><option value="">Not sure</option><option value="1">1 (bungalow)</option><option value="1.5">1&frac12;</option><option value="2">2</option><option value="2.5">2&frac12;</option><option value="3">3</option><option value="split">Split level</option></select></div>
+          </div></div>
+          <div class="field-row"><label>CONDITION (OPTIONAL)</label><select class="field-input" id="eval-cmp-cond-b"><option value="">Not sure</option><option value="Excellent">Excellent</option><option value="Good">Good</option><option value="Fair">Fair</option><option value="Needs Work">Needs Work</option></select></div>
+          <div class="field-row"><label>PRICE TO USE (OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-cmp-price-b" placeholder="Blank: asking price if listed, else our estimate" /></div>
+          <div class="field-row" id="eval-cmp-condo-wrap-b" style="display:none"><label>CONDO FEE ($/MONTH)</label><input class="field-input" type="number" min="0" id="eval-cmp-condo-b" placeholder="e.g. 450" /></div>
+          <div class="field-row" id="eval-cmp-rent-wrap-b" style="display:none"><label>EXPECTED RENT ($/MONTH, OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-cmp-rent-b" placeholder="Blank: estimated from nearby leases" /></div>
+        </div>
+      </div>
+      <p class="cmp-home-title" style="margin:18px 0 10px 0;">Financing for both</p>
+      <div class="field-row"><div class="field-pair">
+        <div><label>DOWN PAYMENT</label><select class="field-input" id="eval-cmp-down"><option value="">Our default</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="35">35%</option></select></div>
+        <div><label>MORTGAGE RATE (%)</label><input class="field-input" type="number" step="0.01" min="0" id="eval-cmp-rate" placeholder="Our default" /></div>
+      </div></div>
+      <div class="field-row"><div class="field-pair">
+        <div><label>AMORTIZATION</label><select class="field-input" id="eval-cmp-years"><option value="">Our default</option><option value="25">25 years</option><option value="30">30 years</option></select></div>
+        <div id="eval-cmp-ftb-wrap"><label>&nbsp;</label><label class="consent-check" style="margin:8px 0 0 0;"><input type="checkbox" id="eval-cmp-ftb" /> I&rsquo;m a first-time home buyer</label></div>
+      </div></div>
+      <p class="err-msg" id="eval-cmp-err" style="display:none;color:#c0392b;font-size:13px;margin:0 0 12px 0;"></p>
+      <div class="step-nav"><button class="btn-back" type="button" id="eval-cmp-back">&larr; Value one home instead</button><button class="btn-next" type="button" id="eval-cmp-go">Compare &rarr;</button></div>
+    </div>
+    <div class="step" data-step="6">
+      <p class="step-title" id="eval-num-title">Your numbers</p>
+      <p class="step-hint" id="eval-num-hint">Leave anything blank and we use sensible defaults.</p>
+      <div id="eval-num-own">
+        <div class="field-row"><div class="field-pair">
+          <div><label for="eval-own-price">WHAT YOU PAID (OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-own-price" placeholder="e.g. 450000" /></div>
+          <div><label for="eval-own-year">YEAR YOU BOUGHT</label><input class="field-input" type="number" min="1950" id="eval-own-year" placeholder="e.g. 2015" /></div>
+        </div></div>
+      </div>
+      <div id="eval-num-buy" style="display:none">
+        <div class="field-row"><label for="eval-fin-price">PRICE TO USE (OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-fin-price" placeholder="Blank: the asking price if listed, otherwise our estimate" /></div>
+        <div class="field-row"><div class="field-pair">
+          <div><label for="eval-fin-down">DOWN PAYMENT</label><select class="field-input" id="eval-fin-down"><option value="">Our default</option><option value="5">5%</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="25">25%</option><option value="35">35%</option></select></div>
+          <div><label for="eval-fin-rate">MORTGAGE RATE (%)</label><input class="field-input" type="number" step="0.01" min="0" id="eval-fin-rate" placeholder="Our default" /></div>
+        </div></div>
+        <div class="field-row"><div class="field-pair">
+          <div><label for="eval-fin-years">AMORTIZATION</label><select class="field-input" id="eval-fin-years"><option value="">Our default</option><option value="25">25 years</option><option value="30">30 years</option></select></div>
+          <div id="eval-fin-condo-wrap"><label for="eval-fin-condo">CONDO FEE ($/MONTH)</label><input class="field-input" type="number" min="0" id="eval-fin-condo" placeholder="e.g. 450" /></div>
+        </div></div>
+        <div class="field-row" id="eval-fin-rent-wrap"><label for="eval-fin-rent">EXPECTED RENT ($/MONTH, OPTIONAL)</label><input class="field-input" type="number" min="0" id="eval-fin-rent" placeholder="Blank: we estimate it from nearby leased homes" /></div>
+        <label class="consent-check" id="eval-fin-ftb-wrap"><input type="checkbox" id="eval-fin-ftb" /> I&rsquo;m a first-time home buyer</label>
+      </div>
+      <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" id="next-6">Next &rarr;</button></div>
+    </div>
+
+    <div class="step" data-step="7">
+      <p class="step-title">Create your free account</p>
+      <p class="step-hint">A home evaluation is only useful with real sold-price data behind it &mdash; sign up (or sign in) to see yours and access it anytime from your Client Portal.</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" type="button" id="auth-tab-register">Sign Up</button>
+        <button class="auth-tab" type="button" id="auth-tab-login">Sign In</button>
+      </div>
+      <p class="err-msg" id="auth-err" style="display:none;color:#c0392b;font-size:13.5px;margin:0 0 16px 0;"></p>
+      <div class="auth-panel active" id="auth-panel-register">
+        <div class="field-row"><label for="reg-name">FULL NAME</label><input class="field-input" type="text" id="reg-name" autocomplete="name" required /></div>
+        <div class="field-row"><label for="reg-email">EMAIL</label><input class="field-input" type="email" id="reg-email" autocomplete="email" required /></div>
+        <div class="field-row"><label for="reg-phone">PHONE (OPTIONAL)</label><input class="field-input" type="tel" id="reg-phone" autocomplete="tel" /></div>
+        <div class="field-row"><label for="reg-password">PASSWORD</label><input class="field-input" type="password" id="reg-password" autocomplete="new-password" required /></div>
+        <!-- VOW-TERMS-PRIVACY:BEGIN he-terms-page -->
+        <div data-vow-terms-wrap class="vow-terms-wrap" style="margin:0 0 14px 0;min-width:0;">
+<style>.vow-terms-panel summary{list-style:none}.vow-terms-panel summary::-webkit-details-marker{display:none}.vow-terms-panel summary:focus-visible{outline:2px solid #1d1d1f;outline-offset:2px;border-radius:10px}.vow-terms-body .terms-draft-tag{display:inline-block;background:#fff3cd;color:#8a6100;font-size:11px;font-weight:700;letter-spacing:0.04em;border-radius:6px;padding:3px 8px;margin-bottom:10px}.vow-terms-wrap .vow-terms-body p{margin:0 0 10px 0;font-size:12.5px;line-height:1.6;color:#6e6e73}.vow-terms-wrap .vow-terms-body p:last-child{margin-bottom:0}.vow-terms-wrap button[data-vow-terms-open]{display:inline;width:auto;min-height:0;border:none;background:none;padding:0;margin:0;font:inherit;color:#1d1d1f;text-decoration:underline;cursor:pointer;border-radius:0;box-shadow:none}</style>
+<details data-vow-terms class="vow-terms-panel" style="border:1px solid #d2d2d7;border-radius:12px;background:#ffffff;margin:0 0 12px 0;">
+<summary style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;cursor:pointer;font-size:14px;font-weight:600;color:#1d1d1f;"><span data-vow-terms-label>Read the Terms of Use</span><span data-vow-terms-chev aria-hidden="true" style="display:inline-flex;flex-shrink:0;transition:transform .2s;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="#1d1d1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+<div class="vow-terms-body" style="max-height:240px;overflow-y:auto;padding:2px 14px 14px 14px;font-size:12.5px;line-height:1.6;color:#6e6e73;overflow-wrap:anywhere;text-align:left;"><span class="terms-draft-tag">DRAFT — PENDING BROKERAGE REVIEW</span>
+<p>By creating this account, you confirm you are a genuine prospective buyer or seller and are establishing a client relationship with Narges Shahsavarani / Ottawa Ideal Homes in order to view sold (closed) property listing data, in accordance with the applicable real estate board's Virtual Office Website (VOW) policy.</p>
+<p>Sold price data shown through this account is for your personal, non-commercial use only. You agree not to copy, redistribute, scrape, resell, or otherwise share this data with any third party or system.</p>
+<p>Only historic sold prices are shown &mdash; never pending or in-progress sale prices. Data is believed accurate but not warranted and should not be relied on as a substitute for a formal appraisal.</p>
+<p>Your account access and password will expire periodically per board rules, and Narges (as the supervising brokerage) retains oversight and accountability for this access as required by the VOW policy.</p></div>
+</details>
+<label class="consent-check"><input type="checkbox" id="reg-agree" data-vow-terms-check /> <span>I have read and agree to the <span style="white-space:nowrap;"><button type="button" data-vow-terms-open style="display:inline;border:none;background:none;padding:0;margin:0;font:inherit;color:#1d1d1f;text-decoration:underline;cursor:pointer;">Terms of Use</button>,</span> and I consent to the collection and use of my information as described in the <span style="white-space:nowrap;"><a href="/privacy-policy" target="_blank" rel="noopener" style="color:#1d1d1f;text-decoration:underline;">Privacy Policy</a>.</span></span></label>
+<p data-vow-terms-err role="status" aria-live="polite" style="display:none;margin:0 0 4px 0;color:#c0392b;font-size:12.5px;line-height:1.5;"></p>
+</div><script>(function () {
+  if (window.__oihTermsPanel) return;
+  window.__oihTermsPanel = true;
+  var C = {"open":"Hide the Terms of Use","closed":"Read the Terms of Use","err":"Please open and read the Terms of Use first."};
+  function wrapOf(n) {
+    while (n && n !== document) { if (n.hasAttribute && n.hasAttribute('data-vow-terms-wrap')) return n; n = n.parentNode; }
+    return null;
+  }
+  function sync(d) {
+    var s = d.querySelector('[data-vow-terms-label]'); if (s) s.textContent = d.open ? C.open : C.closed;
+    var c = d.querySelector('[data-vow-terms-chev]'); if (c) c.style.transform = d.open ? 'rotate(180deg)' : '';
+  }
+  function openPanel(w) {
+    var d = w.querySelector('details[data-vow-terms]'); if (!d) return null;
+    d.setAttribute('data-opened', '1'); d.open = true; sync(d);
+    try { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* old browsers */ }
+    return d;
+  }
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!d || !d.hasAttribute || !d.hasAttribute('data-vow-terms')) return;
+    if (d.open) d.setAttribute('data-opened', '1');
+    sync(d);
+  }, true);
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.hasAttribute) return;
+    var w = wrapOf(t); if (!w) return;
+    var sm = t.closest ? t.closest('summary') : null;
+    if (sm && sm.parentNode && sm.parentNode.hasAttribute('data-vow-terms')) { sm.parentNode.setAttribute('data-opened', '1'); return; }
+    var er = w.querySelector('[data-vow-terms-err]');
+    if (t.hasAttribute('data-vow-terms-open')) { e.preventDefault(); openPanel(w); if (er) er.style.display = 'none'; return; }
+    if (!t.hasAttribute('data-vow-terms-check')) return;
+    var d = w.querySelector('details[data-vow-terms]');
+    if (d && d.getAttribute('data-opened') !== '1') {
+      e.preventDefault(); t.checked = false; openPanel(w);
+      if (er) { er.textContent = C.err; er.style.display = ''; }
+    } else if (er) { er.style.display = 'none'; }
+  }, true);
+})();</script>
+        <!-- VOW-TERMS-PRIVACY:END he-terms-page -->
+        <label class="consent-check"><input type="checkbox" id="eval-consent-marketing" /> Also send me occasional Ottawa real estate market updates by email (optional).</label>
+        <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" id="auth-register-submit">Create Account &amp; See Estimate &rarr;</button></div>
+      </div>
+      <div class="auth-panel" id="auth-panel-login">
+        <div class="field-row"><label for="login-email">EMAIL</label><input class="field-input" type="email" id="login-email" autocomplete="email" required /></div>
+        <div class="field-row"><label for="login-password">PASSWORD</label><input class="field-input" type="password" id="login-password" autocomplete="current-password" required /></div>
+        <p style="margin:-10px 0 6px 0;font-size:13px;color:#6e6e73;line-height:1.6;"><a href="/vow-access?forgot=1&amp;redirect=/home-evaluation" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;vertical-align:middle;color:#1d1d1f;">Forgot password?</a> &middot; No account yet? <button type="button" id="auth-to-register" style="display:inline-flex;align-items:center;min-height:44px;vertical-align:middle;border:none;background:none;padding:0 2px;font:inherit;color:#1d1d1f;text-decoration:underline;cursor:pointer;">Create one</button></p>
+        <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" id="auth-login-submit">Sign In &amp; See Estimate &rarr;</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results-panel" id="results-panel">
+    <div class="eval-loading" id="eval-loading">
+      <div class="spin"></div>
+      Searching comparable listings and calculating your estimate&hellip;
+    </div>
+    <div class="eval-pending" id="eval-pending" style="display:none;text-align:center;padding:12px 0 40px 0;">
+      <p style="font-size:19px;font-weight:600;margin:0 0 10px 0;">Check your email to see your estimate</p>
+      <!-- VOW-HYGIENE:BEGIN he-pending-page-box -->
+      <p style="font-size:15px;color:#6e6e73;margin:0;line-height:1.6;">We’ve sent a link to <strong id="eval-pending-email"></strong>. Tap it to see your home’s estimated value. It works for 48 hours.</p><div id="eval-pending-verify" style="margin-top:16px;text-align:left;"></div>
+      <!-- VOW-HYGIENE:END he-pending-page-box -->
+    </div>
+    <div class="eval-result" id="eval-result">
+      <div class="eval-range-box">
+        <div class="eval-confidence" id="eval-confidence"></div>
+        <div class="eval-range" id="eval-range"></div>
+        <div class="eval-address" id="eval-result-address"></div>
+      </div>
+      <div class="eval-section">
+        <h3>Why This Estimate</h3>
+        <p class="eval-rationale" id="eval-rationale"></p>
+      </div>
+      <div class="eval-section" id="eval-factors-section" style="display:none">
+        <h3>Key Factors</h3>
+        <ul class="eval-factors" id="eval-factors"></ul>
+      </div>
+      <div class="eval-section" id="eval-comps-section" style="display:none">
+        <h3>Based On These Comparable Active Listings</h3>
+        <p style="font-size:12.5px;color:#8a8a8f;margin:-6px 0 12px 0;">Current asking prices, not closed sale prices.</p>
+        <!-- ADMIN-REDESIGN-A:BEGIN eval-page-note -->
+        <div class="listing-grid" id="eval-comps-grid"></div>
+        <p class="lc-comp-note" style="font-size:12.5px;color:#6e6e73;margin:10px 0 0 0;">Tap an address to see that home. Sold prices need your free account.</p>
+        <!-- ADMIN-REDESIGN-A:END eval-page-note -->
+      </div>
+      <div class="eval-vow-banner" id="eval-vow-banner" style="display:none"></div>
+      <p class="eval-disclaimer">This is a rough, AI-generated estimate based on currently active comparable listings &mdash; it is not a formal appraisal and shouldn't be relied on for financial or legal decisions. For a fully accurate evaluation, Narges has already been notified with your details and can follow up directly.</p>
+      <div class="eval-cta-row">
+        <a class="primary" href="/consultation?topic=property-valuation-roi" target="_blank" rel="noopener">Book a Free Consultation</a>
+        <a class="secondary" href="mailto:narges@ottawaidealhomes.ca">Email Narges</a>
+      </div>
+    </div>
+    <button class="start-over" type="button" id="eval-start-over">&larr; Start a New Evaluation</button>
+  </div>
+</div>
+
+<div class="lm-overlay" id="lm-overlay" role="dialog" aria-modal="true" aria-label="Property details">
+  <div class="lm-panel">
+    <button class="lm-close" id="lm-close" type="button" aria-label="Close">&times;</button>
+    <div class="lm-scroll">
+      <div class="lm-gallery-main">
+        <img id="lm-gallery-img" src="" alt="" />
+        <button class="lm-gallery-nav lm-gallery-prev" id="lm-gallery-prev" type="button" aria-label="Previous photo">&lsaquo;</button>
+        <button class="lm-gallery-nav lm-gallery-next" id="lm-gallery-next" type="button" aria-label="Next photo">&rsaquo;</button>
+        <div class="lm-gallery-count" id="lm-gallery-count"></div>
+      </div>
+      <div class="lm-thumbs" id="lm-thumbs"></div>
+
+      <div class="lm-body">
+        <div class="lm-badges" id="lm-badges"></div>
+        <div class="lm-header">
+          <div class="lm-price" id="lm-price"></div>
+          <div class="lm-status" id="lm-status"></div>
+        </div>
+        <div class="lm-address" id="lm-address"></div>
+        <div class="lm-city" id="lm-city"></div>
+        <div class="lm-mls" id="lm-mls"></div>
+
+        <!-- VOW-LISTING-GATE:BEGIN modal-html -->
+        <div class="lm-sold-line" id="lm-sold-line" hidden></div>
+        <div class="lm-sold-gate" id="lm-sold-gate" role="region" aria-live="polite" aria-labelledby="lm-sold-gate-title" hidden></div>
+        <!-- VOW-LISTING-GATE:END modal-html -->
+        <div class="lm-stats" id="lm-stats"></div>
+
+        <div class="lm-cta-row">
+          <button class="lm-btn lm-btn-primary" id="lm-btn-showing" type="button">Schedule a Showing</button>
+          <button class="lm-btn lm-btn-secondary" id="lm-btn-info" type="button">Request Information</button>
+          <a class="lm-whatsapp-link" id="lm-whatsapp" href="https://wa.me/16132634943" target="_blank" rel="noopener">or message Narges on WhatsApp</a>
+        </div>
+
+        <div class="lm-section" id="lm-desc-section">
+          <h3>Description</h3>
+          <p id="lm-desc"></p>
+        </div>
+
+        <div class="lm-section" id="lm-facts-section">
+          <h3>Property Details</h3>
+          <div class="lm-facts-grid" id="lm-facts-grid"></div>
+        </div>
+
+        <div class="lm-section" id="lm-mortgage-section">
+          <h3>Mortgage Calculator</h3>
+          <div class="lm-mortgage">
+            <div class="lm-mortgage-fields">
+              <div>
+                <label for="lm-mortgage-price">PURCHASE PRICE</label>
+                <input type="number" id="lm-mortgage-price" min="0" step="1000" />
+              </div>
+              <div>
+                <label for="lm-mortgage-down">DOWN PAYMENT</label>
+                <input type="number" id="lm-mortgage-down" min="0" step="1000" />
+              </div>
+              <div>
+                <label for="lm-mortgage-rate">INTEREST RATE (%)</label>
+                <input type="number" id="lm-mortgage-rate" min="0" step="0.01" value="5.24" />
+              </div>
+              <div>
+                <label for="lm-mortgage-amort">AMORTIZATION (YEARS)</label>
+                <input type="number" id="lm-mortgage-amort" min="1" step="1" value="25" />
+              </div>
+            </div>
+            <div class="lm-mortgage-result">
+              <div class="lm-mortgage-payment"><span id="lm-mortgage-payment">&mdash;</span> <span style="font-size:14px;font-weight:500;color:#6e6e73">/month</span></div>
+              <div class="lm-mortgage-meta"><span id="lm-mortgage-down-pct"></span> &middot; CMHC: <span id="lm-mortgage-cmhc"></span></div>
+            </div>
+            <a class="lm-mortgage-link" id="lm-mortgage-full-link" href="/mortgage-calculator" target="_blank" rel="noopener">Full breakdown with payoff time &amp; total interest &rarr;</a>
+          </div>
+        </div>
+
+        <div class="lm-section lm-form-section" id="lm-form-section" style="display:none">
+          <h3 id="lm-form-title">Request Information</h3>
+          <form id="lm-form">
+            <input type="hidden" id="lm-form-subject" value="" />
+            <input type="text" class="lm-honey" tabindex="-1" autocomplete="off" />
+            <input type="hidden" id="lm-form-property" value="" />
+            <input type="hidden" id="lm-form-type" value="" />
+            <div class="lm-field-row"><label for="lm-form-name">NAME</label><input type="text" id="lm-form-name" required /></div>
+            <div class="lm-field-row"><label for="lm-form-email">EMAIL</label><input type="email" id="lm-form-email" required /></div>
+            <div class="lm-field-row"><label for="lm-form-phone">PHONE</label><input type="tel" id="lm-form-phone" /></div>
+            <div class="lm-field-row"><label for="lm-form-message">MESSAGE</label><textarea id="lm-form-message"></textarea></div>
+            <label class="lm-consent-check"><input type="checkbox" id="lm-form-consent-marketing" /> Also send me occasional Ottawa real estate market updates by email (optional).</label>
+            <p class="lm-form-err" id="lm-form-err" style="display:none">Something went wrong sending this — please try WhatsApp or email instead.</p>
+            <button class="lm-btn lm-btn-primary" type="submit" id="lm-form-submit">Send</button>
+          </form>
+          <div class="lm-form-sent" id="lm-form-sent" style="display:none">Thanks &mdash; Narges will be in touch shortly.</div>
+        </div>
+
+        <p class="lm-disclaimer">Listing information is believed accurate but not guaranteed &mdash; please verify all details directly. Mortgage estimate is illustrative only and does not constitute a loan offer.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="wp-block-template-part"><p>Powered by</p>
+<p class="oih-ftr-brokerage" style="max-width:820px;margin:6px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.55;color:#1d1d1f">Narges Shahsavarani, REALTOR® &middot; Royal LePage Team Realty, Brokerage, Independently Owned and Operated<br><span style="color:#6e6e73">1723 Carling Avenue, Ottawa, ON K2A 1C8</span></p>
+<div style="max-width:640px;margin:10px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px">
+    <span style="display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;font-size:13px;color:#1d1d1f">
+      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" style="flex-shrink:0">
+        <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/>
+        <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/>
+        <path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z"/>
+        <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
+      </svg>
+      <span style="display:inline-flex;gap:1px" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg></span>
+      <span>Enjoyed working with us?</span>
+    </span>
+    <a class="oih-ftr-btn primary" href="https://search.google.com/local/writereview?placeid=ChIJP1cozQV0m40RRVm7n1LB0V4" target="_blank" rel="noopener">Rate Us on Google</a>
+  </div>
+</div></footer>
+<script>
+(function () {
+  var state = { mode: 'single', cmpPurpose: 'live', compare: null, purpose: 'own', finance: null, address: '', addressArea: '', propertyType: '', propertyTypeLabel: '', beds: '', baths: '', sqft: '', yearBuilt: '', lotSize: '', condition: '', conditionLabel: '', basement: '', basementLabel: '', upgrades: [], consentMarketing: false, isLoggedIn: false };
+  var currentStep = 1;
+
+  // A real account is now required before an estimate can be requested (see handleHomeEvaluation's
+  // auth gate) — checked once up front so step 5's "Next" can skip straight past the sign-up/sign-in
+  // step for someone who's already signed in.
+  var sessionCheckPromise = fetch('/api/vow/session')
+    .then(function (r) { return r.json(); })
+    .then(function (data) { state.isLoggedIn = !!(data && data.loggedIn); })
+    .catch(function () { state.isLoggedIn = false; });
+
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var dots = Array.prototype.slice.call(document.querySelectorAll('.progress-dot'));
+  var wizard = document.getElementById('eval-wizard');
+  var resultsPanel = document.getElementById('results-panel');
+
+  function escapeHtmlClient(s) {
+    var div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
+  }
+
+  function showStep(n) {
+    currentStep = n;
+    syncModeUi();
+    steps.forEach(function (s) { s.classList.toggle('active', parseInt(s.getAttribute('data-step'), 10) === n); });
+    dots.forEach(function (d) {
+      var ds = parseInt(d.getAttribute('data-step'), 10);
+      d.classList.toggle('active', ds === n);
+      d.classList.toggle('done', ds < n);
+    });
+    if (n === 5 && typeof updateFeatureFields === 'function') updateFeatureFields();
+    wizard.style.display = 'block';
+    resultsPanel.classList.remove('active');
+    window.scrollTo({ top: wizard.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+  }
+
+  // Single-select opt-cards (property type, condition, basement) — same pattern as /search's
+  // wizard: clear siblings in the same group, mark selected, store to state.
+  document.querySelectorAll('.opt-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      var field = card.getAttribute('data-field');
+      var value = card.getAttribute('data-value');
+      var label = card.getAttribute('data-label');
+      var group = card.closest('.opt-grid');
+      group.querySelectorAll('.opt-card').forEach(function (c) { c.classList.remove('selected'); });
+      card.classList.add('selected');
+      state[field] = value;
+      state[field + 'Label'] = label;
+      if (field === 'propertyType') {
+        applyTypeMode();
+        setTimeout(function () { showStep(3); }, 180);
+      }
+    });
+  });
+
+  // Land / Lot mode (2026-09-03): the same six steps, but steps 3-5 swap their contents —
+  // lot size instead of beds/baths, zoning/services/structure instead of size & age, and
+  // severance plans + notes instead of condition/upgrades/basement.
+  var LAND_TYPE = 'land';
+  function isLandMode() { return state.propertyType === LAND_TYPE; }
+  function applyTypeMode() {
+    var land = isLandMode();
+    document.getElementById('eval-bb-fields').style.display = land ? 'none' : '';
+    document.getElementById('eval-land-fields').style.display = land ? '' : 'none';
+    document.getElementById('eval-step3-title').textContent = land ? 'Lot size' : 'Bedrooms & bathrooms';
+    document.getElementById('eval-home-size-fields').style.display = land ? 'none' : '';
+    document.getElementById('eval-land-details').style.display = land ? '' : 'none';
+    document.getElementById('eval-step4-title').textContent = land ? 'Zoning & services' : 'Size & age';
+    document.getElementById('eval-home-cond-fields').style.display = land ? 'none' : '';
+    document.getElementById('eval-land-plans').style.display = land ? '' : 'none';
+    document.getElementById('eval-step5-title').textContent = land ? 'Plans & notes' : 'Condition & upgrades';
+    checkStep3();
+  }
+
+  // Multi-select toggle (upgrades) — independent, no sibling-clearing.
+  document.querySelectorAll('.check-card').forEach(function (card) {
+    card.addEventListener('click', function () { card.classList.toggle('selected'); });
+  });
+
+  document.querySelectorAll('[data-back]').forEach(function (btn) {
+    btn.addEventListener('click', function () { if (currentStep === 7 && state.mode === 'compare') { showStep(20); return; } showStep(currentStep === 7 && isLandMode() ? 5 : Math.max(1, currentStep - 1)); });
+  });
+  document.querySelectorAll('[data-next-plain]').forEach(function (btn) {
+    btn.addEventListener('click', function () { showStep(currentStep + 1); });
+  });
+
+  // Step 1: address + autocomplete
+  var addrInput = document.getElementById('addr-input');
+  var addrSuggestionsEl = document.getElementById('addr-suggestions');
+  var next1 = document.getElementById('next-1');
+  var addrDebounce = null;
+  var lastSuggestions = [];
+
+  addrInput.addEventListener('input', function () {
+    state.addressArea = '';
+    next1.disabled = !addrInput.value.trim();
+    clearTimeout(addrDebounce);
+    var q = addrInput.value.trim();
+    if (q.length < 3) { addrSuggestionsEl.style.display = 'none'; return; }
+    addrDebounce = setTimeout(function () {
+      fetch('/api/address-autocomplete?q=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          lastSuggestions = data.suggestions || [];
+          if (!lastSuggestions.length) { addrSuggestionsEl.style.display = 'none'; addrSuggestionsEl.innerHTML = ''; return; }
+          addrSuggestionsEl.innerHTML = lastSuggestions.map(function (s, i) {
+            return '<div class="addr-suggestion" data-idx="' + i + '">' + escapeHtmlClient(s.label) + '</div>';
+          }).join('');
+          addrSuggestionsEl.style.display = 'block';
+          Array.prototype.slice.call(addrSuggestionsEl.querySelectorAll('.addr-suggestion')).forEach(function (el) {
+            el.addEventListener('click', function () {
+              var s = lastSuggestions[parseInt(el.getAttribute('data-idx'), 10)];
+              addrInput.value = s.label;
+              state.addressArea = s.suburb || s.city || '';
+              addrSuggestionsEl.style.display = 'none';
+              next1.disabled = false;
+            });
+          });
+        })
+        .catch(function () {});
+    }, 300);
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target !== addrInput && !addrSuggestionsEl.contains(e.target)) addrSuggestionsEl.style.display = 'none';
+  });
+  next1.addEventListener('click', function () {
+    state.address = addrInput.value.trim();
+    if (!state.address) return;
+    showStep(2);
+  });
+
+  // Step 3: beds/baths
+  var bedsSel = document.getElementById('eval-beds');
+  var bathsSel = document.getElementById('eval-baths');
+  var next3 = document.getElementById('next-3');
+  var landFrontage = document.getElementById('eval-land-frontage');
+  var landDepth = document.getElementById('eval-land-depth');
+  var landArea = document.getElementById('eval-land-area');
+  var landAreaUnits = document.getElementById('eval-land-area-units');
+  function checkStep3() {
+    if (isLandMode()) {
+      var f = parseFloat(landFrontage.value), d = parseFloat(landDepth.value), a = parseFloat(landArea.value);
+      next3.disabled = !((f > 0 && d > 0) || a > 0);
+    } else {
+      next3.disabled = !(bedsSel.value && bathsSel.value);
+    }
+  }
+  bedsSel.addEventListener('change', checkStep3);
+  bathsSel.addEventListener('change', checkStep3);
+  [landFrontage, landDepth, landArea].forEach(function (el) { el.addEventListener('input', checkStep3); });
+  var bathsHalfSel = document.getElementById('eval-baths-half');
+  var storeysSel = document.getElementById('eval-storeys');
+  next3.addEventListener('click', function () {
+    if (isLandMode()) {
+      state.beds = ''; state.baths = ''; state.bathsFull = ''; state.bathsHalf = ''; state.storeys = '';
+      state.landFrontage = landFrontage.value; state.landDepth = landDepth.value;
+      state.landArea = landArea.value; state.landAreaUnits = landAreaUnits.value;
+    } else {
+      state.beds = bedsSel.value;
+      state.bathsFull = bathsSel.value;
+      state.bathsHalf = bathsHalfSel.value || '0';
+      // total washrooms — the basis the MLS feed uses for every comparable
+      state.baths = String((parseInt(bathsSel.value, 10) || 0) + (parseInt(bathsHalfSel.value, 10) || 0));
+      state.storeys = storeysSel.value;
+    }
+    showStep(4);
+  });
+
+  // Step 4 -> 5 handled by [data-next-plain]; capture values when leaving step 4
+  document.querySelector('.step[data-step="4"] [data-next-plain]').addEventListener('click', function () {
+    state.sqft = document.getElementById('eval-sqft').value;
+    state.yearBuilt = document.getElementById('eval-year').value;
+    state.lotSize = document.getElementById('eval-lot').value;
+    state.landZoning = document.getElementById('eval-land-zoning').value;
+    state.landServices = document.getElementById('eval-land-services').value;
+    state.landStructure = document.getElementById('eval-land-structure').value;
+  });
+
+  // Step 5 -> Step 6 is gated on the session check above: an already-signed-in visitor skips the
+  // sign-up/sign-in step entirely and goes straight to the estimate.
+  var next5 = document.getElementById('next-5');
+  next5.addEventListener('click', function () {
+    state.upgrades = Array.prototype.map.call(document.querySelectorAll('.check-card.selected'), function (c) { return c.getAttribute('data-value'); });
+    state.landNotes = document.getElementById('eval-land-notes').value;
+    next5.disabled = true;
+    sessionCheckPromise.then(function () {
+      next5.disabled = false;
+      if (!isLandMode()) { prepareNumbersStep(); showStep(6); } else if (state.isLoggedIn) { runEvaluation(); } else { showStep(7); }
+    });
+  });
+
+  var authErr = document.getElementById('auth-err');
+  var authTabRegister = document.getElementById('auth-tab-register');
+  var authTabLogin = document.getElementById('auth-tab-login');
+  var authPanelRegister = document.getElementById('auth-panel-register');
+  var authPanelLogin = document.getElementById('auth-panel-login');
+  function showAuthTab(tab) {
+    authErr.style.display = 'none';
+    authTabRegister.classList.toggle('active', tab === 'register');
+    authTabLogin.classList.toggle('active', tab === 'login');
+    authPanelRegister.classList.toggle('active', tab === 'register');
+    authPanelLogin.classList.toggle('active', tab === 'login');
+  }
+  authTabRegister.addEventListener('click', function () { showAuthTab('register'); });
+  authTabLogin.addEventListener('click', function () { showAuthTab('login'); });
+  document.getElementById('auth-to-register').addEventListener('click', function () { showAuthTab('register'); });
+
+  document.getElementById('auth-register-submit').addEventListener('click', function () {
+    authErr.style.display = 'none';
+    var name = document.getElementById('reg-name').value.trim();
+    var email = document.getElementById('reg-email').value.trim();
+    var phone = document.getElementById('reg-phone').value.trim();
+    var password = document.getElementById('reg-password').value;
+    var agreed = document.getElementById('reg-agree').checked;
+    state.consentMarketing = document.getElementById('eval-consent-marketing').checked;
+    if (!name || !email || password.length < 8) { authErr.textContent = 'Please fill in your name, email, and an 8+ character password.'; authErr.style.display = ''; return; }
+    // VOW-TERMS-PRIVACY:BEGIN he-err-page
+    if (!agreed) { authErr.textContent = 'Please accept the Terms of Use to continue.'; authErr.style.display = ''; return; }
+    // VOW-TERMS-PRIVACY:END he-err-page
+    fetch('/api/vow/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      // VOW-HYGIENE:BEGIN he-register-page
+      body: JSON.stringify({ name: name, email: email, phone: phone, password: password, agreedTerms: true, consentMarketing: state.consentMarketing, context: 'home_evaluation' })
+      // VOW-HYGIENE:END he-register-page
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        // VOW-HYGIENE:BEGIN he-reg-limited-page
+        if (!res.ok && res.data && res.data.error === 'rate_limited') {
+          if (res.data.leadToken && state.mode !== 'compare') { state.leadToken = res.data.leadToken; runEvaluation(); return; }
+          authErr.textContent = window.__oihVerify ? window.__oihVerify.copy.reg_limited : 'Something went wrong — please try again.';
+          authErr.style.display = '';
+          return;
+        }
+        else if (!res.ok) {
+          authErr.textContent = res.data.error === 'account_exists' ? 'An account already exists for this email — try Sign In instead.' : 'Something went wrong — please try again.';
+        // VOW-HYGIENE:END he-reg-limited-page
+          authErr.style.display = '';
+          return;
+        }
+        state.isLoggedIn = true;
+        if (state.mode === 'compare') { runCompare(); } else { runEvaluation(); }
+      })
+      .catch(function () { authErr.textContent = 'Something went wrong — please try again.'; authErr.style.display = ''; });
+  });
+
+  document.getElementById('auth-login-submit').addEventListener('click', function () {
+    authErr.style.display = 'none';
+    var email = document.getElementById('login-email').value.trim();
+    var password = document.getElementById('login-password').value;
+    if (!email || !password) { authErr.textContent = 'Please enter your email and password.'; authErr.style.display = ''; return; }
+    fetch('/api/vow/login', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        // VOW-HYGIENE:BEGIN he-login-locked-page
+        if (!res.ok) { authErr.textContent = res.data && res.data.error === 'password_reset_required' && window.__oihVerify ? window.__oihVerify.copy.login_reset_required : 'Email or password is incorrect.'; authErr.style.display = ''; return; }
+        // VOW-HYGIENE:END he-login-locked-page
+        state.isLoggedIn = true;
+        if (state.mode === 'compare') { runCompare(); } else { runEvaluation(); }
+      })
+      .catch(function () { authErr.textContent = 'Something went wrong — please try again.'; authErr.style.display = ''; });
+  });
+
+  document.getElementById('eval-start-over').addEventListener('click', function () {
+    state = { mode: 'single', cmpPurpose: 'live', compare: null, purpose: 'own', finance: null, address: '', addressArea: '', propertyType: '', propertyTypeLabel: '', beds: '', baths: '', sqft: '', yearBuilt: '', lotSize: '', condition: '', conditionLabel: '', basement: '', basementLabel: '', upgrades: [], consentMarketing: false, isLoggedIn: state.isLoggedIn };
+    document.querySelectorAll('.opt-card, .check-card').forEach(function (c) { c.classList.remove('selected'); });
+    addrInput.value = '';
+    bedsSel.value = ''; bathsSel.value = ''; bathsHalfSel.value = '0'; storeysSel.value = '';
+    document.getElementById('eval-sqft').value = ''; document.getElementById('eval-year').value = ''; document.getElementById('eval-lot').value = '';
+    ['eval-land-frontage', 'eval-land-depth', 'eval-land-area', 'eval-land-zoning', 'eval-land-services', 'eval-land-structure', 'eval-land-notes'].forEach(function (id) { document.getElementById(id).value = ''; });
+    document.getElementById('eval-land-area-units').value = 'sqft';
+    applyTypeMode();
+    next1.disabled = true; next3.disabled = true;
+    showStep(1);
+  });
+
+  function fmtMoney(n) { return '$' + Math.round(n).toLocaleString('en-CA'); }
+
+  // E7/E8 (2026-09-08): most-likely headline with the range beneath it, the local market-activity
+  // sentence, and the sold comparables behind the number (only for signed-in, sold-data visitors).
+
+  // "Your numbers" step (2026-09-11): owners may give what they paid; buyers and investors get
+  // the financing fields. Blank fields fall back to the defaults Narges sets in the admin panel.
+
+  // Compare two homes (2026-09-11): a second mode beside the single-home wizard. The panel is
+  // step 20 of the same step machine, so sign-in (step 7), Back and the results panel reuse the
+  // existing wiring. Each home is valued by its own request, then one compare request.
+  function cmpEl(n) { return document.getElementById('eval-cmp-' + n); }
+  function cmpVal(n) { var el = cmpEl(n); return el && el.value !== '' ? el.value : null; }
+  function syncModeUi() {
+    var m = state.mode || 'single';
+    [].slice.call(document.querySelectorAll('.hv-mode-btn')).forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === m); b.setAttribute('aria-pressed', b.getAttribute('data-mode') === m ? 'true' : 'false'); });
+    var pg = document.getElementById('eval-progress');
+    if (pg) pg.style.display = m === 'compare' ? 'none' : '';
+  }
+  function cmpUpdateVisibility() {
+    var invest = state.cmpPurpose === 'invest';
+    ['a', 'b'].forEach(function (x) {
+      cmpEl('rent-wrap-' + x).style.display = invest ? '' : 'none';
+      cmpEl('condo-wrap-' + x).style.display = cmpEl('type-' + x).value === 'condo' ? '' : 'none';
+    });
+    cmpEl('ftb-wrap').style.visibility = invest ? 'hidden' : 'visible';
+  }
+  [].slice.call(document.querySelectorAll('.hv-mode-btn')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.mode = b.getAttribute('data-mode') === 'compare' ? 'compare' : 'single';
+      if (state.mode === 'compare') { cmpUpdateVisibility(); showStep(20); } else { showStep(1); }
+    });
+  });
+  [].slice.call(document.querySelectorAll('[data-field="cmpPurpose"]')).forEach(function (c) { c.addEventListener('click', function () { setTimeout(cmpUpdateVisibility, 0); }); });
+  var cmpLooked = {};
+  function cmpLookup(x) {
+    var addr = (cmpEl('addr-' + x).value || '').trim();
+    if (addr.length < 5 || cmpLooked[x] === addr) return;
+    cmpLooked[x] = addr;
+    var st = cmpEl('status-' + x);
+    st.innerHTML = 'Looking for a listing&hellip;';
+    fetch('/api/home-valuation/listing?address=' + encodeURIComponent(addr))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (cmpLooked[x] !== addr) return;
+        if (!d || !d.found) { st.textContent = 'Not listed for sale right now, so fill in the details below.'; return; }
+        if (d.propertyType === 'land') { st.textContent = 'This is a vacant lot. Comparing lots is not supported yet.'; return; }
+        var put = function (n, v) { var el = cmpEl(n + '-' + x); if (el && v != null && v !== '') el.value = String(v); };
+        put('type', d.propertyType); put('condo', d.condoFee); put('beds', d.beds); put('fb', d.bathsFull); put('hb', d.bathsHalf); put('st', d.storeys);
+        cmpUpdateVisibility();
+        st.innerHTML = 'Filled in from the listing' + (d.price ? ': asking ' + fmtMoney(d.price) : '') + (d.taxAnnualAmount ? ', property tax ' + fmtMoney(d.taxAnnualAmount) + ' a year' : '') + '. Change anything that looks wrong.' + ([d.basement ? 'basement: ' + d.basement : null, d.garage ? 'garage: ' + d.garage : null, d.lot ? 'lot: ' + d.lot : null].filter(Boolean).length ? ' The listing also states ' + escapeHtmlClient([d.basement ? 'basement: ' + d.basement : null, d.garage ? 'garage: ' + d.garage : null, d.lot ? 'lot: ' + d.lot : null].filter(Boolean).join('; ')) + '.' : '');
+      })
+      .catch(function () { st.textContent = ''; });
+  }
+  ['a', 'b'].forEach(function (x) {
+    var input = cmpEl('addr-' + x), sugg = cmpEl('sugg-' + x), timer = null, last = [];
+    cmpEl('type-' + x).addEventListener('change', cmpUpdateVisibility);
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      var v = input.value.trim();
+      if (v.length < 3) { sugg.style.display = 'none'; return; }
+      timer = setTimeout(function () {
+        fetch('/api/address-autocomplete?q=' + encodeURIComponent(v))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            last = (d && d.suggestions) || [];
+            if (!last.length) { sugg.style.display = 'none'; sugg.innerHTML = ''; return; }
+            sugg.innerHTML = last.map(function (s, i) { return '<div class="addr-suggestion" data-i="' + i + '">' + escapeHtmlClient(s.label) + '</div>'; }).join('');
+            sugg.style.display = 'block';
+            [].slice.call(sugg.querySelectorAll('.addr-suggestion')).forEach(function (el) {
+              el.addEventListener('mousedown', function (ev) { ev.preventDefault(); input.value = last[parseInt(el.getAttribute('data-i'), 10)].label; sugg.style.display = 'none'; cmpLookup(x); });
+            });
+          })
+          .catch(function () {});
+      }, 250);
+    });
+    input.addEventListener('blur', function () { setTimeout(function () { sugg.style.display = 'none'; cmpLookup(x); }, 150); });
+  });
+  cmpEl('back').addEventListener('click', function () { state.mode = 'single'; showStep(1); });
+  cmpEl('go').addEventListener('click', function () {
+    var err = cmpEl('err');
+    err.style.display = 'none';
+    var homes = ['a', 'b'].map(function (x) {
+      var fb = cmpVal('fb-' + x), hb = cmpVal('hb-' + x) || '0';
+      return {
+        address: (cmpEl('addr-' + x).value || '').trim(), propertyType: cmpVal('type-' + x), beds: cmpVal('beds-' + x),
+        bathsFull: fb, bathsHalf: hb, baths: fb ? String((parseInt(fb, 10) || 0) + (parseInt(hb, 10) || 0)) : null,
+        storeys: cmpVal('st-' + x), condition: cmpVal('cond-' + x), price: cmpVal('price-' + x),
+        condoFeeMonthly: cmpVal('type-' + x) === 'condo' ? cmpVal('condo-' + x) : null, rentMonthly: state.cmpPurpose === 'invest' ? cmpVal('rent-' + x) : null
+      };
+    });
+    if (homes.some(function (h) { return !h.address || !h.propertyType || !h.beds || !h.bathsFull; })) { err.textContent = 'Please give both homes an address, a property type, bedrooms and full baths.'; err.style.display = ''; return; }
+    if (homes[0].address.toLowerCase() === homes[1].address.toLowerCase()) { err.textContent = 'Those are the same address. Enter two different homes.'; err.style.display = ''; return; }
+    state.compare = { purpose: state.cmpPurpose === 'invest' ? 'invest' : 'live', homes: homes, finance: { downPct: cmpVal('down'), ratePct: cmpVal('rate'), amortYears: cmpVal('years'), firstTimeBuyer: state.cmpPurpose !== 'invest' && !!cmpEl('ftb').checked } };
+    var btn = cmpEl('go');
+    btn.disabled = true;
+    sessionCheckPromise.then(function () { btn.disabled = false; if (state.isLoggedIn) { runCompare(); } else { showStep(7); } });
+  });
+  function cmpHex() {
+    var a = new Uint8Array(12);
+    (window.crypto || window.msCrypto).getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function cmpBox() { var b = document.getElementById('eval-compare-result'); if (!b) { b = document.createElement('div'); b.id = 'eval-compare-result'; resultsPanel.appendChild(b); } return b; }
+  function runCompare() {
+    var c = state.compare;
+    if (!c) { state.mode = 'compare'; showStep(20); return; }
+    wizard.style.display = 'none';
+    resultsPanel.classList.add('active');
+    var loading = document.getElementById('eval-loading');
+    if (!loading.getAttribute('data-orig')) loading.setAttribute('data-orig', loading.innerHTML);
+    loading.innerHTML = '<div class="spin"></div>Sending your comparison request. This takes about a minute&hellip;';
+    loading.style.display = '';
+    document.getElementById('eval-result').classList.remove('active');
+    var box = cmpBox();
+    box.style.display = 'none';
+    window.scrollTo({ top: resultsPanel.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+    var group = cmpHex();
+    var post = function (h, slot) {
+      return fetch('/api/home-evaluation', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        address: h.address, propertyType: h.propertyType, beds: h.beds, baths: h.baths, bathsFull: h.bathsFull, bathsHalf: h.bathsHalf, storeys: h.storeys,
+        condition: h.condition, upgrades: [], purpose: c.purpose,
+        finance: { downPct: c.finance.downPct, ratePct: c.finance.ratePct, amortYears: c.finance.amortYears, firstTimeBuyer: c.finance.firstTimeBuyer, price: h.price, condoFeeMonthly: h.condoFeeMonthly, rentMonthly: h.rentMonthly },
+        compareGroup: group, compareSlot: slot, consentMarketing: state.consentMarketing
+      }) }).then(function (r) {
+        if (r.status === 401) { window.location.href = '/vow-access?redirect=' + encodeURIComponent(window.location.pathname); throw new Error('auth'); }
+        if (!r.ok) throw new Error('valuation');
+        return r.json();
+      });
+    };
+    Promise.all([post(c.homes[0], 'A'), post(c.homes[1], 'B')])
+      .then(function () {
+        return fetch('/api/home-valuation/compare', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ group: group, purpose: c.purpose, finance: c.finance, homes: c.homes.map(function (h) { return { price: h.price, condoFeeMonthly: h.condoFeeMonthly, rentMonthly: h.rentMonthly }; }) }) });
+      })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        loading.style.display = 'none';
+        if (!res.ok || !res.d || !res.d.received) throw new Error('compare');
+        renderCompareReceived(res.d, box);
+        box.style.display = '';
+      })
+      .catch(function (e) {
+        if (e && e.message === 'auth') return;
+        loading.style.display = 'none';
+        box.style.display = '';
+        box.innerHTML = '<div class="eval-section"><p class="eval-rationale">Something went wrong while comparing these homes. Please try again in a moment, or book a consultation and Narges will prepare the comparison with you.</p><div class="eval-cta-row"><a class="primary" href="/consultation?topic=property-valuation-roi" target="_blank" rel="noopener">Book a Free Consultation</a></div></div>';
+      });
+  }
+
+  // Comparison request received (2026-09-14): Narges reviews it and emails the report within 24 hours.
+  function renderCompareReceived(d, box) {
+    box.innerHTML = '<div class="eval-section">'
+      + '<p style="font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#6e6e73;margin:0 0 8px 0;">Request received</p>'
+      + '<p style="font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-0.01em;text-transform:none;color:#1d1d1f;margin:0 0 12px 0;">Thank you. Your comparison is being prepared.</p>'
+      + '<p class="eval-rationale">We have received your request to compare <strong>' + escapeHtmlClient(d.addressA || 'Home A') + '</strong> and <strong>' + escapeHtmlClient(d.addressB || 'Home B') + '</strong>.</p>'
+      + '<p class="eval-rationale">Narges and our team are going through both homes&rsquo; full MLS&reg; records, including their price history and how many times each has been listed before. Your completed comparison report will be emailed to <strong>' + escapeHtmlClient(d.email || 'you') + '</strong> within 24 hours.</p>'
+      + '<p class="eval-rationale">A confirmation is on its way to your inbox, and the report will also appear in your Client Portal once it is ready.</p>'
+      + '<div class="eval-cta-row"><a class="primary" href="/client-portal">Go to My Client Portal</a></div>'
+      + '</div>';
+  }
+
+  function prepareNumbersStep() {
+    var p = state.purpose || 'own';
+    var buy = p === 'live' || p === 'invest';
+    document.getElementById('eval-num-own').style.display = buy ? 'none' : '';
+    document.getElementById('eval-num-buy').style.display = buy ? '' : 'none';
+    document.getElementById('eval-num-title').textContent = buy ? 'Your numbers' : 'One more thing (optional)';
+    document.getElementById('eval-num-hint').textContent = buy ? 'Leave anything blank and we use sensible defaults. Narges can refine them with you.' : 'Share what you paid and your report shows how much your home has gained. Skip it if you prefer.';
+    document.getElementById('eval-fin-rent-wrap').style.display = p === 'invest' ? '' : 'none';
+    document.getElementById('eval-fin-ftb-wrap').style.display = p === 'live' ? '' : 'none';
+    document.getElementById('eval-fin-condo-wrap').style.visibility = state.propertyType === 'condo' ? 'visible' : 'hidden';
+  }
+  function collectFinance() {
+    var v = function (el) { return el && el.value !== '' ? el.value : null; };
+    var p = state.purpose || 'own';
+    if (p === 'own') return { purchasePrice: v(document.getElementById('eval-own-price')), purchaseYear: v(document.getElementById('eval-own-year')) };
+    return {
+      price: v(document.getElementById('eval-fin-price')), downPct: v(document.getElementById('eval-fin-down')), ratePct: v(document.getElementById('eval-fin-rate')), amortYears: v(document.getElementById('eval-fin-years')),
+      condoFeeMonthly: state.propertyType === 'condo' ? v(document.getElementById('eval-fin-condo')) : null,
+      rentMonthly: p === 'invest' ? v(document.getElementById('eval-fin-rent')) : null,
+      firstTimeBuyer: p === 'live' && !!document.getElementById('eval-fin-ftb').checked
+    };
+  }
+  var next6 = document.getElementById('next-6');
+  next6.addEventListener('click', function () {
+    state.finance = collectFinance();
+    next6.disabled = true;
+    sessionCheckPromise.then(function () {
+      next6.disabled = false;
+      if (state.isLoggedIn) { runEvaluation(); } else { showStep(7); }
+    });
+  });
+
+  // Buyer / investor numbers and owner equity on the results page (2026-09-11).
+  function renderReturns(est) {
+    var r = est && est.returns;
+    var eq = est && est.ownerEquity;
+    var anchor = document.getElementById('eval-comps-section');
+    if (!anchor) return;
+    var sec = document.getElementById('eval-returns-section');
+    if (!sec) { sec = document.createElement('div'); sec.className = 'eval-section'; sec.id = 'eval-returns-section'; anchor.parentNode.insertBefore(sec, anchor); }
+    if (!r && !eq) { sec.style.display = 'none'; sec.innerHTML = ''; return; }
+    sec.style.display = '';
+    var money = function (n) { return n == null ? '&mdash;' : (n < 0 ? '&minus;' : '') + fmtMoney(Math.abs(n)); };
+    var box = function (rows) {
+      return '<div style="border:1px solid #e5e5ea;border-radius:14px;overflow:hidden;margin-bottom:12px;background:#fff;">' + rows.map(function (p, i) {
+        return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 14px;font-size:13.5px;' + (i ? 'border-top:1px solid #f0f0f2;' : '') + (p[2] ? 'font-weight:600;color:#1d1d1f;' : 'color:#3a3a3c;') + '"><span>' + p[0] + '</span><span style="font-variant-numeric:tabular-nums;white-space:nowrap;' + (p[3] ? 'color:#b0413e;' : '') + '">' + p[1] + '</span></div>';
+      }).join('') + '</div>';
+    };
+    var html = '';
+    if (eq) {
+      html += '<h3>What Your Home Has Gained</h3><p class="eval-rationale">Bought in ' + eq.purchaseYear + ' for ' + fmtMoney(eq.purchasePrice) + ', your home is estimated to be worth ' + fmtMoney(eq.value) + ' today, ' + (eq.gain >= 0 ? 'up ' : 'down ') + fmtMoney(Math.abs(eq.gain)) + ' (' + eq.gainPct + '%), about ' + eq.annualizedPct + '% a year.</p>';
+    }
+    if (r && r.unavailable) {
+      html += '<h3>The Numbers for Buying It</h3><p class="eval-rationale">' + escapeHtmlClient(r.reason || '') + '</p>';
+    } else if (r) {
+      var a = r.assumptions || {};
+      var invest = r.purpose === 'invest';
+      var c = r.cashToClose, m = r.monthly;
+      html += '<h3>' + (invest ? 'Investment Returns' : 'The Numbers for Buying It') + '</h3>';
+      var basis = 'Based on ' + fmtMoney(r.price) + ' (' + escapeHtmlClient(r.priceSource || '') + ')';
+      if (r.valuation && r.valuation.gapPct != null) basis += '. Asking is ' + (r.valuation.gapPct === 0 ? 'right at' : Math.abs(r.valuation.gapPct) + '% ' + (r.valuation.gapPct > 0 ? 'above' : 'below')) + ' our most-likely value of ' + fmtMoney(r.valuation.mostLikely);
+      html += '<p style="font-size:12.5px;color:#6e6e73;margin:-4px 0 10px 0;">' + basis + '.</p>';
+      if (invest && r.investment) {
+        var iv = r.investment;
+        html += box([
+          ['Estimated rent', fmtMoney(r.rent.monthly) + '/mo'],
+          ['Monthly cash flow', money(iv.cashFlowMonthly) + '/mo', true, iv.cashFlowMonthly < 0],
+          ['Cap rate', iv.capRatePct + '%'],
+          ['Cash-on-cash return', (iv.cashOnCashPct == null ? '&mdash;' : iv.cashOnCashPct + '%'), false, iv.cashOnCashPct < 0],
+          ['Rent needed to break even', fmtMoney(iv.breakEvenRent) + '/mo'],
+          ['Down payment needed to break even', iv.breakEvenDownPct != null ? iv.breakEvenDownPct + '%' : 'not reachable at this rent']
+        ]);
+        if (r.rent.detail) html += '<p style="font-size:12px;color:#8a8a8f;margin:-4px 0 10px 0;">' + escapeHtmlClient(r.rent.detail) + '</p>';
+      }
+      var crows = [['Cash needed to close', fmtMoney(c.total), true], ['Down payment (' + a.downPct + '%)', fmtMoney(c.downPayment)], ['Land transfer tax' + (c.firstTimeBuyerRefund ? ' after first-time buyer refund' : ''), fmtMoney(c.landTransferTax - c.firstTimeBuyerRefund)]];
+      if (c.pstOnCmhc) crows.push(['Sales tax on mortgage insurance', fmtMoney(c.pstOnCmhc)]);
+      crows.push(['Legal, title and inspection', fmtMoney(c.closingCosts)]);
+      html += box(crows);
+      var mrows = [['Monthly cost of owning', fmtMoney(m.total) + '/mo', true], ['Mortgage (' + a.ratePct + '%, ' + a.amortYears + ' years)', fmtMoney(m.mortgage)]];
+      if (m.tax) mrows.push(['Property tax', fmtMoney(m.tax)]);
+      mrows.push(['Insurance', fmtMoney(m.insurance)]);
+      mrows.push(['Maintenance', fmtMoney(m.maintenance)]);
+      if (m.condoFee) mrows.push(['Condo fee', fmtMoney(m.condoFee)]);
+      if (m.utilities) mrows.push(['Utilities', fmtMoney(m.utilities)]);
+      html += box(mrows);
+      if (r.ownVsRent) html += '<p class="eval-rationale">Renting a similar home nearby costs about ' + fmtMoney(r.ownVsRent.rentMonthly) + ' a month. Owning costs ' + (r.ownVsRent.difference >= 0 ? fmtMoney(r.ownVsRent.difference) + ' more' : fmtMoney(-r.ownVsRent.difference) + ' less') + ' a month, but about ' + fmtMoney(r.ownVsRent.principalShare) + ' of each payment in the first year pays down your mortgage.</p>';
+      var mid = (r.scenarios || [])[1];
+      if (mid) html += '<p class="eval-rationale">After ' + a.holdYears + ' years at ' + mid.growthPct + '% yearly price growth, selling would leave about ' + money(mid.equityAfterSale) + ' after the mortgage and selling costs' + (invest && mid.annualizedPct != null ? ', a yearly return of ' + mid.annualizedPct + '% on the cash you put in' : '') + '. Your report shows flat and strong growth too.</p>';
+      (r.notes || []).forEach(function (n) { html += '<p style="font-size:12.5px;color:#8a6d1a;margin:0 0 6px 0;">' + escapeHtmlClient(n) + '</p>'; });
+      html += '<p style="font-size:11.5px;color:#8a8a8f;margin:8px 0 0 0;">Estimates for illustration only, not financial, tax or legal advice. Narges can walk you through the numbers.</p>';
+    }
+    sec.innerHTML = html;
+  }
+
+  function renderEngineExtras(est, data) {
+    var eng = est.engine || null;
+    var rangeEl = document.getElementById('eval-range');
+    var sub = document.getElementById('eval-range-sub');
+    if (!sub) { sub = document.createElement('div'); sub.id = 'eval-range-sub'; sub.style.cssText = 'font-size:14px;color:#6e6e73;margin-top:8px;'; rangeEl.parentNode.insertBefore(sub, rangeEl.nextSibling); }
+    var act = document.getElementById('eval-activity');
+    if (!act) { act = document.createElement('div'); act.id = 'eval-activity'; act.style.cssText = 'font-size:13px;color:#6e6e73;margin-top:12px;line-height:1.55;max-width:560px;margin-left:auto;margin-right:auto;'; sub.parentNode.insertBefore(act, sub.nextSibling); }
+    if (eng && eng.mostLikely != null && est.estimateLow && est.estimateHigh && !est.withheld) {
+      rangeEl.textContent = fmtMoney(eng.mostLikely);
+      sub.textContent = 'Most-likely value · estimated range ' + fmtMoney(est.estimateLow) + ' – ' + fmtMoney(est.estimateHigh);
+    } else { sub.textContent = ''; }
+    act.textContent = (eng && eng.activity && eng.activity.sentence) ? eng.activity.sentence : '';
+    var compsSec = document.getElementById('eval-comps-section');
+    var soldSec = document.getElementById('eval-sold-section');
+    if (!soldSec) { soldSec = document.createElement('div'); soldSec.className = 'eval-section'; soldSec.id = 'eval-sold-section'; compsSec.parentNode.insertBefore(soldSec, compsSec); }
+    var comps = (data && data.vowAuthenticated && !est.withheld && eng && eng.comps) ? eng.comps : [];
+    if (!comps.length) { soldSec.style.display = 'none'; soldSec.innerHTML = ''; return; }
+    soldSec.style.display = '';
+    soldSec.innerHTML = '<h3>Sold Homes Behind This Estimate</h3><p style="font-size:12.5px;color:#8a8a8f;margin:-6px 0 12px 0;">Verified closed sales, adjusted toward your home. The strongest matches carry the most weight.</p>' + comps.map(function (c) {
+      var price = c.closePrice ? '$' + Math.round(c.closePrice).toLocaleString() : '';
+      var img = c.photo ? '<img src="' + escapeHtmlClient(c.photo) + '" alt="" loading="lazy" style="width:96px;height:72px;object-fit:cover;border-radius:8px;flex:none;" />' : '';
+      var line = (c.matchLabel || '') + (c.similarity != null ? ' (' + Math.round(c.similarity) + '/100)' : '') + (c.why ? ' · ' + c.why : '');
+      return '<div style="display:flex;gap:14px;align-items:flex-start;padding:14px;border:1px solid #e5e5ea;border-radius:14px;margin-bottom:10px;background:#fff;">' + img
+        + '<div style="min-width:0;"><div style="font-weight:600;font-size:15px;color:#1d1d1f;">' + escapeHtmlClient(price) + ' <span style="font-weight:500;color:#6e6e73;">sold</span></div>'
+        // ADMIN-REDESIGN-A:BEGIN eval-page-sold
+        + '<div style="font-size:13.5px;color:#1d1d1f;">' + (c.mlsId ? '<a href="/search?mlsId=' + encodeURIComponent(c.mlsId) + (c.id ? '&amp;mls=' + encodeURIComponent(c.id) : '') + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-decoration-color:#d2d2d7;text-underline-offset:3px;">' + escapeHtmlClient(c.address || '') + '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;"> (opens on ottawaidealhomes.ca)</span></a> <span style="color:#6e6e73;font-size:12px;">MLS&reg; ' + escapeHtmlClient(String(c.id || '')) + '</span>' : escapeHtmlClient(c.address || '')) + '</div>'
+        // ADMIN-REDESIGN-A:END eval-page-sold
+        + '<div style="font-size:12.5px;color:#6e6e73;margin-top:3px;">' + escapeHtmlClient(line) + '</div>'
+        + (c.weightShare ? '<div style="font-size:12.5px;color:#8a8a8f;margin-top:2px;">Carries ' + c.weightShare + '% of the estimate</div>' : '')
+        + '</div></div>';
+    }).join('');
+  }
+
+  function renderComps(comps) {
+    var section = document.getElementById('eval-comps-section');
+    var grid = document.getElementById('eval-comps-grid');
+    if (!comps || !comps.length) { section.style.display = 'none'; return; }
+    section.style.display = '';
+    grid.innerHTML = comps.map(function (l, idx) {
+      var img = l.photo ? '<img src="' + escapeHtmlClient(l.photo) + '" alt="" loading="lazy" />' : '<div class="lc-photo-placeholder"></div>';
+      var badge = window.__getTopBadge ? window.__getTopBadge(l) : null;
+      var badgeHtml = badge ? '<span class="lc-badge" style="' + window.__badgeStyle(badge) + '">' + escapeHtmlClient(badge.label) + '</span>' : '';
+      var price = l.price ? '$' + Math.round(l.price).toLocaleString() : '';
+      var meta = [];
+      if (l.lotLabel) { meta.push(l.lotLabel); if (l.distanceKm != null) meta.push(l.distanceKm + ' km away'); }
+      if (l.beds) meta.push(l.beds + ' bd');
+      if (l.baths) meta.push(l.baths + ' ba');
+      var addr = l.address || l.city || '';
+      return '<div class="listing-card" data-idx="' + idx + '" role="button" tabindex="0"><div class="lc-photo-wrap">' + img + badgeHtml + '</div><div class="lc-body">'
+        + '<p class="lc-price">' + escapeHtmlClient(price) + '</p>'
+        // ADMIN-REDESIGN-A:BEGIN eval-page-card
+        + '<p class="lc-addr">' + (l.mlsId ? '<a class="lc-addr-link" href="/search?mlsId=' + encodeURIComponent(l.mlsId) + (l.id ? '&amp;mls=' + encodeURIComponent(l.id) : '') + '" onclick="if (window.__openListingModal) event.preventDefault()" style="color:inherit;text-decoration:underline;text-decoration-color:#d2d2d7;text-underline-offset:3px;">' + escapeHtmlClient(addr) + '</a>' : escapeHtmlClient(addr)) + '</p>'
+        + (l.id ? '<p class="lc-meta lc-mls">MLS&reg; ' + escapeHtmlClient(String(l.id)) + '</p>' : '')
+        // ADMIN-REDESIGN-A:END eval-page-card
+        + '<p class="lc-meta">' + escapeHtmlClient(meta.join(' · ')) + '</p>'
+        + '</div></div>';
+    }).join('');
+    Array.prototype.slice.call(grid.querySelectorAll('.listing-card')).forEach(function (card) {
+      card.addEventListener('click', function () {
+        var idx = parseInt(card.getAttribute('data-idx'), 10);
+        if (window.__openListingModal) window.__openListingModal(comps[idx]);
+      });
+    });
+  }
+
+  function runEvaluation() {
+    wizard.style.display = 'none';
+    var cmpB0 = document.getElementById('eval-compare-result'); if (cmpB0) cmpB0.style.display = 'none';
+    var ld0 = document.getElementById('eval-loading'); if (ld0 && ld0.getAttribute('data-orig')) ld0.innerHTML = ld0.getAttribute('data-orig');
+    resultsPanel.classList.add('active');
+    document.getElementById('eval-loading').style.display = '';
+    document.getElementById('eval-result').classList.remove('active');
+    window.scrollTo({ top: resultsPanel.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+
+    // VOW-HYGIENE:BEGIN he-fetch-page
+    fetch('/api/home-evaluation', {
+      method: 'POST',
+      headers: state.leadToken ? { 'content-type': 'application/json', 'x-oih-lead-token': state.leadToken } : { 'content-type': 'application/json' },
+    // VOW-HYGIENE:END he-fetch-page
+      body: JSON.stringify({
+        address: state.address,
+        area: state.addressArea,
+        propertyType: state.propertyType,
+        beds: isLandMode() ? null : state.beds,
+        baths: isLandMode() ? null : state.baths,
+        bathsFull: isLandMode() ? null : (state.bathsFull || null),
+        bathsHalf: isLandMode() ? null : (state.bathsHalf || '0'),
+        storeys: isLandMode() ? null : (state.storeys || null),
+        sqft: state.sqft || null,
+        yearBuilt: state.yearBuilt || null,
+        lotSize: state.lotSize || null,
+        condition: state.condition || null,
+        upgrades: state.upgrades,
+        basement: state.basement || null,
+        landDetails: isLandMode() ? {
+          frontageFt: state.landFrontage || null, depthFt: state.landDepth || null,
+          lotArea: state.landArea || null, lotAreaUnits: state.landAreaUnits || 'sqft',
+          zoning: state.landZoning || null, services: state.landServices || null,
+          structure: state.landStructure || null, severance: state.landSeverance || null,
+          notes: state.landNotes || null
+        } : null,
+        purpose: isLandMode() ? 'own' : (state.purpose || 'own'),
+        finance: isLandMode() ? null : (state.finance || null),
+        consentMarketing: state.consentMarketing
+      })
+    })
+      .then(function (r) {
+        if (r.status === 401) { window.location.href = '/vow-access?redirect=' + encodeURIComponent(window.location.pathname); throw new Error('not_authenticated'); }
+        if (!r.ok) throw new Error('bad status');
+        return r.json();
+      })
+      .then(function (data) {
+        document.getElementById('eval-loading').style.display = 'none';
+        if (data.pendingVerification) {
+          document.getElementById('eval-pending-email').textContent = data.email || '';
+          // VOW-HYGIENE:BEGIN he-pending-page-js
+          document.getElementById('eval-pending').style.display = ''; if (window.__oihVerify) window.__oihVerify.homeEval(document.getElementById('eval-pending-verify'), document.getElementById('eval-pending'), data);
+          // VOW-HYGIENE:END he-pending-page-js
+          return;
+        }
+        // A returning, already-signed-in visitor lands directly on their Client Portal — this IS
+        // the "lands on his client page" flow, rather than a fresh signup's email-confirm gate.
+        if (data.portalUrl) {
+          window.location.href = data.portalUrl;
+          return;
+        }
+        document.getElementById('eval-result').classList.add('active');
+        var est = data.estimate || {};
+        document.getElementById('eval-result-address').textContent = state.address;
+        if (est.estimateLow && est.estimateHigh) {
+          document.getElementById('eval-range').textContent = fmtMoney(est.estimateLow) + ' – ' + fmtMoney(est.estimateHigh);
+        } else {
+          document.getElementById('eval-range').textContent = est.withheld ? 'No estimate yet — see why below' : 'Estimate unavailable';
+        }
+        document.getElementById('eval-confidence').textContent = (est.engine && est.engine.confidenceScore != null) ? (est.engine.confidenceBand + ' confidence · ' + est.engine.confidenceScore + '/100') : ((est.confidence || 'low') + ' confidence');
+        try { renderEngineExtras(est, data); } catch (e) {}
+        try { renderReturns(est); } catch (e) {}
+        document.getElementById('eval-rationale').textContent = est.rationale || '';
+        var factorsSection = document.getElementById('eval-factors-section');
+        if (est.keyFactors && est.keyFactors.length) {
+          document.getElementById('eval-factors').innerHTML = est.keyFactors.map(function (f) { return '<li>' + escapeHtmlClient(f) + '</li>'; }).join('');
+          factorsSection.style.display = '';
+        } else {
+          factorsSection.style.display = 'none';
+        }
+        renderComps(data.comps);
+        var vowBanner = document.getElementById('eval-vow-banner');
+        if (data.vowAuthenticated) {
+          vowBanner.className = 'eval-vow-banner unlocked';
+          vowBanner.innerHTML = (data.soldComps && data.soldComps.length)
+            ? ('✓ Backed by ' + data.soldComps.length + ' verified sold price' + (data.soldComps.length === 1 ? '' : 's') + ' (real closed transactions, not asking prices).')
+            : 'You’re signed in for sold-price access — no matching sold comparables were found nearby for this search.';
+        } else {
+          vowBanner.className = 'eval-vow-banner locked';
+          vowBanner.innerHTML = 'Want more accuracy? <a href="/vow-access?redirect=' + encodeURIComponent(window.location.pathname) + '">Sign in free</a> to unlock verified sold prices for this estimate.';
+        }
+        vowBanner.style.display = '';
+      })
+      .catch(function () {
+        document.getElementById('eval-loading').style.display = 'none';
+        document.getElementById('eval-result').classList.add('active');
+        document.getElementById('eval-range').textContent = 'Estimate unavailable';
+        document.getElementById('eval-confidence').textContent = '';
+        document.getElementById('eval-rationale').textContent = "Something went wrong generating your estimate. Narges has been sent your details and will follow up directly with a full evaluation.";
+        try { var rl = []; if (state.address) rl.push('Address: ' + state.address); if (state.propertyTypeLabel || state.propertyType) rl.push('Type: ' + (state.propertyTypeLabel || state.propertyType)); if (state.beds) rl.push('Beds: ' + state.beds); if (state.baths) rl.push('Baths: ' + state.baths); if (state.sqft) rl.push('Sqft: ' + state.sqft); if (state.yearBuilt) rl.push('Year built: ' + state.yearBuilt); if (state.lotSize) rl.push('Lot: ' + state.lotSize); if (state.conditionLabel || state.condition) rl.push('Condition: ' + (state.conditionLabel || state.condition)); if (state.basementLabel || state.basement) rl.push('Basement: ' + (state.basementLabel || state.basement)); if (state.upgrades && state.upgrades.length) rl.push('Updates: ' + state.upgrades.join(', ')); if (rl.length) { var rb = document.getElementById('eval-factors-section'); if (rb) { rb.innerHTML = '<p style="font-weight:600;margin:16px 0 6px">Your answers, so nothing is lost:</p><p style="color:#6e6e73;line-height:1.7">' + rl.map(function (x) { return escapeHtmlClient(x); }).join('<br>') + '</p>'; rb.style.display = ''; } } } catch (e) {}
+        document.getElementById('eval-comps-section').style.display = 'none';
+        document.getElementById('eval-vow-banner').style.display = 'none';
+      });
+  }
+
+  showStep(1);
+})();
+</script>
+<script>
+(function () {
+  var overlay = document.getElementById('lm-overlay');
+  if (!overlay) return;
+  var current = null;
+  var photos = [];
+  var galleryIdx = 0;
+
+  function fmtMoney(n) {
+    if (n === null || n === undefined || !isFinite(n)) return '—';
+    return '$' + Math.round(n).toLocaleString('en-CA');
+  }
+  function escHtml(s) {
+    var div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
+  }
+
+  // Status badges — single shared implementation (exposed via window so both /search's and
+  // HAI's own card-rendering code can use it, same pattern as window.__openListingModal below).
+  // Derived from real MLS field population checked 2026-08-17: mls.statusText ("New"/"Price
+  // Change"/"Extension"), originalListPrice vs listPrice (more precise than statusText alone for
+  // detecting an actual price drop), and virtualTourUrl presence. mls.status itself is always
+  // "Active" for us since fetchSimplyRetsListings() only ever requests status=Active listings.
+  function getListingBadges(l) {
+    // VOW-CONTRACT-DATE:BEGIN popup-badges
+    var lmBadgeSt = String(l.status || '').toLowerCase();
+    var lmBadgeCond = lmIsConditionalRecord(l);
+    if ((lmBadgeCond || lmBadgeSt === 'sold' || lmBadgeSt === 'closed') && l.statusText !== 'Sold' && l.statusText !== 'Leased') {
+      var lmBadgeCopy = (typeof LM_GATE_COPY === 'object' && LM_GATE_COPY) || { badge_conditional: 'Conditional', leased: 'Leased', sold: 'Sold' };
+      var lmBadgeLabel = lmBadgeCond ? lmBadgeCopy.badge_conditional : ((l.listingType === 'RNT' || l.listingType === 'CLE') ? lmBadgeCopy.leased : lmBadgeCopy.sold);
+      return [{ key: 'sold', label: lmBadgeLabel, bg: '#1d1d1f', color: '#ffffff' }];
+    }
+    // VOW-CONTRACT-DATE:END popup-badges
+    var badges = [];
+    // Sold/Leased is a standalone terminal state (VOW sold-comps results, 2026-08-17) — none of
+    // the active-listing badges below apply, and it must never fall through to the "Active"
+    // fallback at the bottom, which would be actively wrong on a home that's already sold.
+    if (l.statusText === 'Sold' || l.statusText === 'Leased') {
+      badges.push({ key: 'sold', label: l.statusText, bg: '#1d1d1f', color: '#ffffff' });
+      return badges;
+    }
+    if (l.originalListPrice && l.price && l.originalListPrice > l.price) {
+      badges.push({ key: 'reduced', label: 'Price Reduced', bg: '#a8402b', color: '#ffffff' });
+    } else if (l.statusText === 'Price Change') {
+      badges.push({ key: 'changed', label: 'Price Change', bg: '#6e6e73', color: '#ffffff' });
+    }
+    if (l.statusText === 'New') badges.push({ key: 'new', label: 'New', bg: '#1d1d1f', color: '#ffffff' });
+    if (l.statusText === 'Extension') badges.push({ key: 'extended', label: 'Extended', bg: '#6e6e73', color: '#ffffff' });
+    if (l.virtualTourUrl) badges.push({ key: 'tour', label: 'Virtual Tour', bg: '#ffffff', color: '#1d1d1f', outline: true });
+    badges.push({ key: 'active', label: 'Active', bg: '#1a8f4c', color: '#ffffff' });
+    return badges;
+  }
+  var CARD_BADGE_PRIORITY = ['reduced', 'new', 'changed', 'tour', 'extended', 'active'];
+  function getTopBadge(l) {
+    var all = getListingBadges(l);
+    for (var i = 0; i < CARD_BADGE_PRIORITY.length; i++) {
+      for (var j = 0; j < all.length; j++) {
+        if (all[j].key === CARD_BADGE_PRIORITY[i]) return all[j];
+      }
+    }
+    return all[all.length - 1];
+  }
+  function badgeStyle(b) {
+    return 'background:' + b.bg + ';color:' + b.color + (b.outline ? ';border:1px solid ' + b.color : '');
+  }
+  window.__getListingBadges = getListingBadges;
+  window.__getTopBadge = getTopBadge;
+  window.__badgeStyle = badgeStyle;
+
+  function renderGallery() {
+    var img = document.getElementById('lm-gallery-img');
+    var count = document.getElementById('lm-gallery-count');
+    var thumbs = document.getElementById('lm-thumbs');
+    var prevBtn = document.getElementById('lm-gallery-prev');
+    var nextBtn = document.getElementById('lm-gallery-next');
+    if (!photos.length) {
+      img.style.display = 'none';
+      count.textContent = '';
+      thumbs.innerHTML = '';
+      prevBtn.style.display = 'none';
+      nextBtn.style.display = 'none';
+      return;
+    }
+    img.style.display = '';
+    img.src = photos[galleryIdx];
+    img.alt = '';
+    count.textContent = (galleryIdx + 1) + ' / ' + photos.length;
+    var showNav = photos.length > 1;
+    prevBtn.style.display = showNav ? '' : 'none';
+    nextBtn.style.display = showNav ? '' : 'none';
+    thumbs.style.display = showNav ? '' : 'none';
+    if (showNav) {
+      thumbs.innerHTML = photos.map(function (p, i) {
+        return '<img src="' + escHtml(p) + '" data-i="' + i + '" class="' + (i === galleryIdx ? 'active' : '') + '" loading="lazy" alt="" />';
+      }).join('');
+      Array.prototype.slice.call(thumbs.querySelectorAll('img')).forEach(function (t) {
+        t.addEventListener('click', function () {
+          galleryIdx = parseInt(t.getAttribute('data-i'), 10);
+          renderGallery();
+        });
+      });
+    }
+  }
+
+  document.getElementById('lm-gallery-prev').addEventListener('click', function () {
+    if (!photos.length) return;
+    galleryIdx = (galleryIdx - 1 + photos.length) % photos.length;
+    renderGallery();
+  });
+  document.getElementById('lm-gallery-next').addEventListener('click', function () {
+    if (!photos.length) return;
+    galleryIdx = (galleryIdx + 1) % photos.length;
+    renderGallery();
+  });
+
+  function periodicRate(annualRate, paymentsPerYear) {
+    var semiAnnualRate = annualRate / 2;
+    return Math.pow(1 + semiAnnualRate, 2 / paymentsPerYear) - 1;
+  }
+  function paymentAmount(principal, i, n) {
+    if (n <= 0) return 0;
+    if (i === 0) return principal / n;
+    return principal * i / (1 - Math.pow(1 + i, -n));
+  }
+  function calcMortgage() {
+    var priceEl = document.getElementById('lm-mortgage-price');
+    var downEl = document.getElementById('lm-mortgage-down');
+    var price = parseFloat(priceEl.value) || 0;
+    var down = parseFloat(downEl.value) || 0;
+    if (down > price) { down = price; downEl.value = price; }
+    if (down < 0) { down = 0; downEl.value = 0; }
+    var downPercent = price > 0 ? (down / price) * 100 : 0;
+    var principal = Math.max(0, price - down);
+    var cmhc = 0;
+    if (price > 0 && downPercent < 20 && principal > 0) {
+      var premiumRate = downPercent >= 15 ? 0.028 : (downPercent >= 10 ? 0.031 : 0.04);
+      cmhc = principal * premiumRate;
+    }
+    var financed = principal + cmhc;
+    var annualRate = (parseFloat(document.getElementById('lm-mortgage-rate').value) || 0) / 100;
+    var years = parseInt(document.getElementById('lm-mortgage-amort').value, 10) || 25;
+    var i = periodicRate(annualRate, 12);
+    var payment = paymentAmount(financed, i, years * 12);
+    document.getElementById('lm-mortgage-payment').textContent = fmtMoney(payment);
+    document.getElementById('lm-mortgage-down-pct').textContent = (Math.round(downPercent * 10) / 10) + '% down';
+    document.getElementById('lm-mortgage-cmhc').textContent = cmhc > 0 ? (fmtMoney(cmhc) + ' added to principal') : 'Not required';
+    var link = document.getElementById('lm-mortgage-full-link');
+    link.href = '/mortgage-calculator?price=' + Math.round(price) + '&down=' + Math.round(down) + '&rate=' + encodeURIComponent(document.getElementById('lm-mortgage-rate').value) + '&years=' + years;
+  }
+  ['lm-mortgage-price', 'lm-mortgage-down', 'lm-mortgage-rate', 'lm-mortgage-amort'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', calcMortgage);
+    el.addEventListener('change', calcMortgage);
+  });
+
+  function openModal(listing) {
+    current = listing || {};
+    document.getElementById('lm-badges').innerHTML = getListingBadges(current).map(function (b) {
+      return '<span class="lm-badge" style="' + badgeStyle(b) + '">' + escHtml(b.label) + '</span>';
+    }).join('');
+    // Listing objects from /search and /api/chat only carry the single cover photo now (the
+    // full gallery isn't embedded in list responses — see simplifyListing()'s comment for why).
+    // Show that immediately, then fetch the real gallery in the background and swap it in once
+    // it arrives; the current !== listing check guards against the user having opened a
+    // different listing before this fetch resolves.
+    photos = current.photo ? [current.photo] : [];
+    galleryIdx = 0;
+    renderGallery();
+    if (current.mlsId) {
+      fetch('/search/api/listing-photos?mlsId=' + encodeURIComponent(current.mlsId))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (current !== listing) return;
+          if (data.photos && data.photos.length) {
+            photos = data.photos;
+            galleryIdx = 0;
+            renderGallery();
+          }
+        })
+        .catch(function () {});
+    }
+
+    document.getElementById('lm-price').textContent = current.price ? (fmtMoney(current.price) + (current.listingType === 'CLE' ? (current.price <= 150 ? '/sq ft/yr' : ' (as listed)') : '')) : 'Price upon request';
+    document.getElementById('lm-status').textContent = current.listingType === 'RNT' ? 'For Rent' : (current.listingType === 'CLE' ? 'For Lease' : 'For Sale');
+    document.getElementById('lm-address').textContent = current.address || '';
+    document.getElementById('lm-city').textContent = current.city || '';
+    document.getElementById('lm-mls').textContent = current.id ? ('MLS® ' + current.id) : '';
+
+    var stats = [];
+    if (current.beds) stats.push([current.beds, current.beds === 1 ? 'Bed' : 'Beds']);
+    if (current.baths) stats.push([current.baths, current.baths === 1 ? 'Bath' : 'Baths']);
+    if (current.sqft) stats.push([Math.round(current.sqft).toLocaleString(), 'Sqft']);
+    document.getElementById('lm-stats').innerHTML = stats.map(function (s) {
+      return '<div class="lm-stat"><span class="lm-stat-num">' + escHtml(s[0]) + '</span><span class="lm-stat-label">' + escHtml(s[1]) + '</span></div>';
+    }).join('');
+
+    var descSection = document.getElementById('lm-desc-section');
+    if (current.remarks) {
+      document.getElementById('lm-desc').textContent = current.remarks;
+      descSection.style.display = '';
+    } else {
+      descSection.style.display = 'none';
+    }
+
+    var facts = [];
+    if (current.style) facts.push(['Style', current.style]);
+    if (current.subTypeText) facts.push(['Type', current.subTypeText]);
+    if (current.parkingSpaces) facts.push(['Parking', current.parkingSpaces + (current.parkingSpaces === 1 ? ' space' : ' spaces')]);
+    if (current.heating) facts.push(['Heating', current.heating]);
+    if (current.cooling && current.cooling !== 'None') facts.push(['Cooling', current.cooling]);
+    if (current.basementText) facts.push(['Basement', current.basementText]);
+    if (current.garageText) facts.push(['Garage', current.garageText]);
+    if (current.fireplaceFeatures) facts.push(['Fireplace', /gas|wood|electric|propane|pellet|ethanol/i.test(current.fireplaceFeatures) ? current.fireplaceFeatures : 'Yes (' + String(current.fireplaceFeatures).toLowerCase() + ')']);
+    if (current.lotLabel) facts.push(['Lot Size', current.lotLabel]);
+    else if (current.lotSizeArea && !current.lotSource) facts.push(['Lot Size', Math.round(current.lotSizeArea).toLocaleString() + ' ' + (current.lotSizeUnits || 'sqft')]);
+    if (current.taxAnnualAmount) facts.push(['Annual Property Tax', fmtMoney(current.taxAnnualAmount) + (current.taxYear ? ' (' + current.taxYear + ')' : '')]);
+    if (current.condoFee) facts.push(['Condo Fee', fmtMoney(current.condoFee) + ' / month']);
+    if (current.settingLabels && current.settingLabels.length) facts.push(['Setting', current.settingLabels.join(', ')]);
+    if (current.neighbourhood) facts.push(['Neighbourhood', current.neighbourhood]);
+    if (current.inclusions) facts.push(['Included', current.inclusions, true]);
+    if (current.condoAmenities && current.condoAmenities !== 'None') facts.push(['Building Amenities', current.condoAmenities, true]);
+    var factsGrid = document.getElementById('lm-facts-grid');
+    var factsSection = document.getElementById('lm-facts-section');
+    if (facts.length) {
+      factsGrid.innerHTML = facts.map(function (f) {
+        return '<div class="lm-fact"' + (f[2] ? ' style="grid-column:1 / -1;"' : '') + '><span class="lm-fact-k">' + escHtml(f[0]) + '</span><span class="lm-fact-v">' + escHtml(f[1]) + '</span></div>';
+      }).join('');
+      factsSection.style.display = '';
+    } else {
+      factsSection.style.display = 'none';
+    }
+
+    var mortgageSection = document.getElementById('lm-mortgage-section');
+    if (current.listingType === 'RNT' || current.listingType === 'CLE' || !current.price) {
+      mortgageSection.style.display = 'none';
+    } else {
+      mortgageSection.style.display = '';
+      document.getElementById('lm-mortgage-price').value = Math.round(current.price);
+      document.getElementById('lm-mortgage-down').value = Math.round(current.price * 0.1);
+      calcMortgage();
+    }
+
+    document.getElementById('lm-form-section').style.display = 'none';
+    document.getElementById('lm-form').style.display = '';
+    document.getElementById('lm-form-sent').style.display = 'none';
+    document.getElementById('lm-form-err').style.display = 'none';
+    document.getElementById('lm-form-submit').disabled = false;
+    document.getElementById('lm-form').reset();
+
+    // VOW-LISTING-GATE:BEGIN modal-open
+    lmApplySoldState(current);
+    // VOW-LISTING-GATE:END modal-open
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('lm-close').addEventListener('click', closeModal);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('active')) closeModal();
+  });
+
+  function openForm(type) {
+    document.getElementById('lm-form-title').textContent = type;
+    document.getElementById('lm-form-type').value = type;
+    var propLabel = (current.address || 'Property') + (current.id ? ' (MLS# ' + current.id + ')' : '');
+    document.getElementById('lm-form-property').value = propLabel;
+    document.getElementById('lm-form-subject').value = type + ' — ' + (current.address || 'Property Inquiry');
+    var section = document.getElementById('lm-form-section');
+    section.style.display = '';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.getElementById('lm-btn-showing').addEventListener('click', function () { openForm('Schedule a Showing'); });
+  document.getElementById('lm-btn-info').addEventListener('click', function () { openForm('Request Information'); });
+
+  document.getElementById('lm-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (document.querySelector('.lm-honey').value) return; // bot honeypot
+    var errEl = document.getElementById('lm-form-err');
+    var submitBtn = document.getElementById('lm-form-submit');
+    errEl.style.display = 'none';
+    submitBtn.disabled = true;
+    var propLabel = document.getElementById('lm-form-property').value;
+    var typeLabel = document.getElementById('lm-form-type').value;
+    var userMessage = document.getElementById('lm-form-message').value.trim();
+    fetch('/api/inquiry', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        category: 'listing_inquiry',
+        name: document.getElementById('lm-form-name').value.trim(),
+        email: document.getElementById('lm-form-email').value.trim(),
+        phone: document.getElementById('lm-form-phone').value.trim(),
+        address: propLabel,
+        topic: typeLabel,
+        message: (typeLabel ? typeLabel + ' — ' : '') + (userMessage || '(no additional message)'),
+        consentMarketing: document.getElementById('lm-form-consent-marketing').checked,
+        // Full structured listing context, so the admin Inbox can show the actual property (photo,
+        // price, beds/baths, a real "View Listing" link) instead of just a flattened address
+        // string buried in the message text — this was previously missing entirely.
+        details: {
+          requestType: typeLabel,
+          mlsId: current.mlsId || null,
+          listingId: current.id || null,
+          address: current.address || null,
+          city: current.city || null,
+          price: current.price || null,
+          beds: current.beds || null,
+          baths: current.baths || null,
+          photo: current.photo || null
+        }
+      })
+    })
+      .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+      .then(function () {
+        document.getElementById('lm-form').style.display = 'none';
+        document.getElementById('lm-form-sent').style.display = '';
+      })
+      .catch(function () {
+        submitBtn.disabled = false;
+        errEl.style.display = '';
+      });
+  });
+
+  // VOW-LISTING-GATE:BEGIN modal-js
+  // Listing popup states (VOW gate, 2026-11-29; uiux spec A7): loading, active, sold signed out (sign-in card),
+  // sold signed in (sold header, sold price and date; no For Sale, showing, inquiry or mortgage calculator),
+  // password refresh, not in the feed, upstream error with Try again. __openListingByMlsId(mlsId, mls) is the
+  // /search?mlsId= deep link; __openListingGate(kind, info) opens the popup as one card.
+  var LM_GATE_COPY = {"loading":{"title":"Loading this home…"},"sign_in":{"eyebrow":"SOLD LISTING","title":"Sign in to see this sale","body":"Sold prices are available to clients with a free account. It takes a minute and it is free.","primary":"Sign in","secondary":"Create a free account","note":"You’ll come right back to this home.","link":"Search homes for sale"},"refresh":{"eyebrow":"SOLD LISTING","title":"Refresh your password to see this sale","body":"Sold prices need a password set within the last 90 days.","primary":"Refresh password","note":"You’ll come right back to this home.","link":"Search homes for sale"},"gone":{"title":"No longer available in the MLS® feed","body":"This listing has left the MLS® feed, so its details can’t be shown here anymore.","body_with_id":"MLS® {listingId} has left the feed, so its details can’t be shown here anymore.","primary":"Search homes for sale","link":"Ask Narges"},"error":{"title":"This home couldn’t load right now","body":"Check your connection and try again.","primary":"Try again","secondary":"Close"},"sold":"Sold","leased":"Leased","listed":"Listed {price}","sold_on":"Sold {date}","closes_on":"Closes {date}","leased_on":"Leased {date}","dom":"{n} days on market","facts_only_price":"Sold price: sign in to see it","vow_context":"Sign in to see the sold home you opened. You’ll come right back to it.","api_reason":"Sold prices are available to clients with a free account.","api_reason_refresh":"Sold prices need a password set within the last 90 days."};
+  // VOW-CONTRACT-DATE:BEGIN popup-copy
+  (function (u) { for (var k in u) { if (u[k] && typeof u[k] === 'object' && LM_GATE_COPY[k]) { for (var j in u[k]) LM_GATE_COPY[k][j] = u[k][j]; } else { LM_GATE_COPY[k] = u[k]; } } })({"loading":{"title":"Loading this home…"},"error":{"title":"This home couldn’t load right now","body":"Check your connection, then try again.","secondary":"Close"},"listed":"Listed {price}","sold_on":"Sold {date}","closes_on":"Closes {date}","leased_on":"Leased {date}","lease_starts":"Lease starts {date}","dom":"{n} days on market","dom_one":"1 day on market","conditional_on":"Conditional sale · {date}","conditional":"Conditional sale","badge_conditional":"Conditional","ask_about":"Ask about this home","request_info":"Request Information"});
+  function lmIsConditionalRecord(l) {
+    if (!l) return false;
+    var st = String(l.status || '').toLowerCase().split(' ').join('').split('_').join('');
+    var tx = String(l.statusText || '').toLowerCase();
+    if (st === 'closed' || tx === 'sold' || tx === 'leased') return false;
+    return !!l.conditional || st === 'pending' || st === 'activeundercontract' || st === 'conditional' || tx.indexOf('conditional') !== -1;
+  }
+  // VOW-CONTRACT-DATE:END popup-copy
+  var lmPanel = overlay.querySelector('.lm-panel');
+  var lmDeepLinked = false;
+  var lmLast = { mlsId: '', mls: '' };
+  var lmSeq = 0;
+  function lmIsClosed(l) {
+    if (!l) return false;
+    var st = String(l.statusText || '').toLowerCase();
+    // VOW-CONTRACT-DATE:BEGIN popup
+    return l.status === 'Closed' || st === 'sold' || st === 'leased' || !!l.soldHidden || (l.closePrice != null && l.closePrice !== 0) || l.closeDate != null || l.contractDate != null || String(l.status || '').toLowerCase() === 'sold' || lmIsConditionalRecord(l);
+    // VOW-CONTRACT-DATE:END popup
+  }
+  function lmSoldWord(l) {
+    var st = String(l.statusText || '').toLowerCase();
+    return (st === 'leased' || l.listingType === 'RNT' || l.listingType === 'CLE') ? LM_GATE_COPY.leased : LM_GATE_COPY.sold;
+  }
+  function lmDay(d) {
+    var dt = new Date(d);
+    if (!d || isNaN(dt.getTime())) return '';
+    // Feed dates are calendar dates at 00:00Z; read them in UTC or Ottawa shows the day before.
+    return dt.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function lmLocal(u) { return (typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/') ? u : ''; }
+  function lmReturnPath(l) {
+    if (l && l.mlsId) return '/search?mlsId=' + encodeURIComponent(l.mlsId);
+    if (lmLast.mlsId) return '/search?mlsId=' + encodeURIComponent(lmLast.mlsId);
+    return window.location.pathname + window.location.search;
+  }
+  function lmSignInUrl(kind, info) {
+    var u = lmLocal(info && info.signInUrl);
+    if (!u) u = '/vow-access?' + (kind === 'refresh' ? 'expired=1' : 'tab=signin') + '&redirect=' + encodeURIComponent(lmReturnPath(info && info.listing));
+    return u;
+  }
+  function lmCardHtml(kind, info) {
+    var c = LM_GATE_COPY[kind] || LM_GATE_COPY.error;
+    if (kind === 'loading') {
+      return '<div class="lm-skel lm-skel-photo"></div><div class="lm-skel"></div><div class="lm-skel lm-skel-short"></div><div class="lm-skel lm-skel-short"></div><p class="lm-sr" id="lm-sold-gate-title">' + escHtml(c.title) + '</p>';
+    }
+    var h = '';
+    if (kind === 'gone') h += '<svg class="lm-gate-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 22 L24 9 L40 22"/><path d="M12 19 V39 H36 V19"/><path d="M21 39 V29 H27 V39"/></svg>';
+    if (c.eyebrow) h += '<div class="lm-gate-eyebrow">' + escHtml(c.eyebrow) + '</div>';
+    h += '<h3 id="lm-sold-gate-title" tabindex="-1">' + escHtml(c.title) + '</h3>';
+    var body = c.body;
+    if (kind === 'gone' && info && info.mls) body = c.body_with_id.split('{listingId}').join(info.mls);
+    h += '<p>' + escHtml(body) + '</p><div class="lm-sold-gate-actions">';
+    if (kind === 'sign_in') {
+      var signIn = lmSignInUrl('sign_in', info);
+      h += '<a class="lm-sold-gate-primary" id="lm-sold-gate-primary" href="' + escHtml(signIn) + '">' + escHtml(c.primary) + '</a>';
+      h += '<a class="lm-sold-gate-secondary" id="lm-sold-gate-secondary" href="' + escHtml(signIn.split('tab=signin').join('tab=register')) + '">' + escHtml(c.secondary) + '</a>';
+    } else if (kind === 'refresh') {
+      h += '<a class="lm-sold-gate-primary" id="lm-sold-gate-primary" href="' + escHtml(lmSignInUrl('refresh', info)) + '">' + escHtml(c.primary) + '</a>';
+    } else if (kind === 'gone') {
+      h += '<a class="lm-sold-gate-primary" id="lm-sold-gate-primary" href="/search" data-lm-act="close">' + escHtml(c.primary) + '</a>';
+    } else {
+      h += '<button class="lm-sold-gate-primary" id="lm-sold-gate-primary" type="button" data-lm-act="retry">' + escHtml(c.primary) + '</button>';
+      h += '<button class="lm-sold-gate-secondary" id="lm-sold-gate-secondary" type="button" data-lm-act="close">' + escHtml(c.secondary) + '</button>';
+    }
+    h += '</div>';
+    if (c.note) h += '<p class="lm-gate-note">' + escHtml(c.note) + '</p>';
+    if (kind === 'sign_in' || kind === 'refresh') h += '<button class="lm-gate-text" id="lm-sold-gate-link" type="button" data-lm-act="close">' + escHtml(c.link) + '</button>';
+    if (kind === 'gone') h += '<a class="lm-gate-text" id="lm-sold-gate-link" href="/contact">' + escHtml(c.link) + '</a>';
+    return h;
+  }
+  function lmShowGate(kind, info) {
+    var box = document.getElementById('lm-sold-gate');
+    if (!box) return;
+    box.innerHTML = lmCardHtml(kind, info || {});
+    box.setAttribute('data-state', kind);
+    box.setAttribute('aria-busy', kind === 'loading' ? 'true' : 'false');
+    box.hidden = false;
+    var t = document.getElementById('lm-sold-gate-title');
+    if (t && kind !== 'loading' && t.focus) { try { t.focus({ preventScroll: true }); } catch (e) { /* older browsers */ } }
+  }
+  function lmHideGate() {
+    var box = document.getElementById('lm-sold-gate');
+    if (box) { box.hidden = true; box.innerHTML = ''; box.setAttribute('data-state', ''); }
+  }
+  function lmApplySoldState(l) {
+    // VOW-CONTRACT-DATE:BEGIN popup-cond-guard
+    if (l && lmIsConditionalRecord(l) && l.closePrice != null) l = Object.assign({}, l, { closePrice: null });
+    var lmShowBtn = document.getElementById('lm-btn-showing');
+    var lmInfoBtn = document.getElementById('lm-btn-info');
+    if (lmShowBtn) lmShowBtn.style.display = '';
+    if (lmInfoBtn) lmInfoBtn.textContent = LM_GATE_COPY.request_info;
+    // VOW-CONTRACT-DATE:END popup-cond-guard
+    if (lmPanel) lmPanel.classList.remove('lm-gate-only');
+    var cta = overlay.querySelector('.lm-cta-row');
+    var line = document.getElementById('lm-sold-line');
+    if (line) { line.hidden = true; line.textContent = ''; }
+    if (!lmIsClosed(l)) {
+      if (cta) cta.style.display = '';
+      lmHideGate();
+      return;
+    }
+    if (cta) cta.style.display = 'none';
+    var mortgage = document.getElementById('lm-mortgage-section');
+    var formSection = document.getElementById('lm-form-section');
+    if (mortgage) mortgage.style.display = 'none';
+    if (formSection) formSection.style.display = 'none';
+    var word = lmSoldWord(l);
+    var per = (l.listingType === 'RNT' || l.listingType === 'CLE') ? '/mo' : '';
+    document.getElementById('lm-status').textContent = word;
+    if (l.closePrice != null && l.closePrice > 0) {
+      document.getElementById('lm-price').textContent = word + ' ' + fmtMoney(l.closePrice) + per;
+      var bits = [];
+      var listed = l.originalListPrice || l.price;
+      if (listed && listed !== l.closePrice) bits.push(LM_GATE_COPY.listed.split('{price}').join(fmtMoney(listed) + per));
+      var d = l.closeDate || l.contractDate;
+      var day = lmDay(d);
+      // VOW-CONTRACT-DATE:BEGIN popup-lease-date
+      if (day) bits.push((word === LM_GATE_COPY.leased ? (new Date(d).getTime() > Date.now() ? LM_GATE_COPY.lease_starts : LM_GATE_COPY.leased_on) : new Date(d).getTime() > Date.now() ? LM_GATE_COPY.closes_on : LM_GATE_COPY.sold_on).split('{date}').join(day));
+      // VOW-CONTRACT-DATE:END popup-lease-date
+      // VOW-CONTRACT-DATE:BEGIN popup-dom
+      if (l.daysOnMarket) bits.push((l.daysOnMarket === 1 ? LM_GATE_COPY.dom_one : LM_GATE_COPY.dom).split('{n}').join(String(l.daysOnMarket)));
+      // VOW-CONTRACT-DATE:END popup-dom
+      if (line && bits.length) { line.textContent = bits.join(' · '); line.hidden = false; }
+      lmHideGate();
+    } else {
+      // VOW-CONTRACT-DATE:BEGIN popup-conditional
+      if (l.soldHidden) {
+        document.getElementById('lm-price').textContent = LM_GATE_COPY.facts_only_price;
+        lmShowGate('sign_in', { signInUrl: l.signInUrl, listing: l });
+      } else {
+        // Conditional deal: the list price stays public, the agreed price never shows; the date is VOW-only (the
+        // server only sends it to a signed-in visitor). A closed record without its price keeps the old header.
+        var isCond = lmIsConditionalRecord(l);
+        document.getElementById('lm-price').textContent = isCond && l.price ? fmtMoney(l.price) + per : word;
+        if (isCond) {
+          // Live inventory (Rome, 2026-11-29): the inquiry button stays, relabelled; no showing, no mortgage calculator.
+          document.getElementById('lm-status').textContent = LM_GATE_COPY.badge_conditional;
+          if (cta) cta.style.display = '';
+          if (lmShowBtn) lmShowBtn.style.display = 'none';
+          if (lmInfoBtn) lmInfoBtn.textContent = LM_GATE_COPY.ask_about;
+        }
+        var cbits = [];
+        if (l.price && !isCond) cbits.push(LM_GATE_COPY.listed.split('{price}').join(fmtMoney(l.price) + per));
+        var cday = lmDay(l.contractDate || l.closeDate);
+        cbits.push(cday ? LM_GATE_COPY.conditional_on.split('{date}').join(cday) : LM_GATE_COPY.conditional);
+        if (l.daysOnMarket && !isCond) cbits.push((l.daysOnMarket === 1 ? LM_GATE_COPY.dom_one : LM_GATE_COPY.dom).split('{n}').join(String(l.daysOnMarket)));
+        if (line) { line.textContent = cbits.join(' · '); line.hidden = false; }
+        lmHideGate();
+      }
+      // VOW-CONTRACT-DATE:END popup-conditional
+    }
+  }
+  function openListingGate(kind, info) {
+    current = {};
+    if (lmPanel) lmPanel.classList.add('lm-gate-only');
+    lmShowGate(kind, info || {});
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function lmForgetDeepLink() {
+    if (!lmDeepLinked) return;
+    lmDeepLinked = false;
+    lmSeq++;
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      qs.delete('mlsId');
+      qs.delete('mls');
+      var rest = qs.toString();
+      if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + (window.location.hash || ''));
+    } catch (e) { /* the page still works with the id in the address */ }
+  }
+  function lmClose() { closeModal(); lmForgetDeepLink(); }
+  function openListingByMlsId(mlsId, mls) {
+    var id = String(mlsId || '');
+    var shown = String(mls || '');
+    if (shown.length > 20 || !/^[A-Za-z0-9]*$/.test(shown)) shown = '';
+    lmDeepLinked = true;
+    lmLast = { mlsId: id, mls: shown };
+    var seq = ++lmSeq;
+    openListingGate('loading', {});
+    fetch('/search/api/listing?mlsId=' + encodeURIComponent(id), { credentials: 'same-origin' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) { return { status: r.status, data: data || {} }; });
+      })
+      .then(function (res) {
+        if (seq !== lmSeq || !overlay.classList.contains('active')) return;
+        // VOW-HYGIENE:BEGIN popup-pill
+        if (res.status === 200 && res.data.listing && res.data.sold && window.__oihVerify) setTimeout(function () { window.__oihVerify.adminPill(document.getElementById('lm-mls')); }, 0);
+        // VOW-HYGIENE:END popup-pill
+        if (res.status === 200 && res.data.listing) { openModal(res.data.listing); return; }
+        // VOW-HYGIENE:BEGIN popup-verify
+        if (res.status === 403 && res.data.error === 'email_unverified') { lmOpenVerifyGate(res.data, id, shown); return; }
+        // VOW-HYGIENE:END popup-verify
+        // VOW-TERMS-PRIVACY:BEGIN popup-reaccept
+        if (res.status === 403 && res.data.error === 'terms_reaccept_required' && window.__oihTerms) { lmClose(); window.__oihTerms.sheet(res.data, function (o) { if (o === 'accepted') openListingByMlsId(id, shown); }); return; }
+        // VOW-TERMS-PRIVACY:END popup-reaccept
+        if (res.status === 401) openListingGate(res.data.error === 'password_refresh_required' ? 'refresh' : 'sign_in', res.data);
+        else if (res.status === 404 || res.status === 400) openListingGate('gone', { mls: shown });
+        else openListingGate('error', {});
+      })
+      .catch(function () { if (seq === lmSeq && overlay.classList.contains('active')) openListingGate('error', {}); });
+  }
+  (function () {
+    var box = document.getElementById('lm-sold-gate');
+    if (box) box.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-lm-act]') : null;
+      if (!t) return;
+      var act = t.getAttribute('data-lm-act');
+      if (act === 'close') { e.preventDefault(); lmClose(); }
+      else if (act === 'retry') { e.preventDefault(); openListingByMlsId(lmLast.mlsId, lmLast.mls); }
+    });
+    var x = document.getElementById('lm-close');
+    if (x) x.addEventListener('click', lmForgetDeepLink);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) lmForgetDeepLink(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lmForgetDeepLink(); });
+  })();
+  window.__openListingGate = openListingGate;
+  window.__openListingByMlsId = openListingByMlsId;
+  // VOW-HYGIENE:BEGIN popup-funcs
+  // VOW hygiene (spec V3): a signed-in visitor whose email is unconfirmed gets the confirm card in the popup, no record.
+  function lmOpenVerifyGate(info, id, shown) {
+    openListingGate('loading', {});
+    var box = document.getElementById('lm-sold-gate');
+    box.setAttribute('data-state', 'verify');
+    box.setAttribute('aria-busy', 'false');
+    box.innerHTML = '';
+    if (window.__oihVerify) window.__oihVerify.mount(box, { mode: 'gate', maskedEmail: (info && info.maskedEmail) || '', redirect: '/search?mlsId=' + encodeURIComponent(id), onVerified: function () { openListingByMlsId(id, shown); } });
+  }
+  // VOW-HYGIENE:END popup-funcs
+  // VOW-LISTING-GATE:END modal-js
+  window.__openListingModal = openModal;
+})();
+</script>
+<div style="position:fixed;left:8px;bottom:8px;z-index:2147483647;background:#1d1d1f;color:#fff;font:12px Inter,Arial,sans-serif;padding:4px 10px;border-radius:980px;opacity:.75;pointer-events:none;">PREVIEW ONLY</div><script>(function () { document.querySelectorAll('.step').forEach(function (s) { s.classList.toggle('active', s.getAttribute('data-step') === '7'); }); })();</script></body>
+</html>

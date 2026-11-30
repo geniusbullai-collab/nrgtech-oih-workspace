@@ -2,8 +2,8 @@
 
 Tooling lives in `.venv` (Python 3.12 via uv, yt-dlp, faster-whisper; no system ffmpeg or Homebrew needed).
 
-    .venv/bin/python harvest.py catalogue https://www.youtube.com/@NRGdiaries   # metadata only
-    .venv/bin/python harvest.py download --audio-only https://www.youtube.com/@NRGdiaries
+    .venv/bin/python harvest.py catalogue https://www.youtube.com/@ottawaidealhomes   # metadata only
+    .venv/bin/python harvest.py download --audio-only https://www.youtube.com/@ottawaidealhomes
     .venv/bin/python transcribe.py                                               # everything not yet done
     .venv/bin/python transcribe.py ../_capture/2026-xx-xx/voice-fa-1.m4a         # any single file
 
@@ -17,7 +17,7 @@ and we drop the original MP4s into `media/instagram/`, then run `transcribe.py` 
 First run of `transcribe.py` downloads the Whisper large-v3 weights (~3 GB) from Hugging Face.
 CPU speed on this Mac is roughly real-time; use `--model medium` for a quick first pass.
 
-Status 2026-10-15: catalogue of @NRGdiaries done (6 videos, 37 min: 5 Farsi episodes Jan–Mar 2025,
+Status 2026-10-15: catalogue of the older NRGdiaries channel done (the business channel is @ottawaidealhomes, added 2026-10-20) (6 videos, 37 min: 5 Farsi episodes Jan–Mar 2025,
 1 English 48 s from 2026-10-14). yt-dlp uses the node runtime at ~/.local/node/bin/node (set in
 harvest.py). Audio (m4a) downloads work; YouTube video needs an ffmpeg merge, which this Mac does not
 have, so use `download --audio-only` here and get picture references from the Instagram export.

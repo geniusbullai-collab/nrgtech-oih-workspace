@@ -1,0 +1,537 @@
+{
+ "tag": "real-live",
+ "module": "/Users/roozbeh/NRGTech Website-Code-Claude/nrg-ai/src/b0_showings.js",
+ "compare_module": null,
+ "live": true,
+ "started": "2026-11-25T20:39:06.173Z",
+ "params": {
+  "parse_max": 700,
+  "note_max": 200,
+  "report_max": 900
+ },
+ "a": [
+  {
+   "file": "real/R01-feedback-received.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "feedback_received",
+     "raw": "feedback_received",
+     "verified": "feedback_received",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "41 Sampleview Private",
+     "raw": "41 Sampleview Private",
+     "verified": "41 Sampleview Private",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X90000101",
+     "raw": "X90000101",
+     "verified": "X90000101",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2025-08-13T17:20",
+     "raw": "2025-08-13T17:20",
+     "verified": "2025-08-13T17:20",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2025-08-13T17:50",
+     "raw": "2025-08-13T17:50",
+     "verified": "2025-08-13T17:50",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Jordan Sample",
+     "raw": "Jordan Sample",
+     "verified": "Jordan Sample",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "EXAMPLE REALTY",
+     "raw": "EXAMPLE REALTY",
+     "verified": "EXAMPLE REALTY",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "jordan.sample@nrgtech.ca",
+     "raw": "jordan.sample@nrgtech.ca",
+     "verified": "jordan.sample@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550141",
+     "raw": "(613) 555-0141",
+     "verified": "6135550141",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "990000101",
+     "raw": "990000101",
+     "verified": null,
+     "raw_ok": true,
+     "ok": false,
+     "rejected": true,
+     "false_reject": true,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [
+      {
+       "question": "Is your client interested in this listing?",
+       "answer": "Maybe"
+      },
+      {
+       "question": "COMMENTS / RECOMMENDATIONS",
+       "answer": "Overall, the client’s view is good space and a practical layout. Will compare, then see others."
+      }
+     ],
+     "raw": [
+      {
+       "question": "Is your client interested in this listing?",
+       "answer": "Maybe"
+      },
+      {
+       "question": "Please rate your overall experience at this showing.",
+       "answer": ""
+      },
+      {
+       "question": "Your (and your client's) opinion of the price:",
+       "answer": ""
+      },
+      {
+       "question": "Please rate this listing (5=Best; 1=Worst):",
+       "answer": ""
+      }
+     ],
+     "verified": [
+      {
+       "question": "Is your client interested in this listing?",
+       "answer": "Maybe"
+      }
+     ],
+     "raw_ok": false,
+     "ok": false,
+     "rejected": true,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": "Overall, the client's view is good space and a practical layout. Will compare, then see others.",
+     "verified": "Overall, the client's view is good space and a practical layout. Will compare, then see others.",
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "feedback.interest": {
+     "truth": "medium",
+     "raw": "medium",
+     "verified": "medium",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [
+    "appointment number not usable (dropped)"
+   ],
+   "needs_review": false,
+   "event_type": "feedback_received",
+   "role": "listing_agent"
+  },
+  {
+   "file": "real/R02-feedback-received.json",
+   "gate": true,
+   "gate_expected": true,
+   "gate_ok": true,
+   "scored": true,
+   "fields": {
+    "event_type": {
+     "truth": "feedback_received",
+     "raw": "feedback_received",
+     "verified": "feedback_received",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "role": {
+     "truth": "listing_agent",
+     "raw": "listing_agent",
+     "verified": "listing_agent",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.address": {
+     "truth": "73 Fixtureview Private",
+     "raw": "73 Fixtureview Private",
+     "verified": "73 Fixtureview Private",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.unit": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.city": {
+     "truth": "Ottawa",
+     "raw": "Ottawa",
+     "verified": "Ottawa",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "listing.mls": {
+     "truth": "X90000102",
+     "raw": "X90000102",
+     "verified": "X90000102",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.start_local": {
+     "truth": "2026-10-07T13:25",
+     "raw": "2026-10-07T13:25",
+     "verified": "2026-10-07T13:25",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.end_local": {
+     "truth": "2026-10-07T13:40",
+     "raw": "2026-10-07T13:40",
+     "verified": "2026-10-07T13:40",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing.previous_start_local": {
+     "truth": null,
+     "raw": null,
+     "verified": null,
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.name": {
+     "truth": "Drew MacSample",
+     "raw": "Drew MacSample",
+     "verified": "Drew MacSample",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.brokerage": {
+     "truth": "FX/FIX SAMPLE GROUP",
+     "raw": "FX/FIX SAMPLE GROUP",
+     "verified": "FX/FIX SAMPLE GROUP",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.email": {
+     "truth": "drew.macsample@nrgtech.ca",
+     "raw": "drew.macsample@nrgtech.ca",
+     "verified": "drew.macsample@nrgtech.ca",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "showing_agent.phone": {
+     "truth": "6135550143",
+     "raw": "(613) 555-0143",
+     "verified": "6135550143",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "appointment_ref": {
+     "truth": "990000102",
+     "raw": "990000102",
+     "verified": null,
+     "raw_ok": true,
+     "ok": false,
+     "rejected": true,
+     "false_reject": true,
+     "false_accept": false
+    },
+    "feedback.answers": {
+     "truth": [
+      {
+       "question": "Is your client interested in this listing?",
+       "answer": "Not interested"
+      },
+      {
+       "question": "Please rate your overall experience at this showing.",
+       "answer": "Excellent"
+      },
+      {
+       "question": "COMMENTS / RECOMMENDATIONS",
+       "answer": "Buyer is comparing rentals. Unit shows nicely. Thank you"
+      }
+     ],
+     "raw": [
+      {
+       "question": "Is your client interested in this listing?",
+       "answer": "Not interested"
+      },
+      {
+       "question": "Please rate your overall experience at this showing.",
+       "answer": "Excellent"
+      }
+     ],
+     "verified": [
+      {
+       "question": "Is your client interested in this listing?",
+       "answer": "Not interested"
+      },
+      {
+       "question": "Please rate your overall experience at this showing.",
+       "answer": "Excellent"
+      }
+     ],
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "feedback.free_text": {
+     "truth": null,
+     "raw": "Buyer is comparing rentals. Unit shows nicely. Thank you",
+     "verified": "Buyer is comparing rentals. Unit shows nicely. Thank you",
+     "raw_ok": false,
+     "ok": false,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": true
+    },
+    "feedback.interest": {
+     "truth": "none",
+     "raw": "none",
+     "verified": "none",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "language": {
+     "truth": "en",
+     "raw": "en",
+     "verified": "en",
+     "raw_ok": true,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    },
+    "needs_review": {
+     "truth": false,
+     "raw": null,
+     "verified": false,
+     "raw_ok": null,
+     "ok": true,
+     "rejected": false,
+     "false_reject": false,
+     "false_accept": false
+    }
+   },
+   "notes": [],
+   "model_error": null,
+   "problems": [
+    "appointment number not usable (dropped)"
+   ],
+   "needs_review": false,
+   "event_type": "feedback_received",
+   "role": "listing_agent"
+  }
+ ],
+ "calls": [
+  {
+   "part": "a",
+   "case": "real/R01-feedback-received.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 1566,
+   "output_tokens": 424,
+   "usd": 0.0003686,
+   "text": "{\"event_type\": \"feedback_received\", \"role\": \"listing_agent\", \"listing\": {\"address\": \"41 Sampleview Private\", \"unit\": null, \"city\": \"Ottawa\", \"mls\": \"X90000101\"}, \"showing\": {\"start_local\": \"2025-08-13T17:20\", \"end_local\": \"2025-08-13T17:50\", \"previous_start_local\": null}, \"showing_agent\": {\"name\": \"Jordan Sample\", \"brokerage\": \"EXAMPLE REALTY\", \"email\": \"jordan.sample@nrgtech.ca\", \"phone\": \"(613) 555-0141\"}, \"appointment_ref\": \"990000101\", \"feedback\": {\"answers\": [{\"question\": \"Is your client interested in this listing?\", \"answer\": \"Maybe\"}, {\"question\": \"Please rate your overall experience at this showing.\", \"answer\": \"\"}, {\"question\": \"Your (and your client's) opinion of the price:\", \"answer\": \"\"}, {\"question\": \"Please rate this listing (5=Best; 1=Worst):\", \"answer\": \"\"}], \"free_text\": \"Overall, the client's view is good space and a practical layout. Will compare, then see others.\", \"interest\": \"medium\"}, \"confidence\": {\"address\": 0.95, \"time\": 0.9, \"agent\": 0.9}, \"language\": \"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  },
+  {
+   "part": "a",
+   "case": "real/R02-feedback-received.json",
+   "model": "claude-haiku-5-5",
+   "max_tokens": 700,
+   "thinking": {
+    "type": "disabled"
+   },
+   "effort": "low",
+   "tool_choice": null,
+   "format": null,
+   "status": 200,
+   "stop_reason": "end_turn",
+   "input_tokens": 1525,
+   "output_tokens": 429,
+   "usd": 0.000367,
+   "text": "{\"event_type\": \"feedback_received\", \"role\": \"listing_agent\", \"listing\": {\"address\": \"73 Fixtureview Private\", \"unit\": null, \"city\": \"Ottawa\", \"mls\": \"X90000102\"}, \"showing\": {\"start_local\": \"2026-10-07T13:25\", \"end_local\": \"2026-10-07T13:40\", \"previous_start_local\": null}, \"showing_agent\": {\"name\": \"Drew MacSample\", \"brokerage\": \"FX/FIX SAMPLE GROUP\", \"email\": \"drew.macsample@nrgtech.ca\", \"phone\": \"(613) 555-0143\"}, \"appointment_ref\": \"990000102\", \"feedback\": {\"answers\": [{\"question\": \"Is your client interested in this listing?\", \"answer\": \"Not interested\"}, {\"question\": \"Please rate your overall experience at this showing.\", \"answer\": \"Excellent\"}, {\"question\": \"Your (and your client's) opinion of the price:\", \"answer\": null}, {\"question\": \"Please rate this listing (5=Best; 1=Worst):\", \"answer\": null}], \"free_text\": \"Buyer is comparing rentals. Unit shows nicely. Thank you\", \"interest\": \"none\"}, \"confidence\": {\"address\": 0.95, \"time\": 0.9, \"agent\": 0.95}, \"language\": \"en\"}",
+   "block_types": [
+    "text"
+   ],
+   "retry": false
+  }
+ ],
+ "spent_usd": 0.000736
+}

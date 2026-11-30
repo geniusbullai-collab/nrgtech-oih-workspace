@@ -1,5 +1,6 @@
 /* A4 (2026-10-27): self-serve Stripe subscription checkout for the 2027 offer.
-   Sells Digital Foundation services and the packages WITHOUT NRG Agent (Launch, Presence); NRG Agent stays waitlist-only until launch.
+   Sells Digital Foundation services and the packages WITHOUT NRG Agent (Launch, Presence), and the solo NRG Agent plans (Assist, Pro).
+   Team and Brokerage NRG Agent go through a demo (R2, 2026-11-25).
    Prices are computed from OFFER_2027 at checkout time (Stripe price_data on fixed products "nrg27_<id>"), so Stripe never drifts from the site.
    Tax: Stripe Tax (automatic_tax), prices exclusive of tax. Source: nrg-ai/src/a4_checkout.js, inserted by scripts/patch_a4_checkout.py. */
 const A4_PRODUCT_PREFIX = "nrg27_";
@@ -25,7 +26,7 @@ function a4CheckoutLines(segment, billing, packageId, serviceIds, agentTier) {
     return { ok: true, segment: tier.segment, billing: bill, packageId: null, serviceIds: [], agentTier: tier.id, lines: lines, quote: { ok: true, monthlyTotal: Math.round((tier.monthly + mlsMonthly) * 100) / 100, minimumMonths: 0, lines: [] } };
   }
   const seg = seg0;
-  if (packageId && !a4Sellable("package", packageId)) return { ok: false, error: "That package bundles NRG Agent with a website. Start the NRG Agent trial or plan first; we set the website up with you after." };
+  if (packageId && !a4Sellable("package", packageId)) { const pk = offerPackage(packageId); return { ok: false, error: pk && pk.segment !== "solo" ? A4_DEMO_ONLY_ERROR : "That package bundles NRG Agent with a website. Start the NRG Agent trial or plan first; we set the website up with you after." }; }
   const ids = (Array.isArray(serviceIds) ? serviceIds : []).filter(function(id, i, a) { return a4Sellable("service", id) && a.indexOf(id) === i; }).slice(0, 20);
   if (!packageId && !ids.length) return { ok: false, error: "Pick a package or at least one service first." };
   const q = offerQuote({ segment: seg, packageId: packageId || null, agent: false, serviceIds: ids, billing: bill });
@@ -64,8 +65,208 @@ async function a4EnsureProducts(env, lines) {
 
 async function ensureNrgCustomersTable(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS nrg_customers (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, email TEXT, name TEXT, segment TEXT, billing TEXT, package_id TEXT, service_ids TEXT, monthly_total REAL, period_total REAL, minimum_months INTEGER, stripe_session_id TEXT UNIQUE, stripe_customer_id TEXT, stripe_subscription_id TEXT, livemode INTEGER, status TEXT NOT NULL DEFAULT 'checkout_started', notes TEXT)").run();
-  for (const col of [["agent_tier", "TEXT"], ["period_end", "TEXT"], ["attrib", "TEXT"]]) { try { await env.DB.prepare("ALTER TABLE nrg_customers ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
+  for (const col of [["agent_tier", "TEXT"], ["period_end", "TEXT"], ["attrib", "TEXT"], ["has_mls", "INTEGER"], ["mls_covered_by", "TEXT"], ["mls_alert", "TEXT"], ["proposal_id", "INTEGER"]]) { try { await env.DB.prepare("ALTER TABLE nrg_customers ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { /* already there */ } }
 }
+
+/* MLS(R) double-charge guard (2026-11-25, Phase 1, QA fixes the same day). One client = one MLS feed, but every checkout adds its own MLS line.
+   has_mls: this subscription bills the MLS line (1/0; null on rows older than this change, inferred from the plan).
+   mls_covered_by: the Stripe subscription that carries the MLS line for this one. mls_alert: what info@ was told to fix by hand.
+   proposal_id: the client proposal a subscription was bought from (so a proposal never counts its own subscription as a cover).
+   Rules: only an ACTIVE subscription covers, and only when its MLS price is at least the price this checkout needs (never under-bill;
+   when unsure, keep the line and alert). The proposal checkout (email known) leaves the line out; everything else only alerts info@,
+   once (atomic claim on mls_alert). No automatic Stripe changes. Test rows and test-mode (sandbox) records never alert; test rows never
+   cover, except the journey fixture's cover row (subscription id starting "sub_journeymls_"). */
+const A4_JOURNEY_EMAIL = "journey-test@nrgtech.ca";
+function a4LinesHaveMls(lines) { return (lines || []).some(function(l) { return l.productId === A4_PRODUCT_PREFIX + "mls"; }); }
+function a4PlanNeedsMls(row) {
+  if (!row) return false;
+  const tier = row.agent_tier ? (OFFER_2027.agentTiers || []).filter(function(t) { return t.id === row.agent_tier; })[0] : null;
+  if (tier && tier.mls) return true;
+  const pkg = row.package_id ? offerPackage(row.package_id) : null;
+  return String(row.service_ids || "").split(",").indexOf("idx") >= 0 || !!(pkg && pkg.usesMls);
+}
+function a4RowHasMls(row) {
+  if (!row) return false;
+  if (row.has_mls !== null && row.has_mls !== undefined) return Number(row.has_mls) === 1;
+  return a4PlanNeedsMls(row) || String(row.notes || "").indexOf("MLS") >= 0;
+}
+/* The MLS price (per month) a subscription row pays or needs: the segment's MLS line (solo/team $79, brokerage $149). */
+function a4MlsMonthlyFor(row) {
+  const tier = row && row.agent_tier ? (OFFER_2027.agentTiers || []).filter(function(t) { return t.id === row.agent_tier; })[0] : null;
+  const seg = tier ? tier.segment : (row && OFFER_2027.mlsData.monthly[row.segment] !== undefined ? row.segment : "solo");
+  return Number(OFFER_2027.mlsData.monthly[seg]) || 0;
+}
+/* "$79/month" or "$948/year (12 × $79)", by the row's billing. */
+function a4MlsAmountText(row) {
+  const m = a4MlsMonthlyFor(row);
+  return row && row.billing === "annual" ? offerMoney(m * OFFER_2027.mlsData.billedMonthsPerYear) + "/year (" + OFFER_2027.mlsData.billedMonthsPerYear + " × " + offerMoney(m) + ")" : offerMoney(m) + "/month";
+}
+function a4StripeLive(env) { const k = String((env && env.STRIPE_SECRET_KEY) || ""); return /^(sk|rk)_live_/.test(k) ? 1 : (/^(sk|rk)_test_/.test(k) ? 0 : null); }
+/* Alerts are for real money only: a live record, matching the key this Worker runs with. */
+function a4AlertableRow(env, row) {
+  if (!row || row.status === "test") return false;
+  const live = a4StripeLive(env);
+  return Number(row.livemode) === 1 && live === 1;
+}
+function a4CoverLabel(row) { return row && row.agent_tier ? "your NRG Agent subscription" : "your other NRGTech subscription"; }
+function a4OwnProposalRow(r, proposalId) {
+  if (!proposalId) return false;
+  if (r.proposal_id !== null && r.proposal_id !== undefined && String(r.proposal_id) === String(proposalId)) return true;
+  return String(r.notes || "").indexOf("Proposal #" + proposalId + ":") === 0;
+}
+/* The best ACTIVE subscription (other than the excluded ones) that already bills the MLS line for this email.
+   opts: proposalId, excludeSessionId, excludeSubscriptionId, livemode, minMonthly (the MLS price this checkout needs), ensured. */
+async function a4MlsCoverFor(env, email, opts) {
+  opts = opts || {};
+  const em = String(email || "").trim().toLowerCase();
+  if (!env.DB || !em) return null;
+  if (!opts.ensured) await ensureNrgCustomersTable(env);
+  const rows = ((await env.DB.prepare("SELECT id, email, status, segment, billing, agent_tier, package_id, service_ids, notes, has_mls, proposal_id, stripe_session_id, stripe_subscription_id, livemode FROM nrg_customers WHERE lower(email) = ? AND (status = 'active' OR (status = 'test' AND stripe_subscription_id LIKE 'sub_journeymls_%')) ORDER BY id DESC LIMIT 25").bind(em).all()).results) || [];
+  const live = opts.livemode === 0 || opts.livemode === 1 ? opts.livemode : null;
+  const ok = rows.filter(function(r) {
+    if (r.status === "test" && em !== A4_JOURNEY_EMAIL) return false;
+    if (opts.excludeSessionId && r.stripe_session_id === opts.excludeSessionId) return false;
+    if (opts.excludeSubscriptionId && r.stripe_subscription_id === opts.excludeSubscriptionId) return false;
+    if (a4OwnProposalRow(r, opts.proposalId)) return false;
+    if (live !== null && r.livemode !== null && r.livemode !== undefined && Number(r.livemode) !== live) return false;
+    if (!a4RowHasMls(r)) return false;
+    return !opts.minMonthly || a4MlsMonthlyFor(r) >= opts.minMonthly;
+  }).sort(function(x, y) { return a4MlsMonthlyFor(y) - a4MlsMonthlyFor(x); });
+  const hit = ok[0];
+  return hit ? { by: hit.stripe_subscription_id || ("row " + hit.id), rowId: hit.id, label: a4CoverLabel(hit), agent: !!hit.agent_tier, mlsMonthly: a4MlsMonthlyFor(hit), row: hit } : null;
+}
+async function a4AdminAlert(env, subject, html) {
+  if (!env.RESEND_API_KEY) return;
+  await fetch("https://api.resend.com/emails", { method: "POST", headers: { "content-type": "application/json", "Authorization": "Bearer " + env.RESEND_API_KEY },
+    body: JSON.stringify({ from: env.RESEND_FROM_INTERNAL || "NRG AI <ai@send.nrgtech.ca>", to: [env.NOTIFY_EMAIL || "info@nrgtech.ca"], subject: subject, html: html }) }).catch(function() {});
+}
+/* One alert per row and reason: the UPDATE claims it atomically; only the request that changed the row sends the email. */
+async function a4ClaimAlert(env, rowId, note, marker, extraSet, extraBind) {
+  const st = env.DB.prepare("UPDATE nrg_customers SET updated_at = ?, mls_alert = ?" + (extraSet || "") + " WHERE id = ? AND (mls_alert IS NULL OR instr(mls_alert, ?) = 0)");
+  const r = await st.bind.apply(st, [new Date().toISOString(), note].concat(extraBind || [], [rowId, marker])).run();
+  return !!(r && r.meta && r.meta.changes === 1);
+}
+function a4StripeSubLink(subId, livemode) { return /^sub_/.test(String(subId || "")) ? "https://dashboard.stripe.com/" + (Number(livemode) === 1 ? "" : "test/") + "subscriptions/" + subId : ""; }
+function a4SubHtml(id, livemode) { const l = a4StripeSubLink(id, livemode); return l ? "<a href=\"" + l + "\">" + escapeHtml(id) + "</a>" : escapeHtml(String(id || "")); }
+function a4Today() { return new Date().toISOString().slice(0, 10); }
+/* "Add the MLS line back" for a subscription that relies on a carrier that is gone. */
+async function a4AlertAddBack(env, d, goneSub, why) {
+  const marker = "MLS carrier " + goneSub + " " + why;
+  const note = marker + ": add the MLS line (" + a4MlsAmountText(d) + ") to this subscription in Stripe (" + a4Today() + ")";
+  if (!(await a4ClaimAlert(env, d.id, note, marker, ", mls_covered_by = NULL", []))) return false;
+  await a4AdminAlert(env, "Add the MLS line back: " + (d.name || d.email),
+    "<p>The subscription that carried the MLS&reg; data connection for <b>" + escapeHtml(d.name || "") + "</b> (" + escapeHtml(d.email || "") + ") " + escapeHtml(why) + ": " + a4SubHtml(goneSub, d.livemode) + ".</p>" +
+    "<p>Their other subscription still needs MLS and doesn't bill it: " + a4SubHtml(d.stripe_subscription_id, d.livemode) + " (" + escapeHtml(d.notes || "") + ").</p>" +
+    "<p>To fix: in Stripe, add the product \"MLS&reg; data connection (" + escapeHtml(OFFER_2027.mlsData.provider) + ")\" at " + escapeHtml(a4MlsAmountText(d)) + " to that subscription. Until then the client keeps MLS access without paying for it.</p>");
+  return true;
+}
+/* MLS(R) Phase 2 (2026-11-30, approved by Roozbeh): when the webhook finds the same email already paying MLS on another ACTIVE subscription,
+   remove the duplicate MLS line itself (prorated credit) and email info@ what it did. Ships OFF: with it off, Phase 1's alert-only email
+   is sent exactly as before. Rules: only the CHEAPER (or, at equal price, the newer) line is removed, so the client keeps paying the higher MLS
+   price (never under-bills); the carrier is re-read from Stripe and must be active with an MLS item at least as expensive; one D1 row per
+   subscription (nrg_mls_dedupe, UNIQUE) claims the change before Stripe is called, and the Stripe call carries an Idempotency-Key, so a
+   webhook retry never touches a subscription twice. Any doubt (quantity > 1, item not found, carrier not active, Stripe error) = no change
+   and the Phase 1 manual email. Needs the Stripe key's Subscriptions write permission (checked read-only 2026-11-30: present). */
+const A4_MLS_AUTO_REMOVE = false;
+async function a4MlsDedupeEnsure(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS nrg_mls_dedupe (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, email TEXT, drop_subscription_id TEXT NOT NULL UNIQUE, keep_subscription_id TEXT, customer_row_id INTEGER, item_id TEXT, mls_monthly REAL, keep_mls_monthly REAL, livemode INTEGER, status TEXT NOT NULL, detail TEXT)").run();
+}
+/* The MLS item on a Stripe subscription: { sub, item, unit (dollars per month) } or { error }. */
+async function a4MlsItemOf(env, subId) {
+  const r = await a4Stripe(env, "GET", "subscriptions/" + encodeURIComponent(subId) + "?expand[]=items.data.price", null);
+  if (!r.ok) return { error: "Stripe " + r.status + ": " + ((r.data.error && r.data.error.message) || "read failed") };
+  const items = ((r.data.items && r.data.items.data) || []).filter(function(it) { const p = it.price || {}; return (typeof p.product === "string" ? p.product : (p.product && p.product.id)) === A4_PRODUCT_PREFIX + "mls"; });
+  if (items.length !== 1) return { error: items.length ? "more than one MLS item" : "no MLS item", sub: r.data };
+  const it = items[0], p = it.price || {}, per = p.recurring && p.recurring.interval === "year" ? (Number(p.unit_amount) || 0) / 100 / OFFER_2027.mlsData.billedMonthsPerYear : (Number(p.unit_amount) || 0) / 100;
+  return { sub: r.data, item: it, unit: Math.round(per * 100) / 100, quantity: Number(it.quantity) || 1 };
+}
+/* Returns { done: true, note } when the line was removed, { done: false, why } when it was left for a person. */
+async function a4MlsAutoRemove(env, info) {
+  if (!A4_MLS_AUTO_REMOVE && !info.force) return { done: false, why: "automatic removal is off" };
+  if (!/^sub_/.test(String(info.dropSub || "")) || !/^sub_/.test(String(info.keepSub || ""))) return { done: false, why: "no Stripe subscription id" };
+  await a4MlsDedupeEnsure(env);
+  const now = new Date().toISOString();
+  const claim = await env.DB.prepare("INSERT OR IGNORE INTO nrg_mls_dedupe (created_at, updated_at, email, drop_subscription_id, keep_subscription_id, customer_row_id, livemode, status) VALUES (?,?,?,?,?,?,?,?)").bind(now, now, info.email || null, info.dropSub, info.keepSub, info.rowId || null, info.livemode == null ? null : Number(info.livemode), "claimed").run();
+  if (!(claim && claim.meta && claim.meta.changes === 1)) return { done: false, why: "already handled once", repeat: true };
+  const fail = async function(why) { await env.DB.prepare("UPDATE nrg_mls_dedupe SET updated_at = ?, status = 'left_for_manual', detail = ? WHERE drop_subscription_id = ?").bind(new Date().toISOString(), String(why).slice(0, 400), info.dropSub).run(); return { done: false, why: why }; };
+  const keep = await a4MlsItemOf(env, info.keepSub), drop = await a4MlsItemOf(env, info.dropSub);
+  if (keep.error) return fail("kept subscription: " + keep.error);
+  if (drop.error) return fail("duplicate subscription: " + drop.error);
+  if (["active", "trialing"].indexOf(keep.sub.status) < 0) return fail("kept subscription is " + keep.sub.status);
+  if (["active", "trialing", "past_due"].indexOf(drop.sub.status) < 0) return fail("duplicate subscription is " + drop.sub.status);
+  if (keep.quantity !== 1 || drop.quantity !== 1) return fail("an MLS item has quantity > 1");
+  if (keep.unit + 0.001 < drop.unit) return fail("the kept MLS line is cheaper than the one to remove (" + keep.unit + " < " + drop.unit + ")");
+  if (keep.sub.livemode !== drop.sub.livemode) return fail("live and test subscriptions mixed");
+  const p = new URLSearchParams(); p.set("proration_behavior", "create_prorations");
+  const res = await fetch("https://api.stripe.com/v1/subscription_items/" + encodeURIComponent(drop.item.id), { method: "DELETE", headers: { "Authorization": "Bearer " + env.STRIPE_SECRET_KEY, "content-type": "application/x-www-form-urlencoded", "Idempotency-Key": "nrg-mls-dedupe-" + info.dropSub }, body: p.toString() });
+  let d = {}; try { d = await res.json(); } catch (e) { d = {}; }
+  if (!res.ok || !d.deleted) return fail("Stripe refused the removal (" + res.status + "): " + ((d.error && d.error.message) || "no detail"));
+  await env.DB.prepare("UPDATE nrg_mls_dedupe SET updated_at = ?, status = 'removed', item_id = ?, mls_monthly = ?, keep_mls_monthly = ?, detail = ? WHERE drop_subscription_id = ?").bind(new Date().toISOString(), drop.item.id, drop.unit, keep.unit, "removed with create_prorations", info.dropSub).run();
+  return { done: true, item: drop.item.id, unit: drop.unit, keepUnit: keep.unit };
+}
+/* After a checkout completes. (a) It was sold without MLS because another subscription carried it: if that carrier is no longer active,
+   alert to add the line back. (b) It bills MLS and the same email already pays MLS elsewhere: alert once to remove the CHEAPER line
+   (never the more expensive one; equal prices: the newer one), and record which subscription now carries MLS. */
+async function a4CheckDuplicateMls(env, sessionId) {
+  const row = await env.DB.prepare("SELECT * FROM nrg_customers WHERE stripe_session_id = ?").bind(sessionId).first();
+  if (!a4AlertableRow(env, row)) return false;
+  if (row.mls_covered_by && !a4RowHasMls(row)) {
+    const c = String(row.mls_covered_by);
+    const carrier = /^row \d+$/.test(c) ? await env.DB.prepare("SELECT id, status FROM nrg_customers WHERE id = ?").bind(parseInt(c.slice(4), 10)).first() : await env.DB.prepare("SELECT id, status FROM nrg_customers WHERE stripe_subscription_id = ?").bind(c).first();
+    if (!carrier || carrier.status !== "active") return a4AlertAddBack(env, row, c, "was no longer active when this checkout completed");
+    return false;
+  }
+  if (!a4RowHasMls(row)) return false;
+  const cover = await a4MlsCoverFor(env, row.email, { excludeSessionId: sessionId, excludeSubscriptionId: row.stripe_subscription_id, proposalId: row.proposal_id, livemode: row.livemode, ensured: true });
+  if (!cover) return false;
+  const newM = a4MlsMonthlyFor(row), oldM = cover.mlsMonthly;
+  const removeNew = newM <= oldM;
+  const drop = removeNew ? row : cover.row, keepSub = removeNew ? cover.by : (row.stripe_subscription_id || ("row " + row.id));
+  const dropSub = removeNew ? (row.stripe_subscription_id || ("row " + row.id)) : cover.by;
+  const marker = "Duplicate MLS line";
+  const note = marker + ": remove the MLS line (" + a4MlsAmountText(drop) + ") from " + dropSub + " in Stripe; " + keepSub + " carries it (" + a4Today() + ")";
+  if (!(await a4ClaimAlert(env, row.id, note, marker))) return false;
+  if (removeNew) await env.DB.prepare("UPDATE nrg_customers SET has_mls = 0, mls_covered_by = ? WHERE id = ?").bind(keepSub, row.id).run();
+  else await env.DB.prepare("UPDATE nrg_customers SET updated_at = ?, has_mls = 0, mls_covered_by = ?, mls_alert = ? WHERE id = ?").bind(new Date().toISOString(), keepSub, note, cover.rowId).run();
+  /* Phase 2: remove the line automatically when switched on; the email then says what was done instead of what to do */
+  let auto = { done: false, why: "automatic removal is off" };
+  try { auto = await a4MlsAutoRemove(env, { email: row.email, dropSub: dropSub, keepSub: keepSub, rowId: drop.id, livemode: drop.livemode }); } catch (e) { auto = { done: false, why: "error: " + String(e && e.message || e).slice(0, 200) }; }
+  if (auto.done) {
+    const doneNote = "Duplicate MLS line removed automatically from " + dropSub + " (prorated credit); " + keepSub + " carries it (" + a4Today() + ")";
+    await env.DB.prepare("UPDATE nrg_customers SET updated_at = ?, mls_alert = ? WHERE id = ?").bind(new Date().toISOString(), doneNote, removeNew ? row.id : cover.rowId).run();
+    if (!removeNew) await env.DB.prepare("UPDATE nrg_customers SET updated_at = ?, mls_alert = ? WHERE id = ?").bind(new Date().toISOString(), doneNote, row.id).run();
+    await a4AdminAlert(env, "Duplicate MLS line removed: " + (row.name || row.email),
+      "<p><b>" + escapeHtml(row.name || "") + "</b> (" + escapeHtml(row.email || "") + ") was billed for the MLS&reg; data connection on two subscriptions.</p>" +
+      "<p>Done automatically: the MLS&reg; item (" + escapeHtml(a4MlsAmountText(drop)) + ") was removed from " + a4SubHtml(dropSub, drop.livemode) + " with proration, so the client gets a credit for the unused time on their next invoice. " +
+      a4SubHtml(keepSub, row.livemode) + " keeps the MLS line" + (removeNew ? "" : " at the higher price") + ".</p><p>Nothing for you to do. The change is logged in D1 (nrg_mls_dedupe) and on the customer in Admin → Customers.</p>");
+    return true;
+  }
+  await a4AdminAlert(env, "Duplicate MLS charge: " + (row.name || row.email),
+    "<p><b>" + escapeHtml(row.name || "") + "</b> (" + escapeHtml(row.email || "") + ") is now billed for the MLS&reg; data connection twice.</p>" +
+    "<p>New subscription: " + a4SubHtml(row.stripe_subscription_id, row.livemode) + " (" + escapeHtml(row.notes || "") + "), MLS " + escapeHtml(a4MlsAmountText(row)) + "<br>" +
+    "Already paying MLS: " + a4SubHtml(cover.by, cover.row.livemode) + " (" + escapeHtml(cover.row.notes || "") + "), MLS " + escapeHtml(a4MlsAmountText(cover.row)) + "</p>" +
+    "<p>To fix: in Stripe, open " + a4SubHtml(dropSub, drop.livemode) + ", remove the item \"MLS&reg; data connection\" (" + escapeHtml(a4MlsAmountText(drop)) + ") and choose to prorate, so the client gets a credit. Keep the line on " + a4SubHtml(keepSub, row.livemode) + (removeNew ? "" : ", which bills the higher MLS price") + ". Our records already treat " + escapeHtml(keepSub) + " as the subscription that carries MLS.</p>" + (A4_MLS_AUTO_REMOVE && !auto.repeat ? "<p>Automatic removal didn't run: " + escapeHtml(auto.why || "") + ".</p>" : ""));
+  return true;
+}
+/* When a subscription ends (deleted) or stops paying (unpaid, paused): any active subscription that relied on it for MLS moves to another
+   active carrier at the same or a higher MLS price, or info@ is told (once) to add the line back. */
+async function a4CheckMlsCarrierEnded(env, subscriptionId, why) {
+  const ended = await env.DB.prepare("SELECT * FROM nrg_customers WHERE stripe_subscription_id = ?").bind(subscriptionId).first();
+  if (!a4AlertableRow(env, ended)) return 0;
+  const deps = ((await env.DB.prepare("SELECT * FROM nrg_customers WHERE mls_covered_by = ? AND status IN ('active', 'canceling', 'past_due')").bind(subscriptionId).all()).results) || [];
+  let n = 0;
+  for (const d of deps) {
+    if (!a4AlertableRow(env, d)) continue;
+    const next = await a4MlsCoverFor(env, d.email, { excludeSubscriptionId: subscriptionId, excludeSessionId: d.stripe_session_id, proposalId: d.proposal_id, livemode: d.livemode, minMonthly: a4MlsMonthlyFor(d), ensured: true });
+    if (next && next.by !== d.stripe_subscription_id) { await env.DB.prepare("UPDATE nrg_customers SET updated_at = ?, mls_covered_by = ? WHERE id = ?").bind(new Date().toISOString(), next.by, d.id).run(); continue; }
+    if (await a4AlertAddBack(env, d, subscriptionId, why || "has ended")) n++;
+  }
+  return n;
+}
+
+/* R2 (2026-11-25, Roozbeh): NRG Agent Team and Brokerage are sold through a demo until both are fully deployed; /checkout refuses them. */
+const A4_DEMO_ONLY_ERROR = "NRG Agent for teams and brokerages starts with a 30-minute demo, so we can set it up with your agents. Book a time on nrgtech.ca/teams-and-brokerages.";
+function a4DemoOnlyTier(id) { const t = (OFFER_2027.agentTiers || []).filter(function(x) { return x.id === id; })[0]; return !!(t && t.segment !== "solo"); }
 
 /* POST /checkout (form) or /api/checkout/subscribe (JSON). Creates a Stripe subscription Checkout Session. */
 async function handleA4Checkout(request, env, asJson) {
@@ -81,6 +282,11 @@ async function handleA4Checkout(request, env, asJson) {
       input = { segment: f.get("segment"), billing: f.get("billing"), packageId: f.get("package") || null, serviceIds: f.getAll("service"), email: f.get("email") || "", agentTier: f.get("agent") || null, attrib: f.get("attrib") || "" };
     }
   } catch (e) { return fail("We couldn't read that request. Please try again."); }
+  if (input.agentTier && a4DemoOnlyTier(String(input.agentTier))) {
+    const demo = env.CALENDLY_EVENT_URL || "/teams-and-brokerages";
+    if (asJson) return new Response(JSON.stringify({ ok: false, error: A4_DEMO_ONLY_ERROR, demo_url: demo }), { status: 400, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    return new Response(renderA4MessagePage("Let's start with a demo", A4_DEMO_ONLY_ERROR, demo, "Book a demo"), { status: 400, headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
+  }
   const built = a4CheckoutLines(String(input.segment || "solo"), String(input.billing || "monthly"), input.packageId ? String(input.packageId) : null, (input.serviceIds || []).map(String), input.agentTier ? String(input.agentTier) : null);
   if (!built.ok) return fail(built.error);
   if (!env.STRIPE_SECRET_KEY) return fail("Online checkout isn't available right now. Please email info@nrgtech.ca and we'll set you up.", 503);
@@ -131,10 +337,10 @@ async function a4CreateCheckoutSession(env, built, opts) {
   const monthlyNow = a4bRoundCents(built.lines, "month"), periodNow = a4bRoundCents(built.lines, null);
   try {
     if (env.DB) {
-      await ensureNrgCustomersTable(env);
+      if (!opts.ensured) await ensureNrgCustomersTable(env);
       const now = new Date().toISOString();
-      await env.DB.prepare("INSERT INTO nrg_customers (created_at, updated_at, email, segment, billing, package_id, service_ids, monthly_total, period_total, minimum_months, stripe_session_id, livemode, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(now, now, email || null, built.segment, built.billing, built.packageId, built.serviceIds.join(","), built.billing === "monthly" ? monthlyNow : q.monthlyTotal, periodNow, minimum, r.data.id, r.data.livemode ? 1 : 0, email === "journey-test@nrgtech.ca" ? "test" : "checkout_started", (opts.clientReferenceId ? "Proposal #" + opts.clientReferenceId + ": " : "") + names.join(" + ").slice(0, 480)).run();
+      await env.DB.prepare("INSERT INTO nrg_customers (created_at, updated_at, email, segment, billing, package_id, service_ids, monthly_total, period_total, minimum_months, stripe_session_id, livemode, status, notes, agent_tier, has_mls, mls_covered_by, proposal_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(now, now, email || null, built.segment, built.billing, built.packageId, built.serviceIds.join(","), built.billing === "monthly" ? monthlyNow : q.monthlyTotal, periodNow, minimum, r.data.id, r.data.livemode ? 1 : 0, email === "journey-test@nrgtech.ca" ? "test" : "checkout_started", (opts.clientReferenceId ? "Proposal #" + opts.clientReferenceId + ": " : "") + names.join(" + ").slice(0, 480), built.agentTier || null, a4LinesHaveMls(built.lines) ? 1 : 0, opts.mlsCoveredBy || null, /^\d+$/.test(String(opts.clientReferenceId || "")) ? parseInt(opts.clientReferenceId, 10) : null).run();
     }
   } catch (e) { /* the Stripe session is what matters; the webhook fills the record in */ }
   return { ok: true, url: r.data.url, id: r.data.id };
@@ -169,7 +375,10 @@ async function a4HandleWebhookEvent(env, event, ctx) {
       const planNames = rebuilt.ok ? rebuilt.lines.map(function(l) { return l.name; }).join(" + ").slice(0, 500) : null;
       await env.DB.prepare("INSERT INTO nrg_customers (created_at, updated_at, email, name, segment, billing, package_id, service_ids, monthly_total, period_total, minimum_months, stripe_session_id, stripe_customer_id, stripe_subscription_id, livemode, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
         .bind(now, now, email, cd.name || null, obj.metadata.segment, obj.metadata.billing, obj.metadata.package_id || null, obj.metadata.service_ids || "", rebuilt.ok ? rebuilt.quote.monthlyTotal : null, obj.amount_subtotal != null ? obj.amount_subtotal / 100 : null, parseInt(obj.metadata.minimum_months, 10) || 0, obj.id, obj.customer || null, obj.subscription || null, obj.livemode ? 1 : 0, isTest ? "test" : "active", planNames).run();
+      try { await env.DB.prepare("UPDATE nrg_customers SET has_mls = ?, mls_covered_by = ? WHERE stripe_session_id = ?").bind(obj.metadata.mls_covered_by ? 0 : (rebuilt.ok && a4LinesHaveMls(rebuilt.lines) ? 1 : 0), obj.metadata.mls_covered_by || null, obj.id).run(); } catch (e) { /* MLS guard columns: best effort */ }
     }
+    const propId = String(obj.metadata.proposal_id || obj.client_reference_id || "");
+    if (/^\d+$/.test(propId)) { try { await env.DB.prepare("UPDATE nrg_customers SET proposal_id = ? WHERE stripe_session_id = ?").bind(parseInt(propId, 10), obj.id).run(); } catch (e) { /* MLS guard column: best effort */ } }
     if (obj.metadata.attrib) { try { await env.DB.prepare("UPDATE nrg_customers SET attrib = ? WHERE stripe_session_id = ?").bind(String(obj.metadata.attrib).slice(0, 450), obj.id).run(); } catch (e) { /* cosmetic */ } }
     if (obj.metadata.agent_tier) {
       /* an NRG Agent plan: remember the tier and open the app to this email (the app's gate reads both tables) */
@@ -187,6 +396,7 @@ async function a4HandleWebhookEvent(env, event, ctx) {
         await advanceProposalStatus(env, obj.client_reference_id, "payment_done");
       } catch (e) { /* the subscription record above is kept either way */ }
     }
+    if (!isTest) { try { await a4CheckDuplicateMls(env, obj.id); } catch (e) { /* the guard never blocks the subscription record */ } }
     if (!isTest) {
       const row = await env.DB.prepare("SELECT * FROM nrg_customers WHERE stripe_session_id = ?").bind(obj.id).first();
       const work = a4SendSubscriptionEmails(env, row || {}, obj).catch(function() {});
@@ -200,6 +410,8 @@ async function a4HandleWebhookEvent(env, event, ctx) {
     try { await env.DB.prepare("UPDATE nrg_customers SET period_end = ? WHERE stripe_subscription_id = ?").bind(obj.current_period_end ? new Date(obj.current_period_end * 1000).toISOString() : null, obj.id).run(); } catch (e) { /* column added by ensureNrgCustomersTable on the next pass */ }
     const status = event.type === "customer.subscription.deleted" ? "canceled" : (obj.cancel_at_period_end ? "canceling" : (obj.status === "active" || obj.status === "trialing" ? "active" : obj.status));
     await env.DB.prepare("UPDATE nrg_customers SET updated_at = ?, status = CASE WHEN status = 'test' THEN 'test' ELSE ? END WHERE stripe_subscription_id = ?").bind(new Date().toISOString(), status, obj.id).run();
+    const stopped = event.type === "customer.subscription.deleted" ? "has ended" : (["unpaid", "paused", "incomplete_expired"].indexOf(obj.status) >= 0 ? "is " + String(obj.status).replace("_", " ") : null);
+    if (stopped) { try { await a4CheckMlsCarrierEnded(env, obj.id, stopped); } catch (e) { /* alert only; never blocks the status update */ } }
     return true;
   }
   if (event.type === "invoice.payment_failed" && obj.subscription) {

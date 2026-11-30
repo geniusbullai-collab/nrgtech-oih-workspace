@@ -1,0 +1,99 @@
+{
+ "id": "AAMkREAL04",
+ "from": {
+  "name": "ShowingTime on behalf of Fixture Team Realty",
+  "address": "callcenter@showingtime.com"
+ },
+ "subject": "SHOWING RESCHEDULED | 88 Samplecrest Private, Ottawa, ON K2Q 0Q8 Wed, 10/14 7:25 PM",
+ "receivedDateTime": "2026-10-13T21:08:49Z",
+ "html": "R04-showing-rescheduled.html",
+ "gate": true,
+ "flags": {},
+ "real": true,
+ "model_output": {
+  "event_type": "rescheduled",
+  "role": "listing_agent",
+  "listing": {
+   "address": "88 Samplecrest Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000103"
+  },
+  "showing": {
+   "start_local": "2026-10-14T19:25",
+   "end_local": "2026-10-14T19:40",
+   "previous_start_local": "2026-10-14T19:00"
+  },
+  "showing_agent": {
+   "name": "Robin Fixture",
+   "brokerage": "Ottawa Sample Homes Realty",
+   "email": "robin.fixture@nrgtech.ca",
+   "phone": "6135550171"
+  },
+  "appointment_ref": "990000104",
+  "feedback": {
+   "answers": [],
+   "free_text": null,
+   "interest": null
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en"
+ },
+ "expected": {
+  "event_type": "rescheduled",
+  "role": "listing_agent",
+  "listing": {
+   "address": "88 Samplecrest Private",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X90000103"
+  },
+  "showing": {
+   "start_local": "2026-10-14T19:25",
+   "end_local": "2026-10-14T19:40",
+   "previous_start_local": "2026-10-14T19:00"
+  },
+  "showing_agent": {
+   "name": "Robin Fixture",
+   "brokerage": "Ottawa Sample Homes Realty",
+   "email": "robin.fixture@nrgtech.ca",
+   "phone": "6135550171"
+  },
+  "appointment_ref": "990000104",
+  "feedback": {
+   "answers": [],
+   "free_text": null,
+   "interest": null
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en",
+  "needs_review": false
+ },
+ "notes": "REAL sample, redacted 2026-11-29 (Lux upload of 5 notices sent to the owner's old brokerage mailbox; raw deleted). Every name, phone, email, address, subdivision, MLS, ref, note and URL is fake; labels, layout, struck-out markup, date/time formats, subject pattern and sender are ShowingTime's. Received by Google Workspace (the old mailbox), not M365: the headers are that shape, redacted. model_output is hand-written (what a correct reading returns), not a live model answer. Layout: the new date + time printed first with no label, then the old date + time inside <strike> (HTML comment 'PREVIOUS TIME'); 'To acknowledge this request, click the Action Required button below ... to confirm the showing'; code 'LA BSQ REQ' (a request, not a confirmation). The parser marks struck text '(struck out, previously)'. Outcome: reschedule_pending, no note until a CONFIRMED arrives.",
+ "headers": [
+  {
+   "name": "ARC-Authentication-Results",
+   "value": "i=1; mx.example.invalid; dkim=pass header.i=@showingtime.com header.s=s1 header.b=FIXTURE0; spf=pass (example.invalid: domain of bounces+fixture@em2884.showingtime.com designates 192.0.2.10 as permitted sender) smtp.mailfrom=\"bounces+fixture@em2884.showingtime.com\"; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=showingtime.com"
+  },
+  {
+   "name": "Received-SPF",
+   "value": "pass (example.invalid: domain of bounces+fixture@em2884.showingtime.com designates 192.0.2.10 as permitted sender) client-ip=192.0.2.10;"
+  },
+  {
+   "name": "Authentication-Results",
+   "value": "mx.example.invalid; dkim=pass header.i=@showingtime.com header.s=s1 header.b=FIXTURE0; spf=pass (example.invalid: domain of bounces+fixture@em2884.showingtime.com designates 192.0.2.10 as permitted sender) smtp.mailfrom=\"bounces+fixture@em2884.showingtime.com\"; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=showingtime.com"
+  },
+  {
+   "name": "DKIM-Signature",
+   "value": "v=1; a=rsa-sha256; c=relaxed/relaxed; d=showingtime.com; h=from:date:subject:mime-version:reply-to:to:content-type:content-transfer-encoding:cc:content-type:date:from:subject:to; s=s1; t=0; bh=FIXTURE=; b=FIXTURE="
+  }
+ ]
+}

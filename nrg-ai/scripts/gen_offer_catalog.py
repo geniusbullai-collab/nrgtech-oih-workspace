@@ -17,12 +17,14 @@ CAT_KEY = {"Website Design & Development": "website", "MLS/IDX/DDF & Data Integr
            "SEO, GEO & Technical Optimization": "seo", "Content & Marketing": "content", "Digital Advertising": "ads",
            "Branding & Creative": "branding", "AI Tools for Real Estate": "ai_tools", "Compliance & Data Handling": "compliance",
            "Analytics & Reporting": "analytics", "Ongoing Support & Maintenance": "support"}
+# Display names shown to clients and NRG AI; CAT_KEY (and categoryKey) stay keyed on the proposal source names. 2026-11-25: no CREA DDF feed.
+CAT_LABEL = {"MLS/IDX/DDF & Data Integrations": "MLS/IDX & Data Integrations"}
 MIN12 = {"website", "branding", "crm"}
 services = []
 for sid, (cat, name, price) in S.items():
-    services.append({"id": sid, "category": cat, "categoryKey": CAT_KEY[cat], "name": name, "monthly": price, "annual": annual(price),
+    services.append({"id": sid, "category": CAT_LABEL.get(cat, cat), "categoryKey": CAT_KEY[cat], "name": name, "monthly": price, "annual": annual(price),
                      "includes": lit["INC"][sid], "minimumMonths": 12 if CAT_KEY[cat] in MIN12 else 0,
-                     "includedWithAgent": CAT_KEY[cat] == "ai_tools", "includedWithWebsiteOrCrm": sid == "comp", "perUnit": sid == "boost"})
+                     "includedWithAgent": False, "includedWithWebsiteOrCrm": sid == "comp", "perUnit": sid == "boost"})
 packages = {"solo": [], "team": [], "brokerage": []}
 for name, b in B.items():
     tag, desc, items = lit["BUNDLE_DESC"][name]
@@ -42,13 +44,13 @@ offer = {
   "agent": {seg: {"monthly": AGENT[seg], "annual": annual(AGENT[seg])} for seg in AGENT},
   "agentTiers": [
     {"id": "solo-assist", "segment": "solo", "name": "NRG Agent Assist", "monthly": AGENT["solo"], "annual": annual(AGENT["solo"]), "mls": False,
-     "summary": "The real estate PA without MLS data: lead replies, follow-ups, morning brief, CRM, calendar, email, text and WhatsApp drafting, website chat."},
+     "summary": "The real estate PA without MLS data: lead replies, follow-ups, morning brief, CRM, calendar, email and text drafting."},
     {"id": "solo-pro", "segment": "solo", "name": "NRG Agent Pro", "monthly": AGENT["solo"], "annual": annual(AGENT["solo"]), "mls": True,
-     "summary": "Everything in Assist plus live MLS search, sold data, valuations with CMA reports and listing alerts, through the agent's own MLS data connection."},
+     "summary": "Everything in Assist plus live MLS search, sold data where your board's feed provides it, valuations with CMA reports and listing alerts, through the agent's own MLS data connection."},
     {"id": "team", "segment": "team", "name": "NRG Agent Team", "monthly": AGENT["team"], "annual": annual(AGENT["team"]), "mls": True,
-     "summary": "Pro for 5 seats plus lead routing, team leaderboard and shared team knowledge."},
+     "summary": "Pro for 5 seats on one account. Lead routing, a team leaderboard and shared knowledge are planned."},
     {"id": "brokerage", "segment": "brokerage", "name": "NRG Agent Brokerage", "monthly": AGENT["brokerage"], "annual": annual(AGENT["brokerage"]), "mls": True,
-     "summary": "Pro for 15 seats plus broker console: compliance review, audit log and office reporting."}],
+     "summary": "Pro for 15 seats on one account. A broker console with compliance review, audit log and office reporting is planned."}],
   "serviceMultiplier": MULT,
   "mlsData": {"provider": "SimplyRETS", "monthly": MLS, "billedMonthsPerYear": 12, "onePerAccount": True,
               "requiredFor": ["agent", "idx"], "note": "Each client's own SimplyRETS feed (board IDX/VOW approval needed), shared by the AI Agent and the website. Billed every month; the annual discount does not apply."},

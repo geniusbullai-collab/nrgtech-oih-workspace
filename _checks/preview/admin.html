@@ -348,7 +348,9 @@
         <button class="admin-nav-item" type="button" data-panel="haipa">HAIPA<span class="admin-nav-badge" id="haipa-nav-badge"></span></button>
         <button class="admin-nav-item active" type="button" data-panel="inbox">Inbox<span class="admin-nav-badge" id="inbox-nav-badge" title="Home comparisons waiting for you"></span></button>
         <button class="admin-nav-item" type="button" data-panel="livechat">Live Chat<span class="admin-nav-badge" id="livechat-nav-badge"></span></button>
-        <button class="admin-nav-item" type="button" data-panel="subscribers">Subscribers</button>
+        <button class="admin-nav-item" type="button" data-panel="subscribers">Subscribers<span class="admin-nav-badge" id="occasions-nav-badge" title="Birthdays and anniversaries in the next 7 days"></span></button>
+        <button class="admin-nav-item" type="button" data-panel="soldListings">Sold Listings</button>
+        <button class="admin-nav-item" type="button" data-panel="marketUpdate">Market Update</button>
         <button class="admin-nav-item" type="button" data-panel="blog">Blog</button>
         <button class="admin-nav-item" type="button" data-panel="calendar">Calendar</button>
         <button class="admin-nav-item" type="button" data-panel="analytics">Analytics</button>
@@ -427,6 +429,8 @@
 <button class="filter-tab" type="button" data-category="home_evaluation">Home Evaluation</button>
 <button class="filter-tab" type="button" data-category="home_valuation_compare">Home Comparisons</button>
 <button class="filter-tab" type="button" data-category="pre_approval_estimate">Pre-Approval Estimator</button>
+<button class="filter-tab" type="button" data-category="ideal_buyer_program">Ideal Buyer Program</button>
+<button class="filter-tab" type="button" data-category="ottawa_guide">Ottawa Guide</button>
 <button class="filter-tab" type="button" data-category="vow_registration">VOW Registrations</button>
 <button class="filter-tab" type="button" data-category="followupboss">FollowUp Boss</button></div>
         <div id="inbox-search-row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
@@ -524,10 +528,46 @@
         </div>
       </div>
 
+      <div class="admin-panel" data-panel-content="soldListings">
+        <div class="panel-header"><div><h1 class="panel-title">Sold Listings</h1><p class="panel-sub">Your track record on the public Listings page. Sales the MLS feed credits to you appear on their own; add the rest here by MLS&reg; number or by hand.</p></div></div>
+        <div style="background:#fff;border:1px solid #e8e8ed;border-radius:14px;padding:16px 18px;margin-bottom:18px;">
+          <h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 10px 0;">Add by MLS&reg; number</h4>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="sold-lookup-mls" placeholder="e.g. X13858066" style="flex:1;min-width:200px;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;" />
+            <button type="button" id="sold-lookup-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 18px;font-size:13px;cursor:pointer;font-family:inherit;">Look it up</button>
+          </div>
+          <p class="panel-sub" id="sold-lookup-status" style="margin:8px 0 0 0;"></p>
+          <div id="sold-lookup-result" style="display:none;margin-top:12px;"></div>
+        </div>
+        <details style="background:#fff;border:1px solid #e8e8ed;border-radius:14px;padding:16px 18px;margin-bottom:18px;">
+          <summary style="cursor:pointer;font-size:13.5px;font-weight:600;"><span id="sold-manual-title">Add one by hand</span></summary>
+          <form id="sold-manual-form" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+            <input type="hidden" name="id" value="" /><input type="hidden" name="mlsId" value="" />
+            <label style="font-size:12.5px;color:#6e6e73;grid-column:1 / -1;">Address<input name="address" required style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">City / area<input name="city" placeholder="Kanata" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Neighbourhood<input name="neighbourhood" placeholder="Bridlewood" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Sold or leased<select name="transaction" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;background:#fff;"><option value="sale">Sold</option><option value="lease">Leased</option></select></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Sold / leased price<input name="closePrice" type="number" min="0" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">List price (optional)<input name="price" type="number" min="0" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Closing date<input name="closeDate" placeholder="2026-03-15" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Beds<input name="beds" type="number" min="0" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Baths<input name="baths" type="number" min="0" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">Type<input name="subTypeText" placeholder="Detached" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;">MLS&reg; number (optional)<input name="mls" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;grid-column:1 / -1;">Listing page link (optional)<input name="link" placeholder="https://www.royallepage.ca/en/property/..." style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /><span style="display:block;margin-top:4px;font-size:12px;color:#86868b;">Paste the Royal LePage page and every photo on it is picked up for the card and its page. realtor.ca does not allow this &mdash; use a direct photo URL for those.</span></label>
+            <label style="font-size:12.5px;color:#6e6e73;grid-column:1 / -1;">Photo URL (optional, a direct https link to a picture)<input name="photo" placeholder="https://.../photo.jpg" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <label style="font-size:12.5px;color:#6e6e73;grid-column:1 / -1;">A line about this sale (optional, shown on its page)<input name="note" maxlength="500" placeholder="Sold in nine days, over asking." style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+            <div style="grid-column:1 / -1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><button type="submit" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 18px;font-size:13px;cursor:pointer;font-family:inherit;">Add to my sold listings</button><button type="button" id="sold-manual-cancel" style="display:none;border:1px solid #d2d2d7;border-radius:980px;background:#fff;color:#1d1d1f;padding:9px 16px;font-size:13px;cursor:pointer;font-family:inherit;">Cancel</button><span class="panel-sub" id="sold-manual-status"></span></div>
+          </form>
+        </details>
+        <div id="sold-list-wrap"><div class="empty-state">Loading&hellip;</div></div>
+      </div>
+
       <div class="admin-panel" data-panel-content="subscribers">
-        <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h1 class="panel-title">Subscribers</h1><p class="panel-sub">Everyone whose email we have, across the website, Follow Up Boss, and Mailchimp.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" id="sub-add-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">+ Add Subscriber</button><button type="button" class="haipa-page-btn" data-haipa-page="subscribers" style="border-radius:980px;padding:8px 18px;font-size:13px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;cursor:pointer;white-space:nowrap;">HAIPA</button></div></div>
+        <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h1 class="panel-title">Subscribers</h1><p class="panel-sub">Everyone whose email we have, across the website, Follow Up Boss, and Mailchimp.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" id="sub-add-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">+ Add Subscriber</button><button type="button" id="sub-import-btn" style="border:1px solid #d2d2d7;border-radius:980px;background:#fff;color:#1d1d1f;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">Import a file</button><button type="button" class="haipa-page-btn" data-haipa-page="subscribers" style="border-radius:980px;padding:8px 18px;font-size:13px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;cursor:pointer;white-space:nowrap;">HAIPA</button></div></div>
         <div class="filter-tabs">
           <button class="filter-tab active" type="button" data-sub-tab="all">All</button>
+          <button class="filter-tab" type="button" data-sub-tab="occasions">Occasions</button>
           <button class="filter-tab" type="button" data-sub-tab="fub">Follow Up Boss</button>
           <button class="filter-tab" type="button" data-sub-tab="mailchimp">Mailchimp</button>
           <button class="filter-tab" type="button" data-sub-tab="website">Website</button>
@@ -553,6 +593,37 @@
           <button type="button" id="sub-clear-selection-btn" style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:8px 16px;font-size:12.5px;cursor:pointer;font-family:inherit;">Clear Selection</button>
         </div>
         <div id="subscribers-table-wrap"><div class="empty-state">Loading…</div></div>
+      </div>
+
+      <div id="sub-import-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
+        <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:760px;margin:16px;max-height:88vh;overflow-y:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+            <h3 style="font-size:16px;font-weight:600;margin:0;">Import subscribers from a file</h3>
+            <button type="button" id="sub-import-close" style="border:none;background:#f5f5f7;color:#6e6e73;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;line-height:1;">&times;</button>
+          </div>
+          <p class="panel-sub" style="margin:0 0 18px 0;">A CSV or Excel file with one person per row. Nothing is saved until you have seen the preview and recorded how these people gave permission.</p>
+          <div id="sub-import-step1">
+            <div class="field-row"><label>FILE</label><input type="file" id="sub-import-file" accept=".csv,.tsv,.txt,.xlsx,.xlsm" style="width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;background:#fff;" /></div>
+            <p class="panel-sub" style="margin:0 0 14px 0;">Column headings are matched automatically &mdash; email, first/last name, phone, source and notes. You can correct the matching in the next step.</p>
+            <p class="err-msg" id="sub-import-err" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px 0;"></p>
+            <div class="item-actions"><button type="button" id="sub-import-read" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 20px;font-size:13.5px;cursor:pointer;font-family:inherit;">Read the file</button></div>
+          </div>
+          <div id="sub-import-step2" style="display:none;">
+            <div id="sub-import-summary" style="background:#f5f5f7;border-radius:12px;padding:12px 14px;margin:0 0 16px 0;font-size:13.5px;"></div>
+            <h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 8px 0;">Which column is which</h4>
+            <div id="sub-import-mapping" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:18px;"></div>
+            <h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 8px 0;">First few rows</h4>
+            <div id="sub-import-preview" style="overflow-x:auto;margin-bottom:8px;"></div>
+            <div id="sub-import-skipped" style="margin-bottom:18px;"></div>
+            <div class="field-row"><label>WHERE THIS LIST CAME FROM (OPTIONAL)</label><input type="text" id="sub-import-source" placeholder="e.g. Home show sign-up sheet, March 2026" style="width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;" /></div>
+            <div class="field-row"><label>HOW EVERYONE IN THIS FILE GAVE PERMISSION</label><select id="sub-import-consent" style="width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;background:#fff;"></select></div>
+            <div class="field-row"><label>WHAT THEY AGREED TO (OPTIONAL BUT RECOMMENDED)</label><textarea id="sub-import-note" rows="2" placeholder="e.g. Signed the sheet at our booth agreeing to market updates by email" style="width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;resize:vertical;"></textarea></div>
+            <p style="background:#fff8e6;border:1px solid #f0d9a0;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.5;margin:0 0 14px 0;">Canada&rsquo;s anti-spam law needs a permission record for every address. A purchased or scraped list is not permission &mdash; only import people who agreed to hear from you.</p>
+            <p class="err-msg" id="sub-import-err2" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px 0;"></p>
+            <div class="item-actions"><button type="button" id="sub-import-commit" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 20px;font-size:13.5px;cursor:pointer;font-family:inherit;">Import them</button><button type="button" id="sub-import-back">Back</button></div>
+          </div>
+          <div id="sub-import-step3" style="display:none;"></div>
+        </div>
       </div>
 
       <div id="sub-add-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
@@ -619,10 +690,13 @@
           <div class="item-actions" id="sub-detail-actions" style="margin-bottom:20px;"></div>
 
           <div id="sub-detail-message-box" style="display:none;margin-bottom:20px;">
+            <div class="field-row"><label>SUBJECT</label><input type="text" id="sub-detail-message-subject" placeholder="A message from Narges" style="width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;" /></div>
             <div class="field-row"><label>MESSAGE</label><textarea id="sub-detail-message-text" rows="4" style="width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;resize:vertical;"></textarea></div>
             <div class="item-actions" style="margin-top:8px;"><button type="button" id="sub-detail-message-send" class="primary">Send</button><button type="button" id="sub-detail-message-cancel">Cancel</button></div>
             <p class="panel-sub" id="sub-detail-message-status" style="margin-top:6px;"></p>
           </div>
+
+          <div id="sub-detail-allfields" style="display:none;margin-bottom:22px;"></div>
 
           <h4 style="font-size:13px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 10px 0;">History</h4>
           <div id="sub-detail-history" style="margin-bottom:22px;"><div class="empty-state">Loading…</div></div>
@@ -634,6 +708,10 @@
         </div>
       </div>
 
+      <div class="admin-panel" data-panel-content="marketUpdate">
+        <div class="panel-header"><h1 class="panel-title">Market Update</h1><p class="panel-sub">The monthly Ottawa Real Estate Board numbers behind the Ottawa Guide page. Attach the OREB report, let HAIPA draft the figures, check them, then Save to publish.</p></div>
+        <div id="mu-body"><div class="empty-state">Loading&hellip;</div></div>
+      </div>
       <div class="admin-panel" data-panel-content="blog">
         <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h1 class="panel-title">Blog</h1><p class="panel-sub">Write, edit, and manage every post — plus comments.</p></div><button type="button" class="haipa-page-btn" data-haipa-page="blog" style="border-radius:980px;padding:8px 18px;font-size:13px;font-weight:600;background:#1d1d1f;color:#fff;border:none;cursor:pointer;white-space:nowrap;">HAIPA</button></div>
         <div id="blog-list-view">
@@ -756,6 +834,7 @@
           <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div><h1 class="panel-title">Video Studio</h1><p class="panel-sub">Scripts in Narges's voice, in English or Farsi, approved by her before anything is voiced, rendered or posted.</p></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a href="/naiges" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;border-radius:980px;padding:10px 20px;font-size:13.5px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;text-decoration:none;white-space:nowrap;">Project hub ↗</a>
               <button type="button" id="vs-settings-btn" style="border-radius:980px;padding:10px 20px;font-size:13.5px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;cursor:pointer;white-space:nowrap;font-family:inherit;">Settings</button>
               <button type="button" id="vs-new-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 20px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">+ New video</button>
             </div>
@@ -911,7 +990,7 @@
     </div>
   </div>
 <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
-<script>window.__INQ_STATUS = {"meta":{"new":{"label":"New","bg":"#fff3cd","color":"#8a6100","needsAction":true},"read":{"label":"Viewed","bg":"#e7f0ff","color":"#1a56c4","needsAction":true},"replied":{"label":"Replied","bg":"#e7f7ee","color":"#177a44","needsAction":false},"client_replied":{"label":"Client Replied","bg":"#ffe9e5","color":"#b3261e","needsAction":true},"waiting_client":{"label":"Waiting on Client","bg":"#f0f0f2","color":"#3a3a3c","needsAction":false},"showing_booked":{"label":"Showing Booked","bg":"#e8f1fb","color":"#1d5fa8","needsAction":false},"showing_done":{"label":"Showing Done","bg":"#fff3cd","color":"#8a6100","needsAction":true},"alert_active":{"label":"Alerts Running","bg":"#e7f7ee","color":"#177a44","needsAction":false},"awaiting_mls":{"label":"Needs MLS PDFs","bg":"#fff4e0","color":"#8a5a00","needsAction":true},"report_ready":{"label":"Report Ready to Send","bg":"#e8f1fb","color":"#1d5fa8","needsAction":true},"report_sent":{"label":"Report Sent","bg":"#e7f7ee","color":"#177a44","needsAction":false},"follow_up_sent":{"label":"Follow-Up Sent","bg":"#e7f7ee","color":"#177a44","needsAction":false},"referred_lender":{"label":"Referred to Lender","bg":"#eee9fb","color":"#5b3ec9","needsAction":false},"welcomed":{"label":"Welcome Sent","bg":"#e7f7ee","color":"#177a44","needsAction":false},"meeting_booked":{"label":"Meeting Booked","bg":"#eee9fb","color":"#5b3ec9","needsAction":false},"closed":{"label":"Closed","bg":"#f0f0f2","color":"#6e6e73","needsAction":false},"archived":{"label":"Archived","bg":"#f0f0f2","color":"#6e6e73","needsAction":false}},"flows":{"contact":["new","read","replied","client_replied","waiting_client","meeting_booked","closed"],"listing_inquiry":["new","read","replied","showing_booked","showing_done","client_replied","waiting_client","closed"],"listing_alert":["new","alert_active","replied","client_replied","closed"],"home_evaluation":["new","read","replied","report_sent","follow_up_sent","client_replied","meeting_booked","closed"],"home_valuation_compare":["new","awaiting_mls","report_ready","report_sent","replied","client_replied","meeting_booked","closed"],"pre_approval_estimate":["new","read","replied","referred_lender","client_replied","waiting_client","closed"],"vow_registration":["new","welcomed","replied","client_replied","closed"],"live_chat":["new","read","replied","client_replied","waiting_client","closed"],"hai_report":["new","read","report_sent","replied","client_replied","closed"],"default":["new","read","replied","client_replied","waiting_client","meeting_booked","closed"]}};</script>
+<script>window.__INQ_STATUS = {"meta":{"new":{"label":"New","bg":"#fff3cd","color":"#8a6100","needsAction":true},"read":{"label":"Viewed","bg":"#e7f0ff","color":"#1a56c4","needsAction":true},"replied":{"label":"Replied","bg":"#e7f7ee","color":"#177a44","needsAction":false},"client_replied":{"label":"Client Replied","bg":"#ffe9e5","color":"#b3261e","needsAction":true},"waiting_client":{"label":"Waiting on Client","bg":"#f0f0f2","color":"#3a3a3c","needsAction":false},"showing_booked":{"label":"Showing Booked","bg":"#e8f1fb","color":"#1d5fa8","needsAction":false},"showing_done":{"label":"Showing Done","bg":"#fff3cd","color":"#8a6100","needsAction":true},"alert_active":{"label":"Alerts Running","bg":"#e7f7ee","color":"#177a44","needsAction":false},"awaiting_mls":{"label":"Needs MLS PDFs","bg":"#fff4e0","color":"#8a5a00","needsAction":true},"report_ready":{"label":"Report Ready to Send","bg":"#e8f1fb","color":"#1d5fa8","needsAction":true},"report_sent":{"label":"Report Sent","bg":"#e7f7ee","color":"#177a44","needsAction":false},"follow_up_sent":{"label":"Follow-Up Sent","bg":"#e7f7ee","color":"#177a44","needsAction":false},"referred_lender":{"label":"Referred to Lender","bg":"#eee9fb","color":"#5b3ec9","needsAction":false},"welcomed":{"label":"Welcome Sent","bg":"#e7f7ee","color":"#177a44","needsAction":false},"meeting_booked":{"label":"Meeting Booked","bg":"#eee9fb","color":"#5b3ec9","needsAction":false},"closed":{"label":"Closed","bg":"#f0f0f2","color":"#6e6e73","needsAction":false},"archived":{"label":"Archived","bg":"#f0f0f2","color":"#6e6e73","needsAction":false}},"flows":{"contact":["new","read","replied","client_replied","waiting_client","meeting_booked","closed"],"listing_inquiry":["new","read","replied","showing_booked","showing_done","client_replied","waiting_client","closed"],"listing_alert":["new","alert_active","replied","client_replied","closed"],"home_evaluation":["new","read","replied","report_sent","follow_up_sent","client_replied","meeting_booked","closed"],"home_valuation_compare":["new","awaiting_mls","report_ready","report_sent","replied","client_replied","meeting_booked","closed"],"pre_approval_estimate":["new","read","replied","referred_lender","client_replied","waiting_client","closed"],"vow_registration":["new","welcomed","replied","client_replied","closed"],"live_chat":["new","read","replied","client_replied","waiting_client","closed"],"hai_report":["new","read","report_sent","replied","client_replied","closed"],"ideal_buyer_program":["new","read","replied","client_replied","waiting_client","meeting_booked","closed"],"ottawa_guide":["new","read","replied","client_replied","waiting_client","meeting_booked","closed"],"default":["new","read","replied","client_replied","waiting_client","meeting_booked","closed"]}};</script>
 <script>
 (function () {
   function escHtmlAdmin(s) {
@@ -988,6 +1067,7 @@
       if (name === 'googleAds') loadGoogleAds();
       if (name === 'metaAds') loadMetaAds();
       if (name === 'videoStudio') vsInit();
+      if (name === 'marketUpdate') loadMarketUpdatePanel();
       if (name === 'googleBusiness') loadGbp();
       if (name === 'integrations') { checkWpOauthStatus(); checkHaipaIntegStatus(); }
       if (name === 'account') {
@@ -1074,7 +1154,7 @@
     el.addEventListener(el.type === 'text' ? 'input' : 'change', renderInboxList);
   });
 
-  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', followupboss: 'FollowUp Boss' };
+  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', ideal_buyer_program: 'Ideal Buyer Program', ottawa_guide: 'Ottawa Guide', saved_homes: 'Saved Homes', followupboss: 'FollowUp Boss' };
   // Generic fallback field list — covers whatever a category's details_json happens to carry
   // (home evaluation's propertyType/sqft/yearBuilt/lotSize/condition/upgrades/basement today;
   // anything added to any category's details later shows up automatically here too, no per-
@@ -1123,7 +1203,10 @@
   }
   var DETAIL_FIELD_LABELS = {
     propertyType: 'Property Type', sqft: 'Square Footage', yearBuilt: 'Year Built',
-    lotSize: 'Lot Size', condition: 'Condition', upgrades: 'Recent Upgrades', basement: 'Basement', purposeLabel: 'Purpose'
+    lotSize: 'Lot Size', condition: 'Condition', upgrades: 'Recent Upgrades', basement: 'Basement', purposeLabel: 'Purpose',
+    timeline: 'Buying Timeline', preApproved: 'Pre-approved', heardAbout: 'How They Heard About Narges', utmSource: 'Source (utm_source)', utmMedium: 'Medium', utmCampaign: 'Campaign',
+    consentMarketing: 'Marketing Consent', guideEmail: 'Guide Email', page: 'Page',
+    guide: 'Guide Requested', movingFrom: 'Moving From', relocatingFor: 'Relocating For'
   };
   function fmtDetailValue(key, val) {
     if (val == null || val === '') return null;
@@ -1228,7 +1311,7 @@
       || (it.message && it.message.toLowerCase().indexOf(q) !== -1);
   }
   function haipaContextForInquiry(it, details) {
-    return 'This is inquiry #' + it.id + ' from ' + (it.name || 'Unknown') + ' (' + (it.email || 'no email') + (it.phone ? ', ' + it.phone : '') + '), category ' + (CATEGORY_LABELS[it.category] || it.category) + ', status ' + it.status + ', received ' + fmtDate(it.created_at) + '. Their message: "' + (it.message || '') + '"' + (details && details.address ? ' They inquired about: ' + details.address + '.' : '') + ' Narges is opening a focused conversation about this specific inquiry.';
+    return 'This is inquiry #' + it.id + ' from ' + (it.name || 'Unknown') + ' (' + (it.email || 'no email') + (it.phone ? ', ' + it.phone : '') + '), category ' + (CATEGORY_LABELS[it.category] || it.category) + ', status ' + it.status + ', received ' + fmtDate(it.created_at) + '. Their message: "' + (it.message || '') + '"' + (details && details.address ? ' They inquired about: ' + details.address + '.' : '') + (it.category === 'home_evaluation' ? ' This is a Home Evaluation inquiry: to revise, correct or regenerate the client’s report, use regenerate_home_evaluation with inquiryId ' + it.id + ' (not estimate_home_value).' : '') + ' Narges is opening a focused conversation about this specific inquiry.';
   }
 
   function renderInboxList() {
@@ -2145,6 +2228,16 @@
     html += '<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-bottom:8px;"><input type="checkbox" id="val-override" /> Override the engine’s range with my own figures</label>';
     html += '<div id="val-override-fields" style="display:none;flex-wrap:wrap;gap:10px 12px;margin-bottom:8px;">' + valField('LOW', valInput('val-ov-low', '', '', 'number'), '120px') + valField('MOST LIKELY', valInput('val-ov-most', '', '', 'number'), '120px') + valField('HIGH', valInput('val-ov-high', '', '', 'number'), '120px') + valField('REASON (SHOWN IN THE REPORT)', valInput('val-ov-reason', '', 'e.g. recent full renovation not visible in the comparables'), '100%') + '</div>';
 
+    // Ask HAIPA (2026-11-02): plain-language instructions -> edits above + notes for the narrative.
+    if (!eo.regenUrl) {
+      html += '<h4 style="font-size:12px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:18px 0 6px 0;">Ask HAIPA</h4>';
+      html += '<p class="panel-sub" style="margin:0 0 8px 0;">Tell HAIPA in plain words what to change or consider: details the client got wrong, a sale to drop or add, a legal secondary suite, the range you want published. It turns that into the edits above so you can check them, and passes the rest to the report’s narrative. The numbers still come from the engine — to publish a different range, give HAIPA the figures or use the override.</p>';
+      html += '<textarea id="val-haipa" rows="3" style="' + VAL_INPUT_STYLE + 'resize:vertical;" placeholder="e.g. It is a legal duplex with a 1-bed basement apartment rented at 1,800 a month. Drop 12 Example St, it backs onto the highway. Add 45 Sample Cres, sold in August for 790,000."></textarea>';
+      html += '<div class="haipa-attach-row" id="val-haipa-chips" style="display:none;padding:8px 0 0;"></div>';
+      html += '<div class="item-actions" style="margin:8px 0 6px 0;align-items:center;"><button type="button" class="haipa-attach-btn" id="val-haipa-attach" title="Attach files for HAIPA to consider: PDF, Word, Excel, PowerPoint, text, images" aria-label="Attach files">+</button><input type="file" id="val-haipa-file" multiple accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.xml,.html,.htm,.eml,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,application/pdf,image/*,text/*" style="display:none;" /><button type="button" id="val-haipa-apply" style="' + VAL_BTN_STYLE + '">Apply with HAIPA</button><span id="val-haipa-status" style="font-size:12.5px;color:#6e6e73;align-self:center;"></span></div>';
+      html += '<p class="panel-sub" style="margin:0 0 6px 0;font-size:12px;">Attach a listing sheet, assessment, inspection or renovation report, floor plan or photos (or drop them here) — HAIPA reads them with your instructions.</p>';
+      html += '<div id="val-haipa-out" style="margin-bottom:14px;"></div>';
+    }
     html += '<div style="margin:14px 0 10px 0;">' + valField('INTERNAL NOTE (ACTIVITY LOG ONLY)', valInput('val-note', '', 'what you changed and why'), '100%') + '</div>';
     html += '<p id="val-err" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px 0;"></p>';
     html += '<div class="item-actions" style="margin-bottom:12px;"><button type="button" id="val-regen-btn" style="' + VAL_PRIMARY_STYLE + '">' + regenLabel + '</button><span id="val-status" style="font-size:13px;color:#6e6e73;align-self:center;"></span></div>';
@@ -2200,6 +2293,76 @@
     renderComps();
     renderManual();
 
+    function valCurrentInputs() {
+      return {
+        address: document.getElementById('val-address').value.trim(), propertyType: document.getElementById('val-type').value,
+        beds: document.getElementById('val-beds').value, bathsFull: document.getElementById('val-bathsfull').value, bathsHalf: document.getElementById('val-bathshalf').value,
+        storeys: document.getElementById('val-storeys').value, parking: document.getElementById('val-parking').value, lotSize: document.getElementById('val-lot').value.trim(),
+        sqft: document.getElementById('val-sqft').value.trim(), yearBuilt: document.getElementById('val-year').value.trim(), condition: document.getElementById('val-condition').value, basement: document.getElementById('val-basement').value,
+        upgrades: Array.prototype.slice.call(document.querySelectorAll('.val-upgrade:checked')).map(function (cb) { return cb.value; })
+      };
+    }
+    // HAIPA's plan -> the form, so Narges checks every edit before the regeneration.
+    state.haipa = null;
+    function valApplyPlan(plan) {
+      var pi = plan.inputs || {};
+      var map = { address: 'val-address', propertyType: 'val-type', beds: 'val-beds', bathsFull: 'val-bathsfull', bathsHalf: 'val-bathshalf', storeys: 'val-storeys', parking: 'val-parking', lotSize: 'val-lot', sqft: 'val-sqft', yearBuilt: 'val-year', condition: 'val-condition', basement: 'val-basement' };
+      Object.keys(map).forEach(function (k) { if (pi[k] !== undefined && pi[k] !== null) { var el = document.getElementById(map[k]); if (el) el.value = String(pi[k]); } });
+      if (Array.isArray(pi.upgrades)) Array.prototype.slice.call(document.querySelectorAll('.val-upgrade')).forEach(function (cb) { cb.checked = pi.upgrades.indexOf(cb.value) !== -1; });
+      var byId = function (id) { return state.candidates.filter(function (c) { return String(c.id) === String(id); })[0]; };
+      (plan.exclude || []).forEach(function (id) { var c = byId(id); if (!c) return; state.pins = state.pins.filter(function (x) { return x !== c.id; }); if (c.status === 'selected' && state.excludes.indexOf(c.id) === -1) state.excludes.push(c.id); });
+      (plan.pin || []).forEach(function (id) { var c = byId(id); if (!c) return; state.excludes = state.excludes.filter(function (x) { return x !== c.id; }); if (c.status !== 'selected' && state.pins.indexOf(c.id) === -1) state.pins.push(c.id); });
+      (plan.manualComps || []).forEach(function (m) { state.manualComps.push(m); });
+      if (plan.rangeOverride) {
+        document.getElementById('val-override').checked = true;
+        document.getElementById('val-override-fields').style.display = 'flex';
+        document.getElementById('val-ov-low').value = plan.rangeOverride.low || '';
+        document.getElementById('val-ov-most').value = plan.rangeOverride.mostLikely || '';
+        document.getElementById('val-ov-high').value = plan.rangeOverride.high || '';
+        if (plan.rangeOverride.reason) document.getElementById('val-ov-reason').value = plan.rangeOverride.reason;
+      }
+      renderComps(); renderManual();
+    }
+    // Attachments (same uploads as the HAIPA chat: PDF, Word, Excel, PowerPoint, text, images).
+    var valHaipaCfg = { inputId: 'val-haipa', wrapId: 'val-haipa-out', state: { attachments: [] }, attachBtnId: 'val-haipa-attach', fileInputId: 'val-haipa-file', chipsId: 'val-haipa-chips' };
+    if (document.getElementById('val-haipa-attach') && typeof haipaWireAttachments === 'function') haipaWireAttachments(function () { return valHaipaCfg; });
+    function valHaipaAttachments() { return (valHaipaCfg.state.attachments || []).filter(function (x) { return x.status === 'ready' && x.id; }).map(function (x) { return { id: x.id, name: x.name }; }); }
+    function valHaipaUploading() { return (valHaipaCfg.state.attachments || []).some(function (x) { return x.status === 'uploading'; }); }
+    function valHaipaPayload() {
+      var el = document.getElementById('val-haipa'); if (!el) return null;
+      var text = el.value.trim(); var atts = valHaipaAttachments();
+      if (!text && !atts.length) return null;
+      var key = text + '|' + atts.map(function (a) { return a.id; }).join(',');
+      if (state.haipa && state.haipa.key === key) return { instructions: text, attachments: atts, applied: true, guidance: state.haipa.guidance, summary: state.haipa.summary, plan: state.haipa.plan };
+      return { instructions: text, attachments: atts };
+    }
+    var haipaApplyBtn = document.getElementById('val-haipa-apply');
+    if (haipaApplyBtn) haipaApplyBtn.addEventListener('click', function () {
+      var text = document.getElementById('val-haipa').value.trim();
+      var out = document.getElementById('val-haipa-out'); var st = document.getElementById('val-haipa-status');
+      var atts = valHaipaAttachments();
+      if (!text && !atts.length) { out.innerHTML = '<p class="panel-sub" style="margin:0;">Type your instructions or attach a file first.</p>'; return; }
+      if (valHaipaUploading()) { out.innerHTML = '<p class="panel-sub" style="margin:0;">A file is still uploading — try again in a moment.</p>'; return; }
+      haipaApplyBtn.disabled = true; st.textContent = atts.length ? 'HAIPA is reading your instructions and ' + atts.length + (atts.length === 1 ? ' file…' : ' files…') : 'HAIPA is reading your instructions…'; out.innerHTML = '';
+      fetch('/api/admin/valuations/interpret', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ inquiryId: it.id, instructions: text, attachments: atts, inputs: valCurrentInputs(), pins: state.pins, excludes: state.excludes, manualComps: state.manualComps }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); })
+        .then(function (res) {
+          haipaApplyBtn.disabled = false; st.textContent = '';
+          if (!res.ok || !res.data.ok) { out.innerHTML = '<p style="color:#c0392b;font-size:12.5px;margin:0;">HAIPA could not read that (' + escHtmlAdmin(res.data.message || res.data.error || 'unknown error') + '). You can still press Regenerate — the text goes into the narrative as your notes.</p>'; return; }
+          var plan = res.data.plan;
+          valApplyPlan(plan);
+          state.haipa = { key: text + '|' + atts.map(function (a) { return a.id; }).join(','), guidance: plan.guidance || '', summary: plan.summary || '', plan: { inputs: plan.inputs, pin: plan.pin, exclude: plan.exclude, addComps: plan.addComps, rangeOverride: plan.rangeOverride } };
+          var unresolvedAll = (plan.unresolved || []).concat((plan.missingAttachments || []).map(function (n) { return n + ': attachment no longer available'; }));
+          out.innerHTML = '<div style="border:1px solid #d2e3d6;background:#eef7f0;border-radius:12px;padding:10px 14px;font-size:13px;">'
+            + '<p style="margin:0 0 4px 0;"><strong>HAIPA:</strong> ' + escHtmlAdmin(plan.summary || 'Applied.') + '</p>'
+            + (plan.guidance ? '<p style="margin:0 0 4px 0;color:#6e6e73;">For the narrative: ' + escHtmlAdmin(plan.guidance) + '</p>' : '')
+            + ((plan.attachments || []).length ? '<p style="margin:0 0 4px 0;color:#6e6e73;">Read: ' + escHtmlAdmin(plan.attachments.join(', ')) + '</p>' : '')
+            + (unresolvedAll.length ? '<p style="margin:0 0 4px 0;color:#c0392b;">Not applied: ' + escHtmlAdmin(unresolvedAll.join('; ')) + '</p>' : '')
+            + '<p style="margin:4px 0 0 0;color:#6e6e73;">Check the fields and ticks above, then press ' + escHtmlAdmin(regenLabel) + '.</p></div>';
+        })
+        .catch(function () { haipaApplyBtn.disabled = false; st.textContent = ''; out.innerHTML = '<p style="color:#c0392b;font-size:12.5px;margin:0;">Could not reach the server.</p>'; });
+    });
+
     document.getElementById('val-override').addEventListener('change', function () {
       document.getElementById('val-override-fields').style.display = this.checked ? 'flex' : 'none';
     });
@@ -2246,20 +2409,16 @@
       var overrideOn = document.getElementById('val-override').checked;
       var payload = {
         inquiryId: it.id,
-        inputs: {
-          address: document.getElementById('val-address').value.trim(), propertyType: document.getElementById('val-type').value,
-          beds: document.getElementById('val-beds').value, bathsFull: document.getElementById('val-bathsfull').value, bathsHalf: document.getElementById('val-bathshalf').value,
-          storeys: document.getElementById('val-storeys').value, parking: document.getElementById('val-parking').value, lotSize: document.getElementById('val-lot').value.trim(),
-          sqft: document.getElementById('val-sqft').value.trim(), yearBuilt: document.getElementById('val-year').value.trim(), condition: document.getElementById('val-condition').value, basement: document.getElementById('val-basement').value,
-          upgrades: Array.prototype.slice.call(document.querySelectorAll('.val-upgrade:checked')).map(function (cb) { return cb.value; })
-        },
+        inputs: valCurrentInputs(),
         pins: state.pins, excludes: state.excludes, manualComps: state.manualComps,
         rangeOverride: overrideOn ? { low: document.getElementById('val-ov-low').value, mostLikely: document.getElementById('val-ov-most').value, high: document.getElementById('val-ov-high').value, reason: document.getElementById('val-ov-reason').value.trim() } : null,
-        note: document.getElementById('val-note').value.trim()
+        note: document.getElementById('val-note').value.trim(),
+        haipa: valHaipaPayload()
       };
       if (!payload.inputs.address || !payload.inputs.beds || !payload.inputs.bathsFull) { err.textContent = 'Address, bedrooms and full bathrooms are required.'; err.style.display = ''; return; }
+      if (typeof valHaipaUploading === 'function' && valHaipaUploading()) { err.textContent = 'A file is still uploading for HAIPA — wait a moment, then press again.'; err.style.display = ''; return; }
       if (overrideOn && !(parseFloat(payload.rangeOverride.low) > 0 && parseFloat(payload.rangeOverride.high) > 0)) { err.textContent = 'Enter both a low and a high figure for the override.'; err.style.display = ''; return; }
-      btn.disabled = true; btn.textContent = 'Regenerating…'; status.textContent = 'Fetching sales, running the engine, writing the narrative and the PDF. This takes about a minute.';
+      btn.disabled = true; btn.textContent = 'Regenerating…'; status.textContent = (payload.haipa && !payload.haipa.applied ? 'HAIPA is applying your instructions, then fetching sales, ' : 'Fetching sales, ') + 'running the engine, writing the narrative and the PDF. This takes about a minute.';
       fetch(eo.regenUrl || '/api/admin/valuations/regenerate', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(eo.extra ? Object.assign(payload, eo.extra) : payload) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); })
         .then(function (res) {
@@ -2268,10 +2427,14 @@
           var r = res.data; state.result = r;
           if (eo.onResult) { state.candidates = r.candidates || []; state.pins = []; state.excludes = []; state.manualComps = []; renderComps(); renderManual(); eo.onResult(r); return; }
           state.candidates = r.candidates || []; state.pins = []; state.excludes = []; state.manualComps = []; renderComps(); renderManual();
+          state.haipa = null; var haipaBox = document.getElementById('val-haipa'); if (haipaBox) haipaBox.value = ''; var haipaOut = document.getElementById('val-haipa-out'); if (haipaOut) haipaOut.innerHTML = '';
+          if (typeof valHaipaCfg !== 'undefined') { valHaipaCfg.state.attachments = []; haipaRenderChips(valHaipaCfg); }
+          var hl = r.haipa ? '<p style="font-size:12.5px;margin:0 0 4px 0;"><strong>HAIPA:</strong> ' + escHtmlAdmin(r.haipa.summary || (r.haipa.error ? 'could not interpret the instructions (' + r.haipa.error + '); they were passed to the narrative as your notes.' : 'your notes were passed to the narrative.')) + ((r.haipa.unresolved || []).length ? ' Not applied: ' + escHtmlAdmin(r.haipa.unresolved.join('; ')) : '') + '</p>' : '';
           var e = r.engine || {}; var es = r.estimate || {};
           var line = es.withheld ? 'Estimate withheld — ' + escHtmlAdmin((e.confidence && e.confidence.limitingMessage) || '') : 'Most-likely <strong>' + valMoney(r.estimateSummary.mostLikely) + '</strong> · range ' + valMoney(es.estimateLow) + ' – ' + valMoney(es.estimateHigh) + (e.confidence ? ' · ' + escHtmlAdmin(e.confidence.band) + ' confidence ' + e.confidence.score + '/100' : '') + (es.override ? ' · <em>your override</em>' : '');
           document.getElementById('val-result').innerHTML = '<div style="border:1px solid #d2e3d6;background:#eef7f0;border-radius:12px;padding:12px 14px;margin-bottom:12px;">'
             + '<p style="font-size:13px;margin:0 0 4px 0;"><strong>Version ' + r.version + ' saved.</strong> ' + line + '</p>'
+            + hl
             + (es.narrativeError ? '<p style="font-size:12.5px;color:#c0392b;margin:0 0 4px 0;">The AI narrative could not be written; the report carries the engine’s own reason instead.</p>' : '')
             + '<div class="item-actions" style="margin-top:8px;">' + (r.reportUrl ? '<a href="' + escHtmlAdmin(r.reportUrl) + '" target="_blank" rel="noopener">View New Report</a>' : '<span style="font-size:12.5px;color:#c0392b;">The PDF could not be generated — the numbers are saved; try Regenerate again for the PDF.</span>') + '<button type="button" id="val-draft-btn" style="' + VAL_PRIMARY_STYLE + '">Draft Email to Client</button></div>'
             + '<div id="val-draft-area" style="margin-top:10px;"></div>'
@@ -2377,6 +2540,12 @@
     if (it.category === 'pre_approval_estimate' && details.result) {
       html += '<button type="button" id="detail-report-btn">View Report</button>';
     }
+    if (it.category === 'saved_homes' && it.email) {
+      html += '<button type="button" id="detail-suggest-btn" class="primary">Find homes like these</button>';
+    }
+    if (it.category === 'listing_alert' && details && details.savedSearchId) {
+      html += '<button type="button" id="detail-run-search-btn" class="primary">Run the search now</button>';
+    }
     if (!it.readonly) {
       html += statusSelectHtml(it, 'detail-status-select');
       html += '<button type="button" id="detail-folder-btn" data-folder="' + (it.folder === 'test' ? 'inbox' : 'test') + '">' + (it.folder === 'test' ? 'Move back to Inbox' : 'Move to Test') + '</button>';
@@ -2384,6 +2553,9 @@
     }
     html += '<button type="button" class="haipa-item-btn" id="detail-haipa-btn">HAIPA</button>';
     html += '</div>';
+
+    if (it.category === 'saved_homes') html += '<div id="saved-homes-panel" style="margin-top:20px;"></div>';
+    if (it.category === 'listing_alert' && details && details.savedSearchId) html += '<div id="saved-search-panel" style="margin-top:20px;"></div>';
 
     if (it.category === 'home_valuation_compare') html += '<div id="cmp-flow" style="margin-top:20px;"><p class="panel-sub" style="margin:0;">Loading the comparison report steps&hellip;</p></div>';
     html += '<div style="margin-top:20px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h4 style="font-size:12px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0;">Activity</h4>'
@@ -2448,6 +2620,184 @@
     if (detailReportBtn) {
       detailReportBtn.addEventListener('click', function () {
         openReportView('Pre-Approval Report — ' + (it.name || 'Unknown'), renderPreApprovalReportHtml(details.result));
+      });
+    }
+
+    // Recurring search card: the criteria the client asked for, the schedule, and a run button.
+    var ssPanel = document.getElementById('saved-search-panel');
+    if (ssPanel) {
+      renderSavedSearchPanel(ssPanel, it, details, null);
+      var runBtn = document.getElementById('detail-run-search-btn');
+      if (runBtn) {
+        runBtn.addEventListener('click', function () {
+          runBtn.disabled = true;
+          runBtn.textContent = 'Searching…';
+          fetch('/api/admin/saved-searches/run?id=' + encodeURIComponent(details.savedSearchId))
+            .then(function (r) { return r.json(); })
+            .then(function (d) { renderSavedSearchPanel(ssPanel, it, details, d); })
+            .catch(function () { renderSavedSearchPanel(ssPanel, it, details, { error: 1 }); })
+            .then(function () { runBtn.disabled = false; runBtn.textContent = 'Run the search now'; });
+        });
+      }
+    }
+
+    // Saved Homes card: what they hearted, and homes like them for Narges to send.
+    var savedPanel = document.getElementById('saved-homes-panel');
+    if (savedPanel) {
+      renderSavedHomesPanel(savedPanel, it, details, null);
+      var suggestBtn = document.getElementById('detail-suggest-btn');
+      if (suggestBtn) {
+        suggestBtn.addEventListener('click', function () {
+          suggestBtn.disabled = true;
+          suggestBtn.textContent = 'Looking…';
+          fetch('/api/admin/saved-homes/suggestions?email=' + encodeURIComponent(it.email) + '&limit=6')
+            .then(function (r) { return r.json(); })
+            .then(function (d) { renderSavedHomesPanel(savedPanel, it, details, d); })
+            .catch(function () { renderSavedHomesPanel(savedPanel, it, details, { error: 1 }); })
+            .then(function () { suggestBtn.disabled = false; suggestBtn.textContent = 'Find homes like these'; });
+        });
+      }
+    }
+  }
+
+  function setSavedSearchStatus(id, status, extra, done) {
+    fetch('/api/admin/saved-searches/status', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ id: id, status: status }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (done) done(d); })
+      .catch(function () { if (done) done({ error: 1 }); });
+  }
+  function renderSavedSearchPanel(panel, it, details, run) {
+    var ss = (run && run.search) || null;
+    var status = ss ? ss.status : (details.scheduleStatus || 'requested');
+    var when = { daily: 'every day', weekly: 'every week', biweekly: 'every two weeks' };
+    var html = '<h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 8px 0;">What they asked for</h4>';
+    html += '<p style="font-size:14px;margin:0 0 4px 0;">' + escHtmlAdmin(details.summary || '') + '</p>';
+    if (details.note) html += '<p class="panel-sub" style="margin:0 0 6px 0;">Their note: ' + escHtmlAdmin(details.note) + '</p>';
+    html += '<p class="panel-sub" style="margin:0 0 10px 0;">Checks ' + escHtmlAdmin(when[details.frequency] || details.frequency || '') + ' &middot; '
+      + (status === 'active' ? '<span style="color:#177a44;font-weight:600;">Running</span>' : status === 'paused' ? 'Paused' : status === 'cancelled' ? 'Cancelled by the client' : '<span style="color:#8a6100;font-weight:600;">Not switched on yet</span>')
+      + (ss && ss.lastRunAt ? ' &middot; last ran ' + fmtDate(ss.lastRunAt) : '') + '</p>';
+    html += '<div class="item-actions" style="margin-bottom:6px;">';
+    if (status !== 'active' && status !== 'cancelled') html += '<button type="button" class="primary" data-ss-status="active">Switch it on</button>';
+    if (status === 'active') html += '<button type="button" data-ss-status="paused">Pause</button>';
+    if (status !== 'cancelled') html += '<button type="button" data-ss-status="cancelled">Stop for good</button>';
+    html += '</div>';
+    html += '<p class="panel-sub" style="margin:0 0 14px 0;">When it is on, every ' + escHtmlAdmin((when[details.frequency] || 'week').replace('every ', '')) + ' it checks the MLS and, if there is anything new, puts a drafted email in your HAIPA queue. Nothing reaches the client until you send it.</p>';
+    if (run && run.error) {
+      html += '<p class="err-msg" style="color:#c0392b;font-size:13px;margin:0;">Could not run the search &mdash; please try again.</p>';
+    } else if (run && run.ok) {
+      html += '<h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 8px 0;">On the market now: ' + run.total + (run.firstRun ? '' : ' &middot; ' + run.newSince.length + ' new since last time') + '</h4>';
+      var show = run.firstRun ? run.matches : run.newSince;
+      if (!show.length) html += '<div class="empty-state">' + (run.firstRun ? 'Nothing matches right now.' : 'Nothing new since the last run.') + '</div>';
+      else html += show.map(function (h) { return savedHomeRowHtml(h, false); }).join('');
+      if (show.length) {
+        html += '<div class="item-actions" style="margin-top:12px;"><button type="button" id="ss-draft-btn" class="primary">Draft the results email</button><button type="button" class="haipa-item-btn" id="ss-haipa-btn">Ask HAIPA to write it</button></div>';
+      }
+    }
+    panel.innerHTML = html;
+    Array.prototype.slice.call(panel.querySelectorAll('[data-ss-status]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = btn.getAttribute('data-ss-status');
+        if (next === 'cancelled' && !confirm('Stop this recurring search for good? The client will see it as cancelled.')) return;
+        btn.disabled = true;
+        setSavedSearchStatus(details.savedSearchId, next, null, function () {
+          details.scheduleStatus = next;
+          if (next === 'active') it.status = 'alert_active';
+          if (next === 'cancelled') it.status = 'closed';
+          renderSavedSearchPanel(panel, it, details, run && run.ok ? Object.assign({}, run, { search: Object.assign({}, run.search, { status: next }) }) : null);
+          loadInquiryActivity(it.email, it.id);
+        });
+      });
+    });
+    var draftBtn = document.getElementById('ss-draft-btn');
+    if (draftBtn && run && run.draft) {
+      draftBtn.addEventListener('click', function () {
+        var sent = run.firstRun ? run.matches : run.newSince;
+        openReplyComposer(it.email, function () {
+          // What she just sent counts as seen, so the next run only reports what is new.
+          setSavedSearchStatus(details.savedSearchId, (run.search && run.search.status === 'active') ? 'active' : 'paused', { markSeen: sent.map(function (h) { return h.mls; }) }, null);
+          loadInquiryActivity(it.email, it.id);
+        }, { subject: run.draft.subject, body: run.draft.body, note: 'Drafted from this run of their search. Read it over and change anything, then send.' });
+      });
+    }
+    var haipaBtn = document.getElementById('ss-haipa-btn');
+    if (haipaBtn) {
+      haipaBtn.addEventListener('click', function () {
+        openHaipaPopup('Recurring search — ' + (it.name || it.email), haipaContextForInquiry(it, details)
+          + ' Narges wants you to call saved_searches with action run and id ' + details.savedSearchId + ', then write the email to the client with draft_follow_up_email presenting the matching homes by address, price and MLS number.');
+      });
+    }
+  }
+
+  function savedHomeRowHtml(h, showWhy) {
+    var money = h.price ? '$' + Math.round(h.price).toLocaleString() : '';
+    var bits = [];
+    if (h.beds) bits.push(h.beds + ' bd');
+    if (h.baths) bits.push(h.baths + ' ba');
+    if (h.subTypeText) bits.push(h.subTypeText);
+    if (h.mlsArea) bits.push(h.mlsArea);
+    var thumb = h.photo ? '<img src="' + escHtmlAdmin(h.photo) + '" alt="" loading="lazy" style="width:72px;height:54px;object-fit:cover;border-radius:8px;flex:0 0 auto;" />' : '';
+    var why = showWhy && h.why && h.why.length ? '<div style="font-size:12px;color:#177a44;margin-top:2px;">' + escHtmlAdmin(h.why.join(' · ')) + '</div>' : '';
+    return '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f2;">' + thumb
+      + '<div style="flex:1;min-width:0;"><div style="font-size:13.5px;font-weight:500;">' + (money ? money + ' &middot; ' : '') + escHtmlAdmin(h.address || '') + '</div>'
+      + '<div style="font-size:12.5px;color:#6e6e73;">' + escHtmlAdmin(bits.join(' · ')) + (bits.length ? ' &middot; ' : '') + 'MLS&reg; ' + escHtmlAdmin(h.mls || '') + '</div>'
+      + why + '</div></div>';
+  }
+
+  function renderSavedHomesPanel(panel, it, details, sugg) {
+    var saved = (sugg && sugg.saved) || (details && details.savedHomes) || [];
+    var profile = (sugg && sugg.profile) || (details && details.profile) || {};
+    var html = '';
+    html += '<h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 8px 0;">What they saved (' + saved.length + ')</h4>';
+    html += saved.length ? saved.map(function (h) { return savedHomeRowHtml(h, false); }).join('') : '<div class="empty-state">They have removed everything they saved.</div>';
+    if (profile && profile.count) {
+      var money = function (n) { return '$' + Math.round(n).toLocaleString(); };
+      var line = [];
+      if (profile.priceLow && profile.priceHigh) line.push(profile.priceLow === profile.priceHigh ? money(profile.priceLow) : money(profile.priceLow) + ' – ' + money(profile.priceHigh));
+      if (profile.bedsTypical) line.push('about ' + profile.bedsTypical + ' bedrooms');
+      if (profile.types && profile.types.length) line.push(profile.types.slice(0, 2).join(' and ').toLowerCase());
+      if (profile.areas && profile.areas.length) line.push('mostly ' + profile.areas.slice(0, 2).join(' and '));
+      html += '<p class="panel-sub" style="margin:10px 0 0 0;"><strong>Looking for:</strong> ' + escHtmlAdmin(line.join(' · ')) + '</p>';
+    }
+    if (sugg && sugg.error) {
+      html += '<p class="err-msg" style="color:#c0392b;font-size:13px;margin:14px 0 0 0;">Could not work out suggestions &mdash; please try again.</p>';
+    } else if (sugg && sugg.ok) {
+      html += '<h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:18px 0 8px 0;">Homes like these, on the market now</h4>';
+      if (!(sugg.suggestions || []).length) {
+        html += '<div class="empty-state">' + escHtmlAdmin(sugg.reason || 'Nothing close enough right now.') + '</div>';
+      } else {
+        html += sugg.suggestions.map(function (h) { return savedHomeRowHtml(h, true); }).join('');
+        html += '<div class="item-actions" style="margin-top:12px;">'
+          + '<button type="button" id="saved-draft-btn" class="primary">Draft an email with these</button>'
+          + '<button type="button" class="haipa-item-btn" id="saved-haipa-btn">Ask HAIPA to write it</button></div>';
+      }
+    }
+    panel.innerHTML = html;
+
+    var draftBtn = document.getElementById('saved-draft-btn');
+    if (draftBtn) {
+      draftBtn.addEventListener('click', function () {
+        var first = (it.name || '').split(' ')[0] || 'there';
+        var lines = ['Hi ' + first + ',', '', 'I had a look at the homes you saved and picked out a few that are on the market now and feel close to what you are after:', ''];
+        (sugg.suggestions || []).forEach(function (h) {
+          var money = h.price ? '$' + Math.round(h.price).toLocaleString() : '';
+          var bits = [];
+          if (h.beds) bits.push(h.beds + ' bed');
+          if (h.baths) bits.push(h.baths + ' bath');
+          lines.push([money, h.address, bits.join(', '), 'MLS ' + h.mls].filter(Boolean).join(' — '));
+        });
+        lines.push('', 'Happy to book showings for any of these, or to keep looking if none of them are quite right.', '', 'All the best,', 'Narges');
+        openReplyComposer(it.email, function () { loadInquiryActivity(it.email, it.id); }, {
+          subject: 'Homes I picked out for you',
+          body: lines.join(String.fromCharCode(10)),
+          note: 'Drafted from the homes they saved. Read it over and change anything, then send.',
+        });
+      });
+    }
+    var haipaBtn = document.getElementById('saved-haipa-btn');
+    if (haipaBtn) {
+      haipaBtn.addEventListener('click', function () {
+        openHaipaPopup('Saved homes — ' + (it.name || it.email), haipaContextForInquiry(it, details)
+          + ' Narges wants you to call suggest_homes_for_client for ' + it.email + ', then write the email with draft_follow_up_email presenting those homes to them by address, price and MLS number.');
       });
     }
   }
@@ -3259,6 +3609,9 @@
   function wireSubscriberCheckboxes() {
     Array.prototype.slice.call(document.querySelectorAll('.sub-select')).forEach(function (cb) {
       var email = cb.getAttribute('data-email');
+      // A contact with no email has a disabled box and nothing to select (2026-11-02: this null used to
+      // throw here, which left every View Details button on the page without its click handler).
+      if (!email) return;
       cb.checked = !!selectedEmails[email.toLowerCase()];
       cb.addEventListener('change', function () {
         if (cb.checked) selectedEmails[email.toLowerCase()] = email; else delete selectedEmails[email.toLowerCase()];
@@ -3437,6 +3790,8 @@
       });
     });
 
+    renderSubscriberAllFields(record);
+
     var historyEl = document.getElementById('sub-detail-history');
     historyEl.innerHTML = '<div class="empty-state">Loading…</div>';
     if (record.email) {
@@ -3473,7 +3828,7 @@
     if (!currentDetailRecord || !currentDetailRecord.email) { status.textContent = 'No email on file for this contact.'; return; }
     if (!text) { status.textContent = 'Please write a message first.'; return; }
     status.textContent = 'Sending…';
-    fetch('/api/admin/send-bulk-email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ emails: [currentDetailRecord.email], subject: 'A message from Narges', message: text }) })
+    fetch('/api/admin/send-bulk-email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ emails: [currentDetailRecord.email], subject: (document.getElementById('sub-detail-message-subject').value.trim() || 'A message from Narges'), message: text }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
       .then(function (res) {
         status.textContent = (res.ok && res.data.sent) ? 'Sent.' : 'Could not send — please try again.';
@@ -3509,6 +3864,178 @@
   });
 
   // --- Add a subscriber by hand (2026-09-24) ---
+  // ---- Bulk import from CSV / Excel (2026-10-29) -------------------------
+  // Two steps on purpose: read the file and show her exactly who is about to be added and what
+  // was matched to which column, then take the permission record that CASL requires and write.
+  var importState = null;
+  var IMPORT_FIELDS = [
+    ['email', 'Email address', true],
+    ['name', 'Full name'],
+    ['firstName', 'First name'],
+    ['lastName', 'Last name'],
+    ['phone', 'Phone'],
+    ['source', 'Where they came from'],
+    ['note', 'Notes / what they agreed to'],
+  ];
+  function importShowStep(n) {
+    ['sub-import-step1', 'sub-import-step2', 'sub-import-step3'].forEach(function (id, i) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = (i === n - 1) ? '' : 'none';
+    });
+  }
+  function importOpen() {
+    importState = null;
+    var f = document.getElementById('sub-import-file');
+    if (f) f.value = '';
+    ['sub-import-err', 'sub-import-err2'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
+    importShowStep(1);
+    document.getElementById('sub-import-overlay').style.display = 'flex';
+  }
+  function importError(id, msg) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = msg ? '' : 'none';
+  }
+  function importMappingHtml(headers, mapping) {
+    return IMPORT_FIELDS.map(function (f) {
+      var key = f[0], label = f[1], required = f[2];
+      var opts = ['<option value="">&mdash; not in this file &mdash;</option>'].concat(headers.map(function (h, i) {
+        var sel = (mapping[key] === i) ? ' selected' : '';
+        return '<option value="' + i + '"' + sel + '>' + escHtmlAdmin(h || ('Column ' + (i + 1))) + '</option>';
+      })).join('');
+      return '<label style="font-size:12.5px;color:#6e6e73;">' + escHtmlAdmin(label) + (required ? ' (required)' : '')
+        + '<select data-import-field="' + key + '" style="width:100%;margin-top:4px;border:1px solid #d2d2d7;border-radius:10px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fff;">'
+        + opts + '</select></label>';
+    }).join('');
+  }
+  function importCurrentMapping() {
+    var map = {};
+    Array.prototype.slice.call(document.querySelectorAll('[data-import-field]')).forEach(function (sel) {
+      if (sel.value !== '') map[sel.getAttribute('data-import-field')] = parseInt(sel.value, 10);
+    });
+    return map;
+  }
+  function importRenderPreview() {
+    if (!importState) return;
+    var map = importCurrentMapping();
+    var cols = IMPORT_FIELDS.filter(function (f) { return map[f[0]] !== undefined; });
+    var head = cols.map(function (f) { return '<th>' + escHtmlAdmin(f[1]) + '</th>'; }).join('');
+    var rows = importState.rows.slice(0, 8).map(function (r) {
+      return '<tr>' + cols.map(function (f) {
+        var v = r[map[f[0]]];
+        return '<td>' + escHtmlAdmin(v == null || v === '' ? '—' : String(v)) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    var el = document.getElementById('sub-import-preview');
+    el.innerHTML = cols.length
+      ? '<table class="admin-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table>'
+      : '<div class="empty-state">Pick which column holds the email address.</div>';
+    var ready = 0, noEmail = 0, dupes = 0, bad = 0;
+    var seen = {};
+    if (map.email !== undefined) {
+      importState.rows.forEach(function (r) {
+        var e = String(r[map.email] == null ? '' : r[map.email]).trim().toLowerCase();
+        if (!e) { noEmail++; return; }
+        if (e.indexOf('@') === -1 || e.indexOf('.') === -1) { bad++; return; }
+        if (seen[e]) { dupes++; return; }
+        seen[e] = 1;
+        ready++;
+      });
+    }
+    var already = (importState.alreadyOnList || []).length;
+    var parts = ['<strong>' + importState.rowCount + '</strong> rows read from ' + escHtmlAdmin(importState.fileName) + '.'];
+    if (map.email !== undefined) {
+      parts.push('<strong>' + ready + '</strong> ready to import' + (already ? ', of which ' + already + ' are already on your list and will be updated rather than duplicated' : '') + '.');
+      var probs = [];
+      if (noEmail) probs.push(noEmail + ' with no email');
+      if (bad) probs.push(bad + ' with an email that does not look valid');
+      if (dupes) probs.push(dupes + ' repeated inside the file');
+      if (probs.length) parts.push('Skipping ' + probs.join(', ') + '.');
+    }
+    if (importState.truncated) parts.push('Only the first ' + importState.maxRows + ' rows are included &mdash; split the file to import the rest.');
+    if (!importState.hasHeader) parts.push('This file has no heading row, so columns are numbered.');
+    document.getElementById('sub-import-summary').innerHTML = parts.join(' ');
+  }
+  function wireImport() {
+    var openBtn = document.getElementById('sub-import-btn');
+    if (!openBtn) return;
+    openBtn.addEventListener('click', importOpen);
+    document.getElementById('sub-import-close').addEventListener('click', function () { document.getElementById('sub-import-overlay').style.display = 'none'; });
+    document.getElementById('sub-import-overlay').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.style.display = 'none'; });
+    document.getElementById('sub-import-back').addEventListener('click', function () { importShowStep(1); });
+
+    var consentSel = document.getElementById('sub-import-consent');
+    if (consentSel) consentSel.innerHTML = Object.keys(SUB_CONSENT_METHODS).map(function (k) { return '<option value="' + k + '">' + SUB_CONSENT_METHODS[k] + '</option>'; }).join('');
+
+    document.getElementById('sub-import-read').addEventListener('click', function () {
+      var input = document.getElementById('sub-import-file');
+      if (!input.files || !input.files[0]) { importError('sub-import-err', 'Choose a file first.'); return; }
+      importError('sub-import-err', '');
+      var btn = document.getElementById('sub-import-read');
+      btn.disabled = true;
+      btn.textContent = 'Reading…';
+      var fd = new FormData();
+      fd.append('file', input.files[0]);
+      fetch('/api/admin/subscribers/import/preview', { method: 'POST', body: fd })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.d.ok) { importError('sub-import-err', res.d.detail || 'Could not read that file.'); return; }
+          importState = res.d;
+          document.getElementById('sub-import-mapping').innerHTML = importMappingHtml(res.d.headers, res.d.mapping || {});
+          Array.prototype.slice.call(document.querySelectorAll('[data-import-field]')).forEach(function (sel) {
+            sel.addEventListener('change', importRenderPreview);
+          });
+          var sk = document.getElementById('sub-import-skipped');
+          sk.innerHTML = (res.d.skipped || []).length
+            ? '<p class="panel-sub" style="margin:8px 0 0 0;">Rows being skipped: ' + (res.d.skipped || []).slice(0, 8).map(function (x) { return 'row ' + x.line + ' (' + escHtmlAdmin(x.reason) + ')'; }).join(', ') + ((res.d.skippedCount || 0) > 8 ? ' and ' + ((res.d.skippedCount || 0) - 8) + ' more' : '') + '.</p>'
+            : '';
+          importRenderPreview();
+          importShowStep(2);
+        })
+        .catch(function () { importError('sub-import-err', 'Could not read that file — please try again.'); })
+        .then(function () { btn.disabled = false; btn.textContent = 'Read the file'; });
+    });
+
+    document.getElementById('sub-import-commit').addEventListener('click', function () {
+      if (!importState) return;
+      var map = importCurrentMapping();
+      if (map.email === undefined) { importError('sub-import-err2', 'Pick which column holds the email address.'); return; }
+      importError('sub-import-err2', '');
+      var btn = document.getElementById('sub-import-commit');
+      btn.disabled = true;
+      btn.textContent = 'Importing…';
+      fetch('/api/admin/subscribers/import', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          rows: importState.rows,
+          mapping: map,
+          consentMethod: document.getElementById('sub-import-consent').value,
+          consentNote: document.getElementById('sub-import-note').value,
+          source: document.getElementById('sub-import-source').value,
+        }),
+      })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.d.ok) { importError('sub-import-err2', res.d.detail || 'Could not import that file.'); return; }
+          var d = res.d;
+          var lines = ['<p style="font-size:14px;margin:0 0 10px 0;"><strong>' + d.added + '</strong> added, <strong>' + d.updated + '</strong> already on the list and updated.</p>'];
+          if (d.skippedCount) lines.push('<p class="panel-sub" style="margin:0 0 10px 0;">' + d.skippedCount + ' rows skipped (no email, invalid email, or repeated in the file).</p>');
+          if ((d.failed || []).length) lines.push('<p class="err-msg" style="color:#c0392b;font-size:13px;margin:0 0 10px 0;">' + d.failed.length + ' rows could not be saved: ' + d.failed.slice(0, 5).map(function (f) { return escHtmlAdmin(f.email); }).join(', ') + '</p>');
+          lines.push('<p class="panel-sub" style="margin:0 0 14px 0;">Their permission record is saved against each address, so it shows in the contact panel and the CASL unsubscribe link works for them.</p>');
+          lines.push('<div class="item-actions"><button type="button" id="sub-import-done" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 20px;font-size:13.5px;cursor:pointer;font-family:inherit;">Done</button></div>');
+          document.getElementById('sub-import-step3').innerHTML = lines.join('');
+          importShowStep(3);
+          document.getElementById('sub-import-done').addEventListener('click', function () {
+            document.getElementById('sub-import-overlay').style.display = 'none';
+            loadSubscribers();
+          });
+        })
+        .catch(function () { importError('sub-import-err2', 'Could not import that file — please try again.'); })
+        .then(function () { btn.disabled = false; btn.textContent = 'Import them'; });
+    });
+  }
+
   var SUB_CONSENT_METHODS = { in_person: 'Verbal, in person', phone_call: 'Verbal, over the phone', business_card: 'Gave me their business card', written: 'Written or signed (form, sign-in sheet)', email_request: 'Asked by email or message' };
   var subAddOverlay = document.getElementById('sub-add-overlay');
   var subAddSelect = document.getElementById('sub-add-consent');
@@ -3526,6 +4053,7 @@
     btn.disabled = false; btn.textContent = 'Add Subscriber';
   }
   function subAddClose() { subAddOverlay.style.display = 'none'; }
+  wireImport();
   if (document.getElementById('sub-add-btn')) {
     document.getElementById('sub-add-btn').addEventListener('click', function () { subAddReset(); subAddOverlay.style.display = 'flex'; document.getElementById('sub-add-name').focus(); });
     document.getElementById('sub-add-close').addEventListener('click', subAddClose);
@@ -3566,21 +4094,40 @@
     });
   }
 
-  function loadSubscribers() {
+  // Each source renders the moment it arrives (2026-11-02): the website list is instant, Follow Up
+  // Boss and Mailchimp come from the server's cache and no longer hold the whole table hostage.
+  // The fresh flag bypasses that cache (the Refresh link).
+  var subscribersLoadSeq = 0;
+  function loadSubscribers(fresh) {
     var wrap = document.getElementById('subscribers-table-wrap');
     wrap.innerHTML = '<div class="empty-state">Loading…</div>';
     subVisibleCount = SUB_PAGE_SIZE;
     loadPanelConfig();
-    Promise.all([
-      fetch('/api/admin/subscribers').then(function (r) { return r.json(); }).catch(function () { return { subscribers: [] }; }),
-      fetch('/api/admin/subscribers/fub').then(function (r) { return r.json(); }).catch(function () { return { contacts: [], error: 'upstream_error' }; }),
-      fetch('/api/admin/subscribers/mailchimp').then(function (r) { return r.json(); }).catch(function () { return { contacts: [], error: 'upstream_error' }; })
-    ]).then(function (results) {
-      subscribersCache.website = results[0].subscribers || [];
-      subscribersCache.fub = results[1];
-      subscribersCache.mailchimp = results[2];
-      renderSubscribersTab();
-    });
+    subscribersCache = { website: null, fub: null, mailchimp: null };
+    var seq = ++subscribersLoadSeq;
+    var q = fresh ? '?fresh=1' : '';
+    function take(key, url, fallback, shape) {
+      fetch(url).then(function (r) { return r.json(); }).catch(function () { return fallback; }).then(function (d) {
+        if (seq !== subscribersLoadSeq) return;
+        subscribersCache[key] = shape ? shape(d) : d;
+        // The nav badge comes out of the contacts we just loaded rather than a second walk of the
+        // whole Follow Up Boss list — every contact already carries its own nextOccasion.
+        if (key === 'fub') badgeFromLoadedContacts();
+        renderSubscribersTab();
+      });
+    }
+    take('website', '/api/admin/subscribers', { subscribers: [] }, function (d) { return d.subscribers || []; });
+    take('fub', '/api/admin/subscribers/fub' + q, { contacts: [], error: 'upstream_error' });
+    take('mailchimp', '/api/admin/subscribers/mailchimp' + q, { contacts: [], error: 'upstream_error' });
+  }
+  function contactsAsOf(src) {
+    if (!src || !src.cachedAt) return '';
+    var t = new Date(src.cachedAt);
+    return ' Follow Up Boss list as of ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (src.stale ? ' (refreshing)' : '') + ' &middot; <a href="#" data-sub-refresh="1">Refresh now</a>.';
+  }
+  function wireSubscriberRefresh(wrap) {
+    var a = wrap.querySelector('[data-sub-refresh]');
+    if (a) a.addEventListener('click', function (e) { e.preventDefault(); loadSubscribers(true); });
   }
 
   // Every source-tab now returns its FULL contact list (see the 2026-08-19 fix on the backend
@@ -3667,8 +4214,504 @@
     }
   }
 
+  // Upcoming birthdays and home anniversaries (2026-10-29). Read live from Follow Up Boss's own
+  // date fields via /api/admin/contacts/occasions. Loaded the first time the tab is opened rather
+  // than with the rest of the panel, because it walks every page of the FUB contact list.
+  var occasionsCache = null;
+  var occasionsDays = 30;
+  var occasionsLoading = false;
+  function occasionIcon(kind) { return kind === 'birthday' ? '&#127874;' : '&#127968;'; }
+  // nextOn is a plain calendar day (2026-11-05); fmtDate would read it as midnight UTC and print the
+  // evening before in Ottawa, so it is spelled out from its parts instead.
+  function occasionDay(nextOn) {
+    var parts = String(nextOn || '').split('-');
+    var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    if (parts.length < 3 || !months[parseInt(parts[1], 10) - 1]) return fmtDate(nextOn);
+    return months[parseInt(parts[1], 10) - 1] + ' ' + parseInt(parts[2], 10) + ', ' + parts[0];
+  }
+  function occasionWhen(days, nextOn) {
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    return 'In ' + days + ' days &middot; ' + occasionDay(nextOn);
+  }
+  function loadOccasions(force) {
+    if (occasionsLoading) return;
+    if (occasionsCache && !force) { renderSubscribersTab(); return; }
+    occasionsLoading = true;
+    fetch('/api/admin/contacts/occasions?days=' + occasionsDays)
+      .then(function (r) { return r.json(); })
+      .then(function (d) { occasionsCache = d && d.occasions ? d : { occasions: [], error: (d && d.error) || 'error' }; })
+      .catch(function () { occasionsCache = { occasions: [], error: 'error' }; })
+      .then(function () { occasionsLoading = false; if (currentSubTab === 'occasions') renderSubscribersTab(); refreshOccasionBadge(); });
+  }
+  function setOccasionBadge(count) {
+    var badge = document.getElementById('occasions-nav-badge');
+    if (!badge) return;
+    badge.textContent = count ? String(count) : '';
+    badge.style.display = count ? 'inline-block' : 'none';
+  }
+  function refreshOccasionBadge() {
+    if (!occasionsCache || !occasionsCache.occasions) return;
+    setOccasionBadge(occasionsCache.occasions.filter(function (o) { return o.daysUntil <= 7; }).length);
+  }
+  function badgeFromLoadedContacts() {
+    var fub = subscribersCache.fub;
+    if (!fub || !fub.contacts) return;
+    var n = 0;
+    fub.contacts.forEach(function (c) {
+      (c.occasions || []).forEach(function (o) { if (o.daysUntil <= 7) n++; });
+    });
+    setOccasionBadge(n);
+  }
+  function renderOccasionsTab(wrap) {
+    if (occasionsLoading && !occasionsCache) { wrap.innerHTML = '<div class="empty-state">Reading birthdays and anniversaries from Follow Up Boss&hellip;</div>'; return; }
+    if (!occasionsCache) { loadOccasions(false); wrap.innerHTML = '<div class="empty-state">Reading birthdays and anniversaries from Follow Up Boss&hellip;</div>'; return; }
+    if (occasionsCache.error) { wrap.innerHTML = '<div class="empty-state">Could not read occasions from Follow Up Boss &mdash; please refresh.</div>'; return; }
+    var list = occasionsCache.occasions || [];
+    var fields = occasionsCache.dateFieldsFound || [];
+    var head = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">'
+      + '<label style="font-size:12.5px;color:#6e6e73;">Looking ahead</label>'
+      + '<select id="occ-days" style="border:1px solid #d2d2d7;border-radius:10px;padding:8px 12px;font-size:13px;font-family:inherit;background:#fff;">'
+      + [7, 14, 30, 60, 90].map(function (d) { return '<option value="' + d + '"' + (d === occasionsDays ? ' selected' : '') + '>' + d + ' days</option>'; }).join('')
+      + '</select><button type="button" class="back-link" id="occ-refresh" style="margin:0;">Refresh</button></div>';
+    var vids = occasionsCache.videos || {};
+    var vidLine = function (k, label) { return vids[k] ? label + ': <a href="' + escHtmlAdmin(vids[k].watchUrl) + '" target="_blank" rel="noopener">video ready</a>' : label + ': no video yet &mdash; make one in Video Studio (kind: Occasion greeting)'; };
+    var note = (fields.length
+      ? '<p class="panel-sub" style="margin-bottom:6px;">From your Follow Up Boss date fields: ' + fields.map(escHtmlAdmin).join(', ') + '.</p>'
+      : '') + '<p class="panel-sub" style="margin-bottom:14px;">Greeting videos &mdash; ' + vidLine('birthday', 'Birthday') + ' &middot; ' + vidLine('anniversary', 'Anniversary') + '. Draft greeting adds the link automatically.</p>'
+      + (fields.length ? '' : '<p class="panel-sub" style="margin-bottom:14px;">Follow Up Boss has no birthday or anniversary date field set up yet, so there is nothing to track. Add one in Follow Up Boss (Admin &rarr; Custom Fields, type Date) and it will appear here.</p>');
+    var unusedNote = fields.length
+      ? ''
+      : '';
+    if (!list.length) {
+      wrap.innerHTML = head + occDigestHtml() + note + '<div class="empty-state">No birthdays or anniversaries in the next ' + occasionsDays + ' days.</div>';
+      wireOccasionControls();
+      return;
+    }
+    var rows = list.map(function (o, i) {
+      var who = escHtmlAdmin(o.name || o.email || 'Unknown');
+      var detail = o.kind === 'birthday'
+        ? (o.turning ? 'Turning ' + o.turning : 'Birthday')
+        : (o.years ? o.years + (o.years === 1 ? ' year' : ' years') + ' in their home' : escHtmlAdmin(o.label || 'Anniversary'));
+      return '<tr><td>' + occasionIcon(o.kind) + ' ' + who + '</td>'
+        + '<td>' + escHtmlAdmin(o.label || '') + '</td>'
+        + '<td>' + detail + '</td>'
+        + '<td>' + occasionWhen(o.daysUntil, o.nextOn) + '</td>'
+        + '<td>' + escHtmlAdmin(o.email || '&mdash;') + '</td>'
+        + '<td>' + (o.email ? '<button type="button" class="back-link" data-occ-draft="' + i + '" style="margin:0;">Draft greeting</button>' : '') + '</td></tr>';
+    });
+    wrap.innerHTML = head + occDigestHtml() + note
+      + '<table class="admin-table"><thead><tr><th>Contact</th><th>Occasion</th><th>Detail</th><th>When</th><th>Email</th><th></th></tr></thead><tbody>'
+      + rows.join('') + '</tbody></table>';
+    wireOccasionControls();
+    Array.prototype.slice.call(wrap.querySelectorAll('[data-occ-draft]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var o = list[parseInt(btn.getAttribute('data-occ-draft'), 10)];
+        openOccasionGreeting(o);
+      });
+    });
+  }
+  // Morning digest email settings (2026-11-02): who gets it, on/off, and a test to yourself.
+  var occDigest = null;
+  function occDigestHtml() {
+    var d = occDigest;
+    var inner = !d
+      ? 'Loading&hellip;'
+      : (!d.configured ? 'Email or Follow Up Boss is not connected, so no morning email can go out.'
+        : 'Every morning at ' + d.hour + ' am (Ottawa time), when someone has a birthday or home anniversary in the next ' + d.days + ' days, one email listing them goes to '
+          + '<input id="occ-digest-to" type="email" value="' + escHtmlAdmin(d.to || '') + '" style="border:1px solid #d2d2d7;border-radius:8px;padding:5px 8px;font-size:12.5px;font-family:inherit;width:240px;" /> '
+          + '<label style="white-space:nowrap;"><input type="checkbox" id="occ-digest-on"' + (d.enabled ? ' checked' : '') + ' /> switched on</label> '
+          + '<button type="button" class="back-link" id="occ-digest-save" style="margin:0;">Save</button> &middot; '
+          + '<button type="button" class="back-link" id="occ-digest-test" style="margin:0;">Send me a test now</button>'
+          + (d.lastDay ? ' <span style="color:#6e6e73;">&middot; last checked ' + escHtmlAdmin(d.lastDay) + '</span>' : '')
+          + ' <span id="occ-digest-status" style="color:#6e6e73;"></span>');
+    return '<p class="panel-sub" id="occ-digest-line" style="margin-bottom:14px;line-height:2;">&#9993; ' + inner + '</p>';
+  }
+  // Market Update tab (2026-11-10): the OREB monthly figures behind /resources/ottawa-guide. HAIPA
+  // drafts from the attached report; nothing is published until Save. No template literals here
+  // (this script lives inside a template literal in worker.js).
+  var muData = null;
+  var muHaipaCfg = { inputId: 'mu-haipa-notes', wrapId: 'mu-haipa-out', state: { attachments: [] }, attachBtnId: 'mu-haipa-attach', fileInputId: 'mu-haipa-file', chipsId: 'mu-haipa-chips' };
+  var MU_INPUT = 'border:1px solid #d2d2d7;border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit;width:100%;box-sizing:border-box;';
+  var MU_BTN = 'border:1px solid #1d1d1f;background:#1d1d1f;color:#fff;border-radius:980px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit;';
+  var MU_BTN2 = 'border:1px solid #d2d2d7;background:#fff;color:#1d1d1f;border-radius:980px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit;';
+  function muAttachments() { return (muHaipaCfg.state.attachments || []).filter(function (x) { return x.status === 'ready' && x.id; }).map(function (x) { return { id: x.id, name: x.name }; }); }
+  function muUploading() { return (muHaipaCfg.state.attachments || []).some(function (x) { return x.status === 'uploading'; }); }
+  function loadMarketUpdatePanel() {
+    var box = document.getElementById('mu-body'); if (!box) return;
+    fetch('/api/admin/market-update').then(function (r) { return r.json(); })
+      .then(function (d) { muData = d; renderMarketUpdatePanel(null, null); })
+      .catch(function () { box.innerHTML = '<div class="empty-state">Could not load the market update — please refresh.</div>'; });
+  }
+  function muFmt(kind, v) {
+    if (v == null || v === '') return '—';
+    if (kind === 'money') return '$' + Math.round(v).toLocaleString('en-CA');
+    if (kind === 'pct') return v.toLocaleString('en-CA', { maximumFractionDigits: 1 }) + '%';
+    return v.toLocaleString('en-CA', { maximumFractionDigits: 1 });
+  }
+  function renderMarketUpdatePanel(draft, draftNote) {
+    var box = document.getElementById('mu-body'); if (!box || !muData) return;
+    var d = muData;
+    if (!d.ok) { box.innerHTML = '<div class="empty-state">' + escHtmlAdmin(d.detail || 'Could not load.') + '</div>'; return; }
+    var rec = draft || d.current || {};
+    var stats = rec.stats || {};
+    var html = '';
+    // status line
+    var cur = d.current || {};
+    html += '<p class="panel-sub" style="margin:0 0 14px 0;">&#128197; Live on the page now: <strong>' + escHtmlAdmin(cur.label || '') + '</strong>'
+      + (cur.isDefault ? ' (the built-in numbers from the October 2026 report; nothing saved yet)' : ' — saved ' + (cur.savedAt ? fmtDate(cur.savedAt) : '') + (cur.savedBy ? ' by ' + escHtmlAdmin(cur.savedBy) : ''))
+      + ' &middot; <a href="' + escHtmlAdmin(d.pageUrl) + '" target="_blank" rel="noopener">View the Ottawa Guide page</a></p>';
+    // HAIPA box
+    html += '<div class="integ-card" style="margin-bottom:16px;">'
+      + '<p class="integ-name" style="margin:0 0 4px 0;">Read the OREB report with HAIPA</p>'
+      + '<p class="panel-sub" style="margin:0 0 8px 0;">Attach the OREB Market Update email or PDF (or paste its text below). HAIPA fills in the figures and drafts the summary; nothing is published until you check it and press Save.</p>'
+      + '<textarea id="mu-haipa-notes" rows="2" style="' + MU_INPUT + 'resize:vertical;" placeholder="Optional: paste the report text here, or tell HAIPA anything to keep in mind."></textarea>'
+      + '<div class="haipa-attach-row" id="mu-haipa-chips" style="display:none;padding:8px 0 0;"></div>'
+      + '<div class="item-actions" style="margin:8px 0 0 0;align-items:center;"><button type="button" class="haipa-attach-btn" id="mu-haipa-attach" title="Attach the OREB report (PDF or image)" aria-label="Attach files">+</button>'
+      + '<input type="file" id="mu-haipa-file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.eml,application/pdf,image/*,text/*" style="display:none;" />'
+      + '<button type="button" id="mu-haipa-run" style="' + MU_BTN2 + '"' + (d.haipa ? '' : ' disabled') + '>Read the report with HAIPA</button>'
+      + '<span id="mu-haipa-status" style="font-size:12.5px;color:#6e6e73;align-self:center;"></span></div>'
+      + '<div id="mu-haipa-out"></div>'
+      + '</div>';
+    // form
+    html += '<div class="integ-card" style="margin-bottom:16px;">';
+    if (draftNote) html += '<p style="margin:0 0 12px 0;padding:10px 12px;border-radius:10px;background:#fff6e5;color:#7a4b00;font-size:13px;">' + escHtmlAdmin(draftNote) + '</p>';
+    html += '<div style="display:grid;grid-template-columns:1fr 2fr;gap:12px;align-items:end;margin-bottom:12px;">'
+      + '<label style="font-size:12.5px;color:#6e6e73;">Report month<input type="month" id="mu-month" value="' + escHtmlAdmin(rec.month || '') + '" style="' + MU_INPUT + 'margin-top:4px;" /></label>'
+      + '<label style="font-size:12.5px;color:#6e6e73;">Source line shown on the page<input type="text" id="mu-source" value="' + escHtmlAdmin(rec.source || '') + '" style="' + MU_INPUT + 'margin-top:4px;" /></label>'
+      + '</div>';
+    (d.textFields || []).forEach(function (f) {
+      html += '<label style="display:block;font-size:12.5px;color:#6e6e73;margin-bottom:10px;">' + escHtmlAdmin(f.label)
+        + '<textarea id="mu-t-' + f.key + '" rows="' + f.rows + '" style="' + MU_INPUT + 'margin-top:4px;resize:vertical;">' + escHtmlAdmin(rec[f.key] || '') + '</textarea></label>';
+    });
+    html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 14px;margin:6px 0 14px 0;">';
+    (d.fields || []).forEach(function (f) {
+      var v = stats[f.key];
+      html += '<label style="font-size:12px;color:#6e6e73;">' + escHtmlAdmin(f.label)
+        + '<input type="text" inputmode="decimal" id="mu-s-' + f.key + '" data-kind="' + f.kind + '" value="' + (v == null ? '' : escHtmlAdmin(String(v))) + '" placeholder="' + (f.kind === 'money' ? 'e.g. 678512' : f.kind === 'pct' ? 'e.g. -4.5' : 'e.g. 25.5') + '" style="' + MU_INPUT + 'margin-top:3px;" /></label>';
+    });
+    html += '</div>';
+    html += '<div class="item-actions" style="align-items:center;gap:10px;">'
+      + '<button type="button" id="mu-save" style="' + MU_BTN + '">Save &amp; publish to the Ottawa Guide page</button>'
+      + (cur.isDefault ? '' : '<button type="button" id="mu-clear" style="' + MU_BTN2 + '">Back to the built-in numbers</button>')
+      + '<span id="mu-save-status" style="font-size:12.5px;color:#6e6e73;"></span></div>';
+    html += '</div>';
+    // history
+    var hist = d.history || [];
+    html += '<div class="integ-card"><p class="integ-name" style="margin:0 0 8px 0;">Saved months</p>';
+    if (!hist.length) html += '<p class="panel-sub" style="margin:0;">Nothing saved yet. Each Save keeps a copy of that month here.</p>';
+    else {
+      html += '<table class="admin-table"><thead><tr><th>Month</th><th>Average price</th><th>Median days</th><th>Saved</th><th></th></tr></thead><tbody>';
+      hist.forEach(function (h) {
+        html += '<tr><td>' + escHtmlAdmin(h.label || h.month) + '</td><td>' + muFmt('money', h.avgPrice) + '</td><td>' + muFmt('num', h.medianDom) + '</td><td>' + (h.savedAt ? fmtDate(h.savedAt) : '') + (h.savedBy ? ' · ' + escHtmlAdmin(h.savedBy) : '') + '</td>'
+          + '<td><button type="button" class="back-link" style="margin:0;" data-mu-load="' + escHtmlAdmin(h.month) + '">Open</button></td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+    html += '</div>';
+    box.innerHTML = html;
+    muHaipaCfg.state.attachments = muHaipaCfg.state.attachments || [];
+    if (typeof haipaWireAttachments === 'function') haipaWireAttachments(function () { return muHaipaCfg; });
+    if (typeof haipaRenderChips === 'function') haipaRenderChips(muHaipaCfg);
+    wireMarketUpdateControls();
+  }
+  function muCollect() {
+    var rec = { month: (document.getElementById('mu-month') || {}).value || '', source: (document.getElementById('mu-source') || {}).value || '', stats: {} };
+    (muData.textFields || []).forEach(function (f) { var el = document.getElementById('mu-t-' + f.key); rec[f.key] = el ? el.value : ''; });
+    (muData.fields || []).forEach(function (f) { var el = document.getElementById('mu-s-' + f.key); var v = el ? el.value.trim() : ''; rec.stats[f.key] = v === '' ? null : v; });
+    return rec;
+  }
+  function wireMarketUpdateControls() {
+    var save = document.getElementById('mu-save'), clear = document.getElementById('mu-clear'), run = document.getElementById('mu-haipa-run');
+    var saveStatus = document.getElementById('mu-save-status'), haipaStatus = document.getElementById('mu-haipa-status');
+    if (save) save.addEventListener('click', function () {
+      saveStatus.textContent = 'Saving…';
+      fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'save', record: muCollect() }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) { saveStatus.textContent = (d && d.detail) || 'Could not save.'; return; }
+          muData.current = d.current; muData.history = d.history || muData.history;
+          renderMarketUpdatePanel(null, null);
+          var s2 = document.getElementById('mu-save-status'); if (s2) s2.textContent = 'Saved. The Ottawa Guide page now shows ' + (d.current.label || '') + '.';
+        })
+        .catch(function () { saveStatus.textContent = 'Could not save.'; });
+    });
+    if (clear) clear.addEventListener('click', function () {
+      if (!confirm('Go back to the built-in October 2026 numbers on the page? Saved months stay in the list.')) return;
+      fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'clear' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.ok) { muData.current = d.current; renderMarketUpdatePanel(null, null); } });
+    });
+    if (run) run.addEventListener('click', function () {
+      if (muUploading()) { haipaStatus.textContent = 'Wait for the upload to finish.'; return; }
+      var notes = (document.getElementById('mu-haipa-notes') || {}).value || '';
+      var atts = muAttachments();
+      if (!atts.length && !notes.trim()) { haipaStatus.textContent = 'Attach the OREB report or paste its text first.'; return; }
+      run.disabled = true; haipaStatus.textContent = 'HAIPA is reading the report…';
+      fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'haipa', attachments: atts, notes: notes }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          run.disabled = false;
+          if (!d || !d.ok) { haipaStatus.textContent = (d && d.detail) || 'HAIPA could not read that.'; return; }
+          var kept = muHaipaCfg.state.attachments;
+          renderMarketUpdatePanel(d.draft, 'Drafted by HAIPA from ' + ((d.attachments || []).join(', ') || 'your notes') + '. Check every figure against the report, edit anything that is off, then press Save to publish.');
+          muHaipaCfg.state.attachments = kept; if (typeof haipaRenderChips === 'function') haipaRenderChips(muHaipaCfg);
+          var box = document.getElementById('mu-body'); if (box) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        })
+        .catch(function () { run.disabled = false; haipaStatus.textContent = 'HAIPA could not be reached.'; });
+    });
+    Array.prototype.slice.call(document.querySelectorAll('[data-mu-load]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fetch('/api/admin/market-update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'load', month: btn.getAttribute('data-mu-load') }) })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && d.ok) renderMarketUpdatePanel(d.record, 'Opened the saved ' + (d.record.label || d.record.month) + ' record. Press Save to make it the live month again.'); });
+      });
+    });
+  }
+
+  function loadOccDigest() {
+    fetch('/api/admin/occasions/digest').then(function (r) { return r.json(); }).then(function (d) { occDigest = d && d.ok ? d : { configured: false }; })
+      .catch(function () { occDigest = { configured: false }; })
+      .then(function () { var line = document.getElementById('occ-digest-line'); if (line) { line.outerHTML = occDigestHtml(); wireOccDigestControls(); } });
+  }
+  function wireOccDigestControls() {
+    var save = document.getElementById('occ-digest-save');
+    var test = document.getElementById('occ-digest-test');
+    var status = document.getElementById('occ-digest-status');
+    if (save) save.addEventListener('click', function () {
+      status.textContent = 'Saving…';
+      fetch('/api/admin/occasions/digest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'save', to: document.getElementById('occ-digest-to').value.trim(), enabled: document.getElementById('occ-digest-on').checked }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.ok) { occDigest.to = d.to; occDigest.enabled = d.enabled; status.textContent = 'Saved.'; } else status.textContent = (d && d.detail) || 'Could not save.'; })
+        .catch(function () { status.textContent = 'Could not save.'; });
+    });
+    if (test) test.addEventListener('click', function () {
+      status.textContent = 'Sending…';
+      fetch('/api/admin/occasions/digest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'send_test' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) { status.textContent = (d && d.detail) || 'Could not send.'; return; }
+          status.textContent = d.none ? 'Nothing to send: no occasion in the next 7 days, so no email would go out.' : 'Sent to ' + d.to + ' (' + d.count + ' occasion' + (d.count === 1 ? '' : 's') + ').';
+        })
+        .catch(function () { status.textContent = 'Could not send.'; });
+    });
+  }
+  function wireOccasionControls() {
+    var sel = document.getElementById('occ-days');
+    if (sel) sel.addEventListener('change', function () { occasionsDays = parseInt(sel.value, 10) || 30; occasionsCache = null; loadOccasions(true); });
+    var btn = document.getElementById('occ-refresh');
+    if (btn) btn.addEventListener('click', function () { occasionsCache = null; loadOccasions(true); });
+    if (occDigest) wireOccDigestControls(); else loadOccDigest();
+  }
+  // Opens the contact's own detail panel with the message box already filled in. Nothing is sent
+  // until Narges presses Send, which is how every client-facing message in here works.
+  var NL = String.fromCharCode(10);
+  function occasionVideoLines(kind) {
+    var v = occasionsCache && occasionsCache.videos && occasionsCache.videos[kind];
+    return v && v.watchUrl ? ['', 'I recorded a little something for you:', v.watchUrl] : [];
+  }
+  function openOccasionGreeting(o) {
+    var first = (o.name || '').split(' ')[0] || 'there';
+    var subject, body;
+    if (o.kind === 'birthday') {
+      subject = 'Happy birthday, ' + first + '!';
+      body = ['Hi ' + first + ',', '', 'Happy birthday! I hope you get to spend the day doing something you love.'].concat(occasionVideoLines('birthday')).concat(['', 'All the best,', 'Narges']).join(NL);
+    } else {
+      var yrs = o.years ? (o.years === 1 ? 'one year' : o.years + ' years') : '';
+      subject = yrs ? 'Happy ' + yrs + ' in your home, ' + first + '!' : 'Happy anniversary, ' + first + '!';
+      body = ['Hi ' + first + ',', '', (yrs ? 'It has been ' + yrs + ' since you got the keys' : 'Happy anniversary') + ' — congratulations! If you ever want to know what your home is worth these days, just say the word.'].concat(occasionVideoLines('anniversary')).concat(['', 'All the best,', 'Narges']).join(NL);
+    }
+    openSubscriberDetail({ name: o.name, email: o.email, phone: o.phone, fubId: o.contactId, subscribedAtLabel: 'Follow Up Boss' });
+    setTimeout(function () {
+      var box = document.getElementById('sub-detail-message-box');
+      var subj = document.getElementById('sub-detail-message-subject');
+      var txt = document.getElementById('sub-detail-message-text');
+      if (box) box.style.display = '';
+      if (subj) subj.value = subject;
+      if (txt) txt.value = body;
+      var st = document.getElementById('sub-detail-message-status');
+      if (st) st.textContent = 'Draft ready — read it over, then press Send.';
+    }, 60);
+  }
+
+  // Everything Follow Up Boss holds on this contact (2026-10-29). Before this, the panel showed
+  // only name, email and phone, and the rest of the record — birthdays, closing dates, addresses,
+  // tags, the assigned agent, every custom field — was fetched and then thrown away. Rendered
+  // generically from whatever the record carries, so a new custom field in FUB shows up here
+  // without a code change.
+  function fieldRowsHtml(pairs) {
+    return pairs.map(function (kv) {
+      return '<div style="display:flex;gap:12px;padding:7px 0;border-bottom:1px solid #f0f0f2;">'
+        + '<div style="flex:0 0 42%;font-size:12.5px;color:#6e6e73;">' + escHtmlAdmin(kv[0]) + '</div>'
+        + '<div style="flex:1;font-size:13.5px;">' + kv[1] + '</div></div>';
+    }).join('');
+  }
+  function occasionLineHtml(o) {
+    var extra = o.kind === 'birthday'
+      ? (o.turning ? ' (turning ' + o.turning + ')' : '')
+      : (o.years ? ' (' + o.years + (o.years === 1 ? ' year' : ' years') + ')' : '');
+    return occasionIcon(o.kind) + ' ' + escHtmlAdmin(o.date || '') + ' &middot; ' + occasionWhen(o.daysUntil, o.nextOn) + extra;
+  }
+  function renderSubscriberAllFields(record) {
+    var el = document.getElementById('sub-detail-allfields');
+    if (!el) return;
+    var pairs = [];
+    (record.occasions || []).forEach(function (o) { pairs.push([o.label || 'Occasion', occasionLineHtml(o)]); });
+    (record.emails || []).forEach(function (e) {
+      if (e.value === record.email && (record.emails || []).length === 1) return;
+      pairs.push([(e.type ? e.type + ' email' : 'Email') + (e.isPrimary ? ' (primary)' : ''), escHtmlAdmin(e.value)]);
+    });
+    (record.phones || []).forEach(function (e) {
+      if (e.value === record.phone && (record.phones || []).length === 1) return;
+      pairs.push([(e.type ? e.type + ' phone' : 'Phone') + (e.isPrimary ? ' (primary)' : ''), escHtmlAdmin(e.value)]);
+    });
+    (record.addresses || []).forEach(function (a) { pairs.push([a.type ? a.type + ' address' : 'Address', escHtmlAdmin(a.line)]); });
+    if ((record.tags || []).length) pairs.push(['Tags', (record.tags || []).map(function (t) { return '<span class="badge" style="margin-right:4px;">' + escHtmlAdmin(t) + '</span>'; }).join('')]);
+    if (record.stage) pairs.push(['Stage', escHtmlAdmin(record.stage)]);
+    if (record.source) pairs.push(['Lead source', escHtmlAdmin(record.source)]);
+    if (record.assignedTo) pairs.push(['Assigned to', escHtmlAdmin(record.assignedTo)]);
+    if (record.assignedLenderName) pairs.push(['Lender', escHtmlAdmin(record.assignedLenderName)]);
+    if (record.price) pairs.push(['Price', escHtmlAdmin(String(record.price))]);
+    if (record.lastActivity) pairs.push(['Last activity', fmtDate(record.lastActivity)]);
+    if (record.createdVia) pairs.push(['Created via', escHtmlAdmin(record.createdVia)]);
+    if (record.updatedAt) pairs.push(['Updated in FUB', fmtDate(record.updatedAt)]);
+    (record.custom || []).forEach(function (f) { pairs.push([f.label || f.key, escHtmlAdmin(f.value)]); });
+    (record.other || []).forEach(function (f) {
+      if (['assignedTo', 'assignedLenderName', 'price', 'lastActivity', 'createdVia', 'sourceUrl', 'contacted'].indexOf(f.key) !== -1) return;
+      pairs.push([f.label || f.key, escHtmlAdmin(f.value)]);
+    });
+    if (record.sourceUrl) pairs.push(['Source URL', '<a href="' + escHtmlAdmin(record.sourceUrl) + '" target="_blank" rel="noopener">' + escHtmlAdmin(record.sourceUrl) + '</a>']);
+    if (!pairs.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.style.display = '';
+    el.innerHTML = '<h4 style="font-size:13px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 10px 0;">Everything on file</h4>'
+      + '<div style="background:#fff;border:1px solid #e8e8ed;border-radius:12px;padding:4px 14px;">' + fieldRowsHtml(pairs) + '</div>';
+  }
+
+  // ---- Sold Listings panel (2026-10-29) ----------------------------------
+  var soldLoaded = false;
+  var soldManualRows = [];
+  function soldRowHtml(x, manual) {
+    var money = x.closePrice ? '$' + Math.round(x.closePrice).toLocaleString() : (x.price ? '$' + Math.round(x.price).toLocaleString() : '');
+    var when = x.closeDate ? String(x.closeDate).slice(0, 7) : '';
+    var n = (x.photos || []).length;
+    var photoNote = manual ? '<div style="font-size:12px;color:' + (n ? '#6e6e73' : '#b00020') + ';">' + (n ? n + ' photo' + (n === 1 ? '' : 's') : 'No photo yet') + '</div>' : '';
+    var actions = manual
+      ? '<a class="back-link" href="' + escHtmlAdmin(x.url || ('/listings/sold/' + x.id)) + '" target="_blank" rel="noopener" style="margin:0 10px 0 0;">View</a>'
+        + '<button type="button" class="back-link" data-sold-edit="' + x.id + '" style="margin:0 10px 0 0;">Edit</button>'
+        + '<button type="button" class="back-link" data-sold-del="' + x.id + '" style="margin:0;">Remove</button>'
+      : '';
+    return '<tr><td>' + escHtmlAdmin(x.address || '') + (x.city ? '<div style="font-size:12px;color:#6e6e73;">' + escHtmlAdmin(x.city) + (x.neighbourhood ? ', ' + escHtmlAdmin(x.neighbourhood) : '') + '</div>' : '') + photoNote + '</td>'
+      + '<td>' + (x.transaction === 'lease' ? 'Leased' : 'Sold') + '</td><td>' + money + '</td><td>' + escHtmlAdmin(when) + '</td><td>' + escHtmlAdmin(x.mls || '—') + '</td>'
+      + '<td>' + (manual ? 'Added by hand' : 'MLS feed') + '</td>'
+      + '<td style="white-space:nowrap;">' + actions + '</td></tr>';
+  }
+  function soldFormSetMode(editing) {
+    var form = document.getElementById('sold-manual-form');
+    if (!form) return;
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.textContent = editing ? 'Save changes' : 'Add to my sold listings';
+    var cancel = document.getElementById('sold-manual-cancel');
+    if (cancel) cancel.style.display = editing ? '' : 'none';
+    var title = document.getElementById('sold-manual-title');
+    if (title) title.textContent = editing ? 'Edit this listing' : 'Add one by hand';
+  }
+  function soldFormField(form, k) { return form.querySelector('[name="' + k + '"]'); }
+  function soldStartEdit(id) {
+    var row = null;
+    soldManualRows.forEach(function (r) { if (String(r.id) === String(id)) row = r; });
+    var form = document.getElementById('sold-manual-form');
+    if (!row || !form) return;
+    var details = form.closest('details');
+    if (details) details.open = true;
+    ['address', 'city', 'neighbourhood', 'transaction', 'closePrice', 'price', 'closeDate', 'beds', 'baths', 'subTypeText', 'mls', 'mlsId', 'photo', 'link', 'note'].forEach(function (k) {
+      var el = soldFormField(form, k);
+      if (el) el.value = row[k] == null ? '' : row[k];
+    });
+    soldFormField(form, 'id').value = row.id;
+    soldFormSetMode(true);
+    document.getElementById('sold-manual-status').textContent = '';
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function loadSoldListings() {
+    var wrap = document.getElementById('sold-list-wrap');
+    if (!wrap) return;
+    fetch('/api/admin/sold-listings').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) { wrap.innerHTML = '<div class="empty-state">Could not load the sold listings &mdash; please refresh.</div>'; return; }
+      soldManualRows = d.manual || [];
+      var rows = (d.manual || []).map(function (x) { return soldRowHtml(x, true); }).concat((d.feed || []).map(function (x) { return soldRowHtml(x, false); }));
+      if (!rows.length) { wrap.innerHTML = '<div class="empty-state">Nothing yet. The feed credits no closed listings to you, and none have been added by hand.</div>'; return; }
+      wrap.innerHTML = '<p class="panel-sub" style="margin-bottom:12px;">' + (d.feed || []).length + ' from the MLS feed, ' + (d.manual || []).length + ' added by hand. All of these show under Past listings on <a href="/listings#past" target="_blank" rel="noopener">the public Listings page</a>.</p>'
+        + '<table class="admin-table"><thead><tr><th>Address</th><th></th><th>Price</th><th>Closed</th><th>MLS&reg;</th><th>Source</th><th></th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+      Array.prototype.slice.call(wrap.querySelectorAll('[data-sold-del]')).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (!confirm('Remove this listing from your sold list?')) return;
+          fetch('/api/admin/sold-listings', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: parseInt(btn.getAttribute('data-sold-del'), 10) }) }).then(loadSoldListings);
+        });
+      });
+      Array.prototype.slice.call(wrap.querySelectorAll('[data-sold-edit]')).forEach(function (btn) {
+        btn.addEventListener('click', function () { soldStartEdit(btn.getAttribute('data-sold-edit')); });
+      });
+    }).catch(function () { wrap.innerHTML = '<div class="empty-state">Could not load the sold listings &mdash; please refresh.</div>'; });
+  }
+  function postSoldListing(payload, statusEl, done) {
+    statusEl.textContent = 'Saving…';
+    fetch('/api/admin/sold-listings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.ok) { statusEl.textContent = (d && d.detail) || 'Could not save that.'; return; }
+        var n = d.photoCount || 0;
+        statusEl.innerHTML = (d.updated ? 'Saved.' : 'Added.') + (n ? ' ' + n + ' photo' + (n === 1 ? '' : 's') + ' on file.' : ' No photo yet.')
+          + ' It is on <a href="' + escHtmlAdmin(d.url || '/listings#past') + '" target="_blank" rel="noopener">the Listings page</a> now.' + (d.warning ? ' ' + escHtmlAdmin(d.warning) : '');
+        loadSoldListings();
+        if (done) done();
+      })
+      .catch(function () { statusEl.textContent = 'Could not save that — please try again.'; });
+  }
+  function wireSoldListings() {
+    var lookupBtn = document.getElementById('sold-lookup-btn');
+    if (!lookupBtn) return;
+    lookupBtn.addEventListener('click', function () {
+      var mls = document.getElementById('sold-lookup-mls').value.trim();
+      var status = document.getElementById('sold-lookup-status');
+      var result = document.getElementById('sold-lookup-result');
+      result.style.display = 'none';
+      if (!mls) { status.textContent = 'Type the MLS number first.'; return; }
+      status.textContent = 'Looking…';
+      fetch('/api/admin/sold-listings/lookup?mls=' + encodeURIComponent(mls)).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) { status.textContent = (d && d.detail) || 'Not found.'; return; }
+        var l = d.listing;
+        status.textContent = (d.source === 'feed-agent' ? 'Found in the feed, credited to you.' : 'Found in the feed.')
+          + (d.active ? ' It is still ' + (d.status ? String(d.status).toLowerCase() : 'active') + ' on the MLS; adding it now shows it as ' + (l.transaction === 'lease' ? 'leased' : 'sold') + '.' : '');
+        result.style.display = '';
+        result.innerHTML = '<div style="display:flex;gap:12px;align-items:center;">' + (l.photo ? '<img src="' + escHtmlAdmin(l.photo) + '" alt="" style="width:88px;height:64px;object-fit:cover;border-radius:8px;" />' : '')
+          + '<div style="flex:1;"><div style="font-weight:600;">' + escHtmlAdmin(l.address || '') + '</div><div class="panel-sub" style="margin:0;">' + escHtmlAdmin([l.city, l.closePrice ? 'closed at $' + Math.round(l.closePrice).toLocaleString() : (l.price ? 'listed at $' + Math.round(l.price).toLocaleString() : ''), l.closeDate ? String(l.closeDate).slice(0, 10) : ''].filter(Boolean).join(' · ')) + '</div></div>'
+          + '<button type="button" id="sold-lookup-add" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 16px;font-size:13px;cursor:pointer;font-family:inherit;">Add it</button></div>';
+        document.getElementById('sold-lookup-add').addEventListener('click', function () {
+          postSoldListing(Object.assign({}, l, { source: d.source }), status, function () { result.style.display = 'none'; document.getElementById('sold-lookup-mls').value = ''; });
+        });
+      }).catch(function () { status.textContent = 'Could not look that up — please try again.'; });
+    });
+    var form = document.getElementById('sold-manual-form');
+    if (form) form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(form);
+      var payload = {};
+      ['id', 'address', 'city', 'neighbourhood', 'transaction', 'closePrice', 'price', 'closeDate', 'beds', 'baths', 'subTypeText', 'mls', 'mlsId', 'photo', 'link', 'note'].forEach(function (k) { payload[k] = fd.get(k); });
+      // Editing with the same link keeps the photos already on file instead of reading the page again.
+      if (payload.id) soldManualRows.forEach(function (r) { if (String(r.id) === String(payload.id) && (r.link || '') === (payload.link || '') && (r.photos || []).length > 1) payload.photos = r.photos; });
+      postSoldListing(payload, document.getElementById('sold-manual-status'), function () { form.reset(); soldFormSetMode(false); });
+    });
+    var cancelBtn = document.getElementById('sold-manual-cancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', function () { if (form) form.reset(); soldFormSetMode(false); document.getElementById('sold-manual-status').textContent = ''; });
+    document.querySelectorAll('[data-panel="soldListings"]').forEach(function (btn) {
+      btn.addEventListener('click', function () { if (!soldLoaded) { soldLoaded = true; loadSoldListings(); } });
+    });
+  }
+  wireSoldListings();
+
   function renderSubscribersTab() {
     var wrap = document.getElementById('subscribers-table-wrap');
+    if (currentSubTab === 'occasions') { renderOccasionsTab(wrap); syncSelectAllLabel(); return; }
     if (!subscribersCache.website) { wrap.innerHTML = '<div class="empty-state">Loading…</div>'; return; }
 
     if (currentSubTab === 'website') {
@@ -3688,26 +4731,33 @@
       return;
     }
 
+    if (currentSubTab === 'occasions') { renderOccasionsTab(wrap); syncSelectAllLabel(); return; }
+
     if (currentSubTab === 'fub') {
       var fub = subscribersCache.fub;
+      if (!fub) { wrap.innerHTML = '<div class="empty-state">Loading Follow Up Boss contacts&hellip;</div>'; return; }
       if (fub.error) { wrap.innerHTML = '<div class="empty-state">Could not load Follow Up Boss contacts — please refresh.</div>'; return; }
       var fubRecords = (fub.contacts || []).map(function (c) {
-        return { name: c.name, email: c.email, phone: c.phone, source: c.source, stage: c.stage, subscribedAtDate: c.createdAt, subscribedAtLabel: 'Follow Up Boss', fubId: c.id };
+        return Object.assign({}, c, { subscribedAtDate: c.createdAt, subscribedAtLabel: 'Follow Up Boss', fubId: c.id });
       });
       var filteredFub = applySubscriberFiltersAndSort(fubRecords, function (s) { return s.subscribedAtDate ? new Date(s.subscribedAtDate).getTime() : null; });
       currentFilteredSubscribers = filteredFub;
       if (!filteredFub.length) { wrap.innerHTML = '<div class="empty-state">' + (fubRecords.length ? 'No matches.' : 'No Follow Up Boss contacts found.') + '</div>'; syncSelectAllLabel(); return; }
       var fubRows = filteredFub.map(function (c, i) {
+        var occ = c.nextOccasion;
+        var occCell = occ ? occasionIcon(occ.kind) + ' ' + escHtmlAdmin(occ.label || '') + ' &middot; ' + occasionWhen(occ.daysUntil, occ.nextOn) : '—';
         return '<tr>' + cbCell(c.email) + '<td>' + escHtmlAdmin(c.name || '—') + '</td><td>' + escHtmlAdmin(c.email || '—') + '</td><td>' + escHtmlAdmin(c.phone || '—') + '</td>'
-          + '<td>' + escHtmlAdmin(c.source || '—') + '</td><td>' + escHtmlAdmin(c.stage || '—') + '</td>' + viewDetailsCell(i) + '</tr>';
+          + '<td>' + escHtmlAdmin(c.source || '—') + '</td><td>' + escHtmlAdmin(c.stage || '—') + '</td><td style="font-size:12.5px;">' + occCell + '</td>' + viewDetailsCell(i) + '</tr>';
       });
-      renderPagedTable(wrap, filteredFub.length + ' of ' + fub.contacts.length + ' contacts in Follow Up Boss (total: ' + fub.total + ').', '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Source</th><th>Stage</th><th></th>', fubRows);
+      renderPagedTable(wrap, filteredFub.length + ' of ' + fub.contacts.length + ' contacts in Follow Up Boss (total: ' + fub.total + ').' + contactsAsOf(fub), '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Source</th><th>Stage</th><th>Next occasion</th><th></th>', fubRows);
+      wireSubscriberRefresh(wrap);
       syncSelectAllLabel();
       return;
     }
 
     if (currentSubTab === 'mailchimp') {
       var mc = subscribersCache.mailchimp;
+      if (!mc) { wrap.innerHTML = '<div class="empty-state">Loading Mailchimp contacts&hellip;</div>'; return; }
       if (mc.error) { wrap.innerHTML = '<div class="empty-state">Could not load Mailchimp contacts — please refresh.</div>'; return; }
       var mcRecords = (mc.contacts || []).map(function (c) {
         return { name: c.name, email: c.email, phone: c.phone, status: c.status, subscribedAtDate: c.createdAt, subscribedAtLabel: 'Mailchimp', fubId: null };
@@ -3738,12 +4788,15 @@
         consent_method: s.consent_method, consent_note: s.consent_note, consent_at: s.consent_at, added_by: s.added_by,
         unsubscribed_at: s.unsubscribed_at, unsubscribe_source: s.unsubscribe_source };
     });
-    (subscribersCache.fub.contacts || []).forEach(function (c) {
+    var pendingSources = [];
+    if (!subscribersCache.fub) pendingSources.push('Follow Up Boss');
+    if (!subscribersCache.mailchimp) pendingSources.push('Mailchimp');
+    ((subscribersCache.fub && subscribersCache.fub.contacts) || []).forEach(function (c) {
       var key = c.email ? 'email:' + c.email.toLowerCase() : keyFor(null);
       if (byKey[key]) { byKey[key].name = byKey[key].name || c.name; byKey[key].sources.push({ label: 'Follow Up Boss', at: c.createdAt }); byKey[key].fubId = byKey[key].fubId || c.id; }
       else byKey[key] = { name: c.name, email: c.email, phone: c.phone, sources: [{ label: 'Follow Up Boss', at: c.createdAt }], fubId: c.id };
     });
-    (subscribersCache.mailchimp.contacts || []).forEach(function (c) {
+    ((subscribersCache.mailchimp && subscribersCache.mailchimp.contacts) || []).forEach(function (c) {
       var key = c.email ? 'email:' + c.email.toLowerCase() : keyFor(null);
       if (byKey[key]) { byKey[key].name = byKey[key].name || c.name; byKey[key].sources.push({ label: 'Mailchimp', at: c.createdAt }); }
       else byKey[key] = { name: c.name, email: c.email, phone: c.phone, sources: [{ label: 'Mailchimp', at: c.createdAt }], fubId: null };
@@ -3759,7 +4812,7 @@
       s.subscribedAtDate = earliest ? earliest.raw : null;
       return s;
     });
-    if (!all.length) { wrap.innerHTML = '<div class="empty-state">No subscribers found yet.</div>'; currentFilteredSubscribers = []; syncSelectAllLabel(); return; }
+    if (!all.length) { wrap.innerHTML = '<div class="empty-state">' + (pendingSources.length ? 'Loading ' + pendingSources.join(' and ') + '&hellip;' : 'No subscribers found yet.') + '</div>'; currentFilteredSubscribers = []; syncSelectAllLabel(); return; }
     var filteredAll = applySubscriberFiltersAndSort(all, function (s) { return s.subscribedAtDate ? new Date(s.subscribedAtDate).getTime() : null; });
     currentFilteredSubscribers = filteredAll;
     if (!filteredAll.length) { wrap.innerHTML = '<div class="empty-state">No matches.</div>'; syncSelectAllLabel(); return; }
@@ -3767,7 +4820,8 @@
       return '<tr>' + cbCell(s.email) + '<td>' + escHtmlAdmin(s.name || '—') + '</td><td>' + escHtmlAdmin(s.email || '—') + '</td><td>' + escHtmlAdmin(s.phone || '—') + '</td>'
         + '<td>' + fmtDate(s.subscribedAtDate) + '</td><td>' + escHtmlAdmin(s.subscribedAtLabel) + '</td>' + viewDetailsCell(i) + '</tr>';
     });
-    renderPagedTable(wrap, filteredAll.length + ' of ' + all.length + ' unique people across all sources.', '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Subscription Date</th><th>Subscribed At</th><th></th>', allRows);
+    renderPagedTable(wrap, filteredAll.length + ' of ' + all.length + ' unique people across all sources.' + (pendingSources.length ? ' Still loading ' + pendingSources.join(' and ') + '&hellip;' : contactsAsOf(subscribersCache.fub)), '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Subscription Date</th><th>Subscribed At</th><th></th>', allRows);
+    wireSubscriberRefresh(wrap);
     syncSelectAllLabel();
   }
 
@@ -4715,7 +5769,7 @@
           return;
         }
         var d = res.data;
-        vsState.meta = d.meta || vsState.meta; vsState.videos = d.videos || []; vsState.canApprove = !!d.canApprove; vsState.me = d.me || '';
+        vsState.meta = d.meta || vsState.meta; vsState.videos = d.videos || []; vsState.canApprove = !!d.canApprove; vsState.me = d.me || ''; vsState.looks = (d.meta && d.meta.heygenLooks) || vsState.looks;
         vsSetBadge(d.waiting || 0);
         if (!vsState.videos.length) {
           content.innerHTML = '<div class="placeholder-card">' + (vsState.filter === 'all' ? 'No videos yet. Click "+ New video" to brief the first one; the script is written in about half a minute.' : 'Nothing here.') + '</div>';
@@ -4758,6 +5812,7 @@
       + '<div id="vs-f-listing"><label style="' + VS_LABEL + '">MLS&reg; number</label><div style="display:flex;gap:8px;"><input id="vs-mls" style="' + VS_FIELD + 'max-width:260px;" placeholder="e.g. X13818696"><button type="button" id="vs-lookup-btn" style="' + VS_BTN + '">Look up</button></div><div id="vs-lookup-card" style="margin-top:10px;"></div></div>'
       + '<div id="vs-f-area" style="display:none;"><label style="' + VS_LABEL + '">Neighbourhood</label><select id="vs-area" style="' + VS_FIELD + 'max-width:320px;">' + areas + '</select><p class="panel-sub" style="margin:6px 0 0 0;">Facts come from the Community Hub page for this area, so the video never contradicts the website.</p></div>'
       + '<div id="vs-f-topic" style="display:none;"><label style="' + VS_LABEL + '">The question or topic</label><textarea id="vs-topic" rows="2" style="' + VS_FIELD + '" placeholder="e.g. What is a conditional offer and when should I use one?"></textarea></div>'
+      + '<div id="vs-f-occasion" style="display:none;"><label style="' + VS_LABEL + '">Which occasion?</label>' + vsRadioTiles('vs-occasion', { birthday: 'Birthday', anniversary: 'Home anniversary' }, 'birthday', false) + '<p class="panel-sub" style="margin:8px 0 0 0;">One video per occasion, reused for every client. The script stays general on purpose &mdash; names go in the email, never in the video.</p></div>'
       + '<div id="vs-f-market" style="display:none;"><label style="' + VS_LABEL + '">Market numbers (paste them with the month and the source)</label><div style="display:flex;gap:8px;flex-wrap:wrap;"><input id="vs-market-month" style="' + VS_FIELD + 'max-width:180px;" placeholder="Month, e.g. September 2026"><input id="vs-market-source" style="' + VS_FIELD + 'max-width:260px;" placeholder="Source, e.g. OREB monthly report"></div><textarea id="vs-market-numbers" rows="4" style="' + VS_FIELD + 'margin-top:8px;" placeholder="Average price, sales, listings, months of inventory, rate decisions..."></textarea></div>'
       + '<label style="' + VS_LABEL + '">Angle or key points Narges wants in it <span style="font-weight:400;color:#6e6e73;">(optional)</span></label><textarea id="vs-angle" rows="2" style="' + VS_FIELD + '" placeholder="e.g. focus on first-time buyers; mention the LRT; keep it under a minute"></textarea>'
       + '<label style="' + VS_LABEL + '">A real human moment from her week <span style="font-weight:400;color:#6e6e73;">(optional, one line; the script uses it once)</span></label><input id="vs-human" style="' + VS_FIELD + '" placeholder="e.g. Mary and I finally tried the pistachio latte at Starbucks">'
@@ -4790,6 +5845,7 @@
     document.getElementById('vs-f-area').style.display = k === 'neighbourhood' ? 'block' : 'none';
     document.getElementById('vs-f-topic').style.display = (k === 'qa' || k === 'custom' || k === 'service') ? 'block' : 'none';
     document.getElementById('vs-f-market').style.display = k === 'market' ? 'block' : 'none';
+    var occF = document.getElementById('vs-f-occasion'); if (occF) occF.style.display = k === 'occasion' ? 'block' : 'none';
   }
   function vsLookupMls() {
     var mls = document.getElementById('vs-mls').value.trim();
@@ -4812,6 +5868,7 @@
       topic: document.getElementById('vs-topic').value.trim(), angle: document.getElementById('vs-angle').value.trim(),
       humanMoment: document.getElementById('vs-human').value.trim(), cta: document.getElementById('vs-cta').value,
       targetSeconds: parseInt(document.getElementById('vs-length').value, 10),
+      occasion: (document.querySelector('input[name="vs-occasion"]:checked') || {}).value || '',
       market: { month: document.getElementById('vs-market-month').value.trim(), source: document.getElementById('vs-market-source').value.trim(), numbers: document.getElementById('vs-market-numbers').value.trim() }
     };
     vsErr('vs-new-err', '');
@@ -4838,6 +5895,10 @@
       vsRenderDetail(res.data);
     }).catch(function () { content.innerHTML = '<div class="placeholder-card">Could not reach the server.</div>'; });
   }
+  function vsTags(x) {
+    if (Array.isArray(x)) return x;
+    return String(x == null ? '' : x).split(/[ ,#]+/).filter(Boolean);
+  }
   function vsCurrentScript(rec, lang) {
     var id = rec.video.scriptIds && rec.video.scriptIds[lang];
     for (var i = 0; i < rec.scripts.length; i++) if (rec.scripts[i].id === id) return rec.scripts[i];
@@ -4852,7 +5913,7 @@
     var s = vsCurrentScript(rec, lang);
     var meta = (s && s.meta) || {};
     var approved = v.approvedScript && v.approvedScript[lang];
-    var locked = ['voicing', 'rendering', 'video_review', 'video_approved', 'scheduled', 'publishing', 'published'].indexOf(v.status) >= 0;
+    var locked = ['voiced', 'voicing', 'rendering', 'video_review', 'video_approved', 'scheduled', 'publishing', 'published'].indexOf(v.status) >= 0;
     var providedSources = ((v.facts && v.facts.facts) || []).map(function (f) { return f.source; });
     var content = document.getElementById('vs-detail-content');
     var langTabs = (v.languages || []).length > 1 ? '<div class="filter-tabs" style="margin:0 0 14px 0;">' + v.languages.map(function (l) {
@@ -4901,6 +5962,9 @@
       + '<p style="font-size:12.5px;color:#6e6e73;margin:0 0 14px 0;">' + briefBits.join(' &middot; ') + '</p>'
       + nextStep
       + langTabs
+      + vsVoiceCard(rec, lang)
+      + vsRenderCard(rec, lang)
+      + vsPublishCard(rec, lang)
       + (s ? ''
         + '<div style="display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;" class="vs-grid">'
         + '<div><label style="' + VS_LABEL + 'margin-top:0;">Script &middot; ' + escHtmlAdmin(vsLangLabel(lang)) + ' &middot; v' + s.version + (meta.estimated_seconds ? ' &middot; ~' + meta.estimated_seconds + ' s' : '') + (s.model ? ' &middot; ' + escHtmlAdmin(s.model === 'human' ? 'edited by ' + (s.createdBy || 'admin') : s.model) : '') + '</label>'
@@ -4916,7 +5980,7 @@
         + '<div class="integ-card" style="margin-bottom:12px;"><p class="integ-name" style="margin:0 0 6px 0;">Shot notes</p>' + shotsHtml + '</div>'
         + '<div class="integ-card" style="margin-bottom:12px;"><p class="integ-name" style="margin:0 0 6px 0;">Caption</p><textarea id="vs-caption" rows="3" ' + (lang === 'fa' ? 'dir="rtl"' : '') + ' style="' + VS_FIELD + '"' + (locked ? ' readonly' : '') + '>' + escHtmlAdmin(meta.caption || '') + '</textarea>'
         + '<p class="integ-name" style="margin:10px 0 6px 0;">Description (starts with the AI disclosure)</p><textarea id="vs-description" rows="5" ' + (lang === 'fa' ? 'dir="rtl"' : '') + ' style="' + VS_FIELD + '"' + (locked ? ' readonly' : '') + '>' + escHtmlAdmin(meta.description || '') + '</textarea>'
-        + '<p class="integ-name" style="margin:10px 0 6px 0;">Hashtags</p><input id="vs-hashtags" style="' + VS_FIELD + '" value="' + escHtmlAdmin((meta.hashtags || []).join(' ')) + '"' + (locked ? ' readonly' : '') + '></div>'
+        + '<p class="integ-name" style="margin:10px 0 6px 0;">Hashtags</p><input id="vs-hashtags" style="' + VS_FIELD + '" value="' + escHtmlAdmin(vsTags(meta.hashtags).join(' ')) + '"' + (locked ? ' readonly' : '') + '></div>'
         + '<div class="integ-card"><p class="integ-name" style="margin:0 0 6px 0;">Activity</p><ul style="margin:0;padding-left:16px;">' + (eventsHtml || '<li style="font-size:12.5px;color:#6e6e73;">Nothing yet.</li>') + '</ul></div>'
         + '</div></div>'
         : '<div class="placeholder-card">No script in ' + escHtmlAdmin(vsLangLabel(lang)) + ' yet' + (v.error ? ' &mdash; ' + escHtmlAdmin(v.error) : '') + '. <button type="button" id="vs-regen-empty" style="' + VS_BTN + 'margin-left:8px;">Write it now</button></div>');
@@ -4940,6 +6004,9 @@
       vsScriptAction('regenerate', { note: document.getElementById('vs-feedback').value.trim() });
     });
     bind('vs-regen-empty', function () { vsScriptAction('regenerate', {}); });
+    vsBindVoice(content);
+    vsBindRender(content);
+    vsBindPublish();
     bind('vs-changes', function () {
       var wrap = document.getElementById('vs-feedback-wrap');
       if (wrap.style.display === 'none') { wrap.style.display = 'block'; document.getElementById('vs-feedback').focus(); document.getElementById('vs-changes').textContent = 'Send request'; return; }
@@ -4980,13 +6047,20 @@
         + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:12px 0 0 0;"><input type="checkbox" id="vss-anyone"' + (s.allowAnyAdminApprove ? ' checked' : '') + '> Let any admin approve (testing only; turn off before real videos)</label>'
         + '<p class="panel-sub" style="margin:6px 0 0 0;">You are signed in as ' + escHtmlAdmin(res.data.me || '') + ' &middot; ' + (res.data.canApprove ? 'you can approve' : 'you cannot approve') + '.</p>'
         + '<label style="' + VS_LABEL + '">Phone number spoken in the call to action</label><input id="vss-phone" style="' + VS_FIELD + 'max-width:260px;" value="' + escHtmlAdmin(s.phone || '') + '">'
+        + '<div style="display:flex;gap:16px;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><label style="' + VS_LABEL + '">ElevenLabs voice id &middot; English (empty = the Worker secret)</label><input id="vss-voice-en" style="' + VS_FIELD + '" value="' + escHtmlAdmin(s.voiceIdEn || '') + '" placeholder="from ElevenLabs &rarr; Voices &rarr; Copy voice ID"></div>'
+        + '<div style="flex:1;min-width:220px;"><label style="' + VS_LABEL + '">ElevenLabs voice id &middot; Farsi</label><input id="vss-voice-fa" style="' + VS_FIELD + '" value="' + escHtmlAdmin(s.voiceIdFa || '') + '"></div></div>'
         + '<label style="' + VS_LABEL + '">AI model for scripts</label><input id="vss-model" style="' + VS_FIELD + 'max-width:320px;" value="' + escHtmlAdmin(s.model || '') + '" placeholder="' + escHtmlAdmin(res.data.defaultModel || '') + '">'
+        + '<label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:12px 0 0 0;"><input type="checkbox" id="vss-eq"' + ((res.data.tts && res.data.tts.eq && res.data.tts.eq !== 'off') ? ' checked' : '') + '> Tone correction L on every generated voice (cuts the phone-mic boom, lifts presence; measured against her reels)</label>'
         + '<label style="' + VS_LABEL + '">Disclosure line &middot; English (first line of every description)</label><textarea id="vss-disc-en" rows="3" style="' + VS_FIELD + '">' + escHtmlAdmin(s.disclosureEn || '') + '</textarea>'
         + '<label style="' + VS_LABEL + '">Disclosure line &middot; Farsi</label><textarea id="vss-disc-fa" rows="3" dir="rtl" style="' + VS_FIELD + '">' + escHtmlAdmin(s.disclosureFa || '') + '</textarea>'
         + '<label style="' + VS_LABEL + '">Persona prompt (how Narges talks). Leave empty to use the built-in persona from PERSONA.md.</label><textarea id="vss-persona" rows="14" style="' + VS_FIELD + 'font-size:13px;" placeholder="Empty = built-in persona">' + escHtmlAdmin(s.personaSystem || '') + '</textarea>'
         + '<p class="panel-sub" style="margin:6px 0 0 0;"><button type="button" id="vss-show-default" style="' + VS_BTN + '">Show the built-in persona</button></p>'
         + '<p class="err-msg" id="vss-err" style="display:none;color:#c0392b;font-size:13px;margin:12px 0 0 0;"></p>'
-        + '<div class="item-actions" style="margin-top:16px;"><button type="button" id="vss-save" style="' + VS_PRIMARY + '">Save settings</button><span id="vss-saved" style="display:none;font-size:13px;color:#177a44;margin-left:10px;">Saved.</span></div>';
+        + '<div class="item-actions" style="margin-top:16px;"><button type="button" id="vss-save" style="' + VS_PRIMARY + '">Save settings</button><span id="vss-saved" style="display:none;font-size:13px;color:#177a44;margin-left:10px;">Saved.</span></div>'
+        + '<h3 style="font-size:16px;font-weight:600;margin:28px 0 6px 0;">Publishing</h3><div id="vss-publish"></div>'
+        + '<h3 style="font-size:16px;font-weight:600;margin:28px 0 6px 0;">Voice test</h3><p class="panel-sub" style="margin:0 0 8px 0;">ElevenLabs: ' + (res.data.ttsConfigured ? 'connected' : 'not configured') + ' &middot; English clone ' + (res.data.voices && res.data.voices.en ? 'set' : 'missing') + ' &middot; Farsi clone ' + (res.data.voices && res.data.voices.fa ? 'set' : 'missing') + '</p><div id="vss-voicetest"></div>';
+      vsRenderVoiceTest(document.getElementById('vss-voicetest'));
+      vsRenderPublishStatus(document.getElementById('vss-publish'));
       document.getElementById('vss-show-default').addEventListener('click', function () {
         openReportView('Built-in persona prompt', '<pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.5;margin:0;">' + escHtmlAdmin(res.data.personaDefault || '') + '</pre>');
       });
@@ -4997,7 +6071,9 @@
           allowAnyAdminApprove: document.getElementById('vss-anyone').checked,
           phone: document.getElementById('vss-phone').value, model: document.getElementById('vss-model').value,
           disclosureEn: document.getElementById('vss-disc-en').value, disclosureFa: document.getElementById('vss-disc-fa').value,
-          personaSystem: document.getElementById('vss-persona').value
+          personaSystem: document.getElementById('vss-persona').value,
+          ttsEq: document.getElementById('vss-eq').checked ? 'L' : 'off',
+          voiceIdEn: document.getElementById('vss-voice-en').value, voiceIdFa: document.getElementById('vss-voice-fa').value
         };
         vsFetch('/api/admin/video-studio/settings', payload).then(function (r2) {
           if (!r2.ok) return vsErr('vss-err', (r2.data && r2.data.detail) || 'Could not save.');
@@ -5007,6 +6083,384 @@
       });
     }).catch(function () { content.innerHTML = '<div class="placeholder-card">Could not reach the server.</div>'; });
   }
+  // --- Video Studio step 2a: voice (2026-10-20) ---------------------------------------------
+  var VS_MODEL_LABELS = { eleven_v4: 'Eleven v4', eleven_v4_turbo: 'Eleven v4 Turbo', eleven_v3: 'Eleven v3', eleven_multilingual_v2: 'Multilingual v2', processed: 'Multilingual v2 + EQ' };
+  function vsVoiceCard(rec, lang) {
+    var v = rec.video;
+    var approved = v.approvedScript && v.approvedScript[lang];
+    if (!approved) return '';
+    var assets = (rec.assets || []).filter(function (a) { return a.kind === 'voice' && a.language === lang; });
+    var latest = assets[0] || null;
+    var chosen = null; assets.forEach(function (a) { if (a.approvedAt) chosen = a; });
+    var opts = Object.keys(VS_MODEL_LABELS).map(function (m) { return '<option value="' + m + '">' + VS_MODEL_LABELS[m] + '</option>'; }).join('');
+    var player = function (a) {
+      return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;">'
+        + '<audio controls preload="none" src="' + escHtmlAdmin(a.url) + '" style="height:34px;max-width:100%;"></audio>'
+        + '<span style="font-size:12px;color:#6e6e73;">' + escHtmlAdmin(VS_MODEL_LABELS[a.meta && a.meta.model] || (a.meta && a.meta.model) || '') + (a.meta && a.meta.eq ? ' + tone ' + escHtmlAdmin(a.meta.eq) : '') + ' &middot; ' + escHtmlAdmin((a.meta && a.meta.voice) === 'fa' ? 'Farsi clone' : 'English clone') + ' &middot; v' + escHtmlAdmin(String((a.meta && a.meta.scriptVersion) || '')) + ' &middot; ' + escHtmlAdmin(vsWhen(a.createdAt)) + '</span>'
+        + (a.approvedAt ? '<span style="font-size:12px;color:#177a44;font-weight:600;">Approved &middot; ' + escHtmlAdmin(a.approvedBy || '') + '</span> <button type="button" data-vs-voice-unapprove="' + escHtmlAdmin(a.id) + '" style="' + VS_BTN + '">Undo</button>'
+           : (vsState.canApprove ? '<button type="button" data-vs-voice-approve="' + escHtmlAdmin(a.id) + '" style="' + VS_BTN + '">Approve this voice</button>' : ''))
+        + '</div>';
+    };
+    return '<div class="integ-card" style="margin:14px 0;">'
+      + '<p class="integ-name" style="margin:0 0 4px 0;">Voice &middot; ' + escHtmlAdmin(vsLangLabel(lang)) + (chosen ? ' &middot; <span style="color:#177a44;">approved</span>' : '') + '</p>'
+      + (latest ? (chosen && assets.slice(0, 3).indexOf(chosen) < 0 ? [chosen].concat(assets.slice(0, 3)) : assets.slice(0, 3)).map(player).join('') : '<p class="panel-sub" style="margin:6px 0;">No voice yet. Generate one from the approved script.</p>')
+      + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">'
+      + '<select id="vs-voice-model" style="' + VS_FIELD + 'max-width:200px;padding:6px 10px;font-size:13px;"><option value="">Model: default</option>' + opts + '</select>'
+      + '<select id="vs-voice-which" style="' + VS_FIELD + 'max-width:180px;padding:6px 10px;font-size:13px;"><option value="">Voice: default</option><option value="en">English clone</option><option value="fa">Farsi clone</option></select>'
+      + '<button type="button" id="vs-voice-gen" style="' + VS_PRIMARY + 'padding:7px 16px;font-size:13px;">' + (latest ? 'Generate another take' : 'Generate voice') + '</button>'
+      + '<span id="vs-voice-wait" class="panel-sub" style="display:none;">Voicing&hellip; 10&ndash;30 seconds.</span></div>'
+      + '</div>';
+  }
+  function vsVoiceAction(action, extra) {
+    var rec = vsState.current; if (!rec) return;
+    var payload = { id: rec.video.id, language: vsState.lang, action: action };
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) payload[k] = extra[k];
+    vsErr('vs-detail-err', '');
+    var wait = document.getElementById('vs-voice-wait'); if (wait) wait.style.display = 'inline';
+    var unlock = function () { var g = document.getElementById('vs-voice-gen'); if (g) { g.disabled = false; g.style.opacity = '1'; } };
+    vsFetch('/api/admin/video-studio/voice', payload).then(function (res) {
+      if (wait) wait.style.display = 'none';
+      if (!res.ok) { unlock(); return vsErr('vs-detail-err', (res.data && res.data.detail) || 'That did not work.'); }
+      vsRenderDetail(res.data); vsRefreshBadge();
+    }).catch(function () { if (wait) wait.style.display = 'none'; unlock(); vsErr('vs-detail-err', 'Could not reach the server.'); });
+  }
+  function vsBindVoice(content) {
+    var gen = document.getElementById('vs-voice-gen');
+    if (gen) gen.addEventListener('click', function () {
+      if (gen.disabled) return; gen.disabled = true; gen.style.opacity = '0.6';
+      vsVoiceAction('generate', { model: document.getElementById('vs-voice-model').value, voice: document.getElementById('vs-voice-which').value });
+    });
+    Array.prototype.slice.call(content.querySelectorAll('[data-vs-voice-approve]')).forEach(function (b) { b.addEventListener('click', function () { vsVoiceAction('approve', { assetId: b.getAttribute('data-vs-voice-approve') }); }); });
+    Array.prototype.slice.call(content.querySelectorAll('[data-vs-voice-unapprove]')).forEach(function (b) { b.addEventListener('click', function () { vsVoiceAction('unapprove', { assetId: b.getAttribute('data-vs-voice-unapprove') }); }); });
+  }
+
+  // Blind test (Settings → Voice test): clips A–G, labels hidden until revealed, Narges picks one per language.
+  function vsRenderVoiceTest(host) {
+    host.innerHTML = '<p class="panel-sub" style="margin:0;">Loading the voice test&hellip;</p>';
+    vsFetch('/api/admin/video-studio/voice-test').then(function (res) {
+      if (!res.ok) { host.innerHTML = '<p style="color:#c0392b;font-size:13px;">Voice test could not load.</p>'; return; }
+      var d = res.data, t = d.test, revealed = false;
+      var draw = function () {
+        var clips = (t && t.clips) || [];
+        var row = function (c) {
+          var label = revealed ? (VS_MODEL_LABELS[c.model] || c.model) + ' &middot; ' + (c.voice === 'fa' ? 'Farsi clone' : 'English clone') + (c.note ? ' &middot; ' + escHtmlAdmin(c.note) : '') : 'hidden until reveal';
+          return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #f0f0f2;">'
+            + '<strong style="width:22px;">' + c.id + '</strong><audio controls preload="none" src="' + escHtmlAdmin(c.url) + '" style="height:34px;"></audio>'
+            + '<span style="font-size:12px;color:#6e6e73;">' + label + '</span>'
+            + '<label style="margin-left:auto;font-size:12.5px;display:flex;align-items:center;gap:6px;"><input type="radio" name="vs-pick-' + c.lang + '" value="' + c.id + '"' + (t.pick && t.pick[c.lang] === c.id ? ' checked' : '') + '> Narges’s pick</label></div>';
+        };
+        var section = function (lang) {
+          var cs = clips.filter(function (c) { return c.lang === lang; });
+          return '<p class="integ-name" style="margin:14px 0 4px 0;">' + escHtmlAdmin(vsLangLabel(lang)) + ' &middot; ' + cs.length + ' clips</p>'
+            + '<p style="font-size:12.5px;color:#6e6e73;margin:0 0 6px 0;' + (lang === 'fa' ? 'direction:rtl;text-align:right;' : '') + '">' + escHtmlAdmin((t.text && t.text[lang]) || '') + '</p>'
+            + (cs.length ? cs.map(row).join('') : '<p class="panel-sub" style="margin:0;">Not generated yet.</p>');
+        };
+        host.innerHTML = ''
+          + '<p class="panel-sub" style="margin:0 0 8px 0;">' + (d.configured ? 'The same paragraph through every voice and model. Play them in order, let Narges pick one per language, then save. Reveal shows which is which.' : 'ElevenLabs is not configured yet (key or voice ids missing).') + '</p>'
+          + '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="vst-gen" style="' + VS_BTN + '">' + (clips.length ? 'Regenerate missing' : 'Generate the test clips') + '</button><button type="button" id="vst-reveal" style="' + VS_BTN + '">' + (revealed ? 'Hide labels' : 'Reveal labels') + '</button><button type="button" id="vst-save" style="' + VS_PRIMARY + 'padding:7px 16px;font-size:13px;">Save Narges’s picks</button><span id="vst-msg" style="font-size:12.5px;color:#6e6e73;"></span></div>'
+          + (t ? section('en') + section('fa') : '')
+          + (t && t.errors && t.errors.length ? '<p style="color:#c0392b;font-size:12.5px;">Errors: ' + t.errors.map(function (e) { return e.id + ': ' + escHtmlAdmin(e.error); }).join(' &middot; ') + '</p>' : '');
+        document.getElementById('vst-reveal').addEventListener('click', function () { revealed = !revealed; draw(); });
+        document.getElementById('vst-gen').addEventListener('click', function () {
+          document.getElementById('vst-msg').textContent = 'Generating up to 7 clips… about a minute.';
+          vsFetch('/api/admin/video-studio/voice-test', { action: 'generate' }).then(function (r2) {
+            if (!r2.ok) { document.getElementById('vst-msg').textContent = (r2.data && r2.data.detail) || 'Failed.'; return; }
+            t = r2.data.test; draw();
+          }).catch(function () { document.getElementById('vst-msg').textContent = 'Could not reach the server.'; });
+        });
+        document.getElementById('vst-save').addEventListener('click', function () {
+          var pick = {};
+          ['en', 'fa'].forEach(function (l) { var r = document.querySelector('input[name="vs-pick-' + l + '"]:checked'); if (r) pick[l] = r.value; });
+          vsFetch('/api/admin/video-studio/voice-test', { action: 'pick', pick: pick }).then(function (r2) {
+            document.getElementById('vst-msg').textContent = r2.ok ? 'Saved — these are now the default voice and model per language.' : ((r2.data && r2.data.detail) || 'Failed.');
+            if (r2.ok) t = r2.data.test;
+          }).catch(function () { document.getElementById('vst-msg').textContent = 'Could not reach the server.'; });
+        });
+      };
+      draw();
+    }).catch(function () { host.innerHTML = '<p style="color:#c0392b;font-size:13px;">Could not reach the server.</p>'; });
+  }
+
+  // --- Video Studio step 2b: render (2026-10-20) --------------------------------------------
+  function vsRenderCard(rec, lang) {
+    var v = rec.video;
+    var assets = rec.assets || [], jobs = rec.jobs || [];
+    var voiceOk = assets.some(function (a) { return a.kind === 'voice' && a.language === lang && a.approvedAt; });
+    if (!voiceOk) return '';
+    var renders = assets.filter(function (a) { return a.kind === 'render' && a.language === lang; });
+    var open = jobs.filter(function (j) { return j.vendor === 'heygen' && j.language === lang && ['waiting', 'pending', 'processing'].indexOf(j.status) >= 0; });
+    var failed = jobs.filter(function (j) { return j.vendor === 'heygen' && j.language === lang && j.status === 'failed'; });
+    var fmtChips = (v.formats || []).map(function (f) { return '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-right:10px;"><input type="checkbox" name="vs-render-fmt" value="' + f + '" checked> ' + escHtmlAdmin(f === '9:16' ? 'Reel 9:16' : 'YouTube 16:9') + '</label>'; }).join('');
+    var looks = (vsState.looks || { A: 'Look A' });
+    var lookOpts = Object.keys(looks).map(function (k) { return '<option value="' + k + '"' + (k === (v.look || 'A') ? ' selected' : '') + '>' + escHtmlAdmin(looks[k]) + '</option>'; }).join('');
+    var player = function (a) {
+      var portrait = a.meta && a.meta.format === '9:16';
+      return '<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin:10px 0;padding-top:10px;border-top:1px solid #f0f0f2;">'
+        + '<video controls preload="metadata" playsinline src="' + escHtmlAdmin(a.url) + '"' + (a.meta && a.meta.thumbnail ? ' poster="' + escHtmlAdmin(a.meta.thumbnail) + '"' : '') + ' style="' + (portrait ? 'width:220px;aspect-ratio:9/16;' : 'width:360px;aspect-ratio:16/9;') + 'background:#000;border-radius:12px;max-width:100%;"></video>'
+        + '<div style="font-size:12.5px;color:#3a3a3c;line-height:1.6;"><strong>' + escHtmlAdmin(a.meta && a.meta.format || '') + '</strong>' + (a.meta && a.meta.background && a.meta.background !== 'original' ? ' &middot; background: ' + escHtmlAdmin(a.meta.background) : '') + (a.meta && a.meta.duration ? ' &middot; ' + Math.round(a.meta.duration) + ' s' : '') + ' &middot; ' + Math.round((a.bytes || 0) / 1048576) + ' MB &middot; ' + escHtmlAdmin(vsWhen(a.createdAt))
+        + (a.meta && a.meta.srt ? '<br><a href="' + escHtmlAdmin(a.meta.srt) + '" target="_blank" rel="noopener">captions (.srt)</a>' : '') + '<br><a href="' + escHtmlAdmin(a.url) + '" download>download mp4</a>'
+        + '<div style="margin-top:8px;">' + (a.approvedAt ? '<span style="color:#177a44;font-weight:600;">Approved &middot; ' + escHtmlAdmin(a.approvedBy || '') + '</span> <button type="button" data-vs-render-unapprove="' + escHtmlAdmin(a.id) + '" style="' + VS_BTN + '">Undo</button>'
+          : (vsState.canApprove ? '<button type="button" data-vs-render-approve="' + escHtmlAdmin(a.id) + '" style="' + VS_PRIMARY + 'padding:7px 14px;font-size:13px;">Approve this video</button>' : '<span style="color:#6e6e73;">Waiting for Narges to approve.</span>')) + '</div></div></div>';
+    };
+    return '<div class="integ-card" style="margin:14px 0;">'
+      + '<p class="integ-name" style="margin:0 0 4px 0;">Video &middot; ' + escHtmlAdmin(vsLangLabel(lang)) + '</p>'
+      + (open.length ? '<p style="font-size:13px;color:#8a5a00;margin:6px 0;">Rendering ' + open.map(function (j) { return escHtmlAdmin(j.format) + ' (' + escHtmlAdmin(j.status) + ')'; }).join(', ') + ' &mdash; usually 2&ndash;8 minutes. <button type="button" id="vs-render-refresh" style="' + VS_BTN + '">Refresh</button></p>' : '')
+      + (failed.length && !open.length ? '<p style="font-size:13px;color:#c0392b;margin:6px 0;">Failed: ' + failed.map(function (j) { return escHtmlAdmin(j.format) + ' &mdash; ' + escHtmlAdmin(j.error || ''); }).join('; ') + '</p>' : '')
+      + (renders.length ? renders.map(player).join('') : (!open.length ? '<p class="panel-sub" style="margin:6px 0;">No video yet. Render it from the approved voice take.</p>' : ''))
+      + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;">' + fmtChips
+      + '<select id="vs-render-look" style="' + VS_FIELD + 'max-width:260px;padding:6px 10px;font-size:13px;">' + lookOpts + '</select>'
+      + '<select id="vs-render-bg" style="' + VS_FIELD + 'max-width:220px;padding:6px 10px;font-size:13px;"><option value="original">Background: original</option><option value="color">Background: solid colour</option>' + (v.facts && v.facts.listing && v.facts.listing.photo ? '<option value="listing_photo">Background: listing photo</option>' : '') + '<option value="image">Background: image URL</option></select>'
+      + '<input id="vs-render-bg-color" type="color" value="#1d1d1f" style="display:none;width:44px;height:34px;border:1px solid #d2d2d7;border-radius:8px;padding:2px;background:#fff;">'
+      + '<input id="vs-render-bg-url" style="display:none;' + VS_FIELD + 'max-width:320px;padding:6px 10px;font-size:13px;" placeholder="https://… (jpg/png)">'
+      + (open.length ? '<span style="font-size:12.5px;color:#6e6e73;">A render is already running; wait for it before rendering again (each render is charged).</span>' : '<button type="button" id="vs-render-start" style="' + VS_PRIMARY + 'padding:7px 16px;font-size:13px;">' + (renders.length ? 'Render again' : 'Render video') + '</button>')
+      + '<span id="vs-render-wait" class="panel-sub" style="display:none;">Sending to HeyGen&hellip;</span></div>'
+      + vsTimelineHtml(rec, lang)
+      + '</div>';
+  }
+  // ---- Timeline editor (2026-10-29): images between her talking, text burned into the image ----
+  var vsTimelineRows = {};
+  function vsSentenceNeedle(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9؀-ۿ ]/g, '').slice(0, 40); }
+  function vsTimelineHtml(rec, lang) {
+    var sentences = (rec.sentences && rec.sentences[lang]) || [];
+    if (!sentences.length) return '';
+    var script = (rec.scripts || []).filter(function (sc) { return sc.language === lang && rec.video.approvedScript && rec.video.approvedScript[lang] && rec.video.approvedScript[lang].scriptId === sc.id; })[0];
+    var notes = (script && script.meta && script.meta.shot_notes) || [];
+    var rows = vsTimelineRows[lang];
+    if (!rows) {
+      rows = sentences.map(function (sen, i) {
+        var hint = '';
+        notes.forEach(function (n) { if (n && n.at && !hint && vsSentenceNeedle(sen).indexOf(vsSentenceNeedle(n.at).slice(0, 18)) !== -1) hint = n.visual || ''; });
+        return { sentence: i, hint: hint, image: '', text: '', mode: 'cutaway', seconds: 4 };
+      });
+      vsTimelineRows[lang] = rows;
+    }
+    var html = '<details id="vs-timeline" style="margin-top:14px;border:1px solid #e8e8ed;border-radius:12px;padding:12px 14px;">'
+      + '<summary style="cursor:pointer;font-weight:600;font-size:13.5px;">Images and on-screen text (timeline)</summary>'
+      + '<p class="panel-sub" style="margin:8px 0 10px 0;">Pick the sentence an image should appear on. <b>Cutaway</b> shows the image while she keeps talking; <b>Insert</b> pauses on it for a few seconds between two sentences. Text you type is burned into the image. A timeline render re-voices each segment with the same settings as the approved take.</p>'
+      + '<div style="display:grid;gap:8px;">';
+    rows.forEach(function (r, i) {
+      var sen = sentences[i];
+      html += '<div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;border-top:1px solid #f0f0f2;padding-top:8px;">'
+        + '<div style="font-size:12px;color:#6e6e73;padding-top:6px;">' + (i + 1) + '</div><div>'
+        + '<div style="font-size:13px;line-height:1.45;">' + escHtmlAdmin(sen) + '</div>'
+        + (r.hint ? '<div style="font-size:12px;color:#8a5a00;margin-top:2px;">Suggested visual: ' + escHtmlAdmin(r.hint) + '</div>' : '')
+        + '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">'
+        + '<input data-tl-image="' + i + '" placeholder="Image URL (https) or upload" value="' + escHtmlAdmin(r.image) + '" style="' + VS_FIELD + 'flex:1;min-width:200px;padding:6px 10px;font-size:12.5px;">'
+        + '<label style="font-size:12.5px;cursor:pointer;border:1px solid #d2d2d7;border-radius:8px;padding:6px 10px;">Upload<input type="file" accept="image/*" data-tl-file="' + i + '" style="display:none;"></label>'
+        + '<input data-tl-text="' + i + '" placeholder="Text on the image (optional)" value="' + escHtmlAdmin(r.text) + '" style="' + VS_FIELD + 'flex:1;min-width:160px;padding:6px 10px;font-size:12.5px;">'
+        + '<select data-tl-mode="' + i + '" style="' + VS_FIELD + 'padding:6px 8px;font-size:12.5px;max-width:120px;"><option value="cutaway"' + (r.mode === 'cutaway' ? ' selected' : '') + '>Cutaway</option><option value="insert"' + (r.mode === 'insert' ? ' selected' : '') + '>Insert</option></select>'
+        + '<input data-tl-seconds="' + i + '" type="number" min="2" max="10" value="' + r.seconds + '" title="Seconds (insert only)" style="' + VS_FIELD + 'width:64px;padding:6px 8px;font-size:12.5px;">'
+        + (r.image ? '<img src="' + escHtmlAdmin(r.image) + '" alt="" style="height:36px;border-radius:6px;">' : '')
+        + '</div></div></div>';
+    });
+    html += '</div><div class="item-actions" style="margin-top:12px;"><button type="button" id="vs-render-timeline" style="' + VS_PRIMARY + 'padding:8px 16px;font-size:13px;">Render with this timeline</button><span id="vs-tl-status" class="panel-sub"></span></div></details>';
+    return html;
+  }
+  function vsTimelineRead(lang) {
+    var rows = vsTimelineRows[lang] || [];
+    rows.forEach(function (r, i) {
+      var img = document.querySelector('[data-tl-image="' + i + '"]'); if (img) r.image = img.value.trim();
+      var tx = document.querySelector('[data-tl-text="' + i + '"]'); if (tx) r.text = tx.value.trim();
+      var md = document.querySelector('[data-tl-mode="' + i + '"]'); if (md) r.mode = md.value;
+      var sc = document.querySelector('[data-tl-seconds="' + i + '"]'); if (sc) r.seconds = parseInt(sc.value, 10) || 4;
+    });
+    return rows.filter(function (r) { return r.image; }).map(function (r) { return { sentence: r.sentence, image: r.image, text: r.text, mode: r.mode, seconds: r.seconds }; });
+  }
+  // Burn the text into the picture on a canvas sized to the render, then upload the result.
+  function vsComposeAndUpload(file, text, portrait, done) {
+    var W = portrait ? 1080 : 1920, H = portrait ? 1920 : 1080;
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      var g = c.getContext('2d');
+      var scale = Math.max(W / img.width, H / img.height);
+      var dw = img.width * scale, dh = img.height * scale;
+      g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      if (text) {
+        var fs = Math.round(H * 0.052);
+        g.font = '600 ' + fs + 'px Inter, -apple-system, Helvetica, Arial, sans-serif';
+        var words = text.split(' '), lines = [], cur = '';
+        words.forEach(function (w) { var t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > W * 0.84 && cur) { lines.push(cur); cur = w; } else cur = t; });
+        if (cur) lines.push(cur);
+        var lh = fs * 1.25, bandH = lines.length * lh + fs * 1.2, y0 = H - bandH - H * 0.08;
+        g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, y0, W, bandH);
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'top';
+        lines.forEach(function (l, i) { g.fillText(l, W / 2, y0 + fs * 0.6 + i * lh); });
+      }
+      URL.revokeObjectURL(url);
+      c.toBlob(function (blob) {
+        fetch('/api/admin/video-studio/upload-image', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { done(d && d.ok ? d.url : null, d && d.detail); })
+          .catch(function () { done(null, 'Upload failed.'); });
+      }, 'image/jpeg', 0.9);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); done(null, 'That file is not an image.'); };
+    img.src = url;
+  }
+  function vsBindTimeline(rec, lang) {
+    var root = document.getElementById('vs-timeline');
+    if (!root) return;
+    var portrait = (rec.video.formats || []).indexOf('9:16') !== -1 && (rec.video.formats || []).indexOf('16:9') === -1;
+    Array.prototype.slice.call(root.querySelectorAll('[data-tl-file]')).forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var i = parseInt(inp.getAttribute('data-tl-file'), 10);
+        var f = inp.files && inp.files[0]; if (!f) return;
+        var status = document.getElementById('vs-tl-status'); if (status) status.textContent = 'Preparing image ' + (i + 1) + '…';
+        var tx = document.querySelector('[data-tl-text="' + i + '"]');
+        vsComposeAndUpload(f, tx ? tx.value.trim() : '', portrait, function (url, err) {
+          if (!url) { if (status) status.textContent = err || 'Could not upload that image.'; return; }
+          vsTimelineRead(lang);
+          vsTimelineRows[lang][i].image = url;
+          if (status) status.textContent = 'Image ' + (i + 1) + ' ready.';
+          vsRenderDetail(rec);
+        });
+      });
+    });
+    var btn = document.getElementById('vs-render-timeline');
+    if (btn) btn.addEventListener('click', function () {
+      var tl = vsTimelineRead(lang);
+      if (!tl.length) { var st = document.getElementById('vs-tl-status'); if (st) st.textContent = 'Add at least one image first.'; return; }
+      // Same format, look and background choices as the ordinary Render button.
+      var fmts = Array.prototype.slice.call(document.querySelectorAll('input[name="vs-render-fmt"]:checked')).map(function (x) { return x.value; });
+      var bgSel = document.getElementById('vs-render-bg');
+      var bgType = bgSel ? bgSel.value : 'original';
+      var background = bgType === 'original' ? null : { type: bgType, value: bgType === 'color' ? document.getElementById('vs-render-bg-color').value : document.getElementById('vs-render-bg-url').value };
+      var lookSel = document.getElementById('vs-render-look');
+      vsRenderAction('start', { timeline: tl, formats: fmts, look: lookSel ? lookSel.value : undefined, background: background });
+    });
+  }
+  function vsRenderAction(action, extra) {
+    var rec = vsState.current; if (!rec) return;
+    var payload = { id: rec.video.id, language: vsState.lang, action: action };
+    for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) payload[k] = extra[k];
+    vsErr('vs-detail-err', '');
+    var wait = document.getElementById('vs-render-wait'); if (wait) wait.style.display = 'inline';
+    vsFetch('/api/admin/video-studio/render', payload).then(function (res) {
+      if (wait) wait.style.display = 'none';
+      if (!res.ok) return vsErr('vs-detail-err', (res.data && res.data.detail) || 'That did not work.');
+      vsRenderDetail(res.data); vsRefreshBadge();
+    }).catch(function () { if (wait) wait.style.display = 'none'; vsErr('vs-detail-err', 'Could not reach the server.'); });
+  }
+  function vsBindRender(content) {
+    if (vsState.current) vsBindTimeline(vsState.current, vsState.lang || ((vsState.current.video.languages || [])[0] || 'en'));
+    var bgSel = document.getElementById('vs-render-bg');
+    if (bgSel) bgSel.addEventListener('change', function () {
+      document.getElementById('vs-render-bg-color').style.display = bgSel.value === 'color' ? 'inline-block' : 'none';
+      document.getElementById('vs-render-bg-url').style.display = bgSel.value === 'image' ? 'inline-block' : 'none';
+    });
+    var start = document.getElementById('vs-render-start');
+    if (start) start.addEventListener('click', function () {
+      if (start.disabled) return; start.disabled = true; start.style.opacity = '0.6';
+      var fmts = Array.prototype.slice.call(document.querySelectorAll('input[name="vs-render-fmt"]:checked')).map(function (x) { return x.value; });
+      var bgType = bgSel ? bgSel.value : 'original';
+      var background = bgType === 'original' ? null : { type: bgType, value: bgType === 'color' ? document.getElementById('vs-render-bg-color').value : document.getElementById('vs-render-bg-url').value };
+      vsRenderAction('start', { formats: fmts, look: document.getElementById('vs-render-look').value, background: background });
+    });
+    var refresh = document.getElementById('vs-render-refresh');
+    if (refresh) refresh.addEventListener('click', function () { vsRenderAction('refresh', {}); });
+    Array.prototype.slice.call(content.querySelectorAll('[data-vs-render-approve]')).forEach(function (b) { b.addEventListener('click', function () { vsRenderAction('approve', { assetId: b.getAttribute('data-vs-render-approve') }); }); });
+    Array.prototype.slice.call(content.querySelectorAll('[data-vs-render-unapprove]')).forEach(function (b) { b.addEventListener('click', function () { vsRenderAction('unapprove', { assetId: b.getAttribute('data-vs-render-unapprove') }); }); });
+  }
+
+  // --- Video Studio step 3: publish (2026-10-20) --------------------------------------------
+  function vsPublishCard(rec, lang) {
+    var v = rec.video;
+    var hasApprovedRender = (rec.assets || []).some(function (a) { return a.kind === 'render' && a.language === lang && a.approvedAt; });
+    if (!hasApprovedRender && ['scheduled', 'publishing', 'published'].indexOf(v.status) < 0) return '';
+    var pub = v.publish || {}; var res = pub[lang] || {}; var plan = (pub.plan && pub.plan[lang]) || null;
+    var s = vsCurrentScript(rec, lang); var meta = (s && s.meta) || {};
+    var d = plan || { title: meta.title || v.title || '', description: meta.description || '', caption: meta.caption || '', hashtags: vsTags(meta.hashtags), privacy: 'public', targets: ['youtube', 'instagram'] };
+    var canPublish = ['video_approved', 'scheduled', 'failed', 'published'].indexOf(v.status) >= 0;
+    var done = function (t, label) {
+      var r = res[t]; if (!r || !r.id) return '';
+      return '<p style="margin:4px 0;font-size:13px;color:#177a44;">' + label + ': <a href="' + escHtmlAdmin(r.url || '#') + '" target="_blank" rel="noopener">' + escHtmlAdmin(r.url || r.id) + '</a>' + (r.publishAt ? ' &middot; goes public ' + escHtmlAdmin(vsWhen(Date.parse(r.publishAt))) : r.privacy ? ' &middot; ' + escHtmlAdmin(r.privacy) : '') + (t === 'instagram' ? ' &middot; AI label set' : ' &middot; synthetic-media flag set') + '</p>';
+    };
+    var when = v.scheduledFor ? '<p style="margin:4px 0 8px 0;font-size:13px;color:#1d4ed8;">Scheduled for ' + escHtmlAdmin(vsWhen(v.scheduledFor)) + ' <button type="button" id="vs-pub-unschedule" style="' + VS_BTN + '">Cancel schedule</button></p>' : '';
+    var chk = function (t, label) { return '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-right:12px;"><input type="checkbox" name="vs-pub-target" value="' + t + '"' + (d.targets.indexOf(t) >= 0 ? ' checked' : '') + (res[t] && res[t].id ? ' disabled' : '') + '> ' + label + (res[t] && res[t].id ? ' (done)' : '') + '</label>'; };
+    return '<div class="integ-card" style="margin:14px 0;">'
+      + '<p class="integ-name" style="margin:0 0 4px 0;">Publish &middot; ' + escHtmlAdmin(vsLangLabel(lang)) + '</p>'
+      + (!canPublish ? '<p class="panel-sub" style="margin:6px 0;">Narges must approve the video first.</p>' : '')
+      + when + done('youtube', 'YouTube') + done('instagram', 'Instagram')
+      + '<label style="' + VS_LABEL + '">Title</label><input id="vs-pub-title" style="' + VS_FIELD + '" maxlength="100" value="' + escHtmlAdmin(d.title) + '">'
+      + '<label style="' + VS_LABEL + '">Description (the AI disclosure stays as the first line)</label><textarea id="vs-pub-desc" rows="5" ' + (lang === 'fa' ? 'dir="rtl"' : '') + ' style="' + VS_FIELD + '">' + escHtmlAdmin(d.description) + '</textarea>'
+      + '<label style="' + VS_LABEL + '">Instagram caption (first lines of the Reel)</label><textarea id="vs-pub-caption" rows="2" ' + (lang === 'fa' ? 'dir="rtl"' : '') + ' style="' + VS_FIELD + '">' + escHtmlAdmin(d.caption || '') + '</textarea>'
+      + '<label style="' + VS_LABEL + '">Hashtags</label><input id="vs-pub-tags" style="' + VS_FIELD + '" value="' + escHtmlAdmin(vsTags(d.hashtags).join(' ')) + '">'
+      + '<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;">'
+      + '<div><label style="' + VS_LABEL + 'margin-top:0;">Where</label>' + chk('youtube', 'YouTube') + chk('instagram', 'Instagram Reel') + '</div>'
+      + '<div><label style="' + VS_LABEL + 'margin-top:0;">YouTube visibility</label><select id="vs-pub-privacy" style="' + VS_FIELD + 'padding:6px 10px;font-size:13px;"><option value="public"' + (d.privacy === 'public' ? ' selected' : '') + '>Public</option><option value="unlisted"' + (d.privacy === 'unlisted' ? ' selected' : '') + '>Unlisted</option><option value="private"' + (d.privacy === 'private' ? ' selected' : '') + '>Private</option></select></div>'
+      + '<div><label style="' + VS_LABEL + 'margin-top:0;">Schedule (optional)</label><input id="vs-pub-when" type="datetime-local" style="' + VS_FIELD + 'padding:6px 10px;font-size:13px;"></div>'
+      + '</div>'
+      + '<p class="panel-sub" style="margin:10px 0 0 0;">YouTube is uploaded with the synthetic-media flag; Instagram gets the AI-generated label. The approved 16:9 render goes to YouTube and the 9:16 one to Instagram (or whichever exists).</p>'
+      + '<div class="item-actions" style="margin-top:12px;flex-wrap:wrap;gap:8px;">'
+      + '<button type="button" id="vs-pub-save" style="' + VS_BTN + 'padding:8px 16px;font-size:13px;">Save text</button>'
+      + (canPublish ? '<button type="button" id="vs-pub-schedule" style="' + VS_BTN + 'padding:8px 16px;font-size:13px;">Schedule</button><button type="button" id="vs-pub-now" style="' + VS_PRIMARY + 'padding:8px 16px;font-size:13px;">Publish now</button>' : '')
+      + '<button type="button" id="vs-send-client" style="' + VS_BTN + 'padding:8px 16px;font-size:13px;">Send to a client by email</button>'
+      + '<span id="vs-pub-wait" class="panel-sub" style="display:none;">Publishing&hellip; this can take a minute.</span></div>'
+      + '</div>';
+  }
+  // Instead of (or as well as) social: email one rendered video to one client. The email links to
+  // the public watch page — a 30 MB MP4 cannot be attached — and goes through the same composer
+  // every other client email uses, so nothing leaves until Narges presses Send.
+  function vsSendToClient(rec) {
+    var v = rec.video || {};
+    var sendable = ['video_approved', 'scheduled', 'publishing', 'published'].indexOf(v.status) >= 0;
+    var renders = (rec.assets || []).filter(function (a) { return a.kind === 'render'; });
+    if (!renders.length) { alert('There is no rendered video yet. Render it first.'); return; }
+    if (!sendable) { alert('Approve the video first — the watch page only works for approved videos.'); return; }
+    var pick = renders.filter(function (a) { return a.meta && a.meta.format === '16:9'; })[0] || renders[0];
+    var watch = location.origin + '/watch/' + pick.id;
+    var email = prompt('Send to which email address?');
+    if (!email) return;
+    var first = prompt('Their first name (for the greeting)?') || 'there';
+    var isOcc = v.kind === 'occasion';
+    var occ = (v.brief && v.brief.occasion) || '';
+    var subject = isOcc ? (occ === 'birthday' ? 'Happy birthday, ' + first + '!' : 'Happy anniversary in your home, ' + first + '!') : (v.title || 'A video from Narges');
+    var opening = isOcc
+      ? (occ === 'birthday' ? 'Happy birthday! I recorded a little something for you:' : 'Another year in your home — congratulations! I recorded a little something for you:')
+      : 'I made a short video I thought you would like to see:';
+    var body = ['Hi ' + first + ',', '', opening, '', watch, '', 'All the best,', 'Narges'].join(String.fromCharCode(10));
+    openReplyComposer(email.trim(), null, { subject: subject, body: body, note: 'The link opens the video on your website. Read it over, then send.' });
+  }
+  function vsPublishAction(action) {
+    var rec = vsState.current; if (!rec) return;
+    var payload = { id: rec.video.id, language: vsState.lang, action: action,
+      title: document.getElementById('vs-pub-title').value, description: document.getElementById('vs-pub-desc').value, caption: document.getElementById('vs-pub-caption').value,
+      hashtags: document.getElementById('vs-pub-tags').value.split(/[ ,#]+/).filter(Boolean), privacy: document.getElementById('vs-pub-privacy').value,
+      targets: Array.prototype.slice.call(document.querySelectorAll('input[name="vs-pub-target"]:checked')).map(function (x) { return x.value; }) };
+    var whenEl = document.getElementById('vs-pub-when');
+    if (action === 'schedule') { if (!whenEl.value) return vsErr('vs-detail-err', 'Pick a date and time first.'); payload.scheduledFor = new Date(whenEl.value).toISOString(); }
+    if (action === 'publish_now' && !confirm('Publish now to ' + (payload.targets.join(' and ') || 'nothing selected') + '? This posts publicly.')) return;
+    vsErr('vs-detail-err', '');
+    var wait = document.getElementById('vs-pub-wait'); if (wait) wait.style.display = 'inline';
+    vsFetch('/api/admin/video-studio/publish', payload).then(function (res) {
+      if (wait) wait.style.display = 'none';
+      if (!res.ok) vsErr('vs-detail-err', (res.data && (res.data.detail || (res.data.errors || []).join(' | '))) || 'That did not work.');
+      if (res.data && res.data.video) { vsRenderDetail(res.data); vsRefreshBadge(); if (res.data.errors && res.data.errors.length) vsErr('vs-detail-err', res.data.errors.join(' | ')); }
+    }).catch(function () { if (wait) wait.style.display = 'none'; vsErr('vs-detail-err', 'Could not reach the server.'); });
+  }
+  function vsBindPublish() {
+    var bind = function (id, fn) { var el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    bind('vs-pub-save', function () { vsPublishAction('save'); });
+    bind('vs-pub-schedule', function () { vsPublishAction('schedule'); });
+    bind('vs-pub-now', function () { vsPublishAction('publish_now'); });
+    bind('vs-send-client', function () { vsSendToClient(rec); });
+    bind('vs-pub-unschedule', function () { vsPublishAction('unschedule'); });
+  }
+  function vsRenderPublishStatus(host) {
+    host.innerHTML = '<p class="panel-sub" style="margin:0;">Checking YouTube and Instagram&hellip;</p>';
+    vsFetch('/api/admin/video-studio/publish-status').then(function (res) {
+      if (!res.ok) { host.innerHTML = '<p style="color:#c0392b;font-size:13px;">Could not check.</p>'; return; }
+      var d = res.data;
+      var yt = d.youtube.connected ? '<span style="color:#177a44;">Connected' + (d.youtube.channel ? ' to ' + escHtmlAdmin(d.youtube.channel.title) : '') + '</span> <a href="/api/admin/youtube/oauth/start" style="font-size:12.5px;margin-left:8px;">Reconnect</a>'
+        : (d.youtube.configured ? '<a href="/api/admin/youtube/oauth/start" style="' + VS_PRIMARY + 'padding:6px 14px;font-size:12.5px;text-decoration:none;">Connect YouTube</a> <span style="font-size:12px;color:#6e6e73;">Sign in with the Google account that owns the channel.</span>'
+        : '<span style="color:#c0392b;">Not configured &mdash; YOUTUBE_CLIENT_ID / SECRET are missing.</span>');
+      var ig = d.instagram.ok ? '<span style="color:#177a44;">Connected as @' + escHtmlAdmin(d.instagram.username || '') + '</span>' : (d.instagram.configured ? '<span style="color:#c0392b;">Meta token problem: ' + escHtmlAdmin(d.instagram.error || '') + '</span>' : '<span style="color:#c0392b;">Not configured.</span>');
+      host.innerHTML = '<p style="font-size:13.5px;margin:6px 0;"><strong>YouTube:</strong> ' + yt + '</p><p style="font-size:13.5px;margin:6px 0;"><strong>Instagram:</strong> ' + ig + '</p>';
+    }).catch(function () { host.innerHTML = '<p style="color:#c0392b;font-size:13px;">Could not reach the server.</p>'; });
+  }
+
   vsRefreshBadge();
 
   // --- Meta Ads (Facebook + Instagram) — 2026-09-10 ---
@@ -6377,7 +7831,14 @@
     syncTo(lastPanel);
   })();
 
-  activatePanel('inbox');
+  // The morning digest email links to #subscribers/occasions (2026-11-02).
+  if (location.hash === '#subscribers/occasions') {
+    activatePanel('subscribers');
+    var occTab = document.querySelector('[data-sub-tab="occasions"]');
+    if (occTab) occTab.click();
+  } else {
+    activatePanel('inbox');
+  }
 })();
 </script>
 </body>

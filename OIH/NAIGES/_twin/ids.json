@@ -1,0 +1,262 @@
+{
+  "elevenlabs": {
+    "narges_en_professional": {
+      "voice_id": "UnwN5uYYnk1kn5EFKc3o",
+      "type": "professional voice clone",
+      "language": "en",
+      "trained_on": "eleven/en (voice-en-1, voic-en-2, lookB audio, lookA-landscape EN half; ~13.5 min)",
+      "created": "2026-10-19",
+      "note": "retrained in place 2026-10-20 with eleven-eq/en (tone-corrected samples); id unchanged",
+      "retired": "2026-10-26 (phone-mic era)"
+    },
+    "narges_fa_instant": {
+      "voice_id": "qWBvItMKpV2wlvGzbhhI",
+      "type": "instant voice clone",
+      "language": "fa",
+      "trained_on": "eleven/fa (voice-fa-1, lookA-portrait audio, lookA-landscape FA half; ~11 min)",
+      "created": "2026-10-19",
+      "retired": "2026-10-26 (phone-mic era)"
+    },
+    "narges_fa_instant_v2": {
+      "voice_id": "c7KFcekcj0JdvrvpMzH2",
+      "type": "instant voice clone",
+      "language": "fa",
+      "trained_on": "eleven-eq/fa (tone-corrected L, 4 WAVs ~11 min)",
+      "created": "2026-10-20",
+      "active": "set as settings.voiceIdFa",
+      "retired": "2026-10-26 (phone-mic era)"
+    },
+    "narges_en_v3_professional": {
+      "voice_id": "0Qq22j9VLRyaBkZ7dz0o",
+      "type": "professional voice clone",
+      "language": "en",
+      "trained_on": "_capture/2026-10-21/eleven/en (lapel-mic video audio, ~20 min, no tone correction)",
+      "created": "2026-10-26",
+      "active": "settings.voiceIdEn since 2026-10-26; tone correction OFF"
+    },
+    "narges_fa_v3_instant": {
+      "voice_id": "1wVRVBh12swHb7somt8r",
+      "type": "instant voice clone",
+      "language": "fa",
+      "trained_on": "_capture/2026-10-21/eleven/fa (~21 min)",
+      "created": "2026-10-26",
+      "active": "settings.voiceIdFa since 2026-10-26"
+    }
+  },
+  "heygen": {
+    "account_email": "narges@ottawaidealhomes.ca",
+    "billing": "API wallet (USD 15 added 2026-10-20) + Creator plan credits",
+    "avatar_group_id": "d123e1476c8743e5822c4f694858e4ea",
+    "avatar_name": "Narges",
+    "looks": {
+      "narges_1_office_close": {
+        "look_id": "712b17ef7f124e58a40c0ca19df7f753",
+        "source": "narges-lookA-office-portrait-close.mp4 (+ photo)",
+        "status": "completed",
+        "engines": [
+          "avatar_v",
+          "avatar_iv",
+          "avatar_iii"
+        ],
+        "preferred_orientation": "landscape",
+        "orientation_note": "HeyGen built the app look as landscape 1280x720; 9:16 renders of it are letterboxed → use the portrait look for Reels"
+      },
+      "narges_office_close_portrait": {
+        "look_id": "6fdf6672f7d8d9dd6e85e236e17fd47b",
+        "source": "looks/lookA-close-portrait-40s.mp4 (asset 2cd5429ecaab40c8ab252648c1fb0277, 40 s cut of the close take, 23 MB)",
+        "created": "2026-10-20 via API in the same group",
+        "orientation": "portrait",
+        "status": "completed 2026-10-20 (719x1280, portrait, avatar_v/iv/iii)"
+      },
+      "narges_armchair_portrait": {
+        "look_id": "d939b782c708b2f1a155d9c408bf8c22",
+        "source": "looks/lookB-armchair-portrait-40s.mp4 (asset dfdc9af0cb8d49b5be2434a25bb8f984, 40 s cut at 60–100 s of the armchair take, crop 160 800 1320 2347)",
+        "created": "2026-10-20 via API in the same group",
+        "orientation": "portrait",
+        "video_studio_key": "B",
+        "status": "completed 2026-10-20"
+      }
+    },
+    "heygen_default_voice_id": "675cc85979e94f1d873c8058e394a683",
+    "consent_status": "accepted (verified via API 2026-10-20)",
+    "looks_count_in_group": 11,
+    "test_renders": [
+      {
+        "video_id": "2bb883de191c41353c6ddde072fb5f0b",
+        "started": "2026-10-20",
+        "input": "clip H (EN PVC, multilingual_v2, sim 0.6) via audio_url, look 712b…, engine avatar_v, 9:16, 1080p, srt captions",
+        "wallet_before_usd": 15,
+        "result": "completed in 2m20s, 25.4 s, 1080x1920 letterboxed (landscape look), wallet 15→12 USD (~$7/min)",
+        "local_copy": "renders/test1-clipH.mp4"
+      },
+      {
+        "video_id": "5c4aa1fdc8b13221a4b866ac24eb2f0e",
+        "started": "2026-10-20",
+        "input": "clip F (FA instant clone, eleven_v4) on portrait look 6fdf…, 9:16 1080p",
+        "result": "completed in ~3 min, 28.9 s, 1080x1920 full-frame (no letterbox); wallet 12 → 6.5 USD (includes the look creation)",
+        "local_copy": "renders/test2-clipF-portrait.mp4",
+        "page": "https://app.heygen.com/videos/5c4aa1fdc8b13221a4b866ac24eb2f0e"
+      }
+    ],
+    "api_notes": {
+      "create_video": "POST /v3/videos {type:'avatar', avatar_id:<look>, audio_url|script+voice_id, engine:{type:'avatar_v'}, aspect_ratio, resolution, title, caption:{file_format:'srt'}}",
+      "status": "GET /v3/videos/{id} → data.status waiting|pending|processing|completed|failed",
+      "gotcha": "engine must be an object, not a string"
+    },
+    "real_renders": [
+      {
+        "video": "nv_mvgz5l1kcea7d75c5c",
+        "title": "Kanata: Ottawa's Tech Corridor, Explained",
+        "renders": [
+          "3872… failed insufficient credit",
+          "40b59026… + d51fcdc0… completed 81.8 s (duplicate clicks, ~$9.75 each)",
+          "dbed8bb7… re-render with the v4 voice take"
+        ]
+      }
+    ],
+    "looks_2026_10_21": {
+      "office_desk_landscape": {
+        "look_id": "e4f60a4eb9b948e2f4b172c0e7ef846e",
+        "asset_id": "d89ad8e5d44b445cbd72eaeeeab4dadb",
+        "source": "2026-10-21/look1-office-landscape-fa.MOV 30–70 s, crop 160 240 1440 810",
+        "orientation": "landscape",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (1280x720)"
+      },
+      "office_desk_portrait": {
+        "look_id": "84ce5ca419e01b881e5623eba06e771b",
+        "asset_id": "138d90eb99954a8580349236cf8b2b24",
+        "source": "2026-10-21/look1-office-portrait-fa.MOV 114–154 s, crop 195 480 810 1440",
+        "orientation": "portrait",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (720x1280)"
+      },
+      "office_standing_portrait": {
+        "look_id": "6402d68ae131fcf0c0acf6b94817f7b7",
+        "asset_id": "fa91c0a57a39413d97db8ed4d0fbe5d6",
+        "source": "2026-10-21/look2-office-portrait-fa.MOV 33–73 s, crop 70 320 900 1600",
+        "orientation": "portrait",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (720x1280)"
+      },
+      "boardroom_desk_landscape": {
+        "look_id": "c831f4075c340b19580fc359e44381fc",
+        "asset_id": "6f04d24656de431aa631ae2addaf9c14",
+        "source": "2026-10-21/look3-office-landscape-en.MOV 120–160 s, crop 200 250 1440 810",
+        "orientation": "landscape",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (1280x720)"
+      },
+      "map_wall_landscape": {
+        "look_id": "b408f48c294dad3a90f7392777fb02f3",
+        "asset_id": "a3cb5333f8e24d0daaa5e35d0c7e943f",
+        "source": "2026-10-21/look5-hall-landscape-en.MOV 25–65 s, no crop",
+        "orientation": "landscape",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (1280x720)"
+      },
+      "green_armchair_landscape": {
+        "look_id": "982a50672fefcd717d8da219d2ed8357",
+        "asset_id": "a1edf49c528a4276bc9ff256f84f3936",
+        "source": "2026-10-21/look6-armchair-landscape-fa.MOV 126–166 s, crop 300 270 1440 810",
+        "orientation": "landscape",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (1280x720)"
+      },
+      "green_armchair_portrait": {
+        "look_id": "7d642dbb8d4bdf8a77e54c50061dc2e7",
+        "asset_id": "4901c082c3444443b18ed7f161789a63",
+        "source": "2026-10-21/look6-armchair-portrait-fa.MOV 20–60 s, crop 211 608 738 1312",
+        "orientation": "portrait",
+        "created": "2026-10-21 via API, same group",
+        "status": "completed 2026-10-21 13:21 (720x1280)"
+      }
+    },
+    "looks_legacy_note": "looks created 2026-10-19/20 (712b…, 6fdf…, d939…, 2ce3…) are from the poor first recording; retired from Video Studio 2026-10-21, not deleted",
+    "skipped_takes_2026_10_21": "look4-hall-landscape-fa (she fills ~10% of the frame; even a tight crop is <600p; noisy HVAC audio) — not made into a look",
+    "look_test_renders_2026_10_26": {
+      "A": "65118ef9f88bd9e38e721de8f4adbaa8",
+      "AP": "e506f1bbab4a9972cb47194340a47213",
+      "B": "f07937677859ff3d7b94cfe537760620",
+      "C": "1660f748ddd94b6a948c116f52a43328",
+      "D": "bf7771225a5f93d6299d69c0ac40bc10",
+      "E": "a43942f7bb686c072a670f68955dc7de",
+      "EP": "ba695cb5dd36235878e4abdead68e5c7",
+      "input": "chain clips M (en 5 s) / N (fa 7 s), wallet 31.07 before"
+    },
+    "exposure_experiment_2026_10_26": {
+      "finding": "avatar_v renders track the SOURCE clip's exposure but with more contrast/saturation: original office clip mean 155.6 -> render 125 (-20%); a gamma-0.6 brightened copy (mean 183) -> render 174 (-5%). Red-wall looks (A/AP/B) drop 17-28%, boardroom/map/armchair 5-9%. avatar_iv engine: 138 (-11%). Clean-plate composite: 144 but pink veil.",
+      "bright_test_look": {
+        "look_id": "4037401f85a035c610481f6fb043f128",
+        "asset_id": "aaa0b6eed331470bb0ac6f91da6cddba",
+        "source": "look1-office-landscape-bright.mp4 (gamma 0.6)",
+        "verdict": "overshoots; a gamma ~0.85 pre-lift should land near the original"
+      },
+      "compare_renders_look_A": {
+        "R1": "60d6dfc051bb4d99b290f8c52cff7aca v4",
+        "R2": "463465880080d33d2bfdf986d2cfc799 v3",
+        "R4": "6a921ad83ee94b2cf66c1bf674646324 fa control",
+        "R5": "ecb317b428ef510d6518b2a72bcbd4ef avatar_iv",
+        "R6": "2f66d96247fb8cd8373412ce784cc01a plate",
+        "R7": "8b18476421e6f46f9f1487a1772a08ad bright look"
+      },
+      "narges_pick": "R1 (eleven_v4) for English -> settings pick en:B, fa:F"
+    },
+    "looks_v2_2026_10_26": {
+      "office_desk_landscape_v2": {
+        "look_id": "ab873561786e4c8716a28c6ed23ddd63",
+        "asset_id": "697c95b85767493e90ae41b8738e0ccf",
+        "source": "look1-office-landscape.mp4 + gamma 0.75 (mean 151→169)",
+        "replaces": "A e4f60a4e…"
+      },
+      "office_desk_portrait_v2": {
+        "look_id": "58b19bcfc945e92078f5c3ced963cf79",
+        "asset_id": "14bf8817093d481e880e0a4a7c56d674",
+        "source": "look1-office-portrait.mp4 + gamma 0.80 (166→178)",
+        "replaces": "AP 84ce5ca4…"
+      },
+      "office_standing_portrait_v2": {
+        "look_id": "484e1afc7a0560bdfde2edbef0857efd",
+        "asset_id": "b193c4ca8bdb4cc29367f022825c9d31",
+        "source": "look2-office-portrait-en.MOV 152–192 s (steadiest exposure window), crop 70 320 900 1600, gamma 0.73 (135→156)",
+        "replaces": "B 6402d68a…"
+      },
+      "status": "completed + verified 2026-10-26: renders A2 161 (src 156), AP2 172 (src 170), B2 144 (src 136, flicker 0.57 vs 1.92) — registered as A/AP/B in VS_HEYGEN_DEFAULTS",
+      "test_renders": {
+        "A2": "4a07baa0827c335ab84b8e211f79459b",
+        "AP2": "e4c6162f9cecc78567a980e569e8b5f8",
+        "B2": "49b168ffc3d1c1f4bd0ddf4870183679",
+        "EP_colour_bg": "22cf0bf4d09693b20bc581e59a9158a6 — remove_background works; seated looks lose the chair (she floats) → colour/photo backgrounds only on standing looks B/D"
+      }
+    },
+    "retired_looks": {
+      "2026-10-19/20": [
+        "712b17ef…",
+        "6fdf6672…",
+        "d939b782…",
+        "2ce315ac…"
+      ],
+      "2026-10-21 red-wall v1": [
+        "e4f60a4e… A",
+        "84ce5ca4… AP",
+        "6402d68a… B"
+      ],
+      "2026-10-26 bright test": [
+        "4037401f… (gamma 0.6 overshoot)"
+      ]
+    }
+  },
+  "youtube": {
+    "connected": "2026-10-20 by info@nrgtech.ca session, Google account narges@royallepage.ca",
+    "channel_id": "UCW-otNbkklUoHlewJa5rkQA",
+    "channel_title": "Ottawa Ideal Homes | Narges Shahsavarani",
+    "handle": "@ottawaidealhomes",
+    "note": "NOT @NRGdiaries (the channel catalogued earlier, linked from the site footer); 8 videos / 23 subscribers at connect time",
+    "scopes": "youtube.upload + youtube.readonly"
+  },
+  "instagram": {
+    "username": "ottawaidealhomes",
+    "media_count_at_check": 222,
+    "publish_scope": "unproven until the first Reel"
+  }
+}

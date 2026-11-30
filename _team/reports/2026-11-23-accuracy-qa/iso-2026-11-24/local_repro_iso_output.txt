@@ -1,0 +1,50 @@
+signin 200 {"allowed":true,"plan":"internal","label":"NRGTech","reason":null,"until":null,"days_left":null,"mls":true,"billing":null,"renews":false,"status":null,"via_owne
+feed connect 200 {"ok":true,"text":"MLS® feed connected for QA Tester."}
+
+===== B2: search_listings sold with/without days (mock Closed rows: listed 30-63 days ago, closed today or yesterday) =====
+{"status":"sold"}                        found=undefined shown=12 area=Ottawa (OREB) | sample: X1000101 listed 2026-10-25 dom 25; X1000103 listed 2026-10-25 dom 25; X1000104 listed 2026-10-19 dom 31  | keys: status,area,window,count,truncated,shown,note,listings,reply_rule
+{"status":"sold","days":1}               found=undefined shown=7 area=Ottawa (OREB) | sample: X1000101 listed 2026-10-25 dom 25; X1000103 listed 2026-10-25 dom 25; X1000104 listed 2026-10-19 dom 31  | keys: status,area,window,count,truncated,shown,note,listings,reply_rule
+{"status":"sold","days":7}               found=undefined shown=12 area=Ottawa (OREB) | sample: X1000101 listed 2026-10-25 dom 25; X1000103 listed 2026-10-25 dom 25; X1000104 listed 2026-10-19 dom 31  | keys: status,area,window,count,truncated,shown,note,listings,reply_rule
+{"status":"sold","days":40}              found=undefined shown=12 area=Ottawa (OREB) | sample: X1000101 listed 2026-10-25 dom 25; X1000103 listed 2026-10-25 dom 25; X1000104 listed 2026-10-19 dom 31  | keys: status,area,window,count,truncated,shown,note,listings,reply_rule
+{"status":"active","days":1}             found=undefined shown=8 area=Ottawa (OREB) | sample: X1000101 listed 2026-11-24 dom 0; X1000103 listed 2026-11-24 dom 0; X1000105 listed 2026-11-24 dom 0  | keys: status,area,window,count,truncated,shown,note,listings,reply_rule
+{"status":"pending","days":1}            found=undefined shown=0 area=Ottawa (OREB) | sample:   | keys: status,area,window,count,truncated,wider,shown,note,listings,reply_rule
+
+===== B1: cma_report for 251 Tofino Private twice, no area (the model's usual call) and with area=Orleans =====
+{"address":"251 Tofino Private, Ottawa, ON"}                           ERROR I couldn't find 251 Tofino Private, Ottawa, ON in the MLS® feed or on the map, so I can't pick comparables near it. Tell me the neighbourhood (for example Kanata or Barrhaven), or check the address.
+{"address":"251 Tofino Private, Ottawa, ON"}                           ERROR I couldn't find 251 Tofino Private, Ottawa, ON in the MLS® feed or on the map, so I can't pick comparables near it. Tell me the neighbourhood (for example Kanata or Barrhaven), or check the address.
+{"address":"251 Tofino Private, Ottawa, ON","area":"Orleans"}          ERROR No sold  homes were reported in the last 12 months near 251 Tofino Private, Ottawa, ON. Try another property type, or tell me the neighbourhood.
+{"address":"251 Tofino Private, Kanata, ON"}                           ERROR I couldn't find 251 Tofino Private, Kanata, ON in the MLS® feed or on the map, so I can't pick comparables near it. Tell me the neighbourhood (for example Kanata or Barrhaven), or check the address.
+{"address":"251 Tofino Private, Ottawa, ON","area":"Kanata"}           doc 1 comps=7 median=599000 range=[420000,745000] avg_dom=31
+   comps: 201 Maple Crescent @$815,040 | 203 Maple Crescent @$459,840 | 204 Main St @$599,000 | 211 Main St @$293,020 | 202 Main St @$675,220 | 205 Main St @$381,220 | 212 Maple Crescent @$1,399,000
+   method note: Comparables: sold home homes in the wider Kanata of the subject in Kanata, sold in the last 6 months, closest first, then closest in bedrooms and bathrooms, newest first; sales on the same street in the last 24 months are always listed. Data from the agent's M
+{"address":"251 Tofino Private, Ottawa, ON","area":"Kanata"}           doc 2 comps=7 median=599000 range=[420000,745000] avg_dom=31
+   comps: 201 Maple Crescent @$815,040 | 203 Maple Crescent @$459,840 | 204 Main St @$599,000 | 211 Main St @$293,020 | 202 Main St @$675,220 | 205 Main St @$381,220 | 212 Maple Crescent @$1,399,000
+   method note: Comparables: sold home homes in the wider Kanata of the subject in Kanata, sold in the last 6 months, closest first, then closest in bedrooms and bathrooms, newest first; sales on the same street in the last 24 months are always listed. Data from the agent's M
+{"address":"251 Tofino Private, Ottawa, ON","area":"Ottawa"}           ERROR I couldn't find 251 Tofino Private, Ottawa, ON in the MLS® feed or on the map, so I can't pick comparables near it. Tell me the neighbourhood (for example Kanata or Barrhaven), or check the address.
+
+===== B3: listings shown in chat, then a comparison document =====
+chat search card: Kanata · 7 · $849000 201 Maple Crescent 3bd Detached MLS X1000101 | $479000 203 Maple Crescent 2bd Condo Townhouse MLS X1000103 | $389000 205 Main St 2bd Apartment MLS X1000105
+doc card: {"id":3,"title":"Kanata listing comparison","kind":"report","format":"pdf","size":5301,"client":null,"client_id":null,"created_at":"2026-11-24T17:10:35.926Z","url":"/api/documents/3/file","download":"
+writer input keys: kind,format,title,length,brief,date,facts,agent,client,about_the_agent | brief: "compare 201 Maple Crescent, 203 Maple Crescent, 205 Main St"
+writer input contains any shown price? 849000:true 479000:true 389000:true | contains MLS numbers? X1000101:true X1000103:true X1000105:true
+create_document(addresses only) → writer input: {"brief":"Compare 108 Escarpment Crescent, 123 Meadowbreeze Drive and 364 Andalusian side by side: price, beds, baths, type, size, lot, taxes, parking.","keys":["kind","format","title","length","brief","date","agent","client","about_the_agent"]}
+
+===== B6: email the CMA (Outlook mock) =====
+outlook mock connect 302 302
+CMA doc: {"id":1,"url":"/api/documents/1/file"}
+(a) link-in-body draft result: {"ok":true,"shown_to_agent":true,"attached":["CMA-251-Tofino-Private-Ottawa-ON.pdf"],"reply_rule":"The draft is on screen as a card; the card shows what is attached. Reply in one short sentence; do not repeat or quote any of the draft text."}
+(b) attach-ids draft result: {"ok":true,"shown_to_agent":true,"attached":["CMA-251-Tofino-Private-Ottawa-ON.pdf"],"reply_rule":"The draft is on screen as a card; the card shows what is attached. Reply in one short sentence; do not repeat or quote any of the draft text."}
+(c) reply + attach draft result: {"ok":true,"shown_to_agent":true,"attached":["CMA-251-Tofino-Private-Ottawa-ON.pdf"],"reply_rule":"The draft is on screen as a card; the card shows what is attached. Reply in one short sentence; do not repeat or quote any of the draft text."}
+send (a): 400 {"ok":false,"error":"The message is empty."}
+send (c): 400 {"ok":false,"error":"The message is empty."}
+client opens the emailed link without a session: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+
+===== B4b: what the client does with an unknown card type is checked in the browser =====
+
+===== B5: /api/documents (signed in) vs signed out =====
+signed-in list: 200 4 report Listing comparison client=null | 3 report Kanata listing comparison client=null | 2 cma CMA – 251 Tofino Private, Ottawa, ON client=null | 1 cma CMA – 251 Tofino Private, Ottawa, ON client=null
+signed-out list: 401 {"ok":false,"error":"Please sign in again.","signed_in":false}
+bridge /api/leads/documents (no key): 401 {"ok":false,"error":"Unknown lead key."}
+bridge /api/leads/documents (fake key): 401 {"ok":false,"error":"Unknown lead key."}
+bridge /api/leads/documents/1/file (no key): 401 {"ok":false,"error":"Unknown lead key."}
+bridge /api/leads/documents/1/file (fake key): 401 {"ok":false,"error":"Unknown lead key."}

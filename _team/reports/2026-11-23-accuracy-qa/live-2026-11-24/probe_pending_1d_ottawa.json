@@ -1,0 +1,28 @@
+{
+ "ok": true,
+ "tenant": "Ottawa Ideal Homes",
+ "ms": 275,
+ "query": {
+  "area": "Ottawa",
+  "type": "any",
+  "max_price": null,
+  "min_price": null,
+  "min_beds": null,
+  "days": 1,
+  "max_results": 20,
+  "sort": null,
+  "status": "pending"
+ },
+ "area": "Ottawa (whole region)",
+ "status": "pending",
+ "window": {
+  "days": 1,
+  "label": "last 24 h",
+  "basis": "the date it went conditional or under contract (its last status change)",
+  "since": "2026-11-23T23:42:00.871Z"
+ },
+ "calls": 2,
+ "total": 0,
+ "truncated": false,
+ "listings": []
+}

@@ -1,0 +1,282 @@
+[
+ {
+  "id": "H1",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "HAI chat chip (question + label)",
+  "find": "{ q: \"Which renovations add the most resale value in Ottawa?\", label: \"Highest-ROI renovations\" }",
+  "replace": "{ q: \"Which renovations tend to help resale value in Ottawa?\", label: \"Renovations & resale value\" }"
+ },
+ {
+  "id": "H2",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Intro, paragraph 2",
+  "find": "This guide covers which renovations tend to return the most value in Ottawa's market,",
+  "replace": "This guide covers which renovations Ottawa buyers tend to notice,"
+ },
+ {
+  "id": "H3",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Step 1 (Know Your Renovation ROI), paragraph 1",
+  "find": "Kitchen and bathroom updates consistently return the most at resale, followed by curb appeal projects like landscaping and exterior refresh. Basement finishing adds usable square footage at a lower cost per square foot than an addition.",
+  "replace": "Buyers look closely at kitchens and bathrooms. A tidy exterior sets their first impression. Basement finishing adds usable square footage at a lower cost per square foot than an addition. How much of the cost comes back at sale depends on the home, the street and the quality of the work."
+ },
+ {
+  "id": "H4",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Step 1, paragraph 2",
+  "find": "The renovations that return the least are usually the most personal ones &mdash; a home theatre or a highly specific built-in rarely appeals broadly enough to recoup its cost.",
+  "replace": "Very personal projects are harder to win back at sale &mdash; a home theatre or a highly specific built-in may not appeal to enough buyers to cover its cost."
+ },
+ {
+  "id": "H5",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Mosaic card: Kitchen Renovations",
+  "find": "body: \"Consistently the highest-ROI renovation in most Ottawa homes — even a moderate refresh can meaningfully shift buyer interest.\"",
+  "replace": "body: \"A kitchen sets the tone for the whole home — even a moderate refresh can meaningfully shift buyer interest.\""
+ },
+ {
+  "id": "H6",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Mosaic card: Bathroom Updates",
+  "find": "body: \"A modernized bathroom is one of the fastest, most cost-effective ways to freshen an older home.\"",
+  "replace": "body: \"A modernized bathroom is a fast, practical way to freshen an older home.\""
+ },
+ {
+  "id": "H7",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Mosaic card: Basement Finishing",
+  "find": "than building an addition — a strong value play.",
+  "replace": "than building an addition — space buyers can actually use."
+ },
+ {
+  "id": "H8",
+  "tier": "required",
+  "route": "/resources/renovation-hub",
+  "element": "Mosaic card: Curb Appeal & Landscaping",
+  "find": "body: \"First impressions start at the curb — landscaping and exterior refresh projects return well relative to their cost.\"",
+  "replace": "body: \"First impressions start at the curb — landscaping and exterior refresh projects are a low-cost way to make a good one.\""
+ },
+ {
+  "id": "K1",
+  "tier": "required",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Meta description (seoDescription, also og:description)",
+  "find": "seoDescription: \"Kitchen renovations consistently return the most at resale in Ottawa — what to prioritize, what to skip, and how to budget realistically.\"",
+  "replace": "seoDescription: \"Planning a kitchen renovation in Ottawa? What buyers notice, what to prioritize, what to skip, and how to budget realistically.\""
+ },
+ {
+  "id": "K2",
+  "tier": "required",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Hero eyebrow",
+  "find": "heroEyebrow: \"Renovation Hub &middot; Highest ROI\"",
+  "replace": "heroEyebrow: \"Renovation Hub &middot; The Heart of the Home\""
+ },
+ {
+  "id": "K3",
+  "tier": "required",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Hero title (H1)",
+  "find": "heroTitle: \"The Highest-ROI Renovation in Most Ottawa Homes\"",
+  "replace": "heroTitle: \"Plan a Kitchen That Fits Your Home and Street\""
+ },
+ {
+  "id": "K4",
+  "tier": "required",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Intro, paragraph 1",
+  "find": "Of every renovation an Ottawa homeowner can undertake, the kitchen consistently returns the most at resale &mdash; typically 70&ndash;80% of cost recouped, the highest of any major project. But not every kitchen dollar returns equally: cabinet refacing and countertop upgrades tend to outperform a full gut renovation on a cost-per-dollar-returned basis.",
+  "replace": "Buyers look closely at the kitchen, and a dated one can colour how they see the whole home. How much of a kitchen renovation's cost comes back at sale depends on the home, the neighbourhood and the quality of the work. Cabinet refacing and countertop upgrades often deliver much of the visual impact of a full gut renovation for far less money."
+ },
+ {
+  "id": "K5",
+  "tier": "required",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Checklist card: Cabinet Refacing or Painting",
+  "find": "body: \"Often the single highest-return kitchen upgrade — a fraction of full replacement cost with most of the visual impact.\"",
+  "replace": "body: \"Often a smart first upgrade — a fraction of full replacement cost with much of the visual impact.\""
+ },
+ {
+  "id": "K6",
+  "tier": "required",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "FAQ 1 (question + answer, open by default)",
+  "find": "{ q: \"What's the average ROI on a kitchen renovation in Ottawa?\", a: \"Roughly 70–80% of cost recouped at resale, making it the highest-ROI renovation in most Ottawa homes — though the exact figure depends heavily on how well the finish level matches the neighbourhood.\", open: true }",
+  "replace": "{ q: \"How much of a kitchen renovation's cost comes back at sale?\", a: \"It depends on the home, the neighbourhood and the quality of the work. A finish level that matches nearby homes usually holds up better at sale than one well above them. Narges can show you recent sales of renovated homes near you.\", open: true }"
+ },
+ {
+  "id": "B1",
+  "tier": "required",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "Meta description (seoDescription, also og:description)",
+  "find": "seoDescription: \"A modernized bathroom is one of the fastest, most cost-effective ways to freshen an older Ottawa home — what to update first.\"",
+  "replace": "seoDescription: \"A modernized bathroom is a fast, practical way to freshen an older Ottawa home — what to update first and what to budget for.\""
+ },
+ {
+  "id": "B2",
+  "tier": "required",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "Hero subtitle",
+  "find": "heroSub: \"A modernized bathroom is a fast, cost-effective refresh — roughly 60–70% of cost recouped at resale.\"",
+  "replace": "heroSub: \"A modernized bathroom is a fast, budget-friendly refresh — here's what to update first.\""
+ },
+ {
+  "id": "B3",
+  "tier": "required",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "Intro, paragraph 1 (last sentence)",
+  "find": "The good news: a bathroom refresh is one of the fastest and most cost-effective renovation projects available, typically returning 60&ndash;70% of cost at resale.",
+  "replace": "The good news: a bathroom refresh can often be done quickly and in stages. How much of its cost comes back at sale depends on the home and the quality of the work."
+ },
+ {
+  "id": "B4",
+  "tier": "required",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "Checklist card: Tile & Grout",
+  "find": "body: \"Re-grouting or replacing dated or discoloured tile is one of the most noticeable, cost-effective updates available.\"",
+  "replace": "body: \"Re-grouting or replacing dated or discoloured tile is a visible update that buyers pick up on right away.\""
+ },
+ {
+  "id": "B5",
+  "tier": "required",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "FAQ 1 (question + answer, open by default)",
+  "find": "{ q: \"What's the average ROI on a bathroom renovation?\", a: \"Roughly 60–70% of cost recouped at resale — one of the fastest, most cost-effective refreshes available, especially for an older bathroom that hasn't been touched in years.\", open: true }",
+  "replace": "{ q: \"How much of a bathroom update's cost comes back at sale?\", a: \"It depends on the home, the neighbourhood and the quality of the work. A refresh is often a sensible place to start, especially in an older bathroom that hasn't been touched in years.\", open: true }"
+ },
+ {
+  "id": "Bs1",
+  "tier": "required",
+  "route": "/resources/renovation-hub/basement-finishing",
+  "element": "Intro, paragraph 1 (first sentence)",
+  "find": "An unfinished basement is one of the most cost-effective ways to add real, usable living space to an Ottawa home &mdash; typically 50&ndash;75% of cost recouped at resale, at a lower cost per square foot than building an addition.",
+  "replace": "Finishing a basement adds real, usable living space to an Ottawa home at a lower cost per square foot than building an addition. How much of that cost comes back at sale depends on the home and the quality of the work."
+ },
+ {
+  "id": "Bs2",
+  "tier": "required",
+  "route": "/resources/renovation-hub/basement-finishing",
+  "element": "FAQ 1 (question + answer, open by default)",
+  "find": "{ q: \"What's the ROI on finishing a basement?\", a: \"Roughly 50–75% of cost recouped, plus the practical benefit of real usable square footage — often at a lower cost per square foot than building an addition to the home.\", open: true }",
+  "replace": "{ q: \"How much of a basement project's cost comes back at sale?\", a: \"It depends on the home, the neighbourhood and the quality of the work. You also gain real usable square footage, often at a lower cost per square foot than an addition.\", open: true }"
+ },
+ {
+  "id": "C1",
+  "tier": "required",
+  "route": "/resources/renovation-hub/curb-appeal-landscaping",
+  "element": "Meta description (seoDescription, also og:description)",
+  "find": "seoDescription: \"First impressions start at the curb — landscaping and exterior refresh projects return well relative to their cost in Ottawa.\"",
+  "replace": "seoDescription: \"First impressions start at the curb — low-cost landscaping and exterior projects that help an Ottawa home show well.\""
+ },
+ {
+  "id": "C2",
+  "tier": "required",
+  "route": "/resources/renovation-hub/curb-appeal-landscaping",
+  "element": "Hero subtitle",
+  "find": "heroSub: \"Landscaping and exterior refresh projects return well relative to their low upfront cost.\"",
+  "replace": "heroSub: \"Landscaping and exterior refresh projects are a low-cost way to sharpen a buyer's first impression.\""
+ },
+ {
+  "id": "C3",
+  "tier": "required",
+  "route": "/resources/renovation-hub/curb-appeal-landscaping",
+  "element": "Ask-HAI prompt chip",
+  "find": "\"What curb appeal projects give the best return before selling?\"",
+  "replace": "\"Which curb appeal projects are worth doing before selling?\""
+ },
+ {
+  "id": "R1",
+  "tier": "required",
+  "route": "/resources/renovation-hub/renovate-or-adjust-price",
+  "element": "Step 1 (title + body); points readers to the ROI figures being removed",
+  "find": "{ title: \"Calculate the renovation's likely ROI first\", body: \"Compare the project's expected cost against its typical resale return (see each renovation category's own ROI figures) before deciding it's worth doing.\" }",
+  "replace": "{ title: \"Weigh the cost against recent sales first\", body: \"Compare the project's expected cost with what similar homes nearby sold for, renovated and not, before deciding it's worth doing.\" }"
+ },
+ {
+  "id": "R2",
+  "tier": "required",
+  "route": "/resources/renovation-hub/renovate-or-adjust-price",
+  "element": "Checklist card: Renovation ROI",
+  "find": "body: \"Compare the project's cost against its typical resale return before committing — not every renovation pays for itself.\"",
+  "replace": "body: \"Compare the project's cost with recent sales of similar homes nearby before committing — not every renovation pays for itself.\""
+ },
+ {
+  "id": "R3",
+  "tier": "required",
+  "route": "/resources/renovation-hub/renovate-or-adjust-price",
+  "element": "FAQ 1 answer (open by default)",
+  "find": "Compare the project's likely cost against its typical resale return, and weigh that against your timeline — some renovations genuinely pay for themselves, others net more as a straightforward price adjustment.",
+  "replace": "Compare the project's likely cost with recent sales of similar homes nearby, and weigh that against your timeline — sometimes the renovation makes sense, and sometimes a straightforward price adjustment nets more."
+ },
+ {
+  "id": "O1",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Steps section title",
+  "find": "title: \"Planning a Kitchen Renovation That Pays Off\"",
+  "replace": "title: \"Planning a Kitchen Renovation That Fits Your Home\""
+ },
+ {
+  "id": "O2",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "Step 1 body (comparative return claim)",
+  "find": "return more per dollar spent than a complete teardown in most cases.",
+  "replace": "often give you more visible change per dollar than a complete teardown."
+ },
+ {
+  "id": "O3",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/kitchen-renovations",
+  "element": "FAQ 2 answer (comparative return claim)",
+  "find": "For most sellers, updating finishes (cabinets, counters, lighting) returns more per dollar than a full gut renovation",
+  "replace": "For many sellers, updating finishes (cabinets, counters, lighting) is a better fit than a full gut renovation"
+ },
+ {
+  "id": "O4",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "Hero title (speed superlative, not a return claim)",
+  "find": "heroTitle: \"One of the Fastest Ways to Freshen an Older Home\"",
+  "replace": "heroTitle: \"A Fast Way to Freshen an Older Home\""
+ },
+ {
+  "id": "O5",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "Step 4 body (comparative return claim)",
+  "find": "a cosmetic refresh usually returns more per dollar than a full renovation.\" }",
+  "replace": "a cosmetic refresh is usually the more sensible spend than a full renovation.\" }"
+ },
+ {
+  "id": "O6",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/bathroom-updates",
+  "element": "FAQ 2 answer (comparative return claim)",
+  "find": "a cosmetic refresh (vanity, fixtures, tile, lighting) usually returns more per dollar than a full renovation.",
+  "replace": "a cosmetic refresh (vanity, fixtures, tile, lighting) is usually the more sensible spend than a full renovation."
+ },
+ {
+  "id": "O7",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/financing-your-renovation",
+  "element": "FAQ: Should I finance a renovation if I'm planning to sell soon? (answer opening)",
+  "find": "It depends on the project's ROI and your timeline &mdash; some renovations pay for themselves at resale, others don't.",
+  "replace": "It depends on the project and your timeline &mdash; some renovations recover more of their cost at sale than others, and none is certain to."
+ },
+ {
+  "id": "O8",
+  "tier": "optional",
+  "route": "/resources/renovation-hub/curb-appeal-landscaping",
+  "element": "FAQ 1 question + answer tail (question matches the new kitchen/bathroom/basement wording; 'lowest-risk' is a superlative left by claims-hygiene row 30)",
+  "find": "{ q: \"What's the ROI on curb appeal and landscaping?\", a: \"It varies by home and market, and no project is certain to pay for itself. Because these projects are inexpensive, they are usually the lowest-risk way to improve first impressions before you list.\", open: true }",
+  "replace": "{ q: \"How much of a curb appeal project's cost comes back at sale?\", a: \"It varies by home and market, and no project is certain to pay for itself. Because these projects are inexpensive, they are usually a low-risk way to improve first impressions before you list.\", open: true }"
+ }
+]

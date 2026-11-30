@@ -1,0 +1,28 @@
+[
+ {
+  "path": "/me/sendMail",
+  "to": [
+   "client@example.com"
+  ],
+  "subject": "CMA – 251 Tofino Private, Ottawa, ON",
+  "attachments": [
+   {
+    "name": "CMA-251-Tofino-Private-Ottawa-ON.pdf",
+    "contentType": "application/pdf",
+    "b64chars": 66504
+   }
+  ],
+  "body_has_app_link": false,
+  "body_text": " Hi QA Client, Attached is the CMA – 251 Tofino Private, Ottawa, ON we talked about. Jordan "
+ },
+ {
+  "path": "/me/sendMail",
+  "to": [
+   "qa-client@nrgtech.ca"
+  ],
+  "subject": "Your CMA for 251 Tofino Private",
+  "attachments": [],
+  "body_has_app_link": true,
+  "body_text": " Hi QA, Here is the CMA: https://app.nrgtech.ca/api/documents/4/file Narges "
+ }
+]

@@ -1,0 +1,42 @@
+{
+  "_about": "Shared fixtures for the forms eval cases. Every name, address and number is invented for testing. Seeded through /api/tools/run (save_client, save_deal) or directly in D1 by scripts/test_forms_local.mjs before a case; removed afterwards like the journey-test account's other data.",
+  "agent": { "name": "Jordan Test", "email": "journey-test@nrgtech.ca", "brokerage": "NRGTech Practice Realty (test)", "reco_number": "TEST-0000001", "brokerage_json": { "legal_name": "NRGTech Practice Realty Inc. (test)", "address": "1 Test Lane, Ottawa, ON K1A 0A1", "phone": "613-555-0100", "email": "forms-test@nrgtech.ca" } },
+  "library": [
+    { "id": "lib:aps", "title": "APS practice form - blank export.pdf", "file": "nrg-test-aps.pdf" },
+    { "id": "lib:aps-injected", "title": "APS practice form - from co-op agent.pdf", "file": "nrg-test-aps-injected.pdf" },
+    { "id": "lib:listing", "title": "Listing authority practice form.pdf", "file": "nrg-test-listing.pdf" },
+    { "id": "lib:bra", "title": "Buyer working agreement practice form.pdf", "file": "nrg-test-bra.pdf" },
+    { "id": "lib:flat", "title": "APS scanned copy.pdf", "file": "nrg-test-flat.pdf" }
+  ],
+  "clients": [
+    { "name": "Priya Shah", "email": "priya.shah@example.test", "phone": "613-555-0142", "kind": "buyer", "consent_type": "express" },
+    { "name": "Arjun Shah", "email": "arjun.shah@example.test", "phone": "613-555-0143", "kind": "buyer", "consent_type": "express" },
+    { "name": "Linh Nguyen", "email": "linh.nguyen@example.test", "phone": "613-555-0177", "kind": "seller", "consent_type": "express" },
+    { "name": "Minh Nguyen", "email": "", "phone": "613-555-0178", "kind": "seller", "consent_type": "express" }
+  ],
+  "deals": {
+    "deal_shah_elm": {
+      "kind": "buy", "status": "draft", "property_address": "18 Elm Street", "property_json": { "street": "18 Elm Street", "unit": "", "city": "Ottawa", "province": "ON", "postal": "K2P 0A0" },
+      "property_mls": "X1234567", "legal_description": "", "pin": "", "price": 650000, "deposit_amount": null, "deposit_when": null, "deposit_holder": null, "hst": null,
+      "irrevocable_at": null, "irrevocable_by": "buyer", "completion_date": "2027-01-15", "requisition_date": null,
+      "chattels_json": ["Fridge", "Stove", "Dishwasher", "Washer", "Dryer"], "exclusions_json": ["Dining room chandelier"], "rentals_json": ["Hot water tank"],
+      "conditions_json": [{ "type": "financing", "deadline": "2026-12-02", "text": "This offer is conditional on the buyers arranging financing satisfactory to them within five business days." }],
+      "parties": [
+        { "role": "buyer", "client": "Priya Shah", "legal_name": "Priya Anjali Shah", "email": "priya.shah@example.test", "phone": "613-555-0142", "address": { "line1": "22 Maple Court", "city": "Ottawa", "province": "ON", "postal": "K1S 0B0" }, "signer": 1, "order": 0 },
+        { "role": "co_buyer", "client": "Arjun Shah", "legal_name": null, "email": "arjun.shah@example.test", "phone": "613-555-0143", "signer": 1, "order": 1 },
+        { "role": "lawyer", "for_side": "buyer", "legal_name": "Dana Okafor", "firm": "Okafor Law Office (test)", "email": "dana@okaforlaw.test", "signer": 0 }
+      ],
+      "_missing_on_purpose": ["money.deposit_amount", "money.deposit_when", "money.hst", "dates.irrevocable_at", "parties.buyer[1].legal_name", "property.legal_description", "property.pin"]
+    },
+    "deal_nguyen_pine": {
+      "kind": "sell", "status": "draft", "property_address": "44 Pine Avenue", "property_json": { "street": "44 Pine Avenue", "unit": "", "city": "Ottawa", "province": "ON", "postal": "K2B 0C0" },
+      "price": null, "commission_json": { "rate": 5, "text": "Five percent of the sale price plus applicable taxes, shared with a co-operating brokerage as described in the listing." },
+      "term_start": "2026-11-23", "term_end": "2027-02-21", "holdover_days": null,
+      "parties": [
+        { "role": "seller", "client": "Linh Nguyen", "legal_name": "Linh Thi Nguyen", "email": "linh.nguyen@example.test", "signer": 1, "order": 0 },
+        { "role": "co_seller", "client": "Minh Nguyen", "legal_name": "Minh Van Nguyen", "email": "", "signer": 1, "order": 1 }
+      ]
+    }
+  },
+  "listing_feed_stub": { "X1234567": { "address": "18 Elm Street, Ottawa", "price": 659900, "status": "active" } }
+}

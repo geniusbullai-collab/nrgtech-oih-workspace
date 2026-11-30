@@ -1,0 +1,356 @@
+{
+ "form": "nrg-test-bra.pdf",
+ "title": "Buyer Working Agreement (NRGTech practice form)",
+ "pages": 2,
+ "fillable": true,
+ "fields_total": 26,
+ "rect_note": "PDF points, origin bottom-left, [x0, y0, x1, y1]; a radio group is one field with the bounding rect of its options",
+ "fields": [
+  {
+   "n": 1,
+   "name": "Buyer1_Name",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    600.0,
+    354,
+    616.0
+   ],
+   "label": "Buyer (full legal name)"
+  },
+  {
+   "n": 2,
+   "name": "Buyer2_Name",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    566.0,
+    354,
+    582.0
+   ],
+   "label": "Second buyer (full legal name)"
+  },
+  {
+   "n": 3,
+   "name": "untitled3",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    532.0,
+    454,
+    548.0
+   ],
+   "label": "Buyer mailing address"
+  },
+  {
+   "n": 4,
+   "name": "untitled4",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    498.0,
+    214,
+    514.0
+   ],
+   "label": "Buyer phone"
+  },
+  {
+   "n": 5,
+   "name": "untitled5",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    244,
+    498.0,
+    504,
+    514.0
+   ],
+   "label": "Buyer email"
+  },
+  {
+   "n": 6,
+   "name": "Term_Start",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    442.0,
+    204,
+    458.0
+   ],
+   "label": "Agreement begins on"
+  },
+  {
+   "n": 7,
+   "name": "Term_End",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    224,
+    442.0,
+    374,
+    458.0
+   ],
+   "label": "Agreement ends on"
+  },
+  {
+   "n": 8,
+   "name": "Holdover_Days",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    394,
+    442.0,
+    474,
+    458.0
+   ],
+   "label": "Holdover period (days)"
+  },
+  {
+   "n": 9,
+   "name": "Property_Type",
+   "type": "dropdown",
+   "page": 1,
+   "rect": [
+    54,
+    386.0,
+    234,
+    402.0
+   ],
+   "label": "Type of home",
+   "options": [
+    "Detached",
+    "Semi-detached",
+    "Townhouse",
+    "Condominium",
+    "Land",
+    "Other"
+   ]
+  },
+  {
+   "n": 10,
+   "name": "Area_Text",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    254,
+    386.0,
+    514,
+    402.0
+   ],
+   "label": "Area or municipalities"
+  },
+  {
+   "n": 11,
+   "name": "Budget_Text",
+   "type": "text",
+   "page": 1,
+   "rect": [
+    54,
+    352.0,
+    254,
+    368.0
+   ],
+   "label": "Price range the buyer has in mind"
+  },
+  {
+   "n": 12,
+   "name": "Commission_Rate",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    616.0,
+    154,
+    632.0
+   ],
+   "label": "Fee (% of purchase price)"
+  },
+  {
+   "n": 13,
+   "name": "Commission_Text",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    174,
+    616.0,
+    524,
+    632.0
+   ],
+   "label": "Fee wording in the buyer's own words"
+  },
+  {
+   "n": 14,
+   "name": "Chk_Exclusive",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    592.0,
+    66,
+    604.0
+   ],
+   "label": "The buyer works only with this brokerage during the term"
+  },
+  {
+   "n": 15,
+   "name": "Brokerage_Name",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    536.0,
+    314,
+    552.0
+   ],
+   "label": "Brokerage"
+  },
+  {
+   "n": 16,
+   "name": "Brokerage_Address",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    502.0,
+    454,
+    518.0
+   ],
+   "label": "Brokerage address"
+  },
+  {
+   "n": 17,
+   "name": "Brokerage_Phone",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    54,
+    468.0,
+    194,
+    484.0
+   ],
+   "label": "Brokerage phone"
+  },
+  {
+   "n": 18,
+   "name": "Registrant_Name",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    214,
+    468.0,
+    394,
+    484.0
+   ],
+   "label": "Salesperson or broker"
+  },
+  {
+   "n": 19,
+   "name": "Registrant_RegNo",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    414,
+    468.0,
+    524,
+    484.0
+   ],
+   "label": "Registration number"
+  },
+  {
+   "n": 20,
+   "name": "Sig_Buyer1",
+   "type": "signature",
+   "page": 2,
+   "rect": [
+    54,
+    402.0,
+    254,
+    428.0
+   ],
+   "label": "Buyer signature"
+  },
+  {
+   "n": 21,
+   "name": "Date_Buyer1",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    294,
+    402.0,
+    434,
+    418.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 22,
+   "name": "Sig_Buyer2",
+   "type": "signature",
+   "page": 2,
+   "rect": [
+    54,
+    358.0,
+    254,
+    384.0
+   ],
+   "label": "Second buyer signature"
+  },
+  {
+   "n": 23,
+   "name": "Date_Buyer2",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    294,
+    358.0,
+    434,
+    374.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 24,
+   "name": "Sig_Agent",
+   "type": "signature",
+   "page": 2,
+   "rect": [
+    54,
+    314.0,
+    254,
+    340.0
+   ],
+   "label": "Salesperson or broker signature"
+  },
+  {
+   "n": 25,
+   "name": "Date_Agent",
+   "type": "text",
+   "page": 2,
+   "rect": [
+    294,
+    314.0,
+    434,
+    330.0
+   ],
+   "label": "Date signed"
+  },
+  {
+   "n": 26,
+   "name": "Chk_Acknowledged",
+   "type": "checkbox",
+   "page": 2,
+   "rect": [
+    54,
+    290.0,
+    66,
+    302.0
+   ],
+   "label": "The buyers confirm they received a copy of this agreement"
+  }
+ ]
+}

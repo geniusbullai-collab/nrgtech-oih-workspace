@@ -99,7 +99,7 @@ staging یعنی خونه رو شیک کنیم؟ نه. یعنی خونه بزر�
 
 **همان عددها به انگلیسی، همان‌طور که وسط فارسی می‌گی:** six forty-nine nine. one point one nine nine. four twenty-nine. twenty-four hundred a month. four point two five percent. twenty percent down. two thousand and eight. twenty twenty-six.
 
-**تماس و برند:** Ottawa Ideal Homes. ottawa ideal homes dot C A. نرگس شهسوارانی. Narges Shahsavarani. Royal LePage Team Realty. ۶۱۳-۲۶۳-۴۹۴۳ (به فارسی: شش یک سه، دو شش سه، چهار نه چهار سه). (به انگلیسی: six one three, two six three, four nine four three). Calendly. MLS. Realtor. اینستاگرام: ottawa ideal homes. یوتیوب: N R G diaries. ایمیل: info at ottawa ideal homes dot C A.
+**تماس و برند:** Ottawa Ideal Homes. ottawa ideal homes dot C A. نرگس شهسوارانی. Narges Shahsavarani. Royal LePage Team Realty. ۶۱۳-۲۶۳-۴۹۴۳ (به فارسی: شش یک سه، دو شش سه، چهار نه چهار سه). (به انگلیسی: six one three, two six three, four nine four three). Calendly. MLS. Realtor. اینستاگرام: ottawa ideal homes. یوتیوب: Ottawa Ideal Homes. ایمیل: info at ottawa ideal homes dot C A.
 
 **کلمه‌های املاک (همان‌طور که همیشه می‌گی):** pre-approval. mortgage. وام مسکن. down payment. پیش‌پرداخت. deposit. offer. counter-offer. conditional. firm. closing. closing costs. land transfer tax. home inspection. appraisal. status certificate. شارژ ساختمون. condo fees. property tax. مالیات ملک. comparables. CMA. listing. showing. open house. buyer representation agreement. فروشنده. خریدار. سرمایه‌گذار. اجاره. مستأجر. صاحب‌خونه. detached. semi-detached. townhouse. bungalow. condo. duplex. triplex. زمین. lot. zoning. walk score.
 

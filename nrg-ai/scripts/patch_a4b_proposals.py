@@ -73,4 +73,12 @@ once("return a4bPortalCheckout(env, session, cp, row);",
      "/* NRG_AI_ZERO_DOWNPAYMENT */\n",
      "    if (cp.pricing_model === \"2027\") return a4bPortalCheckout(env, session, cp, row); /* A4b */\n/* NRG_AI_ZERO_DOWNPAYMENT */\n",
      "portal checkout opens a subscription for 2027")
+once("await a4bApplyMlsCover(env, session, cp); /* A4b MLS cover: portal page */",
+     "  const selection = await latestClientSelection(env, session.proposalId, phase);\n\n  try {\n    const seen = ",
+     "  const selection = await latestClientSelection(env, session.proposalId, phase);\n  await a4bApplyMlsCover(env, session, cp); /* A4b MLS cover: portal page */\n\n  try {\n    const seen = ",
+     "portal page looks up the MLS cover (2026-11-25)")
+once("await a4bApplyMlsCover(env, session, cp); /* A4b MLS cover: selection totals */",
+     "    return new Response(JSON.stringify({ ok: true, selected: selected, totals: computeSelectedTotals(cp, { selected: selected }) }),",
+     "    await a4bApplyMlsCover(env, session, cp); /* A4b MLS cover: selection totals */\n    return new Response(JSON.stringify({ ok: true, selected: selected, totals: computeSelectedTotals(cp, { selected: selected }) }),",
+     "selection totals use the MLS cover (2026-11-25)")
 open(W, "w", encoding="utf-8").write(src)

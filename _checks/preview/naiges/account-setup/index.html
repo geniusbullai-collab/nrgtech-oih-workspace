@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Account setup — NAIGES hub — Ottawa Ideal Homes</title><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+  :root { --ink:#1d1d1f; --mute:#6e6e73; --line:#e5e5ea; --soft:#f5f5f7; --accent:#1d1d1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fff; -webkit-font-smoothing:antialiased; }
+  a { color:var(--ink); }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 22px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(255,255,255,.92); backdrop-filter:saturate(180%) blur(12px); z-index:5; }
+  .top .brand { display:flex; align-items:center; gap:10px; font-weight:600; text-decoration:none; font-size:15px; }
+  .top .brand small { color:var(--mute); font-weight:500; }
+  .top nav a { font-size:13px; color:var(--mute); text-decoration:none; margin-left:16px; }
+  .top nav a:hover { color:var(--ink); }
+  .wrap { display:grid; grid-template-columns:260px minmax(0,1fr); gap:0; max-width:1240px; margin:0 auto; }
+  .side { border-right:1px solid var(--line); padding:22px 18px 40px 22px; position:sticky; top:57px; height:calc(100vh - 57px); overflow:auto; }
+  .side h4 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:18px 0 8px 0; }
+  .side h4:first-child { margin-top:0; }
+  .side a { display:block; font-size:13.5px; text-decoration:none; padding:6px 10px; border-radius:8px; color:var(--ink); }
+  .side a:hover { background:var(--soft); }
+  .side a.on { background:var(--ink); color:#fff; }
+  .side a[dir=rtl] { font-family:Vazirmatn,Inter,sans-serif; text-align:right; }
+  .side details { display:none; }
+  main { padding:34px 48px 80px 48px; max-width:860px; }
+  main h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px 0; }
+  main .blurb { color:var(--mute); font-size:15px; margin:0 0 28px 0; }
+  main h2 { font-size:21px; margin:36px 0 12px 0; letter-spacing:-.01em; padding-top:8px; border-top:1px solid var(--line); }
+  main h3 { font-size:16.5px; margin:26px 0 8px 0; }
+  main p, main li { font-size:15.5px; line-height:1.65; }
+  main p.lead { font-size:18px; line-height:1.6; color:#3a3a3c; }
+  main p.meta { color:var(--mute); font-size:13px; }
+  main table { border-collapse:collapse; width:100%; margin:14px 0 18px 0; font-size:14px; }
+  main th, main td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  main th { font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--mute); }
+  main code { background:var(--soft); padding:1px 5px; border-radius:5px; font-size:13px; }
+  main pre { background:var(--soft); padding:12px 14px; border-radius:10px; overflow:auto; font-size:12.5px; line-height:1.5; }
+  main pre code { background:none; padding:0; }
+  main blockquote { margin:12px 0; padding:8px 16px; border-left:3px solid var(--line); color:#3a3a3c; }
+  main hr { border:none; border-top:1px solid var(--line); margin:28px 0; }
+  main .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin:16px 0 6px 0; }
+  main .card { display:block; text-decoration:none; border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#fff; }
+  main .card:hover { background:var(--soft); }
+  main .card strong { display:block; font-size:15px; margin-bottom:4px; }
+  main .card span { display:block; font-size:13px; color:var(--mute); line-height:1.45; }
+  main ol.steps li { margin-bottom:10px; }
+  main ul.status { list-style:none; padding:0; }
+  main ul.status li { padding-left:26px; position:relative; margin:6px 0; }
+  main ul.status li::before { content:""; position:absolute; left:0; top:7px; width:14px; height:14px; border-radius:50%; border:1.5px solid var(--mute); }
+  main ul.status li.done::before { background:#177a44; border-color:#177a44; }
+  main ul.status li.done { color:#3a3a3c; }
+  main[dir=rtl] { font-family:Vazirmatn,Inter,sans-serif; }
+  main[dir=rtl] th, main[dir=rtl] td { text-align:right; }
+  main[dir=rtl] blockquote { border-left:none; border-right:3px solid var(--line); }
+  .foot { color:var(--mute); font-size:12.5px; margin-top:40px; }
+  .gate { max-width:520px; margin:80px auto; padding:0 24px; text-align:center; }
+  .gate a.btn { display:inline-block; margin-top:18px; background:var(--ink); color:#fff; text-decoration:none; padding:11px 22px; border-radius:980px; font-size:14px; font-weight:500; }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns:1fr; }
+    .side { position:static; height:auto; border-right:none; border-bottom:1px solid var(--line); padding:12px 16px; }
+    .side details { display:block; }
+    .side details summary { cursor:pointer; font-weight:600; font-size:14px; padding:6px 0; list-style:none; }
+    .side details summary::after { content:" ▾"; color:var(--mute); }
+    .side .groups { display:none; }
+    .side details[open] + .groups, .side details .groups { display:block; }
+    main { padding:22px 18px 60px 18px; }
+    main h1 { font-size:24px; }
+    .top nav a { margin-left:10px; }
+  }
+  @media print { .top, .side { display:none; } .wrap { display:block; } main { max-width:none; padding:0; } main p, main li { font-size:12.5pt; } }
+</style></head><body><header class="top"><a class="brand" href="/naiges"><svg viewBox="26 24 75 81" style="width:0.833em;height:0.9em;display:inline-block;vertical-align:0;margin-right:0.108em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg> NAIGES <small>· project hub</small></a><nav><a href="/admin">Admin (Video Studio)</a><a href="/naiges/videos">Transcripts</a></nav></header><div class="wrap"><aside class="side"><details><summary>Contents</summary><div class="groups"><h4>Start here</h4><a href="/naiges" class="">NAIGES — project hub</a><h4>For Narges</h4><a href="/naiges/recording-guide" class="">Recording guide</a><a href="/naiges/voice-script-en" class="">Voice script — English</a><a href="/naiges/voice-script-fa" class="" dir="rtl">متن ضبط صدا — فارسی</a><a href="/naiges/consent" class="">Consent &amp; disclosure</a><h4>How she talks</h4><a href="/naiges/persona" class="">How Narges talks (persona)</a><h4>Project</h4><a href="/naiges/plan" class="">Project plan</a><a href="/naiges/account-setup" class="on">Account setup</a><a href="/naiges/video-studio-design" class="">Video Studio design</a><h4>Her videos (transcripts)</h4><a href="/naiges/videos" class="">Her videos — transcripts</a></div></details><div class="groups"><h4>Start here</h4><a href="/naiges" class="">NAIGES — project hub</a><h4>For Narges</h4><a href="/naiges/recording-guide" class="">Recording guide</a><a href="/naiges/voice-script-en" class="">Voice script — English</a><a href="/naiges/voice-script-fa" class="" dir="rtl">متن ضبط صدا — فارسی</a><a href="/naiges/consent" class="">Consent &amp; disclosure</a><h4>How she talks</h4><a href="/naiges/persona" class="">How Narges talks (persona)</a><h4>Project</h4><a href="/naiges/plan" class="">Project plan</a><a href="/naiges/account-setup" class="on">Account setup</a><a href="/naiges/video-studio-design" class="">Video Studio design</a><h4>Her videos (transcripts)</h4><a href="/naiges/videos" class="">Her videos — transcripts</a></div></aside><main><h1>Account setup</h1><p class="blurb">HeyGen, ElevenLabs, YouTube and Instagram access — who does what, in order.</p><p>Prepared 2026-10-15. Order matters: do the rows in sequence. "R" = Roozbeh, "N" = Narges (must be her, on camera / by voice).</p>
+<p>Plan facts below were checked on 2026-10-15 against vendor docs and third-party pricing pages; confirm the price on the signup page before paying.</p>
+<h2 id="0-one-decision-first-studio-plan-vs-api">0. One decision first: studio plan vs API</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>HeyGen web plan (Creator)</th>
+<th>HeyGen API (pay-as-you-go)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who uses it</td>
+<td>Narges / Roozbeh in the browser</td>
+<td>the admin Video Studio</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>about US$29/mo (US$24 annual), 600 credits ≈ 30 min of premium avatar video</td>
+<td>separate wallet, start with US$5; digital-twin rendering quoted between US$4 and US$7.20 per minute depending on engine</td>
+</tr>
+<tr>
+<td>Digital twin</td>
+<td>1 custom twin included</td>
+<td>twins created via API live in the same workspace</td>
+</tr>
+<tr>
+<td>Needed for</td>
+<td>manual experiments, the "record once → translate" trick in the UI, Narges previewing her twin</td>
+<td>everything automated</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation:</strong> start with <strong>Creator plan + API wallet (US$20)</strong> on the same workspace. Creator gives the twin, the studio for manual tests and video translation; the API wallet is what the pipeline bills to. Sources: <a href="https://www.arcade.software/post/heygen-pricing">HeyGen pricing 2026</a>, <a href="https://diyai.io/ai-tools/video-generation/heygen-pricing/">API pay-as-you-go</a>, <a href="https://pexo.ai/blog/heygen-pricing-7649">credit math</a>.</p>
+<p>ElevenLabs: <strong>Creator plan, US$22/mo</strong> (US$11 first month on some offers). It is the lowest tier that includes Professional Voice Cloning; roughly 121,000 credits ≈ characters per month, which is about 2–3 hours of generated speech, far more than we need. Source: <a href="https://www.gradually.ai/en/elevenlabs-pricing/">ElevenLabs plans 2026</a>, <a href="https://mrktcorrect.com/blog/elevenlabs-creator-plan">Creator plan</a>.</p>
+<p>Monthly run cost at pilot volume (4 videos/week, ~1.5 min each): HeyGen ≈ US$30 + API ≈ US$25–45; ElevenLabs US$22; total ≈ <strong>US$80–100/month</strong>.</p>
+<h2 id="1-heygen-r-creates-n-consents">1. HeyGen (R creates, N consents)</h2>
+<ol>
+<li><strong>R:</strong> sign up at heygen.com with <code>info@ottawaidealhomes.ca</code> (the OIH mailbox, not a personal one). Workspace name "Ottawa Ideal Homes". Choose Creator (monthly first; switch to annual after the pilot).</li>
+<li><strong>R:</strong> Settings → API → create an API key named <code>oih-video-studio</code>. Copy it once.</li>
+<li><strong>R:</strong> add it to the Worker as secret <code>HEYGEN_API_KEY</code> using the single-secret API (see memory note "Worker deploy safety": never redeploy with the full bindings list).</li>
+<li><strong>R:</strong> Settings → API → Webhooks → add endpoint <code>https://ottawaidealhomes.ca/api/heygen/webhook</code>, events <code>avatar_video.success</code>, <code>avatar_video.fail</code>, <code>instant_avatar.success</code>, <code>instant_avatar.fail</code>, <code>video_translate.success</code>, <code>video_translate.fail</code>. Save the signing secret as <code>HEYGEN_WEBHOOK_SECRET</code>.</li>
+<li><strong>R:</strong> API wallet: Billing → API → add US$20.</li>
+<li><strong>Twin creation (after the recording session):</strong>
+   - <code>POST /v3/assets</code> with her Look A take (mp4, 15–600 s, long edge 640–4096 px, ≤200 MB direct upload; one person, facing camera, clear speech, no music).
+   - <code>POST /v3/avatars</code> <code>{type:"digital_twin", name:"Narges — Look A office", file:{type:"asset_id", asset_id}}</code> → keep <code>avatar_item.id</code> (render id), <code>avatar_group.id</code>, <code>avatar_item.default_voice_id</code>.
+   - Look B: same call with <code>avatar_group_id</code> set, so both looks share one consent.
+   - Poll <code>GET /v3/avatars/looks/{id}</code> until status leaves <code>processing</code> (minutes), or wait for the webhook.
+   - <code>POST /v3/avatars/{group_id}/consent</code> → returns a <strong>URL valid 24 h, one submission</strong>. Send it to Narges the moment her takes are uploaded.</li>
+<li><strong>N:</strong> open the consent link on her phone in the same room and light as the take, read the sentence shown, submit. If it fails identity match, re-record in the exact training setup. Source: <a href="https://help.heygen.com/en/articles/12092609-recording-your-consent-video">HeyGen consent</a>, <a href="https://developers.heygen.com/reference/create-avatar-consent.md">API consent</a>, <a href="https://developers.heygen.com/docs/avatar-from-video.md">Video to avatar</a>.</li>
+<li><strong>R:</strong> first render test: <code>POST /v3/videos</code> <code>{type:"avatar", avatar_id, script:"…", voice_id:&lt;ElevenLabs-imported or HeyGen voice&gt;, aspect_ratio:"9:16", resolution:"1080p", caption:{file_format:"srt", style:"default"}, callback_id}</code>. Source: <a href="https://developers.heygen.com/reference/create-video.md">Create video</a>.</li>
+</ol>
+<p>Note: HeyGen clones a voice from the training footage automatically (<code>default_voice_id</code>). Keep it as a fallback; ElevenLabs is the primary voice.</p>
+<h2 id="2-elevenlabs-r-creates-n-verifies">2. ElevenLabs (R creates, N verifies)</h2>
+<ol>
+<li><strong>R:</strong> sign up at elevenlabs.io with <code>info@ottawaidealhomes.ca</code>, Creator plan.</li>
+<li><strong>R:</strong> Voices → Add voice → Professional Voice Clone → name "Narges". Upload the cleaned session audio (both languages into <strong>one</strong> PVC first; the multilingual models handle both. If Farsi quality disappoints in the blind test, train a second PVC "Narges FA" from the Farsi files only).</li>
+<li><strong>N:</strong> complete the voice verification (she reads a short on-screen sentence into the microphone). Training takes a few hours; ElevenLabs emails when ready.</li>
+<li><strong>R:</strong> Settings → API Keys → create <code>oih-video-studio</code> with scopes: Text to Speech, Voices (read), Speech History (read). Save as secret <code>ELEVENLABS_API_KEY</code>; save the voice id as <code>ELEVENLABS_VOICE_ID</code> (and <code>ELEVENLABS_VOICE_ID_FA</code> if a second clone exists).</li>
+<li><strong>R:</strong> Phase 2 blind test: same three paragraphs rendered with <code>eleven_multilingual_v2</code> PVC, <code>eleven_v3</code> PVC, <code>eleven_v3</code> instant clone. Narges picks. Record the winner as <code>ELEVENLABS_MODEL_EN</code> / <code>ELEVENLABS_MODEL_FA</code> in the Video Studio settings.</li>
+<li><strong>Optional, for manual use in HeyGen's studio:</strong> HeyGen → Voices → Integrate 3rd Party Voice → ElevenLabs → paste the API key → import "Narges". The pipeline does not need this: it generates audio itself and sends <code>audio_asset_id</code> to HeyGen. Source: <a href="https://help.heygen.com/en/articles/8310663-how-to-integrate-elevenlabs-other-third-party-voices">HeyGen third-party voices</a>.</li>
+</ol>
+<h2 id="3-youtube-data-api-r-prepares-n-clicks-allow">3. YouTube Data API (R prepares, N clicks Allow)</h2>
+<ol>
+<li><strong>R:</strong> in the existing Google Cloud project used for Google Ads / Business Profile, enable <strong>YouTube Data API v3</strong>.</li>
+<li><strong>R:</strong> OAuth client (Web) with redirect <code>https://ottawaidealhomes.ca/api/admin/youtube/oauth/callback</code>; scopes <code>youtube.upload</code>, <code>youtube</code> (for thumbnails/playlists), <code>youtube.readonly</code>. Add Narges's Google account as a test user if the app is unverified (fine for a single channel).</li>
+<li><strong>N:</strong> signed into the Google account that owns @NRGdiaries, opens the admin → Video Studio → Settings → "Connect YouTube" and clicks Allow once. The refresh token is stored as <code>YOUTUBE_REFRESH_TOKEN</code> (client id/secret as <code>YOUTUBE_CLIENT_ID</code> / <code>YOUTUBE_CLIENT_SECRET</code>).</li>
+<li>Quota: 10,000 units/day; one upload ≈ 1,600 units, so 6 uploads/day max. Enough.</li>
+<li>Disclosure: uploads set <code>status.containsSyntheticMedia = true</code> (the Data API field behind YouTube's "altered or synthetic content" checkbox) and <code>status.selfDeclaredMadeForKids = false</code>.</li>
+</ol>
+<h2 id="4-instagram-publishing-r-prepares-n-approves-in-meta">4. Instagram publishing (R prepares, N approves in Meta)</h2>
+<ol>
+<li>The admin already has a Meta app with a system-user token (<code>META_SYSTEM_USER_TOKEN</code>), the Page id and the Instagram business account id. <strong>R:</strong> in Business Manager → System Users → the OIH system user → Assign assets: the Instagram account; then generate a new token adding <code>instagram_basic</code>, <code>instagram_content_publish</code>, <code>pages_read_engagement</code>. Replace <code>META_SYSTEM_USER_TOKEN</code>.</li>
+<li>Verify with <code>GET /{ig-user-id}?fields=username,media_count</code> and <code>GET /{ig-user-id}/media?limit=3</code> — this also unlocks pulling her older reels for the persona.</li>
+<li>Publishing a Reel = two calls: <code>POST /{ig-user-id}/media</code> <code>{media_type:"REELS", video_url, caption, share_to_feed:true}</code> → poll container <code>status_code</code> until FINISHED → <code>POST /{ig-user-id}/media_publish</code>. <code>video_url</code> must be a public HTTPS MP4 (our render store, section 6).</li>
+<li><strong>AI label:</strong> Meta's API has no documented parameter for the "AI info" label. Until it does, the pipeline posts the Reel and the checklist tells Narges to open it in the app and add the label (Instagram also auto-labels detected AI media). Alternative for the pilot: the pipeline prepares the file + caption and she posts from the app with the label on.</li>
+</ol>
+<h2 id="5-claude-already-in-place">5. Claude (already in place)</h2>
+<p><code>ANTHROPIC_API_KEY</code> exists in the Worker. The script engine uses the same key with the persona system prompt stored in KV (<code>naiges:persona:system</code>, editable in the Video Studio settings).</p>
+<h2 id="6-render-storage">6. Render storage</h2>
+<p>KV values are capped at 25 MB; a 90 s 1080p Reel can exceed that. Add an <strong>R2 bucket</strong> <code>oih-video</code> bound as <code>VIDEO_R2</code>, served through the existing <code>/media/</code> route with Range support. Cost at pilot volume is cents.</p>
+<h2 id="7-secrets-checklist-add-one-at-a-time-with-the-single-secret">7. Secrets checklist (add one at a time with the single-secret API)</h2>
+<table>
+<thead>
+<tr>
+<th>Secret</th>
+<th>From</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HEYGEN_API_KEY</code></td>
+<td>HeyGen → Settings → API</td>
+</tr>
+<tr>
+<td><code>HEYGEN_WEBHOOK_SECRET</code></td>
+<td>HeyGen → Webhooks</td>
+</tr>
+<tr>
+<td><code>ELEVENLABS_API_KEY</code></td>
+<td>ElevenLabs → API Keys</td>
+</tr>
+<tr>
+<td><code>ELEVENLABS_VOICE_ID</code> (+ <code>_FA</code>)</td>
+<td>ElevenLabs → Voices</td>
+</tr>
+<tr>
+<td><code>YOUTUBE_CLIENT_ID</code>, <code>YOUTUBE_CLIENT_SECRET</code></td>
+<td>Google Cloud OAuth client</td>
+</tr>
+<tr>
+<td><code>YOUTUBE_REFRESH_TOKEN</code></td>
+<td>stored by the Connect flow</td>
+</tr>
+<tr>
+<td><code>META_SYSTEM_USER_TOKEN</code> (replaced)</td>
+<td>Business Manager, with Instagram scopes</td>
+</tr>
+<tr>
+<td><code>NAIGES_WEBHOOK_SALT</code></td>
+<td>random, signs our own callback ids</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-timeline-with-owners">8. Timeline with owners</h2>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>Who</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Now</td>
+<td>R</td>
+<td>HeyGen + ElevenLabs accounts, API keys as secrets, webhook endpoint, R2 bucket</td>
+</tr>
+<tr>
+<td>Now</td>
+<td>R</td>
+<td>Google Cloud: enable YouTube API, OAuth client</td>
+</tr>
+<tr>
+<td>Now</td>
+<td>R</td>
+<td>Business Manager: Instagram scopes on the system user</td>
+</tr>
+<tr>
+<td>Recording day</td>
+<td>N</td>
+<td>takes + HeyGen consent link (we create the twin while she is still set up) + voice sessions</td>
+</tr>
+<tr>
+<td>+1 day</td>
+<td>R</td>
+<td>ElevenLabs PVC upload; N verifies by voice</td>
+</tr>
+<tr>
+<td>+3 days</td>
+<td>R + N</td>
+<td>voice blind test, first twin renders, scorecard</td>
+</tr>
+<tr>
+<td>+1 week</td>
+<td>N</td>
+<td>"Connect YouTube" click; Instagram scope approval in Meta if prompted</td>
+</tr>
+</tbody>
+</table><p class="foot">Source document last updated 2026-10-15 · Hub built 2026-10-16 · private, not indexed.</p></main></div></body></html>

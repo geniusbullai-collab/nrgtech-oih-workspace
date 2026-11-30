@@ -16,19 +16,19 @@ What CASL requires, in plain terms:
 What NRGTech does about CASL:
 - Every form on every site NRGTech builds includes an explicit, unchecked-by-default consent checkbox with clear language (for example, "I agree to receive emails from NRGTech about..."), logged with a timestamp and IP per submission.
 - Every marketing email includes a working unsubscribe link and the sender's identification/contact information in the footer.
-- Consent records are exportable and auditable from the GoHighLevel CRM, verified during setup rather than assumed.
+- Consent records are kept in NRGTech CRM, verified during setup rather than assumed.
 - This is built into every package tier as standard, not sold as a premium add-on, because operating without it is a compliance liability for the client, not an optional nicety.
-- À la carte "CASL-Compliant Lead Forms & Consent Flows," "Unsubscribe & Consent Management," and "Compliance Audits for Existing Systems" are available for clients whose existing site or CRM needs a compliance review.
+- On its own, the "Compliance Pack" (consent forms, unsubscribe handling, privacy policy and terms, consent records) and the "Compliance audit + fix for existing systems" are available for clients whose existing site or CRM needs a compliance review.
 
 ## PIPEDA: Personal Information Protection and Electronic Documents Act
 
 PIPEDA is the federal privacy law governing how personal information (client and lead data) is collected, stored, and used.
 
 What NRGTech does about PIPEDA:
-- A clear privacy policy is built into every site, disclosing what's collected, why, how it's stored, and which third parties are involved (for example, GoHighLevel, Google Analytics, SendGrid).
+- A clear privacy policy is built into every site, disclosing what's collected, why, how it's stored, and which third parties are involved (for example, Google Analytics, Resend).
 - Minimal data retention defaults and encrypted storage for lead data wherever the tech stack supports it.
-- Hosting infrastructure is based in a Canadian data centre (Toronto), which supports (but is not by itself a complete substitute for) a strong PIPEDA posture, since it keeps client data closer to home. (verify exact data-residency implications with current legal guidance if a client asks specifically about cross-border data transfer)
-- "PIPEDA-Aware Data Storage & Handling Setup" and "Privacy Policy & Terms Drafting Support" are available as named service lines.
+- NRGTech sites, NRG Agent and their data run on Cloudflare's global network (Cloudflare Workers, with data in Cloudflare's databases and storage). NRGTech does not promise that data stays in Canada or in any one data centre; if a client needs Canadian data residency, say the team will confirm what can be offered before anything is committed, and suggest they check the cross-border transfer question with their own legal adviser.
+- PIPEDA data handling and the privacy policy and terms are part of the "Compliance Pack" on the price list.
 - NRGTech recommends legal review of any privacy policy before it goes live; NRGTech provides the structure and required disclosures, not a substitute for a lawyer's sign-off.
 
 ## RECO / TRESA: Real Estate Advertising Rules in Ontario

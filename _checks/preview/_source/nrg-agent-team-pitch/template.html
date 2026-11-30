@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRG Agent Team View</title>
+<style>
+/*FONTS*/
+/* NRGTech / NRG Agent light kit (_team/PLAYBOOK.md §8) with the app's own component styles */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #f1f3f6; --ink: #13131a; --ink-2: #3b3d48; --muted: #676a76;
+  --line: rgba(19,19,26,.10); --teal: #1f7d90; --teal-2: #4fa7b8; --teal-soft: rgba(79,167,184,.15); --indigo: #6b79d6; --indigo-ink: #4f5cb8; --indigo-soft: rgba(107,121,214,.13);
+  --red: #b4432f; --red-soft: rgba(196,80,60,.12);
+  --font: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body {
+  color: var(--ink); font-family: var(--font); font-size: 15.5px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  background-color: #f6f7f9;
+  background-image:
+    radial-gradient(900px 520px at 12% 10%, rgba(79,167,184,.12), transparent 70%),
+    radial-gradient(900px 620px at 88% 88%, rgba(107,121,214,.10), transparent 70%),
+    radial-gradient(700px 420px at 72% 16%, rgba(79,167,184,.10), transparent 70%),
+    radial-gradient(rgba(19,19,26,.06) 1px, transparent 1.2px);
+  background-size: auto, auto, auto, 22px 22px;
+}
+.page { max-width: 1240px; margin: 0 auto; padding: 36px 20px 34px; }
+
+/* ---------- document header (not part of the app) ---------- */
+.eyebrow { font-family: var(--mono); font-weight: 600; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--teal); display: flex; align-items: center; gap: 10px; }
+.eyebrow svg { width: 22px; height: 22px; flex: none; }
+.doc-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: end; margin-bottom: 26px; }
+.doc-head h1 { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; margin: 10px 0 10px; }
+.doc-head h1 span { background: linear-gradient(90deg, #1f7d90, #6b79d6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.doc-head p { margin: 0; color: var(--ink-2); max-width: 660px; }
+.doc-head p b { color: var(--ink); font-weight: 600; }
+.legend { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 16px 18px; box-shadow: 0 10px 30px rgba(31,125,144,.08); min-width: 320px; }
+.legend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 13.5px; color: var(--ink-2); }
+.legend li { display: flex; gap: 10px; align-items: center; }
+.legend li > :first-child { flex: none; min-width: 104px; justify-content: center; }
+.live-key { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--mono); font-weight: 600; font-size: 10px; letter-spacing: .8px; text-transform: uppercase; color: var(--teal); border-radius: 6px; padding: 2px 6px; line-height: 1.35; border: 1px dashed rgba(31,125,144,.45); }
+.sample { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-weight: 600; font-size: 10px; letter-spacing: .8px; text-transform: uppercase;
+  color: var(--indigo-ink); border: 1.5px dashed rgba(107,121,214,.7); border-radius: 999px; padding: 3px 10px; background: #fff; white-space: nowrap; }
+.sample.lg { font-size: 11.5px; letter-spacing: 1.4px; padding: 5px 13px; }
+
+/* "Coming" tag: small and neutral */
+.tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-weight: 600; font-size: 10px; letter-spacing: .8px; text-transform: uppercase;
+  border-radius: 6px; padding: 2px 6px; line-height: 1.35; white-space: nowrap; vertical-align: middle; }
+.tag.cm { color: var(--muted); background: var(--surface-2); border: 1px solid rgba(19,19,26,.14); }
+.tag.cm::before { content: ""; width: 5px; height: 5px; border-radius: 50%; border: 1.5px solid currentColor; flex: none; }
+
+/* the app frame */
+.appcol { background: var(--bg); border: 1px solid rgba(19,19,26,.14); border-radius: 28px; overflow: hidden; box-shadow: 0 18px 50px rgba(31,125,144,.10); min-width: 0; }
+.a { padding: 0 26px 6px; min-width: 0; }
+.a.last { padding-bottom: 26px; }
+.num { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 999px; background: linear-gradient(90deg, #1f7d90, #6b79d6); color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .5px; }
+
+/* ---------- the app (styles follow the live NRG Agent client) ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; }
+.brand svg { width: 22px; height: 22px; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex: none; }
+.avatar.i2 { background: var(--indigo-soft); color: var(--indigo-ink); }
+.dtabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.dtabs span { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 6px 14px; border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; }
+.dtabs span svg { width: 17px; height: 17px; }
+.dtabs span.on { color: var(--teal); background: var(--teal-soft); }
+.topR { display: flex; align-items: center; gap: 10px; }
+.tabs { display: none; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); padding: 6px 8px 8px; }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 6px 0 4px; }
+.tab svg { width: 22px; height: 22px; }
+.tab.on { color: var(--teal); }
+
+h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 24px 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hello { font-size: 24px; font-weight: 750; letter-spacing: -.4px; margin: 0 0 2px; }
+.summary { color: var(--ink-2); margin: 0; }
+.headrow { padding-top: 18px; }
+.ctrls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13.5px; color: var(--ink-2); flex: none; }
+.chip.on { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); font-weight: 600; }
+.btn { display: inline-block; border: 1px solid var(--teal); background: none; color: var(--teal); border-radius: 999px; padding: 8px 14px; font-weight: 650; font-size: 14px; white-space: nowrap; }
+.btn.pri { background: var(--teal); color: #fff; }
+.btn.sm { padding: 5px 11px; font-size: 13px; }
+.btn.block { display: block; text-align: center; width: 100%; padding: 12px; font-size: 15px; }
+.grow-sp { flex: 1; }
+.grp { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+
+.cards4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card .k { font-family: var(--mono); font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.card .big { font-family: var(--mono); font-weight: 600; font-size: 27px; letter-spacing: -.5px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.card .sub { color: var(--muted); font-size: 13px; }
+.card .foot { margin-top: auto; padding-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.card .live { font-size: 12px; color: var(--teal); font-weight: 600; }
+.prog { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.prog > i { display: block; height: 100%; background: linear-gradient(90deg, #1f7d90, #6b79d6); border-radius: 999px; }
+
+/* agent table (desktop) */
+.tblwrap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+table.perf { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.perf th { text-align: right; font-weight: 600; color: var(--muted); font-size: 12px; padding: 10px 10px 9px; border-bottom: 1px solid var(--line); vertical-align: bottom; background: #fbfcfd; }
+table.perf th:first-child, table.perf td:first-child { text-align: left; padding-left: 14px; }
+table.perf th:last-child, table.perf td:last-child { padding-right: 14px; }
+table.perf td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13.5px; }
+table.perf tr:last-child td { border-bottom: 0; }
+table.perf tr.tot td { background: #fbfcfd; font-weight: 600; }
+table.perf tr.me td { background: rgba(79,167,184,.06); }
+.who { display: flex; gap: 10px; align-items: center; font-family: var(--font); }
+.who .avatar { width: 30px; height: 30px; font-size: 11.5px; }
+.who .t { font-weight: 600; font-size: 14px; }
+.who .sub { color: var(--muted); font-size: 12px; display: flex; gap: 5px; align-items: center; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; flex: none; display: inline-block; }
+.status-dot.on { background: var(--teal); opacity: 1; }
+.flag { display: inline-block; font-family: var(--font); font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--red-soft); color: var(--red); margin-left: 5px; }
+.gci { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.gci .prog { width: 110px; height: 5px; }
+.gci small { color: var(--muted); font-size: 11px; }
+
+/* agent cards (phone) */
+.agentcards { display: none; flex-direction: column; gap: 10px; }
+.acard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 13px; }
+.acard .who { margin-bottom: 10px; }
+.acard .who .grow { flex: 1; min-width: 0; }
+.mgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.m { background: var(--bg); border-radius: 10px; padding: 7px 9px 8px; border-top: 3px solid var(--indigo); min-width: 0; }
+.m .l { font-size: 11.5px; color: var(--muted); line-height: 1.25; }
+.m .v { font-family: var(--mono); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.acard .gcirow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); font-family: var(--mono); }
+.acard .gcirow .prog { flex: 1; }
+
+/* lists */
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.item { display: flex; gap: 12px; align-items: center; padding: 12px 13px; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .t { font-weight: 600; }
+.item .sub { color: var(--muted); font-size: 13px; }
+.item .rt { display: flex; align-items: center; gap: 8px; flex: none; }
+.item.today { background: var(--teal-soft); }
+.item.today .sub { color: var(--ink-2); }
+.count { flex: none; min-width: 30px; height: 30px; border-radius: 9px; background: var(--surface-2); font-family: var(--mono); font-weight: 600; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.count.hot { background: var(--red-soft); color: var(--red); }
+.due { font-family: var(--mono); font-size: 12px; }
+.due.hot { color: var(--red); font-weight: 600; }
+.arrow { color: var(--muted); font-size: 13px; }
+.goes { font-weight: 600; color: var(--ink); }
+.switch { width: 38px; height: 22px; border-radius: 999px; background: var(--teal); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.seatbar { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin: 8px 0 12px; }
+.seatbar > i { display: block; height: 100%; width: 100%; background: var(--teal-2); border-radius: 999px; }
+.twocol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.members { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.members .item { border-right: 1px solid var(--line); }
+.members .item:nth-child(3n) { border-right: 0; }
+.members .item:nth-last-child(-n+3) { border-bottom: 0; }
+.lbl { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+.lbl b { font-size: 15px; }
+.lbl span { color: var(--ink-2); font-size: 14px; }
+
+.doc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.doc-foot .mark { display: flex; align-items: center; gap: 10px; }
+.doc-foot .mark svg { width: 26px; height: 26px; }
+.doc-foot .mark img { height: 17px; width: auto; }
+
+/* print: background-clip:text leaves a box artefact in Chrome PDFs, so the title accent is solid teal ink there */
+@media print { .doc-head h1 span { background: none; color: #1f7d90; } }
+
+/* ---------- phone (390) ---------- */
+@media (max-width: 820px) {
+  .page { padding: 22px 16px 26px; }
+  .doc-head { grid-template-columns: minmax(0, 1fr); margin-bottom: 20px; }
+  .doc-head h1 { font-size: 30px; letter-spacing: -.6px; }
+  .legend { min-width: 0; padding: 14px 16px; }
+  .legend li > :first-child { min-width: 92px; }
+  .appcol { border-radius: 30px; }
+  .a { padding: 0 14px 4px; }
+  .a.last { padding-bottom: 0; }
+  .top { padding: 12px 16px; }
+  .dtabs { display: none; }
+  .tabs { display: grid; margin: 18px -14px 0; }
+  .cards4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card .big { font-size: 22px; }
+  .tblwrap { display: none; }
+  .agentcards { display: flex; }
+  .twocol { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .members { grid-template-columns: minmax(0, 1fr); }
+  .members .item { border-right: 0; }
+  .members .item:nth-last-child(-n+3) { border-bottom: 1px solid var(--line); }
+  .members .item:last-child { border-bottom: 0; }
+  .item { padding: 11px 12px; gap: 10px; align-items: flex-start; }
+  .item .rt { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .members .item { align-items: center; }
+  .hello { font-size: 22px; }
+  .hdrpad { padding: 0 14px 4px !important; }
+  .doc-foot { font-size: 12.5px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="doc-head">
+    <div>
+      <div class="eyebrow"><!--MESH-->NRG Agent · Team plan</div>
+      <h1>Team view for a <span>team lead</span></h1>
+      <p>What a team lead sees in NRG Agent with <b>Team</b> selected: every agent, every new lead and what needs a decision, on one screen. <b>Live today:</b> team members and seats, invites, client hand-over, the Mine / Team switch, and lead routing to the team lead or the agent who already holds the client.</p>
+    </div>
+    <aside class="legend" aria-label="Legend">
+      <ul>
+        <li><span class="live-key">No tag</span><span>Live in NRG Agent today</span></li>
+        <li><span class="tag cm">Coming</span><span>On the roadmap</span></li>
+        <li><span class="sample">Sample data</span><span>Not real people, leads or deals</span></li>
+      </ul>
+    </aside>
+  </header>
+
+  <div class="appcol">
+
+    <!-- ===== 01 App shell + header ===== -->
+    <div>
+      <div class="top">
+        <div class="brand"><!--MESH--><span>Today</span></div>
+        <div class="dtabs" aria-hidden="true">
+          <span><!--I_CHAT-->Chat</span><span class="on"><!--I_TODAY-->Today</span><span><!--I_CLIENTS-->Clients</span><span><!--I_MORE-->More</span>
+        </div>
+        <div class="topR"><span class="sample">Sample data</span><div class="avatar">YOU</div></div>
+      </div>
+      <div style="padding:0 26px 6px" class="hdrpad">
+        <div class="headrow">
+          <div class="hello">Good morning.</div>
+          <p class="summary">Your team: <!--N_AGENTS--> agents, you and <!--N_MEMBERS--> teammates.</p>
+        </div>
+        <div class="ctrls">
+          <span class="chip">Mine</span><span class="chip on">Team · <!--N_AGENTS--></span>
+          <span class="grow-sp"></span>
+          <span class="grp"><span class="chip">This quarter ▾</span><span class="tag cm">Coming</span></span>
+          <span class="btn">Invite a teammate</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 02 Team numbers ===== -->
+    <div class="a">
+      <h2 class="sec"><span class="num">01</span>Team numbers</h2>
+      <div class="cards4">
+        <div class="card">
+          <div class="k">Team GCI vs goal</div>
+          <div class="big"><!--T_GCI--></div>
+          <div class="prog"><i style="width:<!--T_PCT-->%"></i></div>
+          <div class="sub">of <!--T_GOAL--> goal · <!--T_PCT-->%</div>
+          <div class="foot"><span class="tag cm">Coming</span></div>
+        </div>
+        <div class="card">
+          <div class="k">Unassigned leads</div>
+          <div class="big">5</div>
+          <div class="sub">On your list, not handed over yet</div>
+          <div><span class="btn sm pri">Assign now</span></div>
+          <div class="foot"><span class="tag cm">Count coming</span><span class="live">Hand-over is live</span></div>
+        </div>
+        <div class="card">
+          <div class="k">Team speed to lead</div>
+          <div class="big"><!--T_SPEED--></div>
+          <div class="sub">Median first reply sent from NRG Agent</div>
+          <div class="foot"><span class="tag cm">Coming</span></div>
+        </div>
+        <div class="card">
+          <div class="k">Closing in 30 days</div>
+          <div class="big">3</div>
+          <div class="sub">$2,140,000 volume</div>
+          <div class="foot"><span class="tag cm">Coming</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 03 Agent performance ===== -->
+    <div class="a">
+      <h2 class="sec"><span class="num">02</span>Agent performance <span class="tag cm">Coming</span></h2>
+      <div class="tblwrap">
+        <table class="perf">
+          <thead><tr>
+            <th>Agent</th><th>New leads</th><th>Not contacted</th><th>Speed to lead</th><th>Appointments</th><th>Under contract</th><th>GCI vs goal</th>
+          </tr></thead>
+          <tbody>
+<!--ROWS_TABLE-->
+          </tbody>
+        </table>
+      </div>
+      <div class="agentcards">
+<!--ROWS_CARDS-->
+      </div>
+    </div>
+
+    <!-- ===== 04 Lead routing + needs the team lead ===== -->
+    <div class="a">
+      <div class="twocol">
+        <div>
+          <h2 class="sec"><span class="num">03</span>Lead routing</h2>
+          <div class="list">
+            <div class="item today"><div class="grow"><div class="t">How it works today</div><div class="sub">Every new website lead lands on your list with a first reply drafted. A lead from a client a teammate already holds goes straight to that teammate.</div></div></div>
+            <div class="item today"><div class="grow"><div class="t">Hand over in one tap</div><div class="sub">Assign now moves the client to a teammate with their open to-dos, notes, waiting drafts and listing alerts.</div></div></div>
+            <div class="item"><div class="grow"><div class="t">Website leads <span class="tag cm">Coming</span></div><div class="sub"><span class="arrow">→</span> <span class="goes">Round robin</span> · Agents 1 to 6</div></div><div class="rt"><span class="switch"></span></div></div>
+            <div class="item"><div class="grow"><div class="t">Home evaluation (sellers) <span class="tag cm">Coming</span></div><div class="sub"><span class="arrow">→</span> <span class="goes">Listing specialist</span> · Agent 3</div></div><div class="rt"><span class="switch"></span></div></div>
+            <div class="item"><div class="grow"><div class="t">French-speaking leads <span class="tag cm">Coming</span></div><div class="sub"><span class="arrow">→</span> <span class="goes">Agent 4</span></div></div><div class="rt"><span class="switch"></span></div></div>
+            <div class="item"><div class="grow"><div class="t">No reply in 15 min <span class="tag cm">Coming</span></div><div class="sub"><span class="arrow">→</span> <span class="goes">Reassign to the next agent</span> and alert the team lead</div></div><div class="rt"><span class="switch"></span></div></div>
+          </div>
+        </div>
+        <div>
+          <h2 class="sec"><span class="num">04</span>Needs the team lead <span class="tag cm">Coming</span></h2>
+          <div class="list">
+            <div class="item"><span class="count hot">1</span><div class="grow"><div class="t">Conditions expiring in 48 h</div><div class="sub">Financing · 12 Sample Crescent · Agent 2 · <span class="due hot">due Thu 6 pm</span></div></div><div class="rt"><span class="btn sm">Open deal</span></div></div>
+            <div class="item"><span class="count">2</span><div class="grow"><div class="t">Deals missing documents</div><div class="sub">Compliance package · Agent 1, Agent 5</div></div><div class="rt"><span class="btn sm">Review</span></div></div>
+            <div class="item"><span class="count">1</span><div class="grow"><div class="t">Listings over 30 days, no price review</div><div class="sub">Listing B · 34 days on market · Agent 3</div></div><div class="rt"><span class="btn sm">Draft review</span></div></div>
+            <div class="item"><span class="count">2</span><div class="grow"><div class="t">Commission splits to approve</div><div class="sub">Agent 1 · Agent 8</div></div><div class="rt"><span class="btn sm pri">Approve</span></div></div>
+            <div class="item"><span class="count hot">2</span><div class="grow"><div class="t">Leads waiting over 15 min</div><div class="sub">Agent 7 · Agent 10</div></div><div class="rt"><span class="btn sm">Reassign</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 05 Team members (live today) ===== -->
+    <div class="a last">
+      <h2 class="sec"><span class="num">05</span>Team members</h2>
+      <div class="lbl"><b><!--N_AGENTS--> agents · 5 seats included today, more seats as your team grows</b><span class="tag cm">Coming</span><span>Each teammate signs in with their own email and connects their own calendar.</span></div>
+      <div class="list members">
+<!--ROWS_MEMBERS-->
+      </div>
+      <div style="margin-top:12px"><span class="btn block pri">Invite a teammate</span></div>
+      <nav class="tabs" aria-hidden="true">
+        <span class="tab"><!--I_CHAT-->Chat</span><span class="tab on"><!--I_TODAY-->Today</span><span class="tab"><!--I_CLIENTS-->Clients</span><span class="tab"><!--I_MORE-->More</span>
+      </nav>
+    </div>
+
+  </div>
+
+  <footer class="doc-foot">
+    <div class="mark"><!--MESH--><img alt="NRGTech" src="data:image/png;base64,/*WORDMARK*/"></div>
+    <div>NRG Agent by NRGTech · app.nrgtech.ca · Sample screens; features marked Coming are on the roadmap</div>
+  </footer>
+</div>
+</body>
+</html>

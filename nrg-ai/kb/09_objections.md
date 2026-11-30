@@ -20,7 +20,7 @@ Don't dismiss these platforms outright; they generate real volume for many agent
 
 ## "I'm not technical"
 
-This is the point, not a barrier: NRGTech exists so a real estate professional doesn't need to be technical to have a serious, working digital presence. You don't need to understand DDF, IDX, schema markup, or CASL consent logging in detail, that's the job NRGTech does for you and explains along the way in plain language, not jargon. The intake and delivery process is designed around a discovery questionnaire and a guided build process specifically because most clients aren't, and shouldn't need to be, technical.
+This is the point, not a barrier: NRGTech exists so a real estate professional doesn't need to be technical to have a serious, working digital presence. You don't need to understand MLS(R) feeds, IDX, schema markup, or CASL consent logging in detail, that's the job NRGTech does for you and explains along the way in plain language, not jargon. The intake and delivery process is designed around a discovery questionnaire and a guided build process specifically because most clients aren't, and shouldn't need to be, technical.
 
 ## "I don't have time"
 

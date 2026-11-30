@@ -1,0 +1,203 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NRG Agent for Narges</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+  /* Layout: one phone-width column (max 680px), section eyebrows in mono, copyable phrases as list rows. */
+  :root {
+    --bg: #f6f8f8;
+    --surface: #ffffff;
+    --fg: #15201f;
+    --muted: #5d6b6a;
+    --line: #dde4e3;
+    --accent: #0f7f77;
+    --accent-soft: #e0f2f0;
+    --warn-soft: #fff1d6;
+    --warn-fg: #7a4f00;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1716; --surface: #182221; --fg: #e8eeed; --muted: #9fb0ae; --line: #2a3736;
+      --accent: #4fc4b9; --accent-soft: #163331; --warn-soft: #3a2c0d; --warn-fg: #f4cf7a; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1716; --surface: #182221; --fg: #e8eeed; --muted: #9fb0ae; --line: #2a3736;
+    --accent: #4fc4b9; --accent-soft: #163331; --warn-soft: #3a2c0d; --warn-fg: #f4cf7a; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; }
+  .wrap { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+  header h1 { font-size: 30px; line-height: 1.15; margin: 6px 0 10px; letter-spacing: -0.4px; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 60ch; }
+  .eyebrow { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--accent); }
+  section { display: flex; flex-direction: column; gap: 12px; }
+  section h2 { font-size: 21px; margin: 0; letter-spacing: -0.2px; text-wrap: balance; }
+  section > p { margin: 0; max-width: 62ch; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 10px; }
+  ol.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; counter-increment: s; }
+  ol.steps li::before { content: counter(s); font-family: var(--font-mono); font-weight: 600; font-size: 13px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; width: 28px; height: 28px; display: grid; place-items: center; margin-top: 1px; }
+  .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .tabs .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .tabs .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .day { display: flex; flex-direction: column; gap: 0; padding: 4px 16px; }
+  .day .row { display: grid; grid-template-columns: 78px 1fr; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .day .row:first-child { border-top: none; }
+  .day .when { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--accent); padding-top: 2px; }
+  .say { display: flex; flex-direction: column; gap: 8px; }
+  .say .item { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px 11px 14px; min-width: 0; }
+  .say .item q { quotes: "\201C" "\201D"; font-size: 15.5px; }
+  .say .item .why { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .say button { font: 500 13px var(--font-body); color: var(--accent); background: var(--accent-soft); border: none; border-radius: 999px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  .say button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .rules { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .notice { background: var(--warn-soft); color: var(--warn-fg); border-radius: 14px; padding: 14px 16px; }
+  .notice strong { display: block; margin-bottom: 4px; }
+  .phone { font-family: var(--font-mono); font-weight: 600; user-select: all; -webkit-user-select: all; }
+  .status { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; padding: 4px 16px; }
+  .status div { padding: 9px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .status div:nth-child(-n+2) { border-top: none; }
+  .status .pill { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); align-self: center; }
+  .status .pill.soon { color: var(--muted); }
+  footer { color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--line); padding-top: 16px; }
+  @media (prefers-reduced-motion: no-preference) { .say button { transition: background .15s; } }
+</style><style>
+  @page { size: Letter; margin: 16mm 14mm; }
+  html { color-scheme: light; }
+  body { padding: 0 !important; font-size: 12.5pt; }
+  .wrap { max-width: none; gap: 22px; }
+  .say button { display: none; }
+  .say .item { grid-template-columns: 1fr; }
+  section, .card, .notice, .say .item { break-inside: avoid; }
+  header h1 { font-size: 24pt; }
+  a { color: inherit; }
+  @media print { .tabs { grid-template-columns: 1fr 1fr; } }
+</style></head><body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Ottawa Ideal Homes · NRG Agent</div>
+    <h1>Your assistant is set up. Here is how to use it.</h1>
+    <p>NRG Agent lives at app.nrgtech.ca. It already knows your Follow Up Boss contacts, your newsletter list, your Outlook mail and calendar, your MLS® feed and your text number. It never sends anything to a client until you tap Send.</p>
+  </header>
+
+  <section>
+    <div class="eyebrow">1 · Once per phone</div>
+    <h2>Get it on your home screen</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><span>Open Safari, go to <b>app.nrgtech.ca</b>, sign in with narges@ottawaidealhomes.ca. A 6-digit code arrives by email.</span></li>
+        <li><span>Tap Share, then <b>Add to Home Screen</b>. From now on open NRG Agent from that icon.</span></li>
+        <li><span>In the app, tap More, then <b>Turn on notifications</b>, and allow. Your main phone already has this.</span></li>
+        <li><span>Save <span class="phone">+1 343 459-4450</span> in your contacts as "NRG Agent texts". Client texts to that number land in the app with a reply ready for you.</span></li>
+      </ol>
+    </div>
+    <p>If you see a banner "Set up NRG Agent · n of m done", tap Continue: NRGTech has already done the connection steps for you. Tick the personal ones, then "Hide this checklist".</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">2 · The four tabs</div>
+    <h2>Where things are</h2>
+    <div class="tabs">
+      <div class="card"><h3>Chat</h3><p>Talk to it like a colleague. "Met Priya Shah at the open house, buyer in Kanata, 600 to 700K."</p></div>
+      <div class="card"><h3>Today</h3><p>Calendar, to-dos, emails that matter, texts, replies waiting for you, new listings that fit a client.</p></div>
+      <div class="card"><h3>Clients</h3><p>Everyone from Follow Up Boss and Mailchimp. Tap one for the record, the consent note and the Follow Up Boss link.</p></div>
+      <div class="card"><h3>More</h3><p>Your plan, notifications, morning brief, set-up checklist, connections, Autopilot (keep it off), Help, your data.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">3 · Every day</div>
+    <h2>Your rhythm with it</h2>
+    <div class="card day">
+      <div class="row"><div class="when">7:30 am</div><div>Morning brief, as a push and in Chat: appointments, overdue items, replies waiting, new listings for clients with saved areas.</div></div>
+      <div class="row"><div class="when">All day</div><div>New client emails and texts appear on Today with who, what and a suggested next step. Urgent ones also become a to-do.</div></div>
+      <div class="row"><div class="when">Leads</div><div>A web lead or portal lead arrives with a drafted first reply under "Waiting for you". Read it, change it in Chat if you like, then Send or Dismiss.</div></div>
+      <div class="row"><div class="when">9:00 pm</div><div>Evening wrap: what got done, what is still open, tomorrow's first appointment.</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">4 · This week</div>
+    <h2>Ten things to say in Chat</h2>
+    <p>The first three teach it your business. Say them once and it remembers. Copy any line and paste it into Chat.</p>
+    <div class="say" id="say">
+      <div class="item"><div><q>Remember: I'm with Royal LePage Team Realty, I work Kanata, Stittsville, Barrhaven and the west end, and I prefer short friendly emails signed Narges.</q><span class="why">Sets your voice and your areas.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Remember: my buyer guide and my seller checklist are in OneDrive; attach the buyer guide when a new buyer asks what to expect.</q><span class="why">Lets it find your files.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Remember: I don't take showings on Sunday mornings.</q><span class="why">Keeps your calendar honest.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Add to-do: call the Hendersons Friday at 10 about their pre-approval.</q><span class="why">A timed reminder on your phone.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Who in my clients is a buyer in Kanata under 800K?</q><span class="why">Searches your imported contacts.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Find condos in Orleans under 450K with 2 bedrooms.</q><span class="why">Searches your MLS® feed.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Draft an email to Reza Ferdowsi congratulating him on his closing anniversary.</q><span class="why">A draft you approve before it goes.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Send Priya the buyer guide.</q><span class="why">Finds the file in OneDrive and attaches it; you tap Send.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>Plan my showings tomorrow: 38 Naismith Crescent, 74 Varley Drive, 57 Chickasaw Crescent, starting from home.</q><span class="why">Orders the stops and gives you a Maps link.</span></div><button type="button" data-copy>Copy</button></div>
+      <div class="item"><div><q>What's the land transfer tax on a 750K first home in Ottawa?</q><span class="why">Uses the real Ontario formula and rebates.</span></div><button type="button" data-copy>Copy</button></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">5 · Rules</div>
+    <h2>What it will and won't do for you</h2>
+    <div class="card">
+      <ul class="rules">
+        <li>It asks before any client-facing send. Autopilot after hours is off for you.</li>
+        <li>It only markets to people with express consent: newsletter subscribers, or consent recorded in Follow Up Boss. Contacts marked "CASL: unknown" get no marketing email or text, only replies.</li>
+        <li>Follow Up Boss stays your system of record. It reads your contacts every 30 minutes and writes nothing back.</li>
+        <li>MLS® numbers it shows, like X14149972, are the real board numbers.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">6 · First</div>
+    <h2>One test to clear</h2>
+    <div class="notice"><strong>Today → Waiting for you</strong>There is a drafted reply to "Roozbeh Abbasi" about 377 Crossway Terrace. It came from the set-up tests. Tap <b>Dismiss</b>, not Send.</div>
+  </section>
+
+  <section>
+    <div class="eyebrow">7 · Status</div>
+    <h2>Connected now, coming next</h2>
+    <div class="card status">
+      <div>Outlook mail, calendar and OneDrive</div><div class="pill">Connected</div>
+      <div>MLS® feed and listing alerts</div><div class="pill">Connected</div>
+      <div>Follow Up Boss</div><div class="pill">Connected</div>
+      <div>Text messages on +1 343 459-4450</div><div class="pill">Connected</div>
+      <div>Website leads from ottawaidealhomes.ca</div><div class="pill">Connected</div>
+      <div>Mailchimp newsletter list</div><div class="pill">Connected</div>
+      <div>WhatsApp on the same number</div><div class="pill soon">Being registered</div>
+      <div>Birthdays and anniversaries across all clients in one question</div><div class="pill soon">Coming</div>
+      <div>Instagram and Facebook posts with your approval</div><div class="pill soon">Coming</div>
+      <div>Google Calendar</div><div class="pill soon">Optional</div>
+    </div>
+    <p>Google Calendar is only worth connecting if you keep one. Your Calendly bookings already land in Outlook, so Today sees them.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow">8 · Help</div>
+    <h2>If something looks wrong</h2>
+    <p>Use More → Help in the app: write what you typed and what came back, and it reaches Roozbeh directly. A screenshot in a text to him also works. Nothing you do in the app changes Follow Up Boss or Mailchimp.</p>
+  </section>
+
+  <footer>Guide for Narges Shahsavarani, Ottawa Ideal Homes, Royal LePage Team Realty. Updated 9 November 2026 by NRGTech.</footer>
+</div>
+
+<script>
+  (function () {
+    var items = document.querySelectorAll('#say .item');
+    items.forEach(function (item) {
+      var btn = item.querySelector('button[data-copy]');
+      var q = item.querySelector('q');
+      btn.addEventListener('click', function () {
+        var text = q.textContent;
+        var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); };
+        var fallback = function () {
+          try { var r = document.createRange(); r.selectNodeContents(q); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = 'Selected'; setTimeout(function () { btn.textContent = 'Copy'; }, 1600); } catch (e) { /* nothing */ }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+      });
+    });
+  })();
+</script>
+</body></html>

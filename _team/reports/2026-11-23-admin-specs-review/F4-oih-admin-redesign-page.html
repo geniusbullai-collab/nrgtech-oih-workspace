@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OIH Admin Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a product handoff brief, calm and exact
+   IDEA: a design review sheet: before, after, and the notes in the margin
+   PICTURE: the two live mockups, framed like browser windows
+   COLOUR and TYPE: near-black ink on white, one teal accent, Inter throughout
+   LAYOUT: summary, before vs after, then each screen with its field notes */
+:root{color-scheme:light dark;--bg:light-dark(#F4F4F2,#111113);--card:light-dark(#FFFFFF,#1B1B1E);--ink:light-dark(#18181B,#F4F4F5);--muted:light-dark(#52525B,#A1A1AA);--line:light-dark(#E4E4E7,#2E2E33);--teal:light-dark(#0F766E,#5EEAD4);--new:light-dark(#E6F2F0,#123B37);--chg:light-dark(#FEF3C7,#3D2E0A);--chgink:light-dark(#92400E,#FCD34D);--same:light-dark(#F4F4F5,#27272A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(28px,4vw,56px) 0}
+h1{font-size:clamp(32px,4.5vw,48px);line-height:1.05;margin:0 0 14px;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:28px;line-height:1.15;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+h3{font-size:17px;margin:28px 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:17px;color:var(--muted)}
+.meta{font-size:13px;color:var(--muted)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px 0;border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--teal);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+html{scroll-padding-top:72px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card b{display:block;font-size:15px;margin-bottom:4px}
+.card span{font-size:14px;color:var(--muted)}
+.ba{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start;margin-top:20px}
+@media(max-width:760px){.ba{grid-template-columns:minmax(0,1fr)}}
+.shot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.shot img{width:100%;height:auto;display:block;border-radius:8px}
+.shot figcaption{font-size:13px;color:var(--muted);padding-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.t-new{background:var(--new);color:var(--teal)}
+.t-chg{background:var(--chg);color:var(--chgink)}
+.t-same{background:var(--same);color:var(--muted)}
+.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#F4F4F2;margin-top:18px;box-shadow:0 12px 40px rgba(0,0,0,.08)}
+.chrome{display:flex;align-items:center;gap:8px;padding:10px 14px;background:light-dark(#E9E9E6,#26262A);border-bottom:1px solid var(--line)}
+.chrome i{width:11px;height:11px;border-radius:6px;background:light-dark(#C9C9C4,#46464C)}
+.chrome span{margin-left:10px;font-size:12px;color:var(--muted)}
+.mock{color-scheme:light;overflow-x:auto}
+.mock>div{min-width:900px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:20px}
+.notes .card h3{margin:0 0 10px;font-size:16px}
+dl{margin:0}
+dt{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+dt:first-child{margin-top:0}
+dd{margin:2px 0 0;font-size:14px;color:var(--muted)}
+ol.why{padding-left:20px;margin:16px 0 0;max-width:80ch}
+ol.why li{margin-bottom:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}.stack tr+tr{border-top:1px solid var(--line)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header class="band" style="padding-bottom:20px">
+  <p class="meta">For Roozbeh · from Narges · November 2026</p>
+  <h1>Ottawa Ideal Homes admin: dashboard mockups</h1>
+  <p class="lede">Two screens for the redesigned admin home: a solo agent view and a team lead view, each with a description of every section and field.</p>
+</header>
+<nav class="scroll" aria-label="Sections">
+  <a href="#today">Screen 1: Today</a>
+  <a href="#team">Screen 2: Team view</a>
+</nav>
+
+<section class="band" id="today" style="padding-top:0">
+  <h2>Screen 1: Today, the solo agent view</h2>
+  <p>The page an agent lands on after logging in: their key numbers, what needs doing now, and where every deal stands.</p>
+  <div class="frame" role="img" aria-label="Mockup of the Today dashboard">
+    <div class="chrome"><i></i><i></i><i></i><span>admin.ottawaidealhomes.ca/today</span></div>
+    <div class="mock"><div style="font-family: Inter, system-ui, sans-serif; color: #18181B; background: #F4F4F2; display: flex; flex-wrap: wrap; align-items: stretch">
+
+  
+  <nav aria-label="Main" style="flex: 1 1 248px; max-width: 248px; min-width: 220px; background: #18181B; color: #E4E4E7; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 0 8px">
+      <div style="width: 36px; height: 36px; border-radius: 8px; background: #FFFFFF; color: #18181B; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px">H</div>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-weight: 600; font-size: 15px; color: #FFFFFF">Ottawa Ideal Homes</span>
+        <span style="font-size: 12px; color: #A1A1AA">Admin</span>
+      </div>
+    </div>
+
+    <a href="#" style="display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; color: #18181B; border-radius: 10px; padding: 12px 14px; font-weight: 600; font-size: 14px; text-decoration: none">
+      <span style="display: flex; align-items: center; gap: 10px">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"></path><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg>
+        Ask HAIPA
+      </span>
+      <span style="font-size: 11px; color: #52525B; border: 1px solid #D4D4D8; border-radius: 6px; padding: 2px 6px">⌘J</span>
+    </a>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <a href="#" style="background: #2A2A2E; color: #FFFFFF; border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 600; text-decoration: none">Today</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A1A1AA; padding: 0 12px 6px">Clients</span>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Pipeline</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Contacts</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none; display: flex; justify-content: space-between">Inbox &amp; Live Chat <span style="background: #DC2626; color: #FFFFFF; font-size: 11px; font-weight: 600; border-radius: 10px; padding: 1px 7px">3</span></a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Tasks &amp; Calendar</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A1A1AA; padding: 0 12px 6px">Business</span>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Listings &amp; Showings</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Transactions &amp; Conditions</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Sold Listings</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Goals &amp; GCI</a>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #A1A1AA; padding: 0 12px 6px">Marketing</span>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Content Studio</a>
+      <span style="font-size: 12px; color: #A1A1AA; padding: 0 12px 4px 24px">Blog · Market Update · Video</span>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Ads</a>
+      <span style="font-size: 12px; color: #A1A1AA; padding: 0 12px 4px 24px">Google · Meta</span>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Google Business</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Analytics</a>
+    </div>
+
+    <div style="margin-top: auto; border-top: 1px solid #3F3F46; padding-top: 14px; display: flex; flex-direction: column; gap: 2px">
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Team</a>
+      <a href="#" style="color: #E4E4E7; padding: 9px 12px; font-size: 14px; border-radius: 8px; text-decoration: none">Settings &amp; Integrations</a>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px">
+        <div style="width: 32px; height: 32px; border-radius: 16px; background: #3F3F46; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">NS</div>
+        <div style="display: flex; flex-direction: column"><span style="font-size: 13px; color: #FFFFFF; font-weight: 600">Narges</span><span style="font-size: 12px; color: #A1A1AA">Solo · Pro plan</span></div>
+      </div>
+    </div>
+  </nav>
+
+  
+  <main style="flex: 999 1 560px; min-width: 0; padding: 28px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+    
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Good morning, Narges</h1>
+        <span style="font-size: 14px; color: #52525B">Friday, November 20 · 4 things need you today</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 10px; padding: 0 12px; height: 44px; width: 300px; box-sizing: border-box">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525B" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+          <span style="position: absolute; left: -9999px">Search</span>
+          <input type="text" placeholder="Search clients, listings, addresses…" style="border: 0; outline: none; font: inherit; font-size: 14px; flex: 1; background: transparent; color: #18181B">
+          <span style="font-size: 11px; color: #52525B; border: 1px solid #E4E4E7; border-radius: 6px; padding: 2px 6px">⌘K</span>
+        </label>
+        <div role="group" aria-label="View" style="display: flex; background: #E4E4E7; border-radius: 10px; padding: 4px; height: 44px; box-sizing: border-box">
+          <button type="button" style="border: 0; background: #FFFFFF; border-radius: 7px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; color: #18181B; box-shadow: 0 1px 2px rgba(0,0,0,0.08)">Me</button>
+          <button type="button" style="border: 0; background: transparent; border-radius: 7px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 500; color: #3F3F46">Team</button>
+        </div>
+        <button type="button" style="height: 44px; border: 1px solid #E4E4E7; background: #FFFFFF; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 14px; color: #18181B">Last 30 days ▾</button>
+        <button type="button" style="height: 44px; border: 0; background: #18181B; color: #FFFFFF; border-radius: 10px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600">+ New</button>
+      </div>
+    </div>
+
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px">
+      <div style="background: #18181B; color: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 12px; color: #D4D4D8; font-weight: 500">GCI this year</span>
+        <span style="font-size: 26px; font-weight: 700">$[YTD]</span>
+        <div style="height: 6px; background: #3F3F46; border-radius: 3px"><div style="width: 62%; height: 6px; background: #5EEAD4; border-radius: 3px"></div></div>
+        <span style="font-size: 12px; color: #D4D4D8">62% of $[GOAL] goal · on pace</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #52525B; font-weight: 500">New leads</span>
+        <span style="font-size: 26px; font-weight: 700">29</span>
+        <span style="font-size: 12px; color: #B45309; font-weight: 600">8 not contacted yet</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #52525B; font-weight: 500">Speed to lead</span>
+        <span style="font-size: 26px; font-weight: 700">24 h</span>
+        <span style="font-size: 12px; color: #52525B">Goal: under 5 min</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #52525B; font-weight: 500">Active buyers</span>
+        <span style="font-size: 26px; font-weight: 700">[#]</span>
+        <span style="font-size: 12px; color: #52525B">[#] added this month</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #52525B; font-weight: 500">Active listings</span>
+        <span style="font-size: 26px; font-weight: 700">[#]</span>
+        <span style="font-size: 12px; color: #52525B">[#] on market 30+ days</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: #52525B; font-weight: 500">Closing in 30 days</span>
+        <span style="font-size: 26px; font-weight: 700">[#]</span>
+        <span style="font-size: 12px; color: #52525B">$[VOLUME] volume</span>
+      </div>
+    </div>
+
+    
+    <div style="display: flex; flex-wrap: wrap; gap: 16px">
+      <section style="flex: 2 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700">Needs you today</h2>
+          <a href="#" style="font-size: 13px; font-weight: 600">See all tasks</a>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #F0F0EE">
+          <span style="width: 10px; height: 10px; border-radius: 5px; background: #DC2626; flex: none"></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">8 new leads haven't been contacted</span><span style="font-size: 13px; color: #52525B">Oldest waiting 3 days · from website, HAI chat and home evaluation</span></div>
+          <button type="button" style="height: 40px; border: 0; background: #18181B; color: #FFFFFF; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600">Start call list</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #F0F0EE">
+          <span style="width: 10px; height: 10px; border-radius: 5px; background: #D97706; flex: none"></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Financing condition due tomorrow — Client 3</span><span style="font-size: 13px; color: #52525B">Check with lender, send waiver or amendment</span></div>
+          <button type="button" style="height: 40px; border: 1px solid #D4D4D8; background: #FFFFFF; color: #18181B; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600">Open deal</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #F0F0EE">
+          <span style="width: 10px; height: 10px; border-radius: 5px; background: #D97706; flex: none"></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Seller lead opened your email twice — Seller, Maplecrest Ave</span><span style="font-size: 13px; color: #52525B">Hot signal · suggest a call today</span></div>
+          <button type="button" style="height: 40px; border: 1px solid #D4D4D8; background: #FFFFFF; color: #18181B; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600">Call</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #F0F0EE">
+          <span style="width: 10px; height: 10px; border-radius: 5px; background: #0F766E; flex: none"></span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Send weekly showing report to 2 sellers</span><span style="font-size: 13px; color: #52525B">HAIPA drafted both · review and send</span></div>
+          <button type="button" style="height: 40px; border: 1px solid #D4D4D8; background: #FFFFFF; color: #18181B; border-radius: 8px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600">Review drafts</button>
+        </div>
+      </section>
+
+      <section style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700">Today's schedule</h2>
+          <a href="#" style="font-size: 13px; font-weight: 600">Calendar</a>
+        </div>
+        <div style="display: flex; gap: 14px; padding: 11px 0; border-top: 1px solid #F0F0EE"><span style="width: 64px; font-size: 13px; font-weight: 600; color: #3F3F46">10:00</span><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Showing — Client 2</span><span style="font-size: 13px; color: #52525B">[Address] · Kanata</span></div></div>
+        <div style="display: flex; gap: 14px; padding: 11px 0; border-top: 1px solid #F0F0EE"><span style="width: 64px; font-size: 13px; font-weight: 600; color: #3F3F46">1:30</span><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Listing appointment</span><span style="font-size: 13px; color: #52525B">CMA ready · [Address]</span></div></div>
+        <div style="display: flex; gap: 14px; padding: 11px 0; border-top: 1px solid #F0F0EE"><span style="width: 64px; font-size: 13px; font-weight: 600; color: #3F3F46">4:00</span><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Home inspection</span><span style="font-size: 13px; color: #52525B">Client 5 · conditional</span></div></div>
+        <div style="display: flex; gap: 14px; padding: 11px 0; border-top: 1px solid #F0F0EE"><span style="width: 64px; font-size: 13px; font-weight: 600; color: #3F3F46">7:00</span><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Farsi buyer seminar prep</span><span style="font-size: 13px; color: #52525B">Nov 26 · [#] registered</span></div></div>
+      </section>
+    </div>
+
+    
+    <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Pipeline</h2>
+        <a href="#" style="font-size: 13px; font-weight: 600">Open board</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px">
+        <a href="#" style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #52525B; font-weight: 500">New lead</span><span style="font-size: 22px; font-weight: 700">29</span></a>
+        <a href="#" style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #52525B; font-weight: 500">Contacted</span><span style="font-size: 22px; font-weight: 700">[#]</span></a>
+        <a href="#" style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #52525B; font-weight: 500">Appointment set</span><span style="font-size: 22px; font-weight: 700">3</span></a>
+        <a href="#" style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #52525B; font-weight: 500">Active client</span><span style="font-size: 22px; font-weight: 700">[#]</span></a>
+        <a href="#" style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #52525B; font-weight: 500">Conditional</span><span style="font-size: 22px; font-weight: 700">[#]</span></a>
+        <a href="#" style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #52525B; font-weight: 500">Firm</span><span style="font-size: 22px; font-weight: 700">[#]</span></a>
+        <a href="#" style="background: #E6F2F0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #18181B; text-decoration: none"><span style="font-size: 12px; color: #0F5F59; font-weight: 600">Closed 2026</span><span style="font-size: 22px; font-weight: 700">[#]</span></a>
+      </div>
+    </section>
+
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+      <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px"><h2 style="margin: 0; font-size: 16px; font-weight: 700">Active buyers</h2><a href="#" style="font-size: 13px; font-weight: 600">All</a></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Client 1</span><span style="color: #52525B">Pre-approved · Barrhaven</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Client 2</span><span style="color: #52525B">Showing today</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Client 4</span><span style="color: #B45309; font-weight: 600">No touch 14 days</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Client 6</span><span style="color: #52525B">Needs pre-approval</span></div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px"><h2 style="margin: 0; font-size: 16px; font-weight: 700">Active listings</h2><a href="#" style="font-size: 13px; font-weight: 600">All</a></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Listing 1</span><span style="color: #52525B">12 days · 9 showings</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Listing 2</span><span style="color: #B45309; font-weight: 600">34 days · price review</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Listing 3</span><span style="color: #52525B">Coming soon</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Listing 4</span><span style="color: #52525B">Open house Sat</span></div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px"><h2 style="margin: 0; font-size: 16px; font-weight: 700">Closing soon</h2><a href="#" style="font-size: 13px; font-weight: 600">Transactions</a></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Nov 27 · Client 3</span><span style="color: #52525B">Lawyer docs sent</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Dec 1 · Client 5</span><span style="color: #B45309; font-weight: 600">Inspection pending</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Dec 15 · Client 7</span><span style="color: #52525B">Firm</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid #F0F0EE; font-size: 14px"><span style="font-weight: 600">Jan 8 · Client 8</span><span style="color: #52525B">Firm</span></div>
+      </section>
+    </div>
+
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+      <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Website lead engine</h2>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 700">[#]</span><span style="font-size: 12px; color: #52525B">HAI chats</span></div>
+          <div style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 700">[#]</span><span style="font-size: 12px; color: #52525B">Home evaluations</span></div>
+          <div style="background: #F4F4F2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; font-weight: 700">[#]</span><span style="font-size: 12px; color: #52525B">Mortgage calc</span></div>
+        </div>
+        <span style="font-size: 13px; color: #52525B">Top source this month: <strong style="color: #18181B">Home evaluation</strong> · <a href="#">Lead sources report</a></span>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Marketing this week</h2>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Blog posts</span><span style="font-weight: 600">2 of 4</span></div>
+        <div style="height: 6px; background: #E4E4E7; border-radius: 3px"><div style="width: 50%; height: 6px; background: #0F766E; border-radius: 3px"></div></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>December market update</span><span style="font-weight: 600; color: #B45309">Draft</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px"><span>Ads spend (Google + Meta)</span><span style="font-weight: 600">$[SPEND] · [#] leads</span></div>
+      </section>
+      <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700">Stay in touch</h2>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-top: 1px solid #F0F0EE"><span>Home anniversaries this month</span><span style="font-weight: 600">[#]</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-top: 1px solid #F0F0EE"><span>Birthdays this week</span><span style="font-weight: 600">[#]</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 6px 0; border-top: 1px solid #F0F0EE"><span>Past clients not touched in 90 days</span><span style="font-weight: 600; color: #B45309">[#]</span></div>
+        <a href="#" style="font-size: 13px; font-weight: 600">Send a check-in with HAIPA</a>
+      </section>
+    </div>
+  </main>
+</div></div>
+  </div>
+  <p class="meta" style="margin-top:10px">Bracketed values such as [#] are placeholders for real data; client and listing names are sample data.</p>
+
+  <div class="notes">
+    <div class="card"><h3>Sidebar</h3><dl>
+      <dt>Ask HAIPA</dt><dd>Opens the AI assistant from anywhere: draft emails, summarize a client, find anything.</dd>
+      <dt>Clients</dt><dd>A heading, not a page. Groups everything about people: Pipeline, Contacts, Inbox &amp; Live Chat, Tasks &amp; Calendar.</dd>
+      <dt>Pipeline</dt><dd>Contacts sorted by stage, to see where each deal stands.</dd>
+      <dt>Contacts</dt><dd>Everyone in the database: leads, clients, past clients, subscribers, lenders, lawyers.</dd>
+      <dt>Inbox &amp; Live Chat</dt><dd>Email, website chat and texts in one place.</dd>
+      <dt>Tasks &amp; Calendar</dt><dd>To-dos and appointments together.</dd>
+      <dt>Business</dt><dd>Heading for the deal side of the work.</dd>
+      <dt>Listings &amp; Showings</dt><dd>Properties for sale, showing bookings and feedback.</dd>
+      <dt>Transactions &amp; Conditions</dt><dd>Accepted offers from conditional to closing, with financing, inspection and closing deadlines.</dd>
+      <dt>Sold Listings</dt><dd>Closed sales, used for marketing and proof of results.</dd>
+      <dt>Goals &amp; GCI</dt><dd>The yearly income target and progress toward it.</dd>
+      <dt>Marketing</dt><dd>Content Studio (Blog, Market Update, Video), Ads (Google, Meta), Google Business, Analytics.</dd>
+      <dt>Team</dt><dd>Add agents and manage what they can see.</dd>
+      <dt>Settings &amp; Integrations</dt><dd>Account details and connected tools.</dd>
+    </dl></div>
+
+    <div class="card"><h3>Top bar and number cards</h3><dl>
+      <dt>Search</dt><dd>Find any client, listing or address (⌘K).</dd>
+      <dt>Me / Team</dt><dd>Switch between your own numbers and the whole team's.</dd>
+      <dt>Date filter</dt><dd>Changes the period the numbers cover.</dd>
+      <dt>+ New</dt><dd>Quick-add a contact, task, showing or deal.</dd>
+      <dt>GCI this year</dt><dd>Gross commission income earned so far, against the goal.</dd>
+      <dt>New leads</dt><dd>Leads that came in this period; "not contacted yet" counts those nobody has replied to.</dd>
+      <dt>Speed to lead</dt><dd>Average time from a lead arriving to the first reply.</dd>
+      <dt>Active buyers</dt><dd>Buyers currently being worked with.</dd>
+      <dt>Active listings</dt><dd>Properties for sale now; "30+ days" flags slow ones.</dd>
+      <dt>Closing in 30 days</dt><dd>Upcoming closings and their total sale value.</dd>
+    </dl></div>
+
+    <div class="card"><h3>Main sections</h3><dl>
+      <dt>Needs you today</dt><dd>Urgent actions, ranked, each with a button. Red = overdue, orange = due soon, teal = routine.</dd>
+      <dt>Today's schedule</dt><dd>Today's appointments in order.</dd>
+      <dt>Pipeline</dt><dd>How many people are at each stage: New lead (no contact yet) → Contacted (no meeting booked) → Appointment set → Active client (agreement signed) → Conditional (offer accepted, conditions open) → Firm (conditions removed) → Closed this year.</dd>
+      <dt>Active buyers / listings / Closing soon</dt><dd>The top names from those stages and what each needs next.</dd>
+      <dt>Website lead engine</dt><dd>Leads each website tool produced: HAI chats, home evaluations, mortgage calculator.</dd>
+      <dt>Marketing this week</dt><dd>Blog posts against the weekly goal, newsletter status, ad spend against leads.</dd>
+      <dt>Stay in touch</dt><dd>Past clients to reach out to: home anniversaries, birthdays, anyone not contacted in 90 days.</dd>
+    </dl></div>
+  </div>
+</section>
+
+<section class="band" id="team" style="padding-top:0">
+  <h2>Screen 2: Team view, for a team lead</h2>
+  <p>Opens when a team lead switches the toggle from "Me" to "Team". It answers: is every lead covered, who needs help, and what needs my approval?</p>
+  <div class="frame" role="img" aria-label="Mockup of the Team view dashboard">
+    <div class="chrome"><i></i><i></i><i></i><span>admin.ottawaidealhomes.ca/today?view=team</span></div>
+    <div class="mock"><div style="font-family: Inter, system-ui, sans-serif; color: #18181B; background: #F4F4F2; padding: 28px 36px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Team overview</h1>
+      <span style="font-size: 14px; color: #52525B">Shown when a team lead switches the toggle to “Team”</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+      <div role="group" aria-label="View" style="display: flex; background: #E4E4E7; border-radius: 10px; padding: 4px; height: 44px; box-sizing: border-box">
+        <button type="button" style="border: 0; background: transparent; border-radius: 7px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 500; color: #3F3F46">Me</button>
+        <button type="button" style="border: 0; background: #FFFFFF; border-radius: 7px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 600; color: #18181B; box-shadow: 0 1px 2px rgba(0,0,0,0.08)">Team</button>
+      </div>
+      <button type="button" style="height: 44px; border: 1px solid #E4E4E7; background: #FFFFFF; border-radius: 10px; padding: 0 14px; font: inherit; font-size: 14px; color: #18181B">This quarter ▾</button>
+      <button type="button" style="height: 44px; border: 0; background: #18181B; color: #FFFFFF; border-radius: 10px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600">Invite agent</button>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px">
+    <div style="background: #18181B; color: #FFFFFF; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; color: #D4D4D8; font-weight: 500">Team GCI vs goal</span>
+      <span style="font-size: 26px; font-weight: 700">$[TEAM YTD]</span>
+      <div style="height: 6px; background: #3F3F46; border-radius: 3px"><div style="width: 55%; height: 6px; background: #5EEAD4; border-radius: 3px"></div></div>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #52525B; font-weight: 500">Unassigned leads</span>
+      <span style="font-size: 26px; font-weight: 700; color: #B91C1C">[#]</span>
+      <a href="#" style="font-size: 13px; font-weight: 600">Assign now</a>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #52525B; font-weight: 500">Team speed to lead</span>
+      <span style="font-size: 26px; font-weight: 700">[TIME]</span>
+      <span style="font-size: 12px; color: #52525B">Median, first reply</span>
+    </div>
+    <div style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; color: #52525B; font-weight: 500">Deals closing in 30 days</span>
+      <span style="font-size: 26px; font-weight: 700">[#]</span>
+      <span style="font-size: 12px; color: #52525B">$[VOLUME] volume</span>
+    </div>
+  </div>
+
+  <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Agent performance</h2>
+      <a href="#" style="font-size: 13px; font-weight: 600">Full report</a>
+    </div>
+    <div style="overflow-x: auto">
+      <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+        <thead>
+          <tr style="text-align: left; color: #52525B; font-size: 12px">
+            <th style="padding: 10px 8px; font-weight: 600">Agent</th>
+            <th style="padding: 10px 8px; font-weight: 600">New leads</th>
+            <th style="padding: 10px 8px; font-weight: 600">Not contacted</th>
+            <th style="padding: 10px 8px; font-weight: 600">Speed to lead</th>
+            <th style="padding: 10px 8px; font-weight: 600">Appointments</th>
+            <th style="padding: 10px 8px; font-weight: 600">Under contract</th>
+            <th style="padding: 10px 8px; font-weight: 600">GCI vs goal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-top: 1px solid #F0F0EE"><td style="padding: 12px 8px; font-weight: 600">Agent 1</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[TIME]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px"><div style="height: 6px; width: 120px; background: #E4E4E7; border-radius: 3px"><div style="width: 80%; height: 6px; background: #0F766E; border-radius: 3px"></div></div></td></tr>
+          <tr style="border-top: 1px solid #F0F0EE"><td style="padding: 12px 8px; font-weight: 600">Agent 2</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px; color: #B45309; font-weight: 600">[#]</td><td style="padding: 12px 8px">[TIME]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px"><div style="height: 6px; width: 120px; background: #E4E4E7; border-radius: 3px"><div style="width: 45%; height: 6px; background: #0F766E; border-radius: 3px"></div></div></td></tr>
+          <tr style="border-top: 1px solid #F0F0EE"><td style="padding: 12px 8px; font-weight: 600">Agent 3</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[TIME]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px">[#]</td><td style="padding: 12px 8px"><div style="height: 6px; width: 120px; background: #E4E4E7; border-radius: 3px"><div style="width: 62%; height: 6px; background: #0F766E; border-radius: 3px"></div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+    <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Lead routing</h2>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Website / HAI chat</span><span style="font-weight: 600">Round robin</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Home evaluation (sellers)</span><span style="font-weight: 600">Listing agent</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Farsi-speaking leads</span><span style="font-weight: 600">Narges</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>No reply in 15 min</span><span style="font-weight: 600">Reassign + alert lead</span></div>
+      <a href="#" style="font-size: 13px; font-weight: 600">Edit rules</a>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #E4E4E7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700">Needs the team lead</h2>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Deals missing documents (compliance)</span><span style="font-weight: 600; color: #B45309">[#]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Conditions expiring in 48 h</span><span style="font-weight: 600; color: #B45309">[#]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Listings over 30 days, no price review</span><span style="font-weight: 600">[#]</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-top: 1px solid #F0F0EE"><span>Commission splits to approve</span><span style="font-weight: 600">[#]</span></div>
+    </section>
+  </div>
+</div></div>
+  </div>
+
+  <div class="notes">
+    <div class="card"><h3>Number cards</h3><dl>
+      <dt>Team GCI vs goal</dt><dd>The whole team's commission income against the team target.</dd>
+      <dt>Unassigned leads</dt><dd>Leads not yet given to an agent. Should be zero.</dd>
+      <dt>Team speed to lead</dt><dd>The team's typical time to first reply.</dd>
+      <dt>Deals closing in 30 days</dt><dd>All upcoming closings across the team.</dd>
+    </dl></div>
+    <div class="card"><h3>Agent performance table</h3><dl>
+      <dt>New leads</dt><dd>Leads each agent received.</dd>
+      <dt>Not contacted</dt><dd>That agent's leads with no reply yet.</dd>
+      <dt>Speed to lead</dt><dd>That agent's typical reply time.</dd>
+      <dt>Appointments</dt><dd>Meetings that agent has booked.</dd>
+      <dt>Under contract</dt><dd>That agent's deals that are conditional or firm.</dd>
+      <dt>GCI vs goal</dt><dd>Progress toward that agent's yearly income target.</dd>
+    </dl></div>
+    <div class="card"><h3>Routing and approvals</h3><dl>
+      <dt>Lead routing</dt><dd>Rules for who gets each new lead: round robin (shared in turn), seller leads to the listing agent, by language (e.g. Farsi-speaking leads to Narges), and reassign if nobody replies within the set time.</dd>
+      <dt>Missing documents</dt><dd>Deals without required paperwork: a compliance risk.</dd>
+      <dt>Conditions expiring in 48 h</dt><dd>Deadlines the team lead may need to step in on.</dd>
+      <dt>Listings over 30 days, no price review</dt><dd>Slow listings that need a pricing conversation.</dd>
+      <dt>Commission splits to approve</dt><dd>Each agent's share of a closed deal, awaiting sign-off.</dd>
+    </dl></div>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

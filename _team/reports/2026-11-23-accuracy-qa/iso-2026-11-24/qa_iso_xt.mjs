@@ -1,0 +1,13 @@
+import { execFileSync } from "child_process"; import path from "path";
+const APP = "http://127.0.0.1:8797", H = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+execFileSync(process.execPath, [path.join(H, "scripts/local_db.mjs"), "code", "journey-test@nrgtech.ca", "789789"]);
+const v = await fetch(APP + "/api/auth/verify", { method: "POST", headers: { "content-type": "application/json", origin: APP }, body: JSON.stringify({ email: "journey-test@nrgtech.ca", code: "789789" }) });
+const A = (v.headers.get("set-cookie") || "").split(";")[0];
+const k = await (await fetch(APP + "/api/setup/website", { method: "POST", headers: { "content-type": "application/json", origin: APP, cookie: A }, body: JSON.stringify({ label: "qa-site-2" }) })).json();
+const KEY = k.key; const B = async (p) => { const r = await fetch(APP + p, { headers: { Authorization: "Bearer " + KEY } }); const t = await r.text(); return r.status + " " + t.slice(0, 220); };
+console.log("conns:", execFileSync(process.execPath, [path.join(H, "scripts/local_db.mjs"), "sql", "SELECT id, tenant_id, status FROM ag_connections WHERE kind='website'"], { encoding: "utf8" }).replace(/\s+/g, " "));
+console.log("tenant A key -> tenant B doc 6 file:", await B("/api/leads/documents/6/file"));
+console.log("tenant A key -> list address 18 Elm Street:", await B("/api/leads/documents?address=18%20Elm%20Street"));
+console.log("tenant A key -> list email of tenant B staff:", await B("/api/leads/documents?email=qa-tenant-b%40nrgtech.ca"));
+console.log("tenant A key -> file id 999999:", await B("/api/leads/documents/999999/file"));
+console.log("tenant A key -> file id abc:", await B("/api/leads/documents/abc/file"));

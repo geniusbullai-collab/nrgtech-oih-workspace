@@ -87,7 +87,7 @@ function offerPromptText(seg) {
   out.push("SERVICES (solo price/mo; team 2x, brokerage 4x):");
   OFFER_2027.services.forEach(function(sv) { out.push("- " + sv.name + " [" + sv.id + "] " + offerMoney(sv.monthly) + ": " + sv.includes + (sv.includedWithAgent ? " (included with the AI Agent)" : "") + (sv.includedWithWebsiteOrCrm ? " (free with any website or CRM plan)" : "")); });
   out.push("");
-  out.push("TERMS: 12-month minimum on monthly website, branding and CRM plans (annual already meets it); AI Agent and marketing month to month; 14-day free trial of the AI Agent, no card; founding-member offer: first 20 solo agents keep $49.99 for life. Pass-through at cost: " + OFFER_2027.passThrough.join(", ") + ".");
+  out.push("TERMS: 12-month minimum on monthly website, branding and CRM plans (annual already meets it); AI Agent and marketing month to month; 14-day free trial of the AI Agent, no card; founding-member offer: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed. Pass-through at cost: " + OFFER_2027.passThrough.join(", ") + ".");
   return out.join("\n");
 }
 

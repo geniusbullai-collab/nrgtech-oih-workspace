@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>VOW hygiene wireframes</title>
+<style>
+:root{--ink:#1d1d1f;--slate:#6e6e73;--fog:#f5f5f7;--hair:#d2d2d7;--line:#ebebed;--amber:#8a6100;--red:#b3261e;--white:#fff;
+--font:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--white);color:var(--ink);font:15px/1.45 var(--font);overflow-x:hidden}
+.wrap{max-width:1320px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;margin:0 0 8px;font-weight:600}
+.lede{color:var(--slate);margin:0 0 8px;max-width:760px}
+.tag{display:inline-block;background:var(--fog);border:1px solid var(--line);border-radius:980px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:.04em;margin:0 6px 6px 0}
+.grid{display:flex;flex-wrap:wrap;gap:36px 32px;margin-top:28px;align-items:flex-start}
+figure{margin:0;width:min(390px,100%);flex:0 0 auto}
+figcaption{font-size:13px;color:var(--slate);margin:10px 4px 0}
+figcaption b{color:var(--ink);display:block;font-size:14px;margin-bottom:2px}
+.ph{border:1px solid var(--hair);border-radius:28px;overflow:hidden;background:var(--fog);box-shadow:0 18px 44px rgba(0,0,0,.07)}
+.bar{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:600;font-size:15px}
+.bar .pill{background:#fff;color:var(--ink);border-radius:980px;padding:5px 12px;font-size:13px}
+.pub{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;font-weight:700;font-size:18px}
+.body{padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.ch h2{font-size:17px;margin:0;font-weight:600}
+.ch a{font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line)}
+.row .l{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{color:var(--slate);font-size:14px;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.amber{color:var(--amber)!important;font-weight:600}
+.inkw{color:var(--ink)!important;font-weight:600}
+.done{color:var(--slate)!important}
+.more{display:flex;justify-content:center;min-height:44px;align-items:center;border-top:1px solid var(--line);font-size:14px}
+a.lk{color:var(--ink);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px;font-weight:600}
+a.lk::after{content:" \2197";font-size:.8em;color:var(--slate)}
+.mls{font-size:12px;color:var(--slate)}
+.comp{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.use{flex:0 0 44px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--slate);border-radius:10px;background:var(--fog)}
+.box{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:var(--ink)}
+.box.off{background:#fff}
+.cm{min-width:0;font-size:13px}
+.cm p{margin:2px 0}
+.cm .s{color:var(--slate)}
+.badge{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--hair);border-radius:980px;padding:0 8px;color:var(--slate)}
+.off .cm{color:var(--slate)}
+.modal{background:#fff;margin:12px;border-radius:18px;padding:20px 18px 22px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--slate)}
+.eyebrow{font-size:12px;letter-spacing:.06em;font-weight:600;color:var(--slate);margin:0 0 6px}
+.modal h3{font-size:21px;margin:0 0 8px;letter-spacing:-.01em}
+.modal p{margin:0 0 14px;color:var(--slate)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:980px;font-weight:600;font-size:15px;margin-bottom:10px}
+.btn.p{background:var(--ink);color:#fff}
+.btn.s{border:1px solid var(--ink);color:var(--ink);background:#fff}
+.small{font-size:13px;color:var(--slate);text-align:center}
+.photo{height:150px;border-radius:12px;background:linear-gradient(135deg,#e9e9ec,#dcdce0);margin-bottom:12px;position:relative}
+.sold{position:absolute;left:10px;top:10px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;border-radius:980px;padding:2px 10px}
+.price{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--slate);font-size:13.5px;margin:2px 0 10px}
+.icon{width:56px;height:56px;margin:4px 0 10px}
+.tabs{display:flex;background:var(--fog);border-radius:980px;padding:4px;margin:12px 0}
+.tabs span{flex:1;text-align:center;padding:9px 0;border-radius:980px;font-size:14px;font-weight:600;color:var(--slate)}
+.tabs span.on{background:var(--ink);color:#fff}
+.ctx{background:var(--fog);border-radius:12px;padding:10px 12px;font-size:13.5px}
+label.f{display:block;font-size:11.5px;font-weight:600;color:var(--slate);letter-spacing:.04em;margin:14px 0 5px}
+.in{border:1px solid var(--hair);border-radius:12px;min-height:46px;padding:12px 14px;font-size:16px;background:#fff;color:var(--ink)}
+.in.ph2{color:#a1a1a6}
+.hint{font-size:12.5px;color:var(--slate);margin-top:5px}
+.sugg{border:1px solid var(--line);border-radius:12px;margin-top:6px;background:#fff}
+.sugg div{min-height:44px;display:flex;align-items:center;padding:0 14px;border-top:1px solid var(--line);font-size:14px}
+.sugg div:first-child{border-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--hair);border-radius:980px;font-size:14px;background:#fff}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sheethead{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:17px}
+.sheetfoot{background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center}
+.sheetfoot .btn{flex:1;margin:0}
+.tb{display:inline-flex;min-height:44px;align-items:center;font-size:14px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--hair);margin-right:16px}
+.need{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.dot{flex:0 0 8px;height:8px;border-radius:50%;margin-top:7px}
+.dot.r{background:var(--red)}.dot.a{background:#c9820a}.dot.g{background:#a1a1a6}
+.need b{display:block;font-size:15px}
+.need .m{font-size:13px;color:var(--slate)}
+.tone{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
+.tone.r{color:var(--red)}.tone.a{color:var(--amber)}.tone.g{color:var(--slate)}
+.need .btn{min-height:44px;margin:10px 0 0;font-size:14px}
+.n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin-right:6px}
+.sk{height:12px;border-radius:6px;background:#ececef;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">OIH · VOW HYGIENE · UX WIREFRAMES · 2026-11-29</p>
+  <h1>Email verification before sold data</h1>
+  <p class="lede">Phone states at 390 px. Structure only; every word is a placeholder for Content (keys in <code>ux/2026-11-29-vow-hygiene-spec.md</code>). Gate order: signed in → email confirmed → password under 90 days.</p>
+  <span class="tag">SAMPLE DATA</span><span class="tag">OIH KIT</span><span class="tag">390 PX</span>
+  <div class="grid">
+<figure><div class="ph"><div class="pub">H</div><div class="body" style="background:#fff;padding-bottom:40px"><p class="eyebrow" style="text-align:center">VERIFIED SOLD PRICES</p><h3 style="text-align:center;font-size:24px;margin:0 0 14px">Check your inbox</h3><p style="color:var(--slate);text-align:center;margin:0 0 6px">We sent a link to <b style="color:var(--ink)">r•••@nrgtech.ca</b>. Open it on any device to unlock sold prices.</p><p class="small" style="margin:0 0 18px">Not there after a few minutes? Check junk or spam.</p><div class="btn s">Send again in 42s</div><p class="small"><span class="tb" style="margin:0">Wrong email? Change it</span></p><p class="small"><span class="tb" style="margin:0">Continue browsing</span></p></div></div><figcaption><b>V2 · Check your inbox (after sign-up)</b>Replaces the 1.4 s auto-redirect. Re-checks on return to the tab and every 10 s; auto-continues once confirmed. Resend has a 60 s countdown.</figcaption></figure>
+<figure><div class="ph"><div class="pub">H</div><div style="background:rgba(0,0,0,.35);padding:40px 0 120px"><div class="modal"><span class="x">×</span><p class="eyebrow">ONE MORE STEP</p><h3>Confirm your email to see sold prices</h3><p>Board rules ask us to confirm your email once. We’ll send a link to r•••@nrgtech.ca.</p><div class="btn p">Send the link</div><p class="small"><span class="tb" style="margin:0">Not your email? Change it</span></p></div></div></div><figcaption><b>V3 · Confirm-email card in the listing popup</b>Signed in but unverified, sold record. Same shell as the phase A sign-in card; no photo, address or facts. Send turns the card into the V2 state in place.</figcaption></figure>
+<figure><div class="ph"><div class="pub">H</div><div class="body" style="background:#fff"><div class="chips" style="margin-bottom:12px"><span class="chip on">See what sold</span><span class="chip">Kanata</span><span class="chip">Detached</span></div><div class="card" style="background:var(--fog);border:0"><p class="eyebrow">ONE MORE STEP</p><h3 style="margin:0 0 8px;font-size:19px">Confirm your email to see sold prices</h3><p class="hint" style="margin:0 0 14px;font-size:14px">We’ll send a link to r•••@nrgtech.ca.</p><div class="btn p">Send the link</div><p class="small" style="margin:0"><span class="tb" style="margin:0">Not your email? Change it</span></p></div></div></div><figcaption><b>V3 · /search “See what sold”, unverified</b>The card replaces the results grid; the filters stay usable. When the account is verified the search re-runs on its own.</figcaption></figure>
+<figure><div class="ph"><div class="pub">H</div><div class="body"><div class="card" style="border-color:var(--ink)"><b>Confirm your email to unlock sold prices and open your reports.</b><div class="btn p" style="margin:12px 0 0">Send the link</div></div><div class="card"><div class="ch"><h2>Reports</h2></div><div class="row"><span class="l">Home Evaluation · 12 Example Dr</span><span class="r">🔒 After you confirm</span></div><div class="row"><span class="l">Pre-approval estimate</span><span class="r inkw" style="font-weight:400">Open</span></div></div></div></div><figcaption><b>V3 · Client Portal, unverified</b>A banner until verified. Reports built on sold comparables are locked rows; pre-approval results and activity stay open.</figcaption></figure>
+<figure><div class="ph"><div class="pub">H</div><div class="body" style="background:#fff"><div class="card"><svg class="icon" viewBox="0 0 56 56" fill="none" stroke="#1d1d1f" stroke-width="2.5" aria-hidden="true"><circle cx="28" cy="28" r="22"/><path d="m18 29 7 7 13-15"/></svg><h3 style="margin:0 0 6px;font-size:20px">Email confirmed</h3><p class="hint" style="font-size:14px;margin:0 0 12px">Sold prices are unlocked. Taking you back…</p><span class="tb" style="margin:0">Continue</span></div><div class="card"><h3 style="margin:0 0 6px;font-size:20px">This link has expired</h3><p class="hint" style="font-size:14px;margin:0 0 12px">Links work for 48 hours. We can send you a new one.</p><div class="btn p" style="margin:0">Send a new link</div></div></div></div><figcaption><b>V5 · Link states</b>Valid → confirmed, signed in on this device, continue after 1.4 s. Expired or used → one button that sends a new link (after sign-in if there is no session).</figcaption></figure>
+<figure><div class="ph"><div class="sheethead"><span>Change your email</span><span class="x" style="position:static">×</span></div><div class="body" style="background:#fff;padding-bottom:30px"><p style="margin:0 0 4px">Is <b>rooz@nrgtech.cs</b> right?</p><label class="f">CORRECT EMAIL</label><div class="in">rooz@nrgtech.ca</div><div class="btn p" style="margin-top:16px">Send the link to this address</div><p class="small"><span class="tb" style="margin:0">Cancel</span></p></div></div><figcaption><b>V6 · Change a mistyped email (unverified only)</b>The full address is shown so a typo is easy to spot. The lead’s inquiries follow the correction, and Narges sees it in the activity log.</figcaption></figure>
+<figure><div class="ph"><div class="pub">H</div><div class="body" style="background:#fff;padding-bottom:30px"><h3 style="font-size:21px;margin:0 0 6px">Refresh your password</h3><label class="f">CURRENT PASSWORD</label><div class="in">••••••••</div><label class="f">NEW PASSWORD</label><div class="in" style="border-color:var(--red)"></div><p class="hint" style="color:var(--red)">Choose a new password. It can’t be the same as your current one.</p><div class="btn p" style="margin-top:14px">Save new password</div></div></div><figcaption><b>§4 · Same password rejected</b>Inline under the new-password field; the field is cleared and refocused; nothing changes and a reset token isn’t used up.</figcaption></figure>
+<figure><div class="ph"><div class="pub">H</div><div class="body" style="background:#fff"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>24 sold homes</b><span class="badge" style="font-size:12px;padding:2px 10px">Signed in as admin</span></div><div class="card"><div class="photo" style="height:110px"><span class="sold">Sold</span></div><div class="price" style="font-size:20px">Sold $1,200,000</div><div class="mls">825 Killeen Ave · MLS® X0000101</div></div></div></div><figcaption><b>§5 · Admin session on sold search</b>Narges, with no VOW account: the admin session unlocks sold results, with a grey pill so she knows a client on another device won’t see the same.</figcaption></figure>
+  </div>
+</div>
+</body>
+</html>

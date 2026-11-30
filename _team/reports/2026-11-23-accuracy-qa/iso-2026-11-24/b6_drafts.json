@@ -1,0 +1,26 @@
+{
+ "a_link_in_body": {
+  "ok": true,
+  "shown_to_agent": true,
+  "attached": [
+   "CMA-251-Tofino-Private-Ottawa-ON.pdf"
+  ],
+  "reply_rule": "The draft is on screen as a card; the card shows what is attached. Reply in one short sentence; do not repeat or quote any of the draft text."
+ },
+ "b_attach_ids": {
+  "ok": true,
+  "shown_to_agent": true,
+  "attached": [
+   "CMA-251-Tofino-Private-Ottawa-ON.pdf"
+  ],
+  "reply_rule": "The draft is on screen as a card; the card shows what is attached. Reply in one short sentence; do not repeat or quote any of the draft text."
+ },
+ "c_reply_attach": {
+  "ok": true,
+  "shown_to_agent": true,
+  "attached": [
+   "CMA-251-Tofino-Private-Ottawa-ON.pdf"
+  ],
+  "reply_rule": "The draft is on screen as a card; the card shows what is attached. Reply in one short sentence; do not repeat or quote any of the draft text."
+ }
+}

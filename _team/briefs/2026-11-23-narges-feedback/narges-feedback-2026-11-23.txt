@@ -1,0 +1,109 @@
+
+===== PAGE 1 =====
+Hi Roozbeh jan,
+Here's everything I ran into with NRG Agent this week. Lets review them tomorrow and
+prioritize everything together.
+Bugs
+1. CMA for 251 Tofino Private is wrong. It used Orleans instead of Bridlewood and
+missed a house that already sold on the same street. I also ran it twice a few minutes
+apart and got very different numbers (median $638K vs $739K).
+2. Sold count says zero. I asked how many new listings and sales were on MLS today.
+New listings was right (56+), but it said no sales. MLS Market Watch showed 28 sold
+and 23 sold conditional in the last 24 hours.
+NRG Agent – Issues & Questions for Review
+Page 1 of 7
+
+[1 image(s) on page 1]
+
+===== PAGE 2 =====
+NRG Agent – Issues & Questions for Review
+Page 2 of 7
+
+[2 image(s) on page 2]
+
+===== PAGE 3 =====
+3. Comparison PDF is empty. I asked it to compare 108 Escarpment, 123 Meadowbreeze
+and 364 Andalusian. The PDF came out but every field just says [confirm], even
+though the agent showed two of those listings with prices in the same chat.
+4. CMA error Monday night. I asked it to generate the CMA for 251 Tofino Private and it
+gave an error. It generated the next day (with the wrong values above). The chat also
+showed a block of raw code instead of the Open/Download card, while saying the card
+was there.
+NRG Agent – Issues & Questions for Review
+Page 3 of 7
+
+[1 image(s) on page 3]
+
+===== PAGE 4 =====
+5. CMA missing from the admin panel. I can't see the 251 Tofino Private CMA there.
+6. No attachment on the CMA email. I re-did Bill Mayer's CMA and replied through the
+agent, but the email only had a link to the PDF, no attachment.
+7. No reset password option. On the website's sign-in for sold prices I got "Email or
+password is incorrect" and there's no way to reset it.
+NRG Agent – Issues & Questions for Review
+Page 4 of 7
+
+[1 image(s) on page 4]
+
+===== PAGE 5 =====
+8. Can't close PDFs. After opening a PDF on my phone there's no close button, so I have
+to close the whole app.
+9. NRG Agent app doesn't refresh by itself. I have to close the app and reopen it to see
+updates.
+10. No archive option for unread emails. I can't archive unread emails without opening
+each one.
+Features to add
+1. When a ShowingTime feedback request comes in, auto-write a personalized email to
+the agent who did the showing, 2 hours after the showing
+NRG Agent – Issues & Questions for Review
+Page 5 of 7
+
+[1 image(s) on page 5]
+
+===== PAGE 6 =====
+2. Weekly report for seller clients. Generate a weekly report for each seller client
+showing the number of showings (and showing feedback), a market update for their
+area, and other useful info like new competing listings and recent sales nearby.
+3. Forms and offers section in the admin panel. A new section that holds all the forms,
+organized by main category (like the brokerage templates below: Buyer, Seller, Tenant,
+Landlord; Residential, Condo, Commercial, Rental, etc.):
+Upload the primary forms from the brokerage templates
+Ask the agent for the main info each time an agreement is prepared (closing date,
+price, some generic clauses)
+Generate the full form package for agents
+Basically, I want AI to do all the admin work of filling in the forms for each transaction.
+It asks me a few questions for the main fields and prepares the offer.
+Full details are in the artifact: AI Forms & Offer Module – Feature Spec for NRGTech
+Admin Panel
+4. Admin: dashboard mockups. The mockups and details are ready in Artifacts for you
+to review.
+Questions
+1. How do I add or edit a team member in the dashboard?
+2. Can we assign a new lead to a team member?
+3. Clients in the app vs. Subscribers in the admin panel. I added Jack Smith as a new
+lead in NRG Agent. He shows up under Clients in the app, but not in the admin panel.
+Are Clients and Subscribers different lists, or should they work the same? When I add
+a lead in NRG Agent, where should it go – should it also show in the admin panel and in
+Follow Up Boss? (Jack has no FUB tag, while other clients do.) Do we need a Clients /
+Leads list in the admin panel next to Subscribers?
+NRG Agent – Issues & Questions for Review
+Page 6 of 7
+
+
+===== PAGE 7 =====
+4. Blogs in WordPress. I've created 50 blogs to post over 15 weeks, and they're all saved
+as drafts in WordPress. Are we still using WordPress for our site? Can I publish them
+from there, or do they need to go somewhere else?
+5. What are we using ElevenLabs for? Do we still need it now that my voice is cloned in
+HeyGen?
+6. When people ask ChatGPT, Claude or Gemini for a Farsi/Persian-speaking realtor in
+Ottawa (or just Ottawa realtors), I either don't show up or my picture is wrong.
+Anything we can do about that?
+Ready to publish
+1. I added a new FAQ with 156 questions. It's ready in Artifact to publish on the website.
+2. The artifact "Deals Pipeline Module – Feature Spec for NRGTech Admin Panel" is ready
+for you to review.
+NRG Agent – Issues & Questions for Review
+Page 7 of 7
+
+[1 image(s) on page 7]

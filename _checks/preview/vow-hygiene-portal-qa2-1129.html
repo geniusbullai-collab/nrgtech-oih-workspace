@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var sends=0;function j(b,s){return Promise.resolve(new Response(JSON.stringify(b),{status:s||200,headers:{'content-type':'application/json'}}));}
+window.fetch=function(u,o){u=String(u);
+if(u.indexOf('/api/client/dashboard')===0)return j({name:'Preview Client',emailVerified:false,maskedEmail:'p\u2022\u2022\u2022@nrgtech.ca'});
+if(u.indexOf('/api/vow/session')===0)return j({loggedIn:true,name:'Preview Client',email:'preview@nrgtech.ca',emailVerified:false,maskedEmail:'p\u2022\u2022\u2022@nrgtech.ca'});
+if(u.indexOf('/api/vow/verify/send')===0){sends++;return j({ok:true,sent:true,maskedEmail:'p\u2022\u2022\u2022@nrgtech.ca',cooldown:60});}
+if(u.indexOf('/api/client/favourites')===0)return j({signedIn:true,favourites:[],mls:[]});
+if(u.indexOf('/api/client/saved-searches')===0)return j({searches:[]});
+return j({});};})();</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Client Portal &mdash; Ottawa Ideal Homes</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Ottawa Ideal Homes" />
+<meta property="og:title" content="Client Portal — Ottawa Ideal Homes" />
+<meta property="og:description" content="See your inquiries, reports, and communications with Ottawa Ideal Homes in one place." />
+<meta property="og:url" content="https://ottawaidealhomes.ca/client-portal" />
+<link rel="canonical" href="https://ottawaidealhomes.ca/client-portal" />
+<meta property="og:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Client Portal — Ottawa Ideal Homes" />
+<meta name="twitter:description" content="See your inquiries, reports, and communications with Ottawa Ideal Homes in one place." />
+<meta name="twitter:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="apple-mobile-web-app-title" content="Ottawa Ideal Homes" /><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bc6ed2a264bb4b64a9173658e7e4bf5b"}'></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://ottawaidealhomes.ca/#narges","name":"Narges Shahsavarani","alternateName":["نرگس شاهسوارانی"],"jobTitle":"Sales Representative","url":"https://ottawaidealhomes.ca/narges","image":["https://ottawaidealhomes.ca/media/narges-square-1200.jpg","https://ottawaidealhomes.ca/media/narges-share-1200x630.jpg"],"telephone":"+1-613-263-4943","email":"narges@ottawaidealhomes.ca","knowsLanguage":["en","fa"],"worksFor":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"sameAs":["https://www.instagram.com/ottawaidealhomes/","https://www.youtube.com/@ottawaidealhomes","https://www.facebook.com/Ottawaidealhomes","https://www.royallepage.ca/en/agent/ontario/ottawa/narges-shahsavarani/75007/","https://www.realtor.ca/agent/2135650/narges-shahsavarani-1723-carling-avenue-suite-1-ottawa-ontario-k2a1c8","https://iranianagent.com/agent/narges-shahsavarani"],"award":"Sales Achievement Award, Royal LePage (2022)"},{"@type":"RealEstateAgent","@id":"https://ottawaidealhomes.ca/#business","name":"Ottawa Ideal Homes","description":"Buying and selling homes in Ottawa, in English and Persian","url":"https://ottawaidealhomes.ca/","logo":"https://ottawaidealhomes.ca/media/oih-logo-512.png","image":"https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg","telephone":"+1-613-263-4943","founder":{"@id":"https://ottawaidealhomes.ca/#narges"},"parentOrganization":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"},"areaServed":[{"@type":"City","name":"Ottawa"},{"@type":"Place","name":"Kanata"},{"@type":"Place","name":"Barrhaven"},{"@type":"Place","name":"Orléans"},{"@type":"Place","name":"Nepean"},{"@type":"Place","name":"Stittsville"},{"@type":"Place","name":"Riverside South"}],"knowsLanguage":["en","fa"],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"19:00"}]},{"@type":"Organization","@id":"https://ottawaidealhomes.ca/#brokerage","name":"Royal LePage Team Realty, Brokerage","legalName":"Team Realty Inc.","url":"https://www.royallepage.ca/en/office/ontario/ottawa/royal-lepage-team-realty/498/","address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"}}]}</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#f5f5f7; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#1d1d1f; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 24px 96px 24px; }
+  .portal-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:28px; flex-wrap:wrap; }
+  .eyebrow { color:#6e6e73; font-size:13px; font-weight:600; letter-spacing:0.08em; margin-bottom:8px; }
+  h1 { font-size: clamp(24px, 4vw, 30px); font-weight:600; letter-spacing:-0.01em; line-height:1.2; margin:0; }
+  .sub { color:#6e6e73; font-size:14.5px; margin:6px 0 0 0; }
+  .btn-signout { border:1px solid #d2d2d7; background:#ffffff; color:#1d1d1f; border-radius:980px; padding:10px 20px; font-size:13.5px; font-weight:500; cursor:pointer; font-family:inherit; white-space:nowrap; }
+
+  .card { background:#ffffff; border-radius:16px; padding:24px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+  .card h2 { font-size:16px; font-weight:600; letter-spacing:-0.005em; margin:0 0 4px 0; }
+  .card .card-hint { color:#6e6e73; font-size:13px; margin:0 0 16px 0; }
+  .empty-note { color:#86868b; font-size:13.5px; padding:8px 0; }
+  .loading-note { color:#86868b; font-size:13.5px; padding:8px 0; }
+
+  .report-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border-bottom:1px solid #ebebed; }
+  .report-row:last-child { border-bottom:none; }
+  .report-row .r-label { font-size:14.5px; font-weight:500; color:#1d1d1f; }
+  .report-row .r-date { font-size:12.5px; color:#86868b; margin-top:2px; }
+  .report-row a.r-btn, .report-row button.r-btn { border:none; background:#1d1d1f; color:#ffffff; border-radius:980px; padding:9px 18px; font-size:13px; font-weight:500; text-decoration:none; cursor:pointer; font-family:inherit; white-space:nowrap; }
+
+  .timeline-item { display:flex; gap:14px; padding:14px 0; border-bottom:1px solid #ebebed; }
+  .timeline-item:last-child { border-bottom:none; }
+  .timeline-dot { width:8px; height:8px; border-radius:50%; background:#1d1d1f; margin-top:6px; flex-shrink:0; }
+  .timeline-body p { margin:0; font-size:14px; color:#1d1d1f; line-height:1.5; white-space:pre-wrap; }
+  .timeline-body .t-date { font-size:12px; color:#86868b; margin-top:4px; }
+
+  .inquiry-row { padding:14px 0; border-bottom:1px solid #ebebed; }
+  .inquiry-row:last-child { border-bottom:none; }
+  .inquiry-row .i-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .inquiry-row .i-cat { font-size:14px; font-weight:600; color:#1d1d1f; }
+  .inquiry-row .i-status { font-size:11.5px; font-weight:600; letter-spacing:0.03em; text-transform:uppercase; color:#6e6e73; background:#f5f5f7; border-radius:6px; padding:3px 8px; }
+  .inquiry-row .i-msg { font-size:13.5px; color:#6e6e73; margin-top:6px; line-height:1.5; }
+  .inquiry-row .i-date { font-size:12px; color:#86868b; margin-top:6px; }
+
+  .meeting-row { padding:14px 0; border-bottom:1px solid #ebebed; }
+  .meeting-row:last-child { border-bottom:none; }
+  .meeting-row .m-name { font-size:14.5px; font-weight:500; color:#1d1d1f; }
+  .meeting-row .m-time { font-size:13px; color:#6e6e73; margin-top:3px; }
+
+  .report-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); align-items:center; justify-content:center; padding:24px; z-index:100; }
+  .report-overlay .r-panel { background:#ffffff; border-radius:16px; padding:28px; max-width:480px; width:100%; max-height:80vh; overflow-y:auto; }
+  .report-overlay .r-panel h3 { margin:0 0 16px 0; font-size:17px; font-weight:600; }
+  .report-overlay .r-close { display:block; margin:20px auto 0 auto; border:none; background:none; color:#6e6e73; font-size:13.5px; cursor:pointer; font-family:inherit; }
+</style>
+</head>
+<body>
+<style>
+  .oih-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    position: relative;
+    background: #ffffff;
+  }
+  .oih-hdr-logo { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-right { display: flex; align-items: center; gap: 22px; }
+
+  .oih-hdr-nav-desktop { display: none; align-items: center; gap: 20px; }
+  .oih-hdr-nav-desktop a {
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .oih-hdr-more { position: relative; }
+  .oih-hdr-more summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 5px;
+    font-size: 14px; color: #1d1d1f;
+  }
+  .oih-hdr-more summary::-webkit-details-marker { display: none; }
+  .oih-hdr-more summary::marker { content: ""; }
+  .oih-hdr-more-arrow {
+    width: 7px; height: 7px; border-right: 1.5px solid #1d1d1f; border-bottom: 1.5px solid #1d1d1f;
+    transform: rotate(45deg); transition: transform .15s ease; flex-shrink: 0;
+  }
+  .oih-hdr-more[open] .oih-hdr-more-arrow { transform: rotate(-135deg); }
+  .oih-hdr-more-panel {
+    position: absolute; top: calc(100% + 14px); left: 0; background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    padding: 8px; min-width: 190px; display: flex; flex-direction: column; z-index: 9999;
+  }
+  .oih-hdr-more-panel a {
+    padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #1d1d1f;
+    text-decoration: none; white-space: nowrap;
+  }
+  .oih-hdr-more-panel a:hover { background: #f5f5f7; }
+  @media (min-width: 900px) {
+    .oih-hdr-nav-desktop { display: flex; }
+    .oih-hdr-nav-mobile { display: none; }
+  }
+  .oih-hdr-phone { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-cta {
+    background: #1d1d1f;
+    color: #ffffff !important;
+    border-radius: 980px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .oih-hdr-burger {
+    display: flex;
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #1d1d1f;
+    flex-shrink: 0;
+  }
+  @media (min-width: 900px) {
+    .oih-hdr-burger { display: none; }
+  }
+  .oih-hdr-nav-mobile {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 4px 24px 20px;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    z-index: 9999;
+  }
+  .oih-hdr-nav-mobile.oih-open { display: flex; }
+  .oih-hdr-nav-mobile > a {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  /* Categories render identically in the mobile panel as they do on desktop (a <details>
+     dropdown with an expand/collapse arrow) — these overrides only reset positioning so the
+     panel expands in place (pushing content down) instead of floating absolutely like the
+     desktop version does. */
+  .oih-hdr-nav-mobile .oih-hdr-more {
+    position: static;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more summary {
+    padding: 12px 0;
+    font-size: 15px;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel {
+    position: static;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0 0 8px 16px;
+    min-width: 0;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel a {
+    padding: 10px 0;
+    border-radius: 0;
+    font-size: 14px;
+    color: #3a3a3c;
+    border-bottom: none;
+  }
+</style>
+<header class="oih-hdr">
+  <a class="oih-hdr-logo" href="https://ottawaidealhomes.ca/" aria-label="Ottawa Ideal Homes — Home"><svg viewBox="26 24 75 81" style="width:1.574em;height:1.7em;display:inline-block;vertical-align:0;margin-right:0.204em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg></a>
+  <div class="oih-hdr-right">
+    <div class="oih-hdr-nav-desktop">
+      <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+    </div>
+    <button class="oih-hdr-burger" id="oih-hdr-burger" type="button" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5h16v1.5H4z" fill="currentColor"/><path d="M4 15h16v1.5H4z" fill="currentColor"/></svg>
+    </button>
+    <a class="oih-hdr-phone" href="tel:+16132634943" aria-label="Call Ottawa Ideal Homes">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" fill="currentColor"/></svg>
+    </a>
+    <a class="oih-hdr-cta" href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+  </div>
+  <nav class="oih-hdr-nav-mobile" id="oih-hdr-nav-mobile">
+    <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<script>
+(function () {
+  var btn = document.getElementById('oih-hdr-burger');
+  var nav = document.getElementById('oih-hdr-nav-mobile');
+  if (!btn || !nav) return;
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    nav.classList.toggle('oih-open');
+  });
+  nav.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { nav.classList.remove('oih-open'); });
+  });
+  document.addEventListener('click', function (e) {
+    if (nav.classList.contains('oih-open') && !nav.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      nav.classList.remove('oih-open');
+    }
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 900) nav.classList.remove('oih-open');
+  });
+})();
+</script>
+<div style="height:68px" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="portal-header">
+    <div>
+      <div class="eyebrow">CLIENT PORTAL</div>
+      <h1>Welcome back, Preview</h1>
+      <p class="sub">Everything you've submitted, and every update we've sent you, in one place.</p>
+    </div>
+    <button class="btn-signout" type="button" id="signout-btn">Sign Out</button>
+  </div>
+
+  <div class="card">
+    <h2>Homes You Saved</h2>
+    <p class="card-hint">Every listing you tapped the heart on. Narges can see these too, so she can send you others like them.</p>
+    <div id="saved-list"><p class="loading-note">Loading&hellip;</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Recurring Searches</h2>
+    <p class="card-hint">Ask Narges to keep an eye on the market for you. She reviews every match before it reaches your inbox.</p>
+    <div id="searches-list"><p class="loading-note">Loading&hellip;</p></div>
+    <details id="search-request" style="margin-top:14px;">
+      <summary style="cursor:pointer;font-size:14px;font-weight:500;">Set up a new recurring search</summary>
+      <form id="search-request-form" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+        <label style="font-size:12.5px;color:#6e6e73;">Looking to<select name="transactionType" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;"><option value="buy">Buy</option><option value="rent">Rent</option></select></label>
+        <label style="font-size:12.5px;color:#6e6e73;">Type of home<select name="propertyType" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;"><option value="detached">Detached</option><option value="semi">Semi-Detached</option><option value="condo">Condo</option><option value="townhouse">Townhouse</option><option value="multi-family">Multi-Family</option><option value="any">Any Type</option></select></label>
+        <label style="font-size:12.5px;color:#6e6e73;grid-column:1 / -1;">Areas (choose one or more)<select name="areas" multiple size="4" style="width:100%;margin-top:4px;padding:6px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;"><option value="Ottawa">Ottawa (All Areas)</option><option value="Kanata">Kanata</option><option value="Stittsville">Stittsville</option><option value="Barrhaven">Barrhaven</option><option value="Westboro">Westboro &amp; Hintonburg</option><option value="Orleans">Orleans</option><option value="Nepean">Nepean</option><option value="Ottawa Centre">Centretown &amp; Downtown</option><option value="Manotick">Manotick</option><option value="Gatineau">Gatineau</option></select></label>
+        <label style="font-size:12.5px;color:#6e6e73;">Min price<input name="minPrice" type="number" min="0" step="10000" placeholder="No minimum" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+        <label style="font-size:12.5px;color:#6e6e73;">Max price<input name="maxPrice" type="number" min="0" step="10000" placeholder="No maximum" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+        <label style="font-size:12.5px;color:#6e6e73;">Bedrooms (at least)<select name="beds" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <label style="font-size:12.5px;color:#6e6e73;">Bathrooms (at least)<select name="baths" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;"><option value="">Any</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label style="font-size:12.5px;color:#6e6e73;">How often<select name="frequency" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;"><option value="daily">Daily</option><option value="weekly" selected>Weekly</option><option value="biweekly">Every two weeks</option></select></label>
+        <label style="font-size:12.5px;color:#6e6e73;grid-column:1 / -1;">Anything else Narges should know (optional)<input name="note" type="text" maxlength="500" placeholder="e.g. needs a garage, near a French school" style="width:100%;margin-top:4px;padding:9px 10px;border:1px solid #d2d2d7;border-radius:10px;font:inherit;" /></label>
+        <div style="grid-column:1 / -1;display:flex;gap:10px;align-items:center;"><button class="r-btn" type="submit">Send this to Narges</button><span id="search-request-status" class="r-date"></span></div>
+      </form>
+    </details>
+  </div>
+
+  <!-- VOW-HYGIENE:BEGIN portal-box -->
+  <div class="card" id="oih-portal-verify" style="display:none;"></div>
+  <!-- VOW-HYGIENE:END portal-box -->
+  <div class="card">
+    <h2>Your Reports</h2>
+    <p class="card-hint">Home evaluations and pre-approval estimates you've requested.</p>
+    <div id="reports-list"><p class="loading-note">Loading…</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Activity</h2>
+    <p class="card-hint">Emails, replies, and updates between you and Ottawa Ideal Homes.</p>
+    <div id="activity-list"><p class="loading-note">Loading…</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Your Inquiries</h2>
+    <p class="card-hint">Every form you've submitted to us.</p>
+    <div id="inquiries-list"><p class="loading-note">Loading…</p></div>
+  </div>
+
+  <div class="card">
+    <h2>Meetings</h2>
+    <p class="card-hint">Calls or meetings booked with Narges.</p>
+    <div id="meetings-list"><p class="loading-note">Loading…</p></div>
+  </div>
+</div>
+<footer style="text-align:center;padding:32px 24px;color:#6e6e73;font-size:13px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+<p class="oih-ftr-brokerage" style="max-width:820px;margin:6px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.55;color:#1d1d1f">Narges Shahsavarani, REALTOR® &middot; Royal LePage Team Realty, Brokerage, Independently Owned and Operated<br><span style="color:#6e6e73">1723 Carling Avenue, Ottawa, ON K2A 1C8</span></p>
+<div style="max-width:640px;margin:10px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px">
+    <span style="display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;font-size:13px;color:#1d1d1f">
+      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" style="flex-shrink:0">
+        <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/>
+        <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/>
+        <path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z"/>
+        <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
+      </svg>
+      <span style="display:inline-flex;gap:1px" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg></span>
+      <span>Enjoyed working with us?</span>
+    </span>
+    <a class="oih-ftr-btn primary" href="https://search.google.com/local/writereview?placeid=ChIJP1cozQV0m40RRVm7n1LB0V4" target="_blank" rel="noopener">Rate Us on Google</a>
+  </div>
+</div><div style="margin-top:18px">Ottawa Ideal Homes</div></footer>
+
+<div class="report-overlay" id="report-overlay">
+  <div class="r-panel">
+    <h3 id="report-panel-title"></h3>
+    <div id="report-panel-body"></div>
+    <button class="r-close" type="button" id="report-panel-close">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  function esc(s) {
+    var div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
+  }
+  function fmtDate(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function fmtMoney(n) {
+    return n == null ? '—' : '$' + Math.round(n).toLocaleString('en-CA');
+  }
+  var CATEGORY_LABELS = { contact: 'Contact Form', listing_inquiry: 'Listing Inquiry', listing_alert: 'Listing Alert', home_evaluation: 'Home Evaluation', home_valuation_compare: 'Home Comparison', pre_approval_estimate: 'Pre-Approval Estimator', vow_registration: 'VOW Registration', live_chat: 'Live Chat', hai_report: 'HAI Report Request', ideal_buyer_program: 'Ideal Buyer Program', ottawa_guide: 'Ottawa Guide', guide_download: 'Guide Download', saved_homes: 'Saved Homes' };
+
+  function renderPreApprovalResult(result) {
+    if (!result) return '<p style="color:#6e6e73;font-size:14px;">No result data available.</p>';
+    if (!result.qualifies) {
+      return '<p style="font-size:14.5px;color:#3a3a3c;line-height:1.6;">Based on the details provided, this estimate did not qualify at the amounts entered'
+        + (result.gdsBinding != null ? (' (limited by the ' + (result.gdsBinding ? 'GDS' : 'TDS') + ' ratio).') : '.')
+        + '</p>';
+    }
+    var rows = [
+      ['Max Purchase Price', fmtMoney(result.maxPurchasePrice)],
+      ['Max Mortgage Amount', fmtMoney(result.maxMortgageAmount)],
+      ['Down Payment', fmtMoney(result.downPayment) + (result.downPct != null ? ' (' + result.downPct.toFixed(1) + '%)' : '')],
+      ['CMHC Insurance', fmtMoney(result.cmhc)],
+      ['Est. Monthly Payment', fmtMoney(result.actualMonthlyPayment)],
+      ['Qualifying Rate', result.qualifyingRatePct != null ? result.qualifyingRatePct.toFixed(2) + '%' : '—'],
+    ];
+    return '<div style="display:grid;grid-template-columns:1fr auto;gap:0;">'
+      + rows.map(function (r) {
+          return '<div style="padding:9px 0;border-bottom:1px solid #ebebed;color:#6e6e73;font-size:13px;">' + esc(r[0]) + '</div>'
+            + '<div style="padding:9px 0;border-bottom:1px solid #ebebed;color:#1d1d1f;font-size:13px;font-weight:600;text-align:right;">' + esc(r[1]) + '</div>';
+        }).join('')
+      + '</div>';
+  }
+
+  function openReportPanel(title, bodyHtml) {
+    document.getElementById('report-panel-title').textContent = title;
+    document.getElementById('report-panel-body').innerHTML = bodyHtml;
+    document.getElementById('report-overlay').style.display = 'flex';
+  }
+  document.getElementById('report-panel-close').addEventListener('click', function () {
+    document.getElementById('report-overlay').style.display = 'none';
+  });
+  document.getElementById('report-overlay').addEventListener('click', function (e) {
+    if (e.target === document.getElementById('report-overlay')) document.getElementById('report-overlay').style.display = 'none';
+  });
+
+  document.getElementById('signout-btn').addEventListener('click', function () {
+    fetch('/api/vow/logout', { method: 'POST' }).then(function () { window.location.href = '/'; }).catch(function () { window.location.href = '/'; });
+  });
+
+  function loadRecurringSearches() {
+    var el = document.getElementById('searches-list');
+    if (!el) return;
+    fetch('/api/client/saved-searches')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var list = (d && d.searches) || [];
+        if (!list.length) { el.innerHTML = '<p class="empty-note">No recurring searches yet. Set one up below and Narges will take it from there.</p>'; return; }
+        var when = { daily: 'every day', weekly: 'every week', biweekly: 'every two weeks' };
+        var state = { requested: 'Waiting for Narges to switch it on', active: 'Running', paused: 'Paused' };
+        el.innerHTML = list.map(function (s) {
+          return '<div class="report-row"><div><div class="r-label">' + esc(s.summary || '') + '</div>'
+            + '<div class="r-date">' + esc(state[s.status] || s.status) + ' &middot; checks ' + esc(when[s.frequency] || s.frequency) + (s.lastRunAt ? ' &middot; last checked ' + new Date(s.lastRunAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '') + '</div></div>'
+            + '<button class="r-btn" type="button" data-cancel-search="' + s.id + '">Cancel</button></div>';
+        }).join('');
+        Array.prototype.slice.call(el.querySelectorAll('[data-cancel-search]')).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            btn.disabled = true;
+            fetch('/api/client/saved-searches', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: parseInt(btn.getAttribute('data-cancel-search'), 10) }) })
+              .then(function () { loadRecurringSearches(); })
+              .catch(function () { btn.disabled = false; });
+          });
+        });
+      })
+      .catch(function () { el.innerHTML = '<p class="empty-note">Could not load your searches right now.</p>'; });
+  }
+  var requestForm = document.getElementById('search-request-form');
+  if (requestForm) {
+    requestForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fd = new FormData(requestForm);
+      var areas = [];
+      Array.prototype.slice.call(requestForm.querySelector('[name=areas]').selectedOptions).forEach(function (o) { areas.push(o.value); });
+      var status = document.getElementById('search-request-status');
+      status.textContent = 'Sending…';
+      fetch('/api/client/saved-searches', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+        criteria: { transactionType: fd.get('transactionType'), propertyType: fd.get('propertyType'), areas: areas, minPrice: fd.get('minPrice'), maxPrice: fd.get('maxPrice'), beds: fd.get('beds'), baths: fd.get('baths') },
+        frequency: fd.get('frequency'),
+        note: fd.get('note'),
+      }) })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d || !d.ok) { status.textContent = (d && d.detail) || 'Could not send that — please try again.'; return; }
+          status.textContent = 'Sent. Narges will switch it on and you will hear from her with the first matches.';
+          requestForm.reset();
+          document.getElementById('search-request').open = false;
+          loadRecurringSearches();
+        })
+        .catch(function () { status.textContent = 'Could not send that — please try again.'; });
+    });
+  }
+
+  fetch('/api/client/dashboard')
+    .then(function (r) {
+      if (r.status === 401) { window.location.href = '/vow-access?redirect=/client-portal'; return null; }
+      return r.json();
+    })
+    .then(function (data) {
+      if (!data) return;
+      // VOW-HYGIENE:BEGIN portal-banner
+      if (data.emailVerified === false) {
+        var vb = document.getElementById('oih-portal-verify');
+        var vLocked = window.__oihVerify ? window.__oihVerify.copy.portal_locked_section : '';
+        if (vb && window.__oihVerify) { vb.style.display = ''; window.__oihVerify.mount(vb, { mode: 'gate', title: window.__oihVerify.copy.portal_banner, maskedEmail: data.maskedEmail || '', redirect: '/client-portal', onVerified: function () { window.location.reload(); } }); }
+        ['saved-list', 'reports-list', 'activity-list', 'inquiries-list', 'meetings-list'].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = '<p class="empty-note">' + esc(vLocked) + '</p>'; });
+        loadRecurringSearches();
+        return;
+      }
+      // VOW-HYGIENE:END portal-banner
+
+      var savedEl = document.getElementById('saved-list');
+      if (savedEl) {
+        var favs = data.favourites || [];
+        if (!favs.length) {
+          savedEl.innerHTML = '<p class="empty-note">Nothing saved yet &mdash; tap the heart on any listing in <a href="/search">the property search</a> and it will appear here.</p>';
+        } else {
+          savedEl.innerHTML = favs.map(function (f) {
+            var money = f.price ? '$' + Math.round(f.price).toLocaleString() : '';
+            var bits = [];
+            if (f.beds) bits.push(f.beds + ' bd');
+            if (f.baths) bits.push(f.baths + ' ba');
+            if (f.subTypeText) bits.push(f.subTypeText);
+            var thumb = f.photo ? '<img src="' + esc(f.photo) + '" alt="" loading="lazy" style="width:76px;height:56px;object-fit:cover;border-radius:8px;flex:0 0 auto;" />' : '';
+            return '<div class="report-row" style="display:flex;gap:12px;align-items:center;">' + thumb
+              + '<div style="flex:1;min-width:0;"><div class="r-label">' + (money ? money + ' &middot; ' : '') + esc(f.address || '') + '</div>'
+              + '<div class="r-date">' + (bits.length ? esc(bits.join(' · ')) + ' &middot; ' : '') + 'MLS&reg; ' + esc(f.mls) + ' &middot; saved ' + new Date(f.savedAt).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) + '</div></div>'
+              + '<button class="r-btn" type="button" data-unsave="' + esc(f.mls) + '">Remove</button></div>';
+          }).join('');
+          Array.prototype.slice.call(savedEl.querySelectorAll('[data-unsave]')).forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              btn.disabled = true;
+              btn.textContent = 'Removing…';
+              fetch('/api/client/favourites', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mls: btn.getAttribute('data-unsave') }) })
+                .then(function () { window.location.reload(); })
+                .catch(function () { btn.disabled = false; btn.textContent = 'Remove'; });
+            });
+          });
+        }
+      }
+
+      loadRecurringSearches();
+
+      var reportsEl = document.getElementById('reports-list');
+      if (!data.reports || !data.reports.length) {
+        reportsEl.innerHTML = '<p class="empty-note">No reports yet — request a Home Evaluation or Pre-Approval Estimate to see one here.</p>';
+      } else {
+        reportsEl.innerHTML = data.reports.map(function (r) {
+          var label = r.type === 'home_evaluation' ? ('Home Evaluation' + (r.address ? ' — ' + esc(r.address) : '')) : r.type === 'home_comparison' ? ('Home Comparison' + (r.address ? ' — ' + esc(r.address) : '')) : 'Pre-Approval Estimate';
+          var action = (r.type === 'home_evaluation' || r.type === 'home_comparison')
+            ? (r.reportUrl ? '<a class="r-btn" href="' + esc(r.reportUrl) + '" target="_blank" rel="noopener">View PDF</a>' : '')
+            : '<button class="r-btn" type="button" data-idx="' + data.reports.indexOf(r) + '">View</button>';
+          var estLine = '';
+          if (r.type === 'home_comparison' && r.pending) estLine = 'In preparation. Narges will email your report within 24 hours.';
+          if (r.type === 'home_evaluation' && r.estimate) {
+            var e = r.estimate;
+            var money = function (n) { return '$' + Math.round(n).toLocaleString(); };
+            if (e.withheld) estLine = 'Estimate withheld — a REALTOR® review is the right next step';
+            else if (e.mostLikely != null && e.low != null && e.high != null) estLine = 'Most-likely ' + money(e.mostLikely) + ' · range ' + money(e.low) + ' – ' + money(e.high) + (e.confidenceBand ? ' · ' + esc(e.confidenceBand) + ' confidence' + (e.confidenceScore != null ? ' ' + e.confidenceScore + '/100' : '') : '');
+            else if (e.low != null && e.high != null) estLine = 'Estimated range ' + money(e.low) + ' – ' + money(e.high);
+          }
+          return '<div class="report-row"><div><div class="r-label">' + label + '</div>' + (estLine ? '<div class="r-date" style="color:#1d1d1f;margin-top:2px">' + estLine + '</div>' : '') + '<div class="r-date">' + fmtDate(r.createdAt) + '</div></div>' + action + '</div>';
+        }).join('');
+        Array.prototype.slice.call(reportsEl.querySelectorAll('button.r-btn[data-idx]')).forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var r = data.reports[parseInt(btn.getAttribute('data-idx'), 10)];
+            openReportPanel('Pre-Approval Estimate', renderPreApprovalResult(r.result));
+          });
+        });
+      }
+
+      var activityEl = document.getElementById('activity-list');
+      if (!data.activity || !data.activity.length) {
+        activityEl.innerHTML = '<p class="empty-note">No activity yet.</p>';
+      } else {
+        activityEl.innerHTML = data.activity.map(function (a) {
+          return '<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-body"><p>' + esc(a.detail) + '</p><div class="t-date">' + fmtDate(a.timestamp) + '</div></div></div>';
+        }).join('');
+      }
+
+      var inquiriesEl = document.getElementById('inquiries-list');
+      if (!data.inquiries || !data.inquiries.length) {
+        inquiriesEl.innerHTML = '<p class="empty-note">No inquiries yet.</p>';
+      } else {
+        inquiriesEl.innerHTML = data.inquiries.map(function (i) {
+          return '<div class="inquiry-row"><div class="i-top"><span class="i-cat">' + esc(CATEGORY_LABELS[i.category] || i.category) + '</span><span class="i-status">' + esc(i.status || 'new') + '</span></div>'
+            + (i.message ? '<div class="i-msg">' + esc(i.message) + '</div>' : '')
+            + '<div class="i-date">' + fmtDate(i.createdAt) + '</div></div>';
+        }).join('');
+      }
+
+      var meetingsEl = document.getElementById('meetings-list');
+      if (!data.meetings || !data.meetings.length) {
+        meetingsEl.innerHTML = '<p class="empty-note">No meetings booked yet.</p>';
+      } else {
+        meetingsEl.innerHTML = data.meetings.map(function (m) {
+          var start = new Date(m.startTime);
+          return '<div class="meeting-row"><div class="m-name">' + esc(m.name) + '</div><div class="m-time">' + start.toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' }) + ' at ' + start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '</div></div>';
+        }).join('');
+      }
+    })
+    .catch(function () {
+      ['reports-list', 'activity-list', 'inquiries-list', 'meetings-list'].forEach(function (id) {
+        document.getElementById(id).innerHTML = '<p class="empty-note">Something went wrong loading this — please refresh.</p>';
+      });
+    });
+})();
+</script>
+<script>(function () {
+  if (window.__oihVerify) return;
+  var C = {"gate_eyebrow":"ONE MORE STEP","gate_title":"Confirm your email to see sold prices","gate_body":"Real estate board rules ask us to confirm your email once before showing sold prices. We’ll send a link to {maskedEmail}.","gate_send":"Send the link","gate_change":"Not your email? Change it","inbox_title":"Check your inbox","inbox_body":"We sent a link to {maskedEmail}. Open it on any device to unlock sold prices. It works once, within 48 hours.","inbox_junk":"Not there after a few minutes? Check your junk or spam folder.","inbox_resend":"Send it again","inbox_resend_wait":"Send again in {s}s","inbox_resend_wait_sr":"You can send another link in {s} seconds","inbox_sent_again":"Sent. It can take a minute to arrive.","inbox_change":"Wrong email? Change it","inbox_continue":"Continue browsing","inbox_failed":"We couldn’t send the email just now. Tap Send it again in a minute.","inbox_limited_min_one":"You’ve asked for several links. Try again in 1 minute.","inbox_limited_min_other":"You’ve asked for several links. Try again in {n} minutes.","inbox_limited_hours_one":"You’ve asked for several links. Try again in 1 hour.","inbox_limited_hours_other":"You’ve asked for several links. Try again in {n} hours.","inbox_done":"Email confirmed. Sold prices are unlocked.","change_question":"Is {email} right?","change_label":"Correct email address","change_btn":"Send the link to this address","change_cancel":"Cancel","change_err_invalid":"Check the email address and try again.","change_err_taken":"That email already has an account. Sign in with it instead.","change_err_taken_link":"Sign in","change_err_same":"That’s the address we already have. Fix the typo, or tap Cancel.","change_err_verified":"Your email is already confirmed. To change it, contact Narges.","change_err_limited":"You’ve changed your email several times today. Try again tomorrow.","verify_working":"Confirming your email…","verify_ok_title":"Email confirmed","verify_ok_body":"You’re signed in and sold prices are unlocked. Taking you back…","verify_continue":"Continue","verify_already":"Your email is already confirmed.","verify_expired_title":"This link has expired","verify_expired_body":"Links work for 48 hours. We can send you a new one.","verify_expired_btn":"Send a new link","verify_signin_first":"You’ll sign in first, then we’ll send it.","verify_invalid_title":"This link doesn’t work anymore","verify_invalid_body":"Each link works only once. We can send you a new one.","verify_error":"We couldn’t confirm your email just now. Open the link again in a minute.","he_pending_title":"Check your email to see your estimate","he_pending_body":"We’ve sent a link to {email}. Tap it to see your home’s estimated value. It works for 48 hours.","he_email_failed":"We couldn’t email your link. Narges has your request and will follow up. You can also send the link again.","he_resend":"Send the link again","he_change":"Wrong email? Change it","portal_banner":"Confirm your email to unlock sold prices and open your reports.","portal_report_locked":"Opens after you confirm your email","admin_pill":"Signed in as admin","admin_pill_title":"You see sold data through your admin sign-in. Clients see it only after they sign in and confirm their email.","pw_err_same":"Choose a new password. It can’t be the same as your current one.","reg_limited":"Too many sign-ups from this connection right now. Please try again in an hour.","setpw_title":"Choose a password to finish","setpw_why":"For your security, choose a new password to finish confirming your email on this device.","setpw_label":"New password","setpw_hint":"At least 8 characters.","setpw_show":"Show","setpw_hide":"Hide","setpw_btn":"Save and continue","setpw_working":"Saving…","setpw_err_short":"Use at least 8 characters.","setpw_err_same":"Choose a new password. It can’t be the same as your current one.","setpw_err_save":"We couldn’t save your password just now. Try again in a minute.","setpw_ok":"Password saved. Your email is confirmed and sold prices are unlocked.","setpw_signed_out":"Your password was changed, so you’ve been signed out here. Sign in with your new password.","setpw_err_link":"This link has expired or was already used. You can still choose a password: tap Forgot password on the sign-in page and we’ll email you a new link.","setpw_err_link_btn":"Reset my password","login_reset_required":"This account needs a new password before you can sign in. Open the confirmation link we emailed you, or tap Forgot password.","he_set_password":"Your email is confirmed. Choose a password to finish setting up your account, so you can come back to this report anytime.","he_set_password_btn":"Choose a password","portal_locked_section":"Shows here once you confirm your email.","he_saved_no_account":"Narges has your request and will follow up by email or phone.","verify_confirm_title":"Confirm your email","verify_confirm_lead":"One more tap to confirm your email and unlock sold prices.","verify_confirm_btn":"Confirm my email","he_confirm_lead":"One more tap to confirm your email and see your estimate.","he_confirm_btn":"Confirm and see my home’s value"};
+  function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;'); }
+  function t(k, v) { var s = C[k] || ''; if (v) for (var n in v) s = s.split('{' + n + '}').join(v[n]); return s; }
+  function post(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; }); });
+  }
+  function session() { return fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }); }
+  // v.inbox.limited: minutes under an hour, else hours; one / other.
+  function limitedText(sec) {
+    var s = Math.max(1, sec || 60);
+    if (s < 3600) { var m = Math.ceil(s / 60); return m === 1 ? C.inbox_limited_min_one : t('inbox_limited_min_other', { n: String(m) }); }
+    var hr = Math.ceil(s / 3600);
+    return hr === 1 ? C.inbox_limited_hours_one : t('inbox_limited_hours_other', { n: String(hr) });
+  }
+  var PILL = 'display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:980px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;box-sizing:border-box;';
+  var PRIMARY = PILL + 'background:#1d1d1f;color:#ffffff;border:1px solid #1d1d1f;';
+  var SECOND = PILL + 'background:#ffffff;color:#1d1d1f;border:1px solid #d2d2d7;';
+  var TEXTBTN = 'display:inline-flex;align-items:center;min-height:44px;padding:0;border:none;background:none;font:inherit;font-size:15px;color:#1d1d1f;text-decoration:underline;text-underline-offset:3px;cursor:pointer;';
+  var H = 'margin:0 0 8px 0;font-size:21px;font-weight:600;color:#1d1d1f;letter-spacing:-0.01em;';
+  var P = 'margin:0 0 14px 0;font-size:15px;line-height:1.55;color:#6e6e73;';
+  function mount(box, o) {
+    if (!box) return null;
+    o = o || {};
+    var st = { mode: o.mode || 'gate', masked: o.maskedEmail || '', send: o.sendState || '', wait: 0, retry: 0, email: '', err: '', context: o.context || '', he: !!o.homeEval, noAccount: !!o.noAccount };
+    var timer = null, poll = null, pollUntil = 0, doneAt = 0;
+    function go() { if (o.onVerified) o.onVerified(); else if (o.redirect) window.location.href = o.redirect; }
+    function render() {
+      var h = '<div class="oih-verify" data-mode="' + st.mode + '" style="text-align:left;">';
+      if (st.mode === 'done') {
+        h += '<p style="' + H + '">' + esc(C.inbox_done) + '</p>';
+      } else if (st.mode === 'signedout') {
+        h += '<p role="status" style="' + P + 'color:#1d1d1f;">' + esc(C.setpw_signed_out) + '</p>';
+        h += '<a href="/vow-access?tab=signin&amp;redirect=' + esc(encodeURIComponent(o.redirect || '/search')) + '" style="' + PRIMARY + 'text-decoration:none;">' + esc(C.change_err_taken_link) + '</a>';
+      } else if (st.mode === 'noaccount') {
+        h += '<p style="' + P + 'color:#1d1d1f;">' + esc(C.he_saved_no_account) + '</p>';
+        h += '<p style="' + P + '">' + esc(C.reg_limited) + '</p>';
+      } else if (st.mode === 'change') {
+        h += '<p style="' + H + '">' + esc(t('change_question', { email: st.email || st.masked })) + '</p>';
+        h += '<label for="oih-v-new" style="display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;color:#6e6e73;margin:0 0 6px 0;">' + esc(C.change_label) + '</label>';
+        h += '<input id="oih-v-new" type="email" autocomplete="email" value="' + esc(st.email) + '" style="width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 14px;border:1px solid #d2d2d7;border-radius:12px;margin:0 0 12px 0;" />';
+        if (st.err) h += '<p role="alert" style="' + P + 'color:#b3261e;">' + st.err + '</p>';
+        h += '<div style="display:flex;flex-wrap:wrap;gap:10px;"><button type="button" data-v="change-send" style="' + PRIMARY + '">' + esc(C.change_btn) + '</button><button type="button" data-v="change-cancel" style="' + SECOND + '">' + esc(C.change_cancel) + '</button></div>';
+      } else if (st.mode === 'gate') {
+        h += '<p style="font-size:12px;font-weight:600;letter-spacing:0.08em;color:#6e6e73;margin:0 0 8px 0;">' + esc(C.gate_eyebrow) + '</p>';
+        h += '<p style="' + H + '">' + esc(o.title || C.gate_title) + '</p>';
+        h += '<p style="' + P + '">' + esc(t('gate_body', { maskedEmail: st.masked })) + '</p>';
+        h += '<button type="button" data-v="send" style="' + PRIMARY + '">' + esc(C.gate_send) + '</button>';
+        h += '<div><button type="button" data-v="change" style="' + TEXTBTN + 'margin-top:6px;">' + esc(C.gate_change) + '</button></div>';
+      } else {
+        var failed = st.send === 'failed', limited = st.send === 'limited';
+        if (st.he && failed) h += '<p style="' + P + 'color:#1d1d1f;">' + esc(C.he_email_failed) + '</p>';
+        else {
+          h += '<p style="' + H + '">' + esc(C.inbox_title) + '</p>';
+          h += '<p style="' + P + '">' + esc(t('inbox_body', { maskedEmail: st.masked })) + '</p>';
+          h += '<p style="' + P + '">' + esc(C.inbox_junk) + '</p>';
+        }
+        if (failed && !st.he) h += '<p role="alert" style="' + P + 'color:#1d1d1f;">' + esc(C.inbox_failed) + '</p>';
+        if (limited) h += '<p role="alert" style="' + P + 'color:#1d1d1f;">' + esc(limitedText(st.retry || st.wait)) + '</p>';
+        if (st.send === 'again') h += '<p role="status" style="' + P + 'color:#1d1d1f;">' + esc(C.inbox_sent_again) + '</p>';
+        var label = st.wait > 0 ? t('inbox_resend_wait', { s: String(st.wait) }) : (st.he ? C.he_resend : C.inbox_resend);
+        h += '<div aria-live="off" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;"><button type="button" data-v="send" style="' + (st.he && failed ? PRIMARY : SECOND) + '"' + (st.wait > 0 ? ' disabled aria-disabled="true" aria-label="' + esc(t('inbox_resend_wait_sr', { s: String(st.wait) })) + '"' : '') + '>' + esc(label) + '</button></div>';
+        h += '<div><button type="button" data-v="change" style="' + TEXTBTN + 'margin-top:6px;">' + esc(st.he ? C.he_change : C.inbox_change) + '</button></div>';
+        if (!st.he) h += '<div><a href="' + esc(o.continueUrl || o.redirect || '/search') + '" style="' + TEXTBTN + '">' + esc(C.inbox_continue) + '</a></div>';
+      }
+      h += '</div>';
+      box.innerHTML = h;
+      var inp = box.querySelector('#oih-v-new');
+      if (inp && inp.select) { try { inp.focus(); inp.select(); } catch (e) { /* focus is optional */ } }
+    }
+    function tick() {
+      if (timer) clearInterval(timer);
+      if (st.wait <= 0) return;
+      // Only the button label changes each second (no re-render: focus and screen readers are left alone).
+      timer = setInterval(function () {
+        st.wait -= 1;
+        if (st.wait <= 0) { st.wait = 0; clearInterval(timer); timer = null; }
+        var b = st.mode === 'inbox' && box.querySelector ? box.querySelector('[data-v="send"]') : null;
+        if (!b) return;
+        // The visible count changes every second; the spoken label (v.inbox.resend_wait_sr) every 10 seconds.
+        if (st.wait > 0) { b.textContent = t('inbox_resend_wait', { s: String(st.wait) }); if (st.wait % 10 === 0) b.setAttribute('aria-label', t('inbox_resend_wait_sr', { s: String(st.wait) })); }
+        else { b.textContent = st.he ? C.he_resend : C.inbox_resend; b.disabled = false; b.removeAttribute('aria-disabled'); b.removeAttribute('aria-label'); }
+      }, 1000);
+    }
+    function done() {
+      if (doneAt) return;
+      doneAt = Date.now();
+      if (timer) clearInterval(timer);
+      if (poll) clearInterval(poll);
+      st.mode = 'done';
+      render();
+      setTimeout(go, 1400);
+    }
+    function check() {
+      if (doneAt) return;
+      if (Date.now() > pollUntil) { if (poll) clearInterval(poll); return; }
+      session().then(function (d) {
+        if (d && d.emailVerified) { done(); return; }
+        // Confirmed in another browser (QA 1): this one was signed out; say so, stop polling.
+        if (d && d.signedOut) { if (poll) clearInterval(poll); if (timer) clearInterval(timer); st.mode = 'signedout'; render(); }
+      }).catch(function () { /* try again later */ });
+    }
+    function startPoll() {
+      pollUntil = Date.now() + 15 * 60 * 1000;
+      if (poll) clearInterval(poll);
+      poll = setInterval(check, 10000);
+    }
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && st.mode === 'inbox') check(); });
+    function send() {
+      var again = st.mode === 'inbox';
+      post('/api/vow/verify/send', { redirect: o.redirect || '', context: st.context }).then(function (res) {
+        if (res.data && (res.data.already || res.data.verified)) { done(); return; }
+        if (res.status === 429) { st.send = 'limited'; st.retry = res.data.retryAfter || 60; st.wait = Math.min(st.retry, 3600); }
+        else if (res.data && res.data.ok) { st.send = again ? 'again' : 'sent'; if (res.data.maskedEmail) st.masked = res.data.maskedEmail; st.wait = res.data.cooldown || 60; }
+        else st.send = 'failed';
+        st.mode = 'inbox';
+        tick(); startPoll(); render();
+      }).catch(function () { st.send = 'failed'; st.mode = 'inbox'; render(); });
+    }
+    function openChange() {
+      session().then(function (d) { st.email = (d && d.email) || ''; st.err = ''; st.prev = st.mode; st.mode = 'change'; render(); }).catch(function () { st.mode = 'change'; render(); });
+    }
+    function sendChange() {
+      var inp = box.querySelector('#oih-v-new');
+      var v = inp ? String(inp.value || '').trim() : '';
+      post('/api/vow/change-email', { newEmail: v, redirect: o.redirect || '', context: st.context }).then(function (res) {
+        var e = res.data && res.data.error;
+        if (res.data && res.data.ok) { st.masked = res.data.maskedEmail || st.masked; st.send = res.data.sent ? 'sent' : 'failed'; st.wait = res.data.sent ? 60 : 0; st.mode = 'inbox'; tick(); startPoll(); render(); return; }
+        st.email = v;
+        st.err = e === 'taken' ? esc(C.change_err_taken) + ' <a href="/vow-access?tab=signin" style="color:#1d1d1f;">' + esc(C.change_err_taken_link) + '</a>' : esc(e === 'verified' ? C.change_err_verified : e === 'rate_limited' ? C.change_err_limited : e === 'same' ? C.change_err_same : C.change_err_invalid);
+        render();
+      }).catch(function () { st.err = esc(C.change_err_invalid); render(); });
+    }
+    box.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-v]') : null;
+      if (!b || b.disabled) return;
+      var a = b.getAttribute('data-v');
+      if (a === 'send') send();
+      else if (a === 'change') openChange();
+      else if (a === 'change-send') sendChange();
+      else if (a === 'change-cancel') { st.mode = st.prev || 'gate'; st.err = ''; render(); }
+    });
+    if (st.mode === 'inbox') { if (st.send === 'sent') st.wait = 60; tick(); startPoll(); }
+    if (st.mode === 'signedout' || st.mode === 'noaccount') { render(); return { send: send, state: st }; }
+    render();
+    return { send: send, state: st };
+  }
+  // Home Evaluation pending screen (spec V4): the combined link went out (or not).
+  function homeEval(container, pendingRoot, data) {
+    if (!container) return null;
+    var failed = data && data.emailSent === false;
+    // QA 3: sign-up refused by the per-connection cap; the evaluation was still saved as a lead.
+    if (data && data.noAccount) {
+      if (pendingRoot) Array.prototype.slice.call(pendingRoot.querySelectorAll('p')).forEach(function (p) { if (!container.contains(p)) p.style.display = 'none'; });
+      return mount(container, { mode: 'noaccount', homeEval: true });
+    }
+    if (failed && pendingRoot) Array.prototype.slice.call(pendingRoot.querySelectorAll('p')).forEach(function (p) { if (!container.contains(p)) p.style.display = 'none'; });
+    return mount(container, { mode: 'inbox', homeEval: true, context: 'home_evaluation', maskedEmail: (data && data.maskedEmail) || '', sendState: failed ? (data.emailError === 'rate_limited' ? 'limited' : 'failed') : 'sent', onVerified: function () { window.location.href = '/client-portal'; } });
+  }
+  // "Signed in as admin" (spec section 5): sold data shown by an admin session with no VOW session.
+  function adminPill(container) {
+    if (!container) return;
+    session().then(function (d) {
+      if (d && d.loggedIn) return;
+      if (container.querySelector && container.querySelector('.oih-admin-pill')) return;
+      var s = document.createElement('span');
+      s.className = 'oih-admin-pill';
+      s.setAttribute('style', 'display:inline-block;margin:6px 0 10px 0;padding:2px 10px;border-radius:980px;background:#f5f5f7;color:#6e6e73;font-size:12px;font-weight:600;letter-spacing:0.02em;');
+      s.textContent = C.admin_pill;
+      s.setAttribute('title', C.admin_pill_title);
+      if (container.firstChild) container.insertBefore(s, container.firstChild); else container.appendChild(s);
+    }).catch(function () { /* no pill */ });
+  }
+  window.__oihVerify = { mount: mount, homeEval: homeEval, adminPill: adminPill, copy: C, esc: esc };
+})();
+</script></body>
+</html>

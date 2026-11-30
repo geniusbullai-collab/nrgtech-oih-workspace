@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Comparative Market Analysis — 5600 Sample Street, Orleans, ON</title>
+<style>
+  @page { size: letter; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'Inter',Arial,sans-serif; color:#1d1d1f; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .cma-page { padding:32px 48px 28px 48px; page-break-after:always; }
+  .cma-page:last-child { page-break-after:auto; }
+
+  .cma-run-header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #1d1d1f; padding-bottom:10px; margin-bottom:22px; font-size:11px; color:#6e6e73; gap:24px; }
+  .cma-run-header-brand { display:flex; align-items:center; gap:6px; color:#1d1d1f; flex-shrink:0; }
+  .cma-run-header-brand-text { display:flex; flex-direction:column; }
+  .cma-run-header strong { display:block; color:#1d1d1f; font-size:13px; margin-bottom:2px; white-space:nowrap; }
+  .cma-run-header-brand-text span { display:block; white-space:nowrap; }
+  .cma-run-header-right { text-align:right; min-width:0; }
+  .cma-run-header-right span { display:block; }
+  .cma-run-header-right span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .cma-eyebrow { font-size:12px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:#a3a3a8; margin:0 0 10px 0; }
+  .cma-cover { background:#1d1d1f; color:#ffffff; padding:0; display:flex; flex-direction:column; height:100vh; }
+  .cma-cover-header { padding:56px 56px 40px 56px; }
+  .cma-cover-brand { display:flex; align-items:center; gap:8px; color:#ffffff; font-size:15px; font-weight:600; letter-spacing:-0.01em; margin:0 0 28px 0; }
+  .cma-cover-header h1 { font-size:32px; font-weight:700; letter-spacing:-0.01em; margin:0 0 10px 0; }
+  .cma-cover-address { font-size:16px; color:#c7c7cc; margin:0; }
+  .cma-cover-body { padding:40px 56px; display:flex; gap:56px; border-top:1px solid #3a3a3c; margin-top:auto; }
+  .cma-cover-col { flex:1; }
+  .cma-cover-label { font-size:11px; color:#a3a3a8; text-transform:uppercase; letter-spacing:0.06em; margin:0 0 4px 0; }
+  .cma-cover-name { font-size:16px; font-weight:600; margin:0 0 16px 0; }
+  .cma-cover-agent p { font-size:13px; color:#c7c7cc; margin:0 0 4px 0; line-height:1.5; }
+
+  .cma-section-title { font-size:19px; font-weight:600; color:#1d1d1f; margin:0 0 4px 0; }
+  .cma-section-sub { font-size:12.5px; color:#8a8a8f; margin:0 0 18px 0; }
+
+  .cma-subject-specs { display:grid; grid-template-columns:1fr 1fr; gap:0; border-top:1px solid #ebebed; margin-bottom:16px; }
+  .cma-spec { display:flex; justify-content:space-between; font-size:12.5px; }
+  .cma-subject-specs .cma-spec { padding:9px 4px; border-bottom:1px solid #ebebed; }
+  .cma-spec-label { color:#6e6e73; }
+  .cma-spec-value { color:#1d1d1f; font-weight:600; }
+  .cma-subject-summary { font-size:13px; line-height:1.7; color:#3a3a3c; margin-top:16px; }
+
+  .cma-estimate-box { text-align:center; background:#f5f5f7; border-radius:16px; padding:28px 20px; margin-bottom:20px; }
+  .cma-estimate-range { font-size:28px; font-weight:700; color:#1d1d1f; margin:0 0 8px 0; }
+  .cma-estimate-confidence { font-size:11px; font-weight:600; letter-spacing:0.06em; color:#6e6e73; margin:0; }
+  .cma-estimate-rationale { font-size:13px; line-height:1.7; color:#3a3a3c; margin:0 0 14px 0; }
+  .cma-estimate-factors { margin:0; padding-left:18px; font-size:12.5px; color:#3a3a3c; line-height:1.8; }
+  .cma-estimate-most { font-size:34px; font-weight:700; color:#1d1d1f; margin:0 0 4px 0; letter-spacing:-0.01em; }
+  .cma-estimate-range-sub { font-size:13px; color:#6e6e73; margin:0 0 12px 0; }
+  .cma-estimate-range-sub strong { color:#1d1d1f; }
+  .cma-conf { display:flex; align-items:center; gap:10px; max-width:360px; margin:6px auto 0 auto; }
+  .cma-conf-track { flex:1; height:6px; border-radius:3px; background:#e3e2dd; overflow:hidden; }
+  .cma-conf-fill { height:100%; background:#1d1d1f; border-radius:3px; }
+  .cma-conf-label { font-size:11px; font-weight:600; color:#1d1d1f; white-space:nowrap; }
+  .cma-estimate-reason { font-size:12.5px; color:#3a3a3c; margin:10px 0 0 0; }
+  .cma-engine-facts { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:11px; color:#6e6e73; margin:16px 0 0 0; padding-top:12px; border-top:1px solid #ebebed; }
+  .cma-engine-facts strong { color:#1d1d1f; }
+  .cma-disclosure { font-size:11px; color:#6e6e73; line-height:1.6; background:#fbf6ee; border:1px solid #eadfc8; border-radius:10px; padding:10px 12px; margin:14px 0 0 0; }
+  .cma-grid th, .cma-grid td { padding:6px 5px; font-size:9.5px; }
+  .cma-grid-foot { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:10.5px; color:#6e6e73; margin-top:14px; }
+  .cma-grid-foot strong { color:#1d1d1f; }
+  .cma-unknowns { font-size:11.5px; color:#6e6e73; background:#f5f5f7; border-radius:10px; padding:10px 12px; margin-top:14px; line-height:1.6; }
+
+  .cma-table-wrap { overflow-x:auto; }
+  .cma-table { width:100%; border-collapse:collapse; font-size:11px; }
+  .cma-table th { text-align:left; background:#1d1d1f; color:#ffffff; padding:8px 8px; font-weight:600; }
+  .cma-table td { padding:7px 8px; border-bottom:1px solid #ebebed; color:#3a3a3c; }
+  .cma-table tbody tr:nth-child(even) { background:#f7f7f8; }
+  .cma-table-total td { font-weight:700; color:#1d1d1f; border-top:2px solid #1d1d1f; }
+
+  .cma-stat-row { display:flex; gap:14px; margin-top:20px; }
+  .cma-stat { flex:1; background:#f5f5f7; border-radius:12px; padding:14px; text-align:center; }
+  .cma-stat-label { display:block; font-size:10.5px; color:#8a8a8f; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px; }
+  .cma-stat-value { display:block; font-size:16px; font-weight:700; color:#1d1d1f; }
+
+  .cma-chart { margin-top:6px; }
+  .cma-chart-row { margin-bottom:12px; }
+  .cma-chart-label { font-size:11px; color:#6e6e73; margin-bottom:3px; }
+  .cma-chart-bars { display:flex; flex-direction:column; gap:3px; }
+  .cma-bar-track { display:flex; align-items:center; }
+  .cma-bar-fill { height:14px; border-radius:3px; min-width:6px; }
+  .cma-bar-value { margin-left:7px; font-size:10.5px; font-weight:600; color:#1d1d1f; white-space:nowrap; }
+  .cma-chart-axis { display:flex; justify-content:space-between; border-top:1px solid #d2d2d7; padding-top:5px; margin-top:6px; font-size:9.5px; color:#8a8a8f; }
+  .cma-chart-legend { display:flex; gap:16px; margin-top:12px; font-size:11px; color:#3a3a3c; }
+  .cma-legend-item i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:middle; }
+
+  .cma-minmax p { font-size:15px; color:#3a3a3c; margin:0 0 14px 0; text-align:center; }
+  .cma-minmax strong { color:#1d1d1f; font-size:17px; }
+
+  .cma-map-img { width:100%; border-radius:12px; margin-bottom:14px; display:block; }
+
+  .cma-comp-card { border:1px solid #ebebed; border-radius:14px; overflow:hidden; margin-bottom:16px; page-break-inside:avoid; }
+  .cma-comp-banner { background:#f5f5f7; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+  .cma-comp-price { font-size:15px; font-weight:700; color:#1d1d1f; }
+  .cma-comp-list-price-strike { text-decoration:line-through; color:#8a8a8f; font-weight:500; font-size:13px; }
+  .cma-comp-sold-price { color:#c9820a; }
+  .cma-comp-addr { font-size:13px; font-weight:600; color:#1d1d1f; }
+  /* ADMIN-REDESIGN-A:BEGIN pdf-css */
+  .cma-comp-link { color:#1d1d1f; font-weight:600; text-decoration:underline; text-decoration-color:#1d1d1f; text-decoration-thickness:0.75px; text-underline-offset:2px; }
+  .cma-comp-arrow { width:8px; height:8px; margin-left:2px; vertical-align:0; color:#1d1d1f; }
+  .cma-comp-addr .cma-comp-link { font-size:14px; }
+  .cma-comp-mls { color:#6e6e73; font-size:0.85em; font-weight:400; white-space:nowrap; margin-left:4px; }
+  .cma-comp-agent { color:#6e6e73; font-size:0.85em; font-weight:400; white-space:nowrap; margin-left:6px; }
+  .cma-grid .cma-comp-mls, .cma-grid .cma-comp-agent { display:block; white-space:normal; font-size:8px; margin-left:0; }
+  .cma-table.cma-grid { table-layout:auto; }
+  .cma-table.cma-grid th, .cma-table.cma-grid td { padding:5px 3px; font-size:8.5px; }
+  .cma-table.cma-grid th { white-space:normal; line-height:1.2; }
+  .cma-table caption.cma-comp-note { caption-side:bottom; text-align:left; font-size:10px; color:#6e6e73; padding:6px 2px 0 2px; }
+  /* ADMIN-REDESIGN-A:END pdf-css */
+  .cma-comp-meta { font-size:11px; color:#6e6e73; display:flex; gap:12px; }
+  .cma-comp-why { font-size:11.5px; color:#1d1d1f; margin:8px 16px 0 16px; line-height:1.5; }
+  .cma-kv td { padding:5px 10px; font-size:11.5px; line-height:1.35; }
+  .cma-comp-body { display:flex; gap:14px; padding:14px 16px 4px 16px; }
+  .cma-comp-photo { width:150px; height:112px; object-fit:cover; border-radius:8px; flex-shrink:0; background:#f5f5f7; }
+  .cma-comp-photo-empty { background:#ebebed; }
+  .cma-comp-specs { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; align-content:start; flex:1; }
+  .cma-comp-specs .cma-spec { padding:5px 0; border-bottom:1px solid #f0f0f0; }
+  .cma-comp-remarks { font-size:11.5px; line-height:1.6; color:#6e6e73; padding:6px 16px 14px 16px; margin:0; }
+  .cma-no-data { font-size:13px; color:#6e6e73; line-height:1.7; background:#f5f5f7; border-radius:12px; padding:18px; }
+
+  .cma-page-footer { display:flex; justify-content:space-between; gap:16px; border-top:1px solid #ebebed; margin-top:24px; padding-top:10px; font-size:9.5px; color:#a3a3a8; }
+</style>
+</head>
+<body><div class="cma-page cma-cover">
+    <div class="cma-cover-header">
+      <div class="cma-cover-brand"><svg viewBox="26 24 75 81" style="width:1.481em;height:1.6em;display:inline-block;vertical-align:0;margin-right:0.192em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><span>Ottawa Ideal Homes</span></div>
+      <p class="cma-eyebrow">November 29, 2026</p>
+      <h1>Comparative Market Analysis</h1>
+      <p class="cma-cover-address">5600 Sample Street, Orleans, ON</p>
+    </div>
+    <div class="cma-cover-body">
+      <div class="cma-cover-col">
+        <p class="cma-cover-label">Researched and prepared by</p>
+        <p class="cma-cover-name">Narges Shahsavarani</p>
+        <p class="cma-cover-label">exclusively for</p>
+        <p class="cma-cover-name">Sample Client (preview)</p>
+      </div>
+      <div class="cma-cover-col cma-cover-agent">
+        <p class="cma-cover-name">Narges Shahsavarani</p>
+        <p>Royal LePage Team Realty, Brokerage</p>
+        <p>1723 Carling Avenue, Suite 1, Ottawa, Ontario K2A 1C8</p>
+        <p><strong>(613) 263 4943</strong></p>
+        <p>narges@ottawaidealhomes.ca</p>
+        <p>ottawaidealhomes.ca</p>
+      </div>
+    </div>
+  </div><div class="cma-page">
+    <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+    <h2 class="cma-section-title">Subject Property</h2>
+    <div class="cma-subject-specs"><div class="cma-spec"><span class="cma-spec-label">Property Type</span><span class="cma-spec-value">Single Family</span></div><div class="cma-spec"><span class="cma-spec-label">Bedrooms</span><span class="cma-spec-value">4</span></div><div class="cma-spec"><span class="cma-spec-label">Bathrooms</span><span class="cma-spec-value">3 full</span></div><div class="cma-spec"><span class="cma-spec-label">Storeys</span><span class="cma-spec-value">2 storey</span></div><div class="cma-spec"><span class="cma-spec-label">Condition</span><span class="cma-spec-value">Good</span></div><div class="cma-spec"><span class="cma-spec-label">Basement</span><span class="cma-spec-value">Finished</span></div></div>
+    
+    <div class="cma-unknowns"><strong>What this analysis could not see:</strong> square footage, year built. The MLS feed does not carry these for comparable sales, so they are not part of the adjustments.</div>
+    <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+  </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Ottawa Ideal Homes' Estimated Value</h2>
+        <div class="cma-estimate-box">
+          <p class="cma-estimate-most">$818,000</p><p class="cma-estimate-range-sub">Estimated market range <strong>$796,000 &ndash; $840,000</strong></p>
+          <p class="cma-estimate-confidence">CONFIDENCE — GOOD</p><div class="cma-conf"><div class="cma-conf-track"><div class="cma-conf-fill" style="width:76%"></div></div><span class="cma-conf-label">76/100</span></div><p class="cma-estimate-reason">Four comparables within 2 km in the last four months.</p>
+        </div>
+        
+        <p class="cma-estimate-rationale">SAMPLE: phase A preview of the comparable links.</p>
+        
+        <div class="cma-engine-facts"><span>Comparable sales used <strong>4</strong></span><span>Effective comparables <strong>3.4</strong></span><span>Search tier <strong>Tier 1</strong></span><span>Market-time trend <strong>not applied</strong></span></div>
+        
+        <p class="cma-disclosure">SAMPLE disclosure line (preview fixture).</p>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Adjustment Grid</h2>
+        <p class="cma-section-sub">Each sold comparable adjusted toward the subject. A positive figure means the subject has more of that feature than the comparable; the market-time line brings older sales to today's market.</p>
+        <div class="cma-table-wrap"><table class="cma-table cma-grid">
+          <!-- ADMIN-REDESIGN-A:BEGIN pdf-grid-note -->
+          <caption class="cma-comp-note">Each address opens that home on ottawaidealhomes.ca. Sold prices show once you’re signed in to your free account. Sales marked “Added by Narges” come from her own records and have no listing page.</caption><thead><tr><th>Comparable</th><th>Sold</th><th>When · Dist.</th><th>Market time</th><th>Baths</th><th>Beds</th><th>Parking</th><th>Storeys</th><th>Lot</th><th>Location</th><th>Condition</th><th>Adjusted</th><th>Net / Gross</th><th>Match</th><th>Weight</th></tr></thead>
+          <!-- ADMIN-REDESIGN-A:END pdf-grid-note -->
+          <tbody><tr><td>1. <a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249855138&amp;mls=X14141344">5607 Trudeau Avenue<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14141344</span></td><td>$822,000</td><td>5d · 0.4 km</td><td>+$3,000</td><td>—</td><td>+$5,000</td><td>—</td><td>—</td><td>—</td><td>−$2,000</td><td>—</td><td><strong>$826,000</strong></td><td>0.1% / 0.1%</td><td>88</td><td>0.41</td></tr><tr><td>2. <a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800001&amp;mls=X14100001">12 Sample Crescent (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100001</span></td><td>$805,000</td><td>40d · 0.9 km</td><td>+$3,000</td><td>—</td><td>+$5,000</td><td>—</td><td>—</td><td>—</td><td>−$2,000</td><td>—</td><td><strong>$812,000</strong></td><td>0.1% / 0.1%</td><td>81</td><td>0.33</td></tr><tr><td>3. <a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800002&amp;mls=X14100002">30 Lookup Lane (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100002</span></td><td>$776,000</td><td>60d · 1.6 km</td><td>+$3,000</td><td>—</td><td>+$5,000</td><td>—</td><td>—</td><td>—</td><td>−$2,000</td><td>—</td><td><strong>$790,000</strong></td><td>0.2% / 0.2%</td><td>72</td><td>0.26</td></tr><tr><td>4. 22 Private Sale Road (sample) <span class="cma-comp-agent">Added by Narges</span></td><td>$815,000</td><td>107d</td><td>+$3,000</td><td>—</td><td>−$5,000</td><td>—</td><td>—</td><td>—</td><td>−$2,000</td><td>—</td><td><strong>$815,000</strong></td><td>0% / 0.1%</td><td>70</td><td>0.15</td></tr></tbody>
+        </table></div>
+        <div class="cma-grid-foot"><span>Weighted value <strong>$818,000</strong></span><span>Published most-likely <strong>$818,000</strong></span><span>Range half-width <strong>$22,000</strong></span><span>Seed adjustments: bath $9,000 · bedroom band $6,000 · parking $7,200 · lot $12/sqft · condition 3.5%/grade</span></div>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Also Considered</h2>
+        <p class="cma-section-sub">Nearby sales the engine reviewed but did not use, and why. 5 closed sales were examined in total.</p>
+        <div class="cma-table-wrap"><table class="cma-table">
+          <!-- ADMIN-REDESIGN-A:BEGIN pdf-also-note -->
+          <caption class="cma-comp-note">Each address opens that home on ottawaidealhomes.ca. Sold prices show once you’re signed in to your free account.</caption><thead><tr><th>Address</th><th>Sold</th><th>When</th><th>Dist.</th><th>Bd / Ba</th><th>Match</th><th>Reason</th></tr></thead>
+          <!-- ADMIN-REDESIGN-A:END pdf-also-note -->
+          <!-- ADMIN-REDESIGN-A:BEGIN pdf-also -->
+          <tbody><tr><td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800003&amp;mls=X14100003">45 Rejected Way (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100003</span></td><td>$865,000</td><td>200d ago</td><td>2.6 km</td><td>4 / 3.5</td><td>58</td><td>below match threshold</td></tr></tbody>
+          <!-- ADMIN-REDESIGN-A:END pdf-also -->
+        </table></div>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page">
+    <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+    <h2 class="cma-section-title">Comparable Properties</h2>
+    <p class="cma-section-sub">5 properties considered — sold comps drawn from the past 6 months.</p>
+    <div class="cma-table-wrap"><table class="cma-table">
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-summary-note -->
+      <caption class="cma-comp-note">Each address opens that home on ottawaidealhomes.ca. Sold prices show once you’re signed in to your free account. Sales marked “Added by Narges” come from her own records and have no listing page.</caption><thead><tr><th>Address</th><th>Status</th><th>List Price</th><th>Sold Price</th><th>Sold Date</th><th>Bd</th><th>Ba</th><th>Sub Type</th><th>DOM</th></tr></thead>
+      <!-- ADMIN-REDESIGN-A:END pdf-summary-note -->
+      <tbody><tr>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-summary -->
+      <td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249855138&amp;mls=X14141344">5607 Trudeau Avenue<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14141344</span></td>
+      <!-- ADMIN-REDESIGN-A:END pdf-summary -->
+      <td>Sold</td>
+      <td>$849,900</td>
+      <td>$822,000</td>
+      <td>Mar 1, 2027</td>
+      <td>4</td><td>3.5</td>
+      <td>Detached</td>
+      <td>22</td>
+    </tr><tr>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-summary -->
+      <td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800001&amp;mls=X14100001">12 Sample Crescent (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100001</span></td>
+      <!-- ADMIN-REDESIGN-A:END pdf-summary -->
+      <td>Sold</td>
+      <td>$799,000</td>
+      <td>$805,000</td>
+      <td>Oct 20, 2026</td>
+      <td>4</td><td>3.5</td>
+      <td>Detached</td>
+      <td>22</td>
+    </tr><tr>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-summary -->
+      <td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800002&amp;mls=X14100002">30 Lookup Lane (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100002</span></td>
+      <!-- ADMIN-REDESIGN-A:END pdf-summary -->
+      <td>Sold</td>
+      <td>$780,000</td>
+      <td>$776,000</td>
+      <td>Sep 30, 2026</td>
+      <td>4</td><td>3.5</td>
+      <td>Detached</td>
+      <td>22</td>
+    </tr><tr>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-summary -->
+      <td>22 Private Sale Road (sample) <span class="cma-comp-agent">Added by Narges</span></td>
+      <!-- ADMIN-REDESIGN-A:END pdf-summary -->
+      <td>Sold</td>
+      <td>—</td>
+      <td>$815,000</td>
+      <td>Aug 14, 2026</td>
+      <td>4</td><td>3.5</td>
+      <td>Detached</td>
+      <td>22</td>
+    </tr><tr>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-summary -->
+      <td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249900001&amp;mls=X14200001">8 Listed Lane (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14200001</span></td>
+      <!-- ADMIN-REDESIGN-A:END pdf-summary -->
+      <td>Active</td>
+      <td>$829,900</td>
+      <td>—</td>
+      <td>—</td>
+      <td>4</td><td>3</td>
+      <td>Detached</td>
+      <td>—</td>
+    </tr></tbody>
+    </table></div>
+    <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+  </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Days on Market</h2>
+        <p class="cma-section-sub">How long each sold comparable was on the market before an accepted offer.</p>
+        <div class="cma-chart"><div class="cma-chart-row"><div class="cma-chart-label">5607 Trudeau Avenue</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:44.0%;background:#8a8a8f"></div><span class="cma-bar-value">22</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">12 Sample Crescent (sample)</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:44.0%;background:#8a8a8f"></div><span class="cma-bar-value">22</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">30 Lookup Lane (sample)</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:44.0%;background:#8a8a8f"></div><span class="cma-bar-value">22</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">22 Private Sale Road (sample)</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:44.0%;background:#8a8a8f"></div><span class="cma-bar-value">22</span></div></div></div><div class="cma-chart-axis"><span></span><span>0</span><span>13</span><span>25</span><span>38</span><span>50</span></div></div>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">List Price vs. Sold Price</h2>
+        <p class="cma-section-sub">List price and final sold price for each comparable.</p>
+        <div class="cma-chart"><div class="cma-chart-row"><div class="cma-chart-label">5607 Trudeau Avenue</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:85.0%;background:#1d1d1f"></div><span class="cma-bar-value">$849,900</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:82.2%;background:#c9820a"></div><span class="cma-bar-value">$822,000</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">12 Sample Crescent (sample)</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:79.9%;background:#1d1d1f"></div><span class="cma-bar-value">$799,000</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:80.5%;background:#c9820a"></div><span class="cma-bar-value">$805,000</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">30 Lookup Lane (sample)</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:78.0%;background:#1d1d1f"></div><span class="cma-bar-value">$780,000</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:77.6%;background:#c9820a"></div><span class="cma-bar-value">$776,000</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">22 Private Sale Road (sample)</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:0.0%;background:#1d1d1f"></div><span class="cma-bar-value">—</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:81.5%;background:#c9820a"></div><span class="cma-bar-value">$815,000</span></div></div></div><div class="cma-chart-axis"><span></span><span>$0</span><span>$250,000</span><span>$500,000</span><span>$750,000</span><span>$1,000,000</span></div><div class="cma-chart-legend"><span class="cma-legend-item"><i style="background:#1d1d1f"></i>List Price</span><span class="cma-legend-item"><i style="background:#c9820a"></i>Sold Price</span></div></div>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Averages, Minimums and Maximums</h2>
+        <p class="cma-section-sub">A summary of key attributes across the comparable properties in this analysis.</p>
+        <div class="cma-stat-row" style="margin:0 0 26px 0">
+      <div class="cma-stat"><span class="cma-stat-label">Avg. List Price</span><span class="cma-stat-value">$814,700</span></div>
+      <div class="cma-stat"><span class="cma-stat-label">Avg. Sold Price</span><span class="cma-stat-value">$804,500</span></div>
+      <div class="cma-stat"><span class="cma-stat-label">Avg. Days on Market</span><span class="cma-stat-value">22</span></div>
+    </div>
+        <div class="cma-minmax">
+          <p>List price between <strong>$780,000</strong> and <strong>$849,900</strong></p>
+          <p>Sold price between <strong>$776,000</strong> and <strong>$822,000</strong></p>
+          <p><strong>4&ndash;4</strong> Beds</p>
+          <p><strong>3&ndash;3.5</strong> Baths</p>
+          
+        </div>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Property Locations</h2>
+        <p class="cma-section-sub">A map showing the subject and comparable properties.</p>
+        <p class="cma-no-data" style="margin-bottom:14px;">Map temporarily unavailable — addresses are listed below.</p>
+        <div class="cma-table-wrap"><table class="cma-table">
+          <thead><tr><th>#</th><th>Address</th><th>Price</th><th>Bd</th><th>Ba</th></tr></thead>
+          <tbody><tr><td>1</td><td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249855138&amp;mls=X14141344">5607 Trudeau Avenue<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14141344</span></td><td>$822,000</td><td>4</td><td>3.5</td></tr><tr><td>2</td><td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800001&amp;mls=X14100001">12 Sample Crescent (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100001</span></td><td>$805,000</td><td>4</td><td>3.5</td></tr><tr><td>3</td><td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800002&amp;mls=X14100002">30 Lookup Lane (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100002</span></td><td>$776,000</td><td>4</td><td>3.5</td></tr><tr><td>4</td><td>22 Private Sale Road (sample) <span class="cma-comp-agent">Added by Narges</span></td><td>$815,000</td><td>4</td><td>3.5</td></tr><tr><td>5</td><td><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249900001&amp;mls=X14200001">8 Listed Lane (sample)<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14200001</span></td><td>$829,900</td><td>4</td><td>3</td></tr></tbody>
+        </table></div>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div><div class="cma-page"><div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div><h2 class="cma-section-title">Current Competition</h2><p class="cma-section-sub">Similar homes listed for sale nearby right now. These are asking prices, shown separately from the sold comparables, and they are not used in the estimate.</p><div class="cma-comp-card">
+    <div class="cma-comp-banner">
+      <div class="cma-comp-price"><span class="cma-comp-price-plain">$829,900</span></div>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-banner -->
+      <div class="cma-comp-addr"><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249900001&amp;mls=X14200001">8 Listed Lane (sample), Orleans<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14200001</span></div>
+      <!-- ADMIN-REDESIGN-A:END pdf-banner -->
+      <div class="cma-comp-meta"><span>Nov 25, 2026</span><span>Status: Active</span></div>
+    </div>
+    <div class="cma-comp-body">
+      <div class="cma-comp-photo cma-comp-photo-empty"></div>
+      <div class="cma-comp-specs"><div class="cma-spec"><span class="cma-spec-label">Beds</span><span class="cma-spec-value">4</span></div><div class="cma-spec"><span class="cma-spec-label">Baths</span><span class="cma-spec-value">3</span></div><div class="cma-spec"><span class="cma-spec-label">Storeys</span><span class="cma-spec-value">2 storey</span></div><div class="cma-spec"><span class="cma-spec-label">Sub Type</span><span class="cma-spec-value">Detached</span></div></div>
+    </div>
+    
+    
+  </div><div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div></div><div class="cma-page"><div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div><h2 class="cma-section-title">Sold Properties</h2><p class="cma-section-sub">Drawn from the past 6 months of closed sales.</p><div class="cma-comp-card">
+    <div class="cma-comp-banner">
+      <div class="cma-comp-price"><span class="cma-comp-list-price-strike">$849,900</span> <span class="cma-comp-sold-price">$822,000</span></div>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-banner -->
+      <div class="cma-comp-addr"><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249855138&amp;mls=X14141344">5607 Trudeau Avenue, Orleans<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14141344</span></div>
+      <!-- ADMIN-REDESIGN-A:END pdf-banner -->
+      <div class="cma-comp-meta"><span>Mar 1, 2027</span><span>Status: Sold</span></div>
+    </div>
+    <div class="cma-comp-body">
+      <div class="cma-comp-photo cma-comp-photo-empty"></div>
+      <div class="cma-comp-specs"><div class="cma-spec"><span class="cma-spec-label">Match</span><span class="cma-spec-value">Strong · 88/100</span></div><div class="cma-spec"><span class="cma-spec-label">Adjusted Price</span><span class="cma-spec-value">$826,000</span></div><div class="cma-spec"><span class="cma-spec-label">Weight in Estimate</span><span class="cma-spec-value">41%</span></div><div class="cma-spec"><span class="cma-spec-label">Distance</span><span class="cma-spec-value">0.4 km</span></div><div class="cma-spec"><span class="cma-spec-label">Beds</span><span class="cma-spec-value">4</span></div><div class="cma-spec"><span class="cma-spec-label">Baths</span><span class="cma-spec-value">3.5</span></div><div class="cma-spec"><span class="cma-spec-label">Storeys</span><span class="cma-spec-value">2 storey</span></div><div class="cma-spec"><span class="cma-spec-label">Sub Type</span><span class="cma-spec-value">Detached</span></div><div class="cma-spec"><span class="cma-spec-label">Days on Market</span><span class="cma-spec-value">22</span></div><div class="cma-spec"><span class="cma-spec-label">Exterior</span><span class="cma-spec-value">Brick, Vinyl Siding</span></div><div class="cma-spec"><span class="cma-spec-label">Heating</span><span class="cma-spec-value">Forced Air</span></div><div class="cma-spec"><span class="cma-spec-label">Cooling</span><span class="cma-spec-value">Central Air</span></div><div class="cma-spec"><span class="cma-spec-label">Parking Spaces</span><span class="cma-spec-value">4</span></div></div>
+    </div>
+    <p class="cma-comp-why"><strong>Why this comparable:</strong> Same street type, same size, sold in the last month. — it carries 41% of the estimate.</p>
+    
+  </div><div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div></div><div class="cma-page"><div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div><h2 class="cma-section-title">Sold Properties</h2><p class="cma-section-sub">(continued)</p><div class="cma-comp-card">
+    <div class="cma-comp-banner">
+      <div class="cma-comp-price"><span class="cma-comp-list-price-strike">$799,000</span> <span class="cma-comp-sold-price">$805,000</span></div>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-banner -->
+      <div class="cma-comp-addr"><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800001&amp;mls=X14100001">12 Sample Crescent (sample), Orleans<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100001</span></div>
+      <!-- ADMIN-REDESIGN-A:END pdf-banner -->
+      <div class="cma-comp-meta"><span>Oct 20, 2026</span><span>Status: Sold</span></div>
+    </div>
+    <div class="cma-comp-body">
+      <div class="cma-comp-photo cma-comp-photo-empty"></div>
+      <div class="cma-comp-specs"><div class="cma-spec"><span class="cma-spec-label">Match</span><span class="cma-spec-value">Good · 81/100</span></div><div class="cma-spec"><span class="cma-spec-label">Adjusted Price</span><span class="cma-spec-value">$812,000</span></div><div class="cma-spec"><span class="cma-spec-label">Weight in Estimate</span><span class="cma-spec-value">33%</span></div><div class="cma-spec"><span class="cma-spec-label">Distance</span><span class="cma-spec-value">0.9 km</span></div><div class="cma-spec"><span class="cma-spec-label">Beds</span><span class="cma-spec-value">4</span></div><div class="cma-spec"><span class="cma-spec-label">Baths</span><span class="cma-spec-value">3.5</span></div><div class="cma-spec"><span class="cma-spec-label">Storeys</span><span class="cma-spec-value">2 storey</span></div><div class="cma-spec"><span class="cma-spec-label">Sub Type</span><span class="cma-spec-value">Detached</span></div><div class="cma-spec"><span class="cma-spec-label">Days on Market</span><span class="cma-spec-value">22</span></div><div class="cma-spec"><span class="cma-spec-label">Exterior</span><span class="cma-spec-value">Brick, Vinyl Siding</span></div><div class="cma-spec"><span class="cma-spec-label">Heating</span><span class="cma-spec-value">Forced Air</span></div><div class="cma-spec"><span class="cma-spec-label">Cooling</span><span class="cma-spec-value">Central Air</span></div><div class="cma-spec"><span class="cma-spec-label">Parking Spaces</span><span class="cma-spec-value">4</span></div></div>
+    </div>
+    <p class="cma-comp-why"><strong>Why this comparable:</strong> Same street type, same size, sold in the last month. — it carries 33% of the estimate.</p>
+    
+  </div><div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div></div><div class="cma-page"><div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div><h2 class="cma-section-title">Sold Properties</h2><p class="cma-section-sub">(continued)</p><div class="cma-comp-card">
+    <div class="cma-comp-banner">
+      <div class="cma-comp-price"><span class="cma-comp-list-price-strike">$780,000</span> <span class="cma-comp-sold-price">$776,000</span></div>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-banner -->
+      <div class="cma-comp-addr"><a class="cma-comp-link" href="https://ottawaidealhomes.ca/search?mlsId=249800002&amp;mls=X14100002">30 Lookup Lane (sample), Orleans<svg class="cma-comp-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h5v5M9.3 2.7 2.8 9.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span class="cma-comp-mls">MLS® X14100002</span></div>
+      <!-- ADMIN-REDESIGN-A:END pdf-banner -->
+      <div class="cma-comp-meta"><span>Sep 30, 2026</span><span>Status: Sold</span></div>
+    </div>
+    <div class="cma-comp-body">
+      <div class="cma-comp-photo cma-comp-photo-empty"></div>
+      <div class="cma-comp-specs"><div class="cma-spec"><span class="cma-spec-label">Match</span><span class="cma-spec-value">Fair · 72/100</span></div><div class="cma-spec"><span class="cma-spec-label">Adjusted Price</span><span class="cma-spec-value">$790,000</span></div><div class="cma-spec"><span class="cma-spec-label">Weight in Estimate</span><span class="cma-spec-value">26%</span></div><div class="cma-spec"><span class="cma-spec-label">Distance</span><span class="cma-spec-value">1.6 km</span></div><div class="cma-spec"><span class="cma-spec-label">Beds</span><span class="cma-spec-value">4</span></div><div class="cma-spec"><span class="cma-spec-label">Baths</span><span class="cma-spec-value">3.5</span></div><div class="cma-spec"><span class="cma-spec-label">Storeys</span><span class="cma-spec-value">2 storey</span></div><div class="cma-spec"><span class="cma-spec-label">Sub Type</span><span class="cma-spec-value">Detached</span></div><div class="cma-spec"><span class="cma-spec-label">Days on Market</span><span class="cma-spec-value">22</span></div><div class="cma-spec"><span class="cma-spec-label">Exterior</span><span class="cma-spec-value">Brick, Vinyl Siding</span></div><div class="cma-spec"><span class="cma-spec-label">Heating</span><span class="cma-spec-value">Forced Air</span></div><div class="cma-spec"><span class="cma-spec-label">Cooling</span><span class="cma-spec-value">Central Air</span></div><div class="cma-spec"><span class="cma-spec-label">Parking Spaces</span><span class="cma-spec-value">4</span></div></div>
+    </div>
+    <p class="cma-comp-why"><strong>Why this comparable:</strong> Same street type, same size, sold in the last month. — it carries 26% of the estimate.</p>
+    
+  </div><div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div></div><div class="cma-page"><div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div><h2 class="cma-section-title">Sold Properties</h2><p class="cma-section-sub">(continued)</p><div class="cma-comp-card">
+    <div class="cma-comp-banner">
+      <div class="cma-comp-price"><span class="cma-comp-list-price-strike">—</span> <span class="cma-comp-sold-price">$815,000</span></div>
+      <!-- ADMIN-REDESIGN-A:BEGIN pdf-banner -->
+      <div class="cma-comp-addr">22 Private Sale Road (sample), Orleans <span class="cma-comp-agent">Added by Narges</span></div>
+      <!-- ADMIN-REDESIGN-A:END pdf-banner -->
+      <div class="cma-comp-meta"><span>Aug 14, 2026</span><span>Status: Sold</span></div>
+    </div>
+    <div class="cma-comp-body">
+      <div class="cma-comp-photo cma-comp-photo-empty"></div>
+      <div class="cma-comp-specs"><div class="cma-spec"><span class="cma-spec-label">Match</span><span class="cma-spec-value">Agent · 70/100</span></div><div class="cma-spec"><span class="cma-spec-label">Adjusted Price</span><span class="cma-spec-value">$815,000</span></div><div class="cma-spec"><span class="cma-spec-label">Weight in Estimate</span><span class="cma-spec-value">0.15</span></div><div class="cma-spec"><span class="cma-spec-label">Beds</span><span class="cma-spec-value">4</span></div><div class="cma-spec"><span class="cma-spec-label">Baths</span><span class="cma-spec-value">3.5</span></div><div class="cma-spec"><span class="cma-spec-label">Storeys</span><span class="cma-spec-value">2 storey</span></div><div class="cma-spec"><span class="cma-spec-label">Sub Type</span><span class="cma-spec-value">Detached</span></div><div class="cma-spec"><span class="cma-spec-label">Days on Market</span><span class="cma-spec-value">22</span></div><div class="cma-spec"><span class="cma-spec-label">Exterior</span><span class="cma-spec-value">Brick, Vinyl Siding</span></div><div class="cma-spec"><span class="cma-spec-label">Heating</span><span class="cma-spec-value">Forced Air</span></div><div class="cma-spec"><span class="cma-spec-label">Cooling</span><span class="cma-spec-value">Central Air</span></div><div class="cma-spec"><span class="cma-spec-label">Parking Spaces</span><span class="cma-spec-value">4</span></div></div>
+    </div>
+    <p class="cma-comp-why"><strong>Why this comparable:</strong> Same street type, same size, sold in the last month..</p>
+    
+  </div><div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div></div><div class="cma-page">
+        <div class="cma-run-header"><div class="cma-run-header-brand"><svg viewBox="26 24 75 81" style="width:1.019em;height:1.1em;display:inline-block;vertical-align:0;margin-right:0.132em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg><div class="cma-run-header-brand-text"><strong>Ottawa Ideal Homes</strong><span>Narges Shahsavarani &middot; (613) 263 4943</span></div></div><div class="cma-run-header-right"><span>Subject: 5600 Sample Street, Orleans</span><span>November 29, 2026</span></div></div>
+        <h2 class="cma-section-title">Summary Analysis</h2>
+        <p class="cma-section-sub">A visual representation of every comparable considered in this analysis.</p>
+        <div class="cma-chart"><div class="cma-chart-row"><div class="cma-chart-label">Average</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:81.5%;background:#1d1d1f"></div><span class="cma-bar-value">$814,700</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:80.5%;background:#c9820a"></div><span class="cma-bar-value">$804,500</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">Minimum</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:78.0%;background:#1d1d1f"></div><span class="cma-bar-value">$780,000</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:77.6%;background:#c9820a"></div><span class="cma-bar-value">$776,000</span></div></div></div><div class="cma-chart-row"><div class="cma-chart-label">Maximum</div><div class="cma-chart-bars"><div class="cma-bar-track"><div class="cma-bar-fill" style="width:85.0%;background:#1d1d1f"></div><span class="cma-bar-value">$849,900</span></div><div class="cma-bar-track"><div class="cma-bar-fill" style="width:82.2%;background:#c9820a"></div><span class="cma-bar-value">$822,000</span></div></div></div><div class="cma-chart-axis"><span></span><span>$0</span><span>$250,000</span><span>$500,000</span><span>$750,000</span><span>$1,000,000</span></div><div class="cma-chart-legend"><span class="cma-legend-item"><i style="background:#1d1d1f"></i>List Price</span><span class="cma-legend-item"><i style="background:#c9820a"></i>Sold Price</span></div></div>
+        <table class="cma-table" style="margin-top:24px">
+          <thead><tr><th>Address</th><th>List Price</th><th>Sold Price</th><th>Status</th></tr></thead>
+          <tbody><tr><td>5607 Trudeau Avenue</td><td>$849,900</td><td>$822,000</td><td>Sold</td></tr><tr><td>12 Sample Crescent (sample)</td><td>$799,000</td><td>$805,000</td><td>Sold</td></tr><tr><td>30 Lookup Lane (sample)</td><td>$780,000</td><td>$776,000</td><td>Sold</td></tr><tr><td>22 Private Sale Road (sample)</td><td>—</td><td>$815,000</td><td>Sold</td></tr><tr class="cma-table-total"><td>Average</td><td>$814,700</td><td>$804,500</td><td></td></tr></tbody>
+        </table>
+        <div class="cma-page-footer"><span>Researched and prepared by <strong>Narges Shahsavarani</strong> &middot; Royal LePage Team Realty, Brokerage</span><span>This is an estimated value only — not an appraisal, and not a substitute for a licensed valuation.</span></div>
+      </div></body>
+</html>

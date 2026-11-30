@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Phase A C D wireframes</title>
+<style>
+:root{--ink:#1d1d1f;--slate:#6e6e73;--fog:#f5f5f7;--hair:#d2d2d7;--line:#ebebed;--amber:#8a6100;--red:#b3261e;--white:#fff;
+--font:Inter,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--white);color:var(--ink);font:15px/1.45 var(--font);overflow-x:hidden}
+.wrap{max-width:1320px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;margin:0 0 8px;font-weight:600}
+.lede{color:var(--slate);margin:0 0 8px;max-width:760px}
+.tag{display:inline-block;background:var(--fog);border:1px solid var(--line);border-radius:980px;padding:4px 12px;font-size:12px;font-weight:600;letter-spacing:.04em;margin:0 6px 6px 0}
+.grid{display:flex;flex-wrap:wrap;gap:36px 32px;margin-top:28px;align-items:flex-start}
+figure{margin:0;width:min(390px,100%);flex:0 0 auto}
+figcaption{font-size:13px;color:var(--slate);margin:10px 4px 0}
+figcaption b{color:var(--ink);display:block;font-size:14px;margin-bottom:2px}
+.ph{border:1px solid var(--hair);border-radius:28px;overflow:hidden;background:var(--fog);box-shadow:0 18px 44px rgba(0,0,0,.07)}
+.bar{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-weight:600;font-size:15px}
+.bar .pill{background:#fff;color:var(--ink);border-radius:980px;padding:5px 12px;font-size:13px}
+.pub{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;font-weight:700;font-size:18px}
+.body{padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.ch h2{font-size:17px;margin:0;font-weight:600}
+.ch a{font-size:14px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line)}
+.row .l{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{color:var(--slate);font-size:14px;white-space:nowrap;max-width:62%;overflow:hidden;text-overflow:ellipsis}
+.amber{color:var(--amber)!important;font-weight:600}
+.inkw{color:var(--ink)!important;font-weight:600}
+.done{color:var(--slate)!important}
+.more{display:flex;justify-content:center;min-height:44px;align-items:center;border-top:1px solid var(--line);font-size:14px}
+a.lk{color:var(--ink);text-decoration:underline;text-decoration-color:var(--hair);text-underline-offset:3px;font-weight:600}
+a.lk::after{content:" \2197";font-size:.8em;color:var(--slate)}
+.mls{font-size:12px;color:var(--slate)}
+.comp{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.use{flex:0 0 44px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--slate);border-radius:10px;background:var(--fog)}
+.box{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:var(--ink)}
+.box.off{background:#fff}
+.cm{min-width:0;font-size:13px}
+.cm p{margin:2px 0}
+.cm .s{color:var(--slate)}
+.badge{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--hair);border-radius:980px;padding:0 8px;color:var(--slate)}
+.off .cm{color:var(--slate)}
+.modal{background:#fff;margin:12px;border-radius:18px;padding:20px 18px 22px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--slate)}
+.eyebrow{font-size:12px;letter-spacing:.06em;font-weight:600;color:var(--slate);margin:0 0 6px}
+.modal h3{font-size:21px;margin:0 0 8px;letter-spacing:-.01em}
+.modal p{margin:0 0 14px;color:var(--slate)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:980px;font-weight:600;font-size:15px;margin-bottom:10px}
+.btn.p{background:var(--ink);color:#fff}
+.btn.s{border:1px solid var(--ink);color:var(--ink);background:#fff}
+.small{font-size:13px;color:var(--slate);text-align:center}
+.photo{height:150px;border-radius:12px;background:linear-gradient(135deg,#e9e9ec,#dcdce0);margin-bottom:12px;position:relative}
+.sold{position:absolute;left:10px;top:10px;background:var(--ink);color:#fff;font-size:12px;font-weight:600;border-radius:980px;padding:2px 10px}
+.price{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--slate);font-size:13.5px;margin:2px 0 10px}
+.icon{width:56px;height:56px;margin:4px 0 10px}
+.tabs{display:flex;background:var(--fog);border-radius:980px;padding:4px;margin:12px 0}
+.tabs span{flex:1;text-align:center;padding:9px 0;border-radius:980px;font-size:14px;font-weight:600;color:var(--slate)}
+.tabs span.on{background:var(--ink);color:#fff}
+.ctx{background:var(--fog);border-radius:12px;padding:10px 12px;font-size:13.5px}
+label.f{display:block;font-size:11.5px;font-weight:600;color:var(--slate);letter-spacing:.04em;margin:14px 0 5px}
+.in{border:1px solid var(--hair);border-radius:12px;min-height:46px;padding:12px 14px;font-size:16px;background:#fff;color:var(--ink)}
+.in.ph2{color:#a1a1a6}
+.hint{font-size:12.5px;color:var(--slate);margin-top:5px}
+.sugg{border:1px solid var(--line);border-radius:12px;margin-top:6px;background:#fff}
+.sugg div{min-height:44px;display:flex;align-items:center;padding:0 14px;border-top:1px solid var(--line);font-size:14px}
+.sugg div:first-child{border-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--hair);border-radius:980px;font-size:14px;background:#fff}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sheethead{background:#fff;display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:17px}
+.sheetfoot{background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center}
+.sheetfoot .btn{flex:1;margin:0}
+.tb{display:inline-flex;min-height:44px;align-items:center;font-size:14px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--hair);margin-right:16px}
+.need{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.dot{flex:0 0 8px;height:8px;border-radius:50%;margin-top:7px}
+.dot.r{background:var(--red)}.dot.a{background:#c9820a}.dot.g{background:#a1a1a6}
+.need b{display:block;font-size:15px}
+.need .m{font-size:13px;color:var(--slate)}
+.tone{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
+.tone.r{color:var(--red)}.tone.a{color:var(--amber)}.tone.g{color:var(--slate)}
+.need .btn{min-height:44px;margin:10px 0 0;font-size:14px}
+.n{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:600;align-items:center;justify-content:center;margin-right:6px}
+.sk{height:12px;border-radius:6px;background:#ececef;margin:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">OIH ADMIN REDESIGN · UX WIREFRAMES · 2026-11-29</p>
+  <h1>Phase A, C, D: phone wireframes</h1>
+  <p class="lede">Structure and states only, at 390 px. Design owns the final look; Content owns every word (the text here is Content's draft or a placeholder). The spec with the rules is <code>ux/2026-11-29-phase-a-c-d-spec.md</code>; numbers in captions point to its sections.</p>
+  <span class="tag">SAMPLE DATA</span><span class="tag">OIH KIT</span><span class="tag">390 PX</span>
+
+  <div class="grid">
+
+    <!-- A3 -->
+    <figure>
+      <div class="ph">
+        <div class="bar"><span>☰ Inbox</span><span class="pill">Ask HAIPA</span></div>
+        <div class="sheethead"><span>Edit &amp; Regenerate</span><span class="x" style="position:static">×</span></div>
+        <div class="body">
+          <p class="eyebrow" style="margin-top:0">COMPARABLE SALES</p>
+          <p class="hint" style="margin:0 0 10px">Ticked sales are used in the estimate. … Tap an address to open its listing.</p>
+          <div class="comp"><div class="use"><span class="box">✓</span>Use</div><div class="cm"><p><a class="lk" href="#">825 Killeen Avenue</a></p><p class="mls">MLS® X0000101</p><p>Sold $1,200,000 · 7 mo ago · 0.2 km</p><p class="s">4 bd / 3 ba · Match 80 Good</p><p class="s">Pinned by agent · 12.6% of estimate</p></div></div>
+          <div class="comp"><div class="use"><span class="box">✓</span>Use</div><div class="cm"><p><a class="lk" href="#">2110 Honeywell Avenue</a></p><p class="mls">MLS® X0000102</p><p>Sold $935,200 · 28 d ago · 0.96 km</p><p class="s">4 bd / 2 ba · Match 79 Good</p><p class="s">Used by HAI · 25.4% of estimate</p></div></div>
+          <div class="comp off"><div class="use"><span class="box off"></span>Use</div><div class="cm"><p><a class="lk" href="#">40 Sample Crescent</a></p><p class="mls">MLS® X0000103</p><p>Sold $1,410,000 · 4 mo ago · 1.1 km</p><p class="s">5 bd / 4 ba · Match 61 Fair</p><p class="s">Not used · outside the size band</p></div></div>
+          <div class="comp"><div class="use"><span class="box">✓</span>Use</div><div class="cm"><p style="font-weight:600">12 Example Street</p><p><span class="badge">agent-supplied</span></p><p>Sold $1,050,000 · Sep 2026</p><p class="s">3 bd / 2 ba</p></div></div>
+        </div>
+      </div>
+      <figcaption><b>A3 · Admin comps on phone: cards</b>The 44 px Use toggle on the left is the only control that changes the estimate; only the address text is a link (new tab). Unticked = empty box + slate text. Agent-supplied: plain address, badge, no arrow.</figcaption>
+    </figure>
+
+    <!-- A7 state 2 -->
+    <figure>
+      <div class="ph">
+        <div class="pub">H</div>
+        <div style="background:rgba(0,0,0,.35);padding:40px 0 120px">
+          <div class="modal">
+            <span class="x">×</span>
+            <p class="eyebrow">SOLD LISTING</p>
+            <h3>Sign in to see this sale</h3>
+            <p>Sold prices are available to clients with a free account. It takes a minute and it is free.</p>
+            <div class="btn p">Sign in</div>
+            <div class="btn s">Create a free account</div>
+            <p class="small">You’ll come right back to this home.</p>
+            <p class="small" style="margin:12px 0 0"><a class="tb" href="#" style="margin:0">Search homes for sale</a></p>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>A7 state 2 · Sold comp, signed out</b>No photo, address or facts (decision 1). Sign in → /vow-access?tab=signin&amp;redirect=/search?mlsId=N. State 3 (stale password) is the same card with one "Refresh password" pill.</figcaption>
+    </figure>
+
+    <!-- A8 vow-access -->
+    <figure>
+      <div class="ph">
+        <div class="pub">H</div>
+        <div class="body" style="background:#fff">
+          <p class="eyebrow" style="text-align:center">VERIFIED SOLD PRICES</p>
+          <h3 style="text-align:center;font-size:24px;margin:0 0 10px">Unlock Sold Price Data</h3>
+          <div class="ctx">Sign in to see the sold home you opened. You’ll come right back to it. <span class="mls">(context line, only when coming from a listing)</span></div>
+          <div class="tabs"><span>Create Free Account</span><span class="on">Sign In</span></div>
+          <label class="f">EMAIL</label><div class="in ph2">you@example.com</div>
+          <label class="f">PASSWORD</label><div class="in ph2">••••••••</div>
+          <p class="hint"><span class="tb" style="margin:0">Forgot password?</span></p>
+          <div class="btn p" style="margin-top:8px">Sign In</div>
+        </div>
+      </div>
+      <figcaption><b>A8.2 · /vow-access from a listing</b>tab=signin opens Sign In first; a context line says why they're here. Redirect survives Forgot password and Create account. After success: auto-continue (1.4 s) back to the same listing.</figcaption>
+    </figure>
+
+    <!-- A7 state 4 -->
+    <figure>
+      <div class="ph">
+        <div class="pub">H</div>
+        <div style="background:rgba(0,0,0,.35);padding:24px 0 30px">
+          <div class="modal">
+            <span class="x">×</span>
+            <div class="photo"><span class="sold">Sold</span></div>
+            <div class="price">Sold $1,200,000</div>
+            <div class="sub">Listed $1,249,900 · Sold Nov 3, 2026 · 12 days on market</div>
+            <div style="font-weight:600">825 Killeen Avenue</div>
+            <div class="mls">Ottawa · MLS® X0000101</div>
+            <p style="margin:12px 0;color:var(--ink)">4 Beds · 3 Baths · 1,850 Sqft</p>
+            <div class="btn s">Ask Narges about this sale</div>
+            <p class="small">No mortgage calculator, no "Schedule a Showing" on a sold home.</p>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>A7 state 4 · Sold comp, signed in (VOW or admin)</b>Fixes today's "For Sale + list price" header on sold records. Leased records: same with "Leased".</figcaption>
+    </figure>
+
+    <!-- A7 state 6 -->
+    <figure>
+      <div class="ph">
+        <div class="pub">H</div>
+        <div style="background:rgba(0,0,0,.35);padding:40px 0 140px">
+          <div class="modal">
+            <span class="x">×</span>
+            <svg class="icon" viewBox="0 0 56 56" fill="none" stroke="#6e6e73" stroke-width="2" aria-hidden="true"><path d="M10 26 28 11l18 15"/><path d="M15 23v21h26V23"/><path d="M12 46 44 12"/></svg>
+            <h3>No longer available in the MLS® feed</h3>
+            <p>MLS® X0000101 has left the feed, so its details can’t be shown here anymore.</p>
+            <div class="btn p">Search homes for sale</div>
+            <p class="small"><span class="tb" style="margin:0">Ask Narges</span></p>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>A7 state 6 · Not in the feed (404)</b>Replaces today's silent fallback to the search wizard (seen live at 390 px). State 7 (upstream error) has a "Try again" pill instead. State 1 (loading) is the modal with skeleton bars.</figcaption>
+    </figure>
+
+    <!-- C -->
+    <figure>
+      <div class="ph">
+        <div class="bar"><span>☰ Today</span><span class="pill">Ask HAIPA</span></div>
+        <div class="body">
+          <div class="card">
+            <div class="ch"><h2>Active buyers</h2><a href="#">All</a></div>
+            <div class="row"><span class="l">Client 2</span><span class="r inkw">Meeting today · 4:00</span></div>
+            <div class="row"><span class="l">Client 4</span><span class="r amber">◷ No touch 14 days</span></div>
+            <div class="row"><span class="l">Client 6</span><span class="r">Needs pre-approval</span></div>
+            <div class="row"><span class="l">Client 1</span><span class="r">Pre-approved · Barrhaven</span></div>
+            <div class="row"><span class="l">Client 9 with a long name</span><span class="r">New this week</span></div>
+            <div class="more"><a class="tb" style="margin:0" href="#">3 more buyers</a></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h2>Active buyers</h2><a href="#">All</a></div>
+            <div class="sk" style="width:80%"></div><div class="sk" style="width:65%"></div><div class="sk" style="width:72%"></div>
+            <p class="hint" style="margin:6px 0 0">Loading state: 3 skeleton rows.</p>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>C · Active buyers</b>One word per row, first match wins: meeting today → no touch 10+ days (amber + icon) → needs pre-approval → pre-approved · area → new this week → last contact. Sorted the same way; 5 rows on phone. Row → contact sheet; All → Contacts with an Active buyers filter.</figcaption>
+    </figure>
+
+    <!-- D panel -->
+    <figure>
+      <div class="ph">
+        <div class="bar"><span>☰ Today</span><span class="pill">Ask HAIPA</span></div>
+        <div class="body">
+          <div class="card">
+            <div class="ch"><h2>Closing soon</h2><a href="#">+ Add</a></div>
+            <div class="row"><span class="l">Today · Client 3</span><span class="r">Lawyer docs sent</span></div>
+            <div class="row"><span class="l">Dec 1 · Client 5</span><span class="r amber">Inspection pending</span></div>
+            <div class="row"><span class="l">Dec 15 · Client 7</span><span class="r inkw" style="font-weight:400">Firm</span></div>
+            <div class="row"><span class="l">Jan 8, 2027 · Client 8</span><span class="r inkw" style="font-weight:400">Firm</span></div>
+            <div class="row"><span class="l done" style="font-weight:500">Nov 26 · Client 2</span><span class="r done">✓ Closed</span></div>
+            <div class="more"><a class="tb" style="margin:0" href="#">2 more closings</a></div>
+          </div>
+          <div class="card">
+            <div class="ch"><h2>Closing soon</h2><a href="#">+ Add</a></div>
+            <p style="margin:8px 0 2px;font-weight:600">No closings coming up.</p>
+            <p class="hint" style="margin:0 0 12px">Add a deal’s close date to keep it in view here.</p>
+            <div class="btn p" style="margin:0">Add a closing</div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>D2 · Closing soon</b>Upcoming by date, then past ones (grey, check, "Closed") for 7 days. Amber only for open conditions (Conditional, Inspection, Financing). Row → edit sheet. "+ Add" replaces "Transactions" while Deals is on hold.</figcaption>
+    </figure>
+
+    <!-- D sheet -->
+    <figure>
+      <div class="ph" style="background:#fff">
+        <div class="sheethead"><span>Add a closing</span><span class="x" style="position:static">×</span></div>
+        <div class="body">
+          <label class="f" style="margin-top:0">CLIENT *</label><div class="in">Sar|</div>
+          <div class="sugg"><div>Sarah K. · Follow Up Boss</div><div>Sara M. · Home Evaluation · Nov 18</div><div>Use “Sar”</div></div>
+          <p class="hint">This list shows on your phone, so a first name is enough.</p>
+          <label class="f">PROPERTY ADDRESS</label><div class="in ph2">123 Example St, Kanata</div>
+          <label class="f">CLOSE DATE *</label><div class="in">Dec 1, 2026</div>
+          <p class="hint">Tuesday · in 2 days</p>
+          <label class="f">STATUS *</label>
+          <div class="chips"><span class="chip">Conditional</span><span class="chip on">Inspection pending</span><span class="chip">Financing pending</span><span class="chip">Firm</span><span class="chip">Lawyer docs sent</span><span class="chip">Other…</span></div>
+          <label class="f">SALE PRICE (OPTIONAL)</label><div class="in ph2">$</div>
+          <label class="f">LINKED INQUIRY (OPTIONAL)</label><div class="in">None ▾</div>
+          <p class="hint" style="margin-top:14px">Only you see this list. It isn’t sent to anyone.</p>
+          <div style="margin-top:6px"><span class="tb">Mark as closed</span><span class="tb">Fell through</span><br><span class="tb" style="color:var(--slate)">Remove from list</span><span class="mls"> (edit mode only)</span></div>
+        </div>
+        <div class="sheetfoot"><div class="btn p">Save</div><span class="tb" style="margin:0 8px">Cancel</span></div>
+      </div>
+      <figcaption><b>D3 · Add / edit sheet, full screen at 390</b>Client combobox (FUB + inquiries, or free text), native date with a live weekday helper, single-select status chips (44 px), optional price (D5, Roozbeh's call), sticky Save. Validation on Save, inline.</figcaption>
+    </figure>
+
+    <!-- N -->
+    <figure>
+      <div class="ph">
+        <div class="bar"><span>☰ Today</span><span class="pill">Ask HAIPA</span></div>
+        <div class="body">
+          <div class="card">
+            <div class="ch"><h2>Needs you today</h2><a href="#">All inquiries</a></div>
+            <div class="need"><span class="dot r"></span><div style="flex:1"><b><span class="n">1</span>3 new inquiries not replied yet</b><span class="m"><span class="tone r">Urgent</span>Oldest 2 days · Home Evaluation, HAI chat</span><div class="btn p">Open Inbox</div></div></div>
+            <div class="need"><span class="dot r"></span><div style="flex:1"><b><span class="n">2</span>Client B replied to your email</b><span class="m"><span class="tone r">Urgent</span>Pre-approval estimate · 1 h ago</span><div class="btn p">Reply</div></div></div>
+            <div class="need"><span class="dot r"></span><div style="flex:1"><b><span class="n">3</span>Client 5 closes tomorrow</b><span class="m"><span class="tone r">Urgent</span>12 Sample Cres · Inspection pending</span><div class="btn s">Open</div></div></div>
+            <div class="need"><span class="dot a"></span><div style="flex:1"><b><span class="n">4</span>Home Evaluation report ready to send</b><span class="m"><span class="tone a">Today</span>Client C · 45 Example Ave</span><div class="btn s">Review report</div></div></div>
+            <div class="need"><span class="dot g"></span><div style="flex:1"><b><span class="n">7</span>2 HAIPA drafts waiting for you</b><span class="m"><span class="tone g">When you can</span>Birthday greeting · drafted 3 h ago</span><div class="btn s">Review</div></div></div>
+            <div class="more"><a class="tb" style="margin:0" href="#">Show 2 more</a></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>N · Needs you today ranking</b>Rank 1 new inquiries (grouped) · 2 client replies · 3 closings in 0–3 days · 4 report ready · 5 needs MLS® PDFs · 6 other waiting (grouped) · 7 HAIPA / Video Studio · 8 buyers not touched (grouped). 5 rows on phone, then "Show n more". The black rank numbers are annotation only.</figcaption>
+    </figure>
+
+    <!-- J1 + J2 -->
+    <figure>
+      <div class="ph" style="position:relative">
+        <div class="bar"><span>☰ Inbox</span><span class="pill">Ask HAIPA</span></div>
+        <div class="body" style="padding-bottom:150px">
+          <div class="card" style="padding:14px">
+            <div style="font-weight:600">Client A (sample)</div>
+            <div class="mls">client.a@example.com · Nov 27, 10:42 AM</div>
+            <div style="margin:6px 0"><span class="badge">HOME EVALUATION</span> <span class="badge" style="color:var(--amber);border-color:#e8d9a8">NEW</span></div>
+            <p class="hint" style="margin:0 0 10px;color:var(--ink)">Looking for a value on our Kanata bungalow.</p>
+            <div class="chips" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <span class="chip" style="justify-content:center">Reply by Email</span><span class="chip" style="justify-content:center">Call</span>
+              <span class="chip" style="justify-content:center;grid-column:1/-1">New ▾</span>
+              <span class="chip" style="justify-content:center">View CMA Report</span><span class="chip" style="justify-content:center">HAIPA</span>
+            </div>
+            <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <span class="chip" style="justify-content:center;border-color:var(--ink)">Archive</span><span class="chip" style="justify-content:center;border-color:var(--ink)">Close</span><span class="chip" style="justify-content:center;border-color:var(--ink)">More ⋯</span>
+            </div>
+          </div>
+        </div>
+        <div style="position:absolute;left:12px;right:12px;bottom:74px;background:var(--ink);color:#fff;border-radius:980px;display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 18px;font-size:14px"><span>Archived · Client B</span><span style="min-width:64px;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;font-weight:600">Undo</span></div>
+        <div style="position:absolute;left:0;right:0;bottom:0;height:62px;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:11px;color:var(--slate)"><span>Today</span><span style="color:var(--ink);font-weight:600">Inbox</span><span>Chat</span><span>Calendar</span><span>More</span></div>
+      </div>
+      <figcaption><b>J1 + J2 · Quick-action row and Undo toast</b>New last row on every phone card: Archive · Close · More ⋯ (Remove to Test, Select several, Full details). Nothing opens the item or changes New to Viewed. Toast 8 s above the tab bar; Undo restores the exact previous status and folder.</figcaption>
+    </figure>
+
+    <!-- J3 -->
+    <figure>
+      <div class="ph" style="position:relative">
+        <div class="bar"><span>Cancel</span><span>2 selected</span><span style="width:52px"></span></div>
+        <div class="body" style="padding-bottom:90px">
+          <p class="hint" style="margin:0 0 10px"><span class="tb" style="margin:0">Select all 9 in this view</span></p>
+          <div class="card" style="display:flex;gap:12px;align-items:flex-start"><span class="box" style="flex:0 0 22px;margin:2px">✓</span><div><b>Client A (sample)</b><div class="mls">Home Evaluation · New · Nov 27</div></div></div>
+          <div class="card" style="display:flex;gap:12px;align-items:flex-start"><span class="box off" style="flex:0 0 22px;margin:2px"></span><div><b>Client C (sample)</b><div class="mls">Listing inquiry · Replied · Nov 26</div></div></div>
+          <div class="card" style="display:flex;gap:12px;align-items:flex-start"><span class="box" style="flex:0 0 22px;margin:2px">✓</span><div><b>Spam sender (sample)</b><div class="mls">Contact · New · Nov 25</div></div></div>
+          <p class="hint">In select mode a tap toggles the card; the card buttons are hidden.</p>
+        </div>
+        <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <span class="btn p" style="margin:0;min-height:44px">Archive</span><span class="btn s" style="margin:0;min-height:44px">Close</span><span class="btn s" style="margin:0;min-height:44px">Remove</span>
+        </div>
+      </div>
+      <figcaption><b>J3 · Select mode</b>Enter from "Select" in the toolbar, More ⋯ → Select several, or a long-press. A sticky action bar replaces the tab bar; Remove = move to Test, never a hard delete. After acting: "Archived 2 inquiries · Undo".</figcaption>
+    </figure>
+
+  </div>
+</div>
+</body>
+</html>

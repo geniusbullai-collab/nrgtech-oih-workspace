@@ -102,23 +102,47 @@ footer p{max-width:none}
 footer ol{font-size:13px;max-width:none}
 .srcnum{font-variant-numeric:tabular-nums;color:var(--fg-2);font-size:12px;vertical-align:super;line-height:0}
 @media (prefers-reduced-motion:no-preference){.cta{transition:opacity .15s}}
+@media print{
+  :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#FFFFFF;--bg-alt:#F5F5F7;--fg:#1D1D1F;--fg-2:#6E6E73;--line:#D2D2D7;--accent:#1D1D1F;--accent-fg:#FFFFFF;--ok:#1D7A3E;--warn:#9A6A00;--tint:#EDEDF0;color-scheme:light}
+  .brand img.std{display:block!important}.brand img.inv{display:none!important}
+  @page{size:A4;margin:16mm 14mm}
+  body{font-size:12.5px;line-height:1.5}
+  .wrap{max-width:none;padding-inline:0}
+  section{padding-block:28px}section.hero{padding-block:24px 28px}
+  h1{font-size:34px}h2{font-size:23px}h3{font-size:16px;margin-top:20px}.lede{font-size:15px}
+  p,ul,ol,.copybox{max-width:none}
+  section,footer{break-inside:auto}
+  h2,h3,.eyebrow{break-after:avoid}
+  .verdict,.rules article,.copybox,.calc,.phase,.checks li,.dir,tr{break-inside:avoid}
+  .band{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pill,.calc,.rules article,.verdict div{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cta{display:none}
+  .calc input{border:1px solid var(--line)}
+  table{font-size:12px}
+}
+.dir{border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;margin:14px 0}
+.dir h4{margin:0 0 8px;font-size:18px;font-weight:600;line-height:1.3}
+.dir h4 .pill{margin-left:8px;vertical-align:2px}
+.dir p{font-size:15px;max-width:none}
+.dir .copybox{margin:12px 0}
+.dir .copybox p{font-size:15px}
 </style>
 
 <header class="top">
   <div class="wrap">
     <div class="brand"><img class="std" src="data:image/png;base64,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" alt=""><img class="inv" src="data:image/png;base64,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" alt="">Ottawa Ideal Homes</div>
-    <div class="meta">Marketing proposal<br>15 October 2026 · Draft v2 for broker approval</div>
+    <div class="meta">Marketing proposal<br>11 November 2026 · Draft v3.1 for broker approval · Welcome Home Gift (gift cards); $500,000 minimum purchase price, exclusions and the 31 March 2027 signing deadline decided</div>
   </div>
 </header>
 
 <section class="hero">
   <div class="wrap">
     <p class="eyebrow">Ideal Buyer Program</p>
-    <h1>Ottawa's buyer specialist, with a $2,000 closing credit.</h1>
-    <p class="lede">A plan to position Narges as the agent buyers call first, with a closing credit she funds herself as the closer rather than the headline.</p>
+    <h1>Ottawa's buyer specialist, with a $2,000 Welcome Home Gift.</h1>
+    <p class="lede">A plan to position Narges as the agent buyers call first, with a $2,000 Welcome Home Gift, retailer gift cards she funds herself, as the closer rather than the headline.</p>
     <div class="verdict">
       <div><div class="k">Is it legal in Ontario?</div><div class="v">Yes<small>RECO recognizes rebates paid by the salesperson directly. Four conditions apply (section 2).</small></div></div>
-      <div><div class="k">Is it professional?</div><div class="v">Yes, if framed right<small>Lead with expertise. Call it a closing credit, state the amount, never "cash back".</small></div></div>
+      <div><div class="k">Is it professional?</div><div class="v">Yes, if framed right<small>Lead with expertise. Call it the Welcome Home Gift, state the amount and the timing, never "cash back".</small></div></div>
       <div><div class="k">First step</div><div class="v">Broker sign-off<small>Royal LePage Team Realty approves the terms in writing. Narges pays the credit.</small></div></div>
     </div>
     <div class="from">
@@ -132,8 +156,12 @@ footer ol{font-size:13px;max-width:none}
   <div class="wrap">
     <p class="eyebrow">1 · Summary</p>
     <h2>Keep the $2,000. Change what it stands for.</h2>
+    <div class="copybox">
+      <p><strong>Draft v3, 10 November 2026: the credit is now the $2,000 Welcome Home Gift.</strong> After the team meeting, the benefit changes form, not size. Instead of a cheque or e-transfer sized for closing costs, Narges gives the buyer <strong>retailer gift cards worth $2,000</strong> after closing: furniture (Leon's, The Brick), home improvement (Home Depot, RONA), a moving company, a professional cleaning service, or any other retailer that sells gift cards. Kept simple on purpose: <strong>one $2,000 card from one retailer, or two $1,000 cards from two.</strong> Never cash.</p>
+      <p>Why this reads better: a gift card for the home says "welcome", not "rebate". It gives the $2,000 a visible purpose (the sofa, the paint, the movers) and answers the "why would she pay people?" worry that Directions A–D were written for. Everything that keeps the program compliant is unchanged: amount and timing in every ad, schedule signed before any offer, a $500,000 minimum purchase price (decided 11 November 2026, replacing the minimum-commission floor), lender disclosure (a lender may still treat an incentive as a price reduction), exclusions, not combinable, Narges funds it personally and the brokerage approves in writing. The terms page, Schedule B and the lender note are republished as Draft v3 with the gift-card wording; the website (/buyers, /buyers/terms, /buyer-guide, the guide PDF and email, the hub bands) already carries it.</p>
+    </div>
     <p>Narges wants to be known as Ottawa's buyer specialist. A "$2,000 cash back" headline pulls the other way: it reads as a discount offer, and discount brokerages run bigger percentage rebates that a flat amount cannot compete with. So the program leads with her credentials and her buying process, and the credit becomes a tangible benefit tied to real closing costs.</p>
-    <p>The program is called the <strong>Ideal Buyer Program</strong>: expert representation plus a <strong>$2,000 Closing Credit</strong>, paid by Narges from her own share of the commission within 30 days of closing (or of receiving her share, if later), on qualifying purchases under an exclusive Buyer Representation Agreement. Royal LePage Team Realty approves the program in writing but does not fund it.</p>
+    <p>The program is called the <strong>Ideal Buyer Program</strong>: expert representation plus a <strong>$2,000 Welcome Home Gift</strong> (retailer gift cards, the buyer's choice: one $2,000 card or two $1,000 cards), funded by Narges from her own share of the commission within 30 days of closing (or of receiving her share, if later), on qualifying purchases under an exclusive Buyer Representation Agreement. Royal LePage Team Realty approves the program in writing but does not fund it.</p>
     <h3>What this proposal commits to</h3>
     <ul>
       <li>A compliant structure: approved in writing by the Broker of Record, paid by Narges personally, agreed in writing before any offer, with the amount, the payment timing and the conditions stated in every ad.</li>
@@ -170,15 +198,16 @@ footer ol{font-size:13px;max-width:none}
     <h2>Terms sheet for the broker to confirm.</h2>
     <p>These are the proposed terms. Items marked <span class="pill warn">Broker decides</span> need a number or a yes from Royal LePage Team Realty before anything is published.</p>
     <dl class="terms">
-      <dt>Program name</dt><dd>Ideal Buyer Program, with a $2,000 Closing Credit. "Closing credit" ties the money to land transfer tax, legal fees and moving, which reads as care rather than discount.</dd>
-      <dt>Who is eligible</dt><dd>Buyers who sign an exclusive Buyer Representation Agreement with Narges, with the program schedule signed before any offer is submitted, and who close a purchase during its term. If the lender refuses the credit, no credit is paid and the agreement otherwise continues.</dd>
-      <dt>Amount</dt><dd>A flat $2,000 CAD. Simple to explain and predictable for Narges. A percentage would invite comparison with discount brokerages.</dd>
-      <dt>Minimum commission</dt><dd>The credit applies only when the brokerage receives at least a set minimum commission on the purchase, and does not apply to any transaction where the commission is reduced, withheld or not payable. Buyer-side compensation now varies deal to deal, so the floor protects low-commission transactions. <span class="pill warn">Broker decides</span></dd>
-      <dt>Exclusions</dt><dd>Private sales. Assignments where no commission is paid. Purchases where Narges is also the listing agent. Optionally, purchases under a set price. The credit has no cash value before closing and cannot be combined with other offers. <span class="pill warn">Broker decides</span></dd>
-      <dt>Who pays, and when</dt><dd>Paid by Narges Shahsavarani personally, from her share of the commission, by cheque or e-transfer within 30 days of closing or of receiving her share from the brokerage, whichever is later. Ads say "paid after closing" so the promise is always keepable. A copy of the signed schedule and proof of payment go into the brokerage's trade file. Royal LePage Team Realty approves the program but does not fund it. <span class="pill warn">Broker confirms</span></dd>
-      <dt>Lender condition</dt><dd>Subject to the buyer's lender permitting the credit. The buyer is responsible for disclosing it. Narges provides a one-page lender disclosure note at the BRA signing.</dd>
+      <dt>Program name</dt><dd>Ideal Buyer Program, with a $2,000 Welcome Home Gift. A gift card from the retailer the buyer chooses (furniture such as Leon's or The Brick, home improvement such as Home Depot or RONA, a moving company, a cleaning service, or any retailer that sells gift cards) ties the money to making the house a home, which reads as a welcome rather than a discount.</dd>
+      <dt>Who is eligible</dt><dd>Buyers who sign an exclusive Buyer Representation Agreement with Narges, with the program schedule signed before any offer is submitted, and who close a purchase during its term. If the lender refuses the gift, no gift is given and the agreement otherwise continues.</dd>
+      <dt>Amount</dt><dd>A flat $2,000 CAD in gift cards: one $2,000 card from one retailer, or two $1,000 cards from two. Simple to explain and predictable for Narges. A percentage would invite comparison with discount brokerages.</dd>
+      <dt>Minimum purchase price</dt><dd>Decided 11 November 2026: the gift applies only to purchases of $500,000 or more. It still does not apply to any transaction where the commission is reduced, withheld or not payable. The price floor replaces the minimum-commission floor: it is simpler to state in an ad and protects the same low-commission deals. <span class="pill ok">Decided</span></dd>
+      <dt>Exclusions</dt><dd>Purchases under $500,000. Commercial property. Purchases outside the Ottawa area. Private sales. Assignments where no commission is paid. Purchases where Narges is also the listing agent. The gift has no cash value before closing, is never given as cash, and cannot be combined with other offers. <span class="pill ok">Decided 11 November 2026</span></dd>
+      <dt>Signing deadline</dt><dd>The program is open to Buyer Representation Agreements signed on or before March 31, 2027. Every ad and the terms page say so. <span class="pill ok">Decided 11 November 2026</span></dd>
+      <dt>Who pays, and when</dt><dd>Funded by Narges Shahsavarani personally, from her share of the commission: she buys the gift card(s) from the retailer the buyer names and delivers them within 30 days of closing or of receiving her share from the brokerage, whichever is later. Ads say "given after closing" so the promise is always keepable. A copy of the signed schedule and the gift-card receipt go into the brokerage's trade file. Royal LePage Team Realty approves the program but does not fund it. <span class="pill warn">Broker confirms</span></dd>
+      <dt>Lender condition</dt><dd>Subject to the buyer's lender permitting the gift. The buyer is responsible for disclosing it. Narges provides a one-page lender disclosure note at the BRA signing.</dd>
       <dt>Documentation</dt><dd>Written into the Buyer Representation Agreement or a signed schedule attached to it, with a copy to the brokerage. The full terms live at ottawaidealhomes.ca/buyers/terms and every ad links there.</dd>
-      <dt>Tax treatment</dt><dd>Narges's accountant confirms the treatment. The expected position: the credit is a deductible business expense for Narges; HST already remitted on the full commission is generally not recoverable; buyers of a principal residence are generally not taxed on it, while investors may be. Buyers are told to seek their own advice. <span class="pill warn">Accountant confirms</span></dd>
+      <dt>Tax treatment</dt><dd>Narges's accountant confirms the treatment. The expected position: the gift cards are a deductible business expense for Narges; HST already remitted on the full commission is generally not recoverable; buyers of a principal residence are generally not taxed on it, while investors may be. Buyers are told to seek their own advice. <span class="pill warn">Accountant confirms</span></dd>
       <dt>Review</dt><dd>Six months after launch (June 2027). The brokerage may change or withdraw the program for new agreements at any time; agreements already signed keep their terms.</dd>
     </dl>
   </div>
@@ -221,7 +250,7 @@ footer ol{font-size:13px;max-width:none}
 <section class="band">
   <div class="wrap">
     <p class="eyebrow">5 · Positioning and message</p>
-    <h2>Expertise first. The credit closes.</h2>
+    <h2>Expertise first. The gift closes.</h2>
     <p>The headline is always the specialist, and the credit is the second line. Narges's credentials carry the message: REALTOR® with Royal LePage Team Realty, a P.Eng., an MBA from Carleton's Sprott School of Business, a PhD in Information Management, and a data-driven approach to buying backed by the site's Home Evaluation and market analytics tools.</p>
     <h3>Audiences</h3>
     <div class="tbl"><table>
@@ -232,7 +261,36 @@ footer ol{font-size:13px;max-width:none}
         <tr><td><strong>Move-up buyers</strong></td><td>Buy and sell with one agent. Natural cross-sell to a listing later.</td><td>Past clients, Home Evaluation leads, the client portal, the door hanger and postcard</td></tr>
       </tbody>
     </table></div>
-    <h3>Approved ad copy</h3>
+    <h3>Direction E · The Welcome Home Gift <span class="pill ok">Chosen 10 November 2026</span></h3>
+    <p>The team's answer to the "she's paying people" reading is to change what the $2,000 <em>is</em>, not only how it is phrased. A gift card for the home is a welcome, and every buyer can picture what they would do with it. The headline still carries the specialist; the gift is the second line, always with its amount, its timing and its conditions. This is the wording now live on ottawaidealhomes.ca/buyers and the base for the ads below.</p>
+    <p class="small">Landing page hero (live)</p>
+    <div class="copybox">
+      <p><strong>Your ideal home. Plus $2,000 to make it yours.</strong></p>
+      <p>Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. Then, after closing, a $2,000 Welcome Home Gift: a gift card for the furniture, home-improvement, moving or cleaning company you choose.</p>
+      <p class="disc">$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed before your offer and by March 31, 2027. Residential purchases of $500,000 or more in the Ottawa area. Lender conditions apply. Full terms: ottawaidealhomes.ca/buyers/terms</p>
+    </div>
+    <p class="small">Meta and Instagram ad</p>
+    <div class="copybox">
+      <p><strong>Find the right home with Narges. Then make it yours, with a $2,000 Welcome Home Gift.</strong></p>
+      <p>The sofa, the paint, the movers, the first proper clean: after closing, Narges gives you a $2,000 gift card from the furniture, home-improvement, moving or cleaning company you choose. Expert, data-driven buyer representation first. Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage.</p>
+      <p class="disc">$2,000 Welcome Home Gift given after closing as a gift card of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply: ottawaidealhomes.ca/buyers</p>
+    </div>
+    <p class="small">Google Search ad, within the character limits</p>
+    <div class="copybox">
+      <p>Headlines: <strong>Ottawa Buyer Specialist</strong> · <strong>$2,000 Welcome Home Gift</strong> · <strong>Narges Shahsavarani, REALTOR®</strong></p>
+      <p class="disc">Description 1: Expert buyer representation + a $2,000 gift card of your choice after closing. Conditions apply.</p>
+      <p class="disc">Description 2: Royal LePage Team Realty, Brokerage. Given after closing on qualifying purchases. Terms: ottawaidealhomes.ca/buyers</p>
+    </div>
+    <p class="small">Reel end slide, print and radio, under the brand strip</p>
+    <div class="copybox">
+      <p class="disc">Your ideal home. Plus $2,000 to make it yours. A $2,000 Welcome Home Gift, given after closing as a gift card of your choice, on qualifying purchases. Conditions apply: ottawaidealhomes.ca/buyers</p>
+      <p class="disc">Radio: "…and after closing, Narges gives you a two-thousand-dollar Welcome Home Gift: a gift card for the furniture, moving or cleaning company you choose. Conditions apply, details at ottawaidealhomes dot c a slash buyers. Narges Shahsavarani, Royal LePage Team Realty, Brokerage."</p>
+      <p class="disc">Narges Shahsavarani, REALTOR® · Royal LePage Team Realty, Brokerage</p>
+    </div>
+    <p><strong>The one rule to keep it simple:</strong> one $2,000 gift card from one retailer, or two $1,000 gift cards from two. Any retailer that sells gift cards can qualify; Narges confirms the pick after closing and buys the card(s) herself. Never cash, never a price reduction, never before closing.</p>
+
+    <h3>Ad copy as first approved in Draft v2 (direct version, superseded)</h3>
+    <p>This is the wording approved in Draft v2. It states the credit plainly in the headline. Narges has since asked for a less direct phrasing; the four directions that follow keep every compliance element and change only the words around the number.</p>
     <p>The headline carries the specialist. The amount and the payment timing sit in the same piece, in the second line or the conditions block, never on a separate slide or page.</p>
     <p class="small">Meta and Instagram ad</p>
     <div class="copybox">
@@ -251,8 +309,78 @@ footer ol{font-size:13px;max-width:none}
       <p class="disc">$2,000 closing credit on qualifying purchases. Paid after closing. Conditions apply: ottawaidealhomes.ca/buyers</p>
       <p class="disc">Narges Shahsavarani, REALTOR® · Royal LePage Team Realty, Brokerage</p>
     </div>
+    <h3>Saying it less directly: four compliant directions</h3>
+    <p>Narges's concern is that people who know her will read "Plus a $2,000 closing credit" as her paying buyers to choose her. The fix is not to hide the number: RECO requires the amount and the payment timing wherever the credit is mentioned. The fix is to change what the number is <em>for</em> and where it sits. Today the credit has no stated purpose in the ads, so the reader supplies one. Attached to a well-known pain (closing costs nobody budgets for) and a specific moment (closing day), it reads as a program feature, like a lender's cashback or a builder's closing-cost package, not a personal inducement.</p>
+    <p><strong>Three wording moves do most of the work, in every direction below:</strong></p>
+    <ul>
+      <li><strong>"Toward your closing costs" instead of "closing credit."</strong> A contribution with a named destination feels earned, not handed out. The legal documents keep "Closing Credit" as the defined term; the ads say what it is for.</li>
+      <li><strong>The amount never stands alone.</strong> It always travels with its purpose and its timing in one phrase: "$2,000 toward your closing costs, paid after closing." That satisfies RECO and removes the "cash" feel.</li>
+      <li><strong>Expertise is the sentence; the money is the clause.</strong> The credit never gets its own headline, slide or line. It is the end of a sentence about the plan.</li>
+    </ul>
+
+    <div class="dir">
+      <h4>Direction A · "Closing day, planned for." <span class="pill ok">Recommended</span></h4>
+      <p>Frame the whole program as a plan that runs from the first consultation to closing day, and the contribution as the last step of that plan. The reader meets a plan, not an offer; the money shows up as the plan taking care of the expensive last two weeks (land transfer tax, lawyer, movers).</p>
+      <div class="copybox">
+        <p><strong>Buying in Ottawa? Have a plan for closing day.</strong></p>
+        <p>The Ideal Buyer Program: data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage, with $2,000 toward your closing costs, paid after closing.</p>
+        <p class="disc">On qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply: ottawaidealhomes.ca/buyers</p>
+      </div>
+    </div>
+
+    <div class="dir">
+      <h4>Direction B · "Closing costs are the part nobody budgets for."</h4>
+      <p>Lead with the problem every Ottawa buyer recognises, then the program as the answer. It is educational first: people who know Narges hear her explaining closing costs, which is what she does anyway.</p>
+      <div class="copybox">
+        <p><strong>Closing costs are the part nobody budgets for.</strong></p>
+        <p>Narges's Ideal Buyer Program puts $2,000 toward them, paid after closing, on top of expert, data-driven representation. Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage.</p>
+        <p class="disc">On qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply: ottawaidealhomes.ca/buyers</p>
+      </div>
+    </div>
+
+    <div class="dir">
+      <h4>Direction C · "A fair share back." <span class="pill">Most transparent</span></h4>
+      <p>Say openly where the money comes from. Many buyers find this the most honest framing because it answers "why would she do that?" before it is asked. Caution: it is the direction most likely to invite "so she's giving up commission" chatter. Keep it for the FAQ and the consultation, not the bus card.</p>
+      <div class="copybox">
+        <p><strong>Ottawa's buyer specialist. Paid by the sale, so part of it goes toward your closing costs.</strong></p>
+        <p>Narges shares $2,000 of her commission toward your closing costs, paid after closing. Expert representation first; the contribution is how the program is built.</p>
+        <p class="disc">On qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply: ottawaidealhomes.ca/buyers</p>
+      </div>
+    </div>
+
+    <div class="dir">
+      <h4>Direction D · Ads without the credit at all <span class="pill warn">Lowest exposure, weaker hook</span></h4>
+      <p>RECO's amount-and-timing rule applies to advertising that mentions the rebate. If the ads do not mention it, no amount is required. Ads then sell the specialist, the First-Time Buyer Guide and the free consultation; the contribution is explained on the /buyers page and in the consultation, where the whole program is heard in context. Trade-off: the ads lose their one concrete hook, so cost per lead will likely rise, and the landing page (which is advertising too) still states the amount and timing, so a visitor meets the credit one click later. This is the choice if Narges wants zero risk of the "paying for clients" reading in public spaces where acquaintances see her name.</p>
+      <div class="copybox">
+        <p><strong>Ottawa's buyer specialist. Start with a plan.</strong></p>
+        <p>Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage. Free consultation and the Ottawa First-Time Buyer Guide at ottawaidealhomes.ca/buyers.</p>
+      </div>
+    </div>
+
+    <h3>How A and D read on the channels that worry her most</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>Channel</th><th>Direction A</th><th>Direction D</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Bus card / shelter</strong></td><td>"Have a plan for closing day. The Ideal Buyer Program: expert buyer representation, with $2,000 toward your closing costs, paid after closing. Conditions apply: ottawaidealhomes.ca/buyers" + brokerage strip</td><td>"Buying in Ottawa? Start with a plan. Free consultation + buyer guide at ottawaidealhomes.ca/buyers" + brokerage strip</td></tr>
+        <tr><td><strong>Radio read</strong></td><td>"…and on closing day the program puts two thousand dollars toward your closing costs, paid after closing. Conditions apply, details at ottawaidealhomes dot c a slash buyers. Narges Shahsavarani, Royal LePage Team Realty, Brokerage."</td><td>No credit mention; a "specialist and a plan" read</td></tr>
+        <tr><td><strong>Reel end slide</strong></td><td>"A plan for closing day. $2,000 toward your closing costs, paid after closing. Conditions apply."</td><td>"Start with a plan. ottawaidealhomes.ca/buyers"</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>Two lines that defuse the "she's paying people" reading</h3>
+    <p>For the FAQ, the consultation script and the guide email, whichever direction is chosen:</p>
+    <div class="copybox">
+      <p>"Why does the program include a contribution? Because closing costs land in the last two weeks, when buyers have the least room. Narges sized the program for that moment."</p>
+      <p>"It is part of how the program is built, not a reward for choosing an agent. It is written into the agreement, paid after closing, and only on purchases that qualify."</p>
+    </div>
+
+    <h3>Recommendation</h3>
+    <p><strong>Superseded 10 November 2026:</strong> Direction E, the Welcome Home Gift, is the chosen public voice and is live. Directions A–D are kept below for the record. The original recommendation read:</p>
+    <p>Adopt <strong>Direction A</strong> as the public voice (landing-page hero, ads, print, radio). Keep <strong>Direction C</strong>'s honesty in the FAQ and the consultation conversation. Keep "Closing Credit" only as the defined term in the terms page, the BRA schedule and the lender note. If Narges still feels exposed after seeing A in mock-ups, run <strong>Direction D on transit and print</strong> (the channels her acquaintances see) with A online; the channels already have separate creative, so the split is easy to run.</p>
+    <p>What stays the same in every direction: the amount, "paid after closing", "Conditions apply", the terms link and the brokerage line, whenever the credit appears. Nothing here changes the terms page, the BRA schedule or the lender note. Once a direction is chosen, the changes are contained: the hero and credit section on ottawaidealhomes.ca/buyers, the FAQ opener, the guide-email paragraph, the two resource-hub bands, and the ad copy above.</p>
+
     <div class="two">
-      <div><h3>Every ad includes</h3><ul><li>The amount: $2,000</li><li>When it is paid: after closing</li><li>The brokerage name</li><li>Narges's registered title as confirmed by the broker</li><li>"Conditions apply" and a link to the full terms</li></ul></div>
+      <div><h3>Every ad includes</h3><ul><li>The amount: $2,000</li><li>When it is given: after closing</li><li>The brokerage name</li><li>Narges's registered title as confirmed by the broker</li><li>"Conditions apply" and a link to the full terms</li></ul></div>
       <div><h3>Never in copy</h3><ul><li>"Free money" or "cash back" as the headline</li><li>A credit mentioned without its amount</li><li>"Guaranteed"</li><li>"Best", "lowest" or any comparison claim</li><li>Anything implying every buyer qualifies</li><li>Anything suggesting the credit reduces the mortgage or down payment</li></ul></div>
     </div>
   </div>
@@ -266,8 +394,8 @@ footer ol{font-size:13px;max-width:none}
     <div class="tbl"><table>
       <thead><tr><th>Channel</th><th>What runs there</th><th>Status</th></tr></thead>
       <tbody>
-        <tr><td><strong>Landing page</strong><br><span class="small">ottawaidealhomes.ca/buyers</span></td><td>Program explanation, Narges's buyer process as a timeline, FAQs, full terms, Calendly consultation booking. Every ad points here.</td><td><span class="pill">To build</span></td></tr>
-        <tr><td><strong>Lead magnet</strong></td><td>"Ottawa First-Time Buyer Guide" PDF, assembled from the existing pre-approval, viewing, offer and closing checklists in the email document library. Delivered by email, subscriber added to the CRM.</td><td><span class="pill">To assemble</span></td></tr>
+        <tr><td><strong>Landing page</strong><br><span class="small">ottawaidealhomes.ca/buyers</span></td><td>Program explanation, Narges's buyer process as a timeline, FAQs, full terms, Calendly consultation booking. Every ad points here.</td><td><span class="pill ok">Live since 16 Oct 2026</span></td></tr>
+        <tr><td><strong>Lead magnet</strong></td><td>"Ottawa First-Time Buyer Guide" PDF, assembled from the existing pre-approval, viewing, offer and closing checklists in the email document library. Delivered by email, subscriber added to the CRM.</td><td><span class="pill ok">Live (PDF + /buyer-guide)</span></td></tr>
         <tr><td><strong>Instagram and Facebook</strong></td><td>Reels: "what closing costs really are in Ottawa" ending on why the credit exists. A buyer-tip series. Client stories with written consent. OIH and Royal LePage strip plus "Conditions apply" on every end slide.</td><td><span class="pill ok">Accounts live</span></td></tr>
         <tr><td><strong>Meta ads</strong></td><td>Lead campaign to Ottawa renters 25 to 40, housing category, created and managed from the admin panel's Meta Ads tab.</td><td><span class="pill ok">Tooling live</span></td></tr>
         <tr><td><strong>Google Search ads</strong></td><td>"buyer agent Ottawa", "first time home buyer Ottawa", "real estate agent for buyers Ottawa". Created from the admin panel's Google Ads tab.</td><td><span class="pill ok">Tooling live</span></td></tr>
@@ -394,7 +522,7 @@ footer ol{font-size:13px;max-width:none}
     <div class="tbl"><table>
       <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
       <tbody>
-        <tr><td>The program reads as a discount offer</td><td>Headline is always the specialist. "Closing credit", never "cash back". Flat amount, no percentage.</td></tr>
+        <tr><td>The program reads as a discount offer</td><td>Headline is always the specialist. "Welcome Home Gift", never "cash back". Flat amount in gift cards, no percentage, never cash.</td></tr>
         <tr><td>A lender refuses or reduces the mortgage</td><td>Lender condition in the terms, disclosure note at signing, mortgage brokers briefed first.</td></tr>
         <tr><td>A credit is paid without the brokerage knowing</td><td>Written broker approval of the program, a copy of every signed schedule and proof of each payment in the trade file.</td></tr>
         <tr><td>A promised credit is not honoured</td><td>RECO has referred agents to discipline for unpaid rebates. The credit is paid within 30 days of closing or of Narges receiving her share, every time it is earned, and tracked per closing in the admin inbox.</td></tr>
@@ -410,18 +538,19 @@ footer ol{font-size:13px;max-width:none}
 <section class="band">
   <div class="wrap">
     <p class="eyebrow">11 · Decisions needed</p>
-    <h2>Seven answers unlock the build.</h2>
+    <h2>Eight answers unlock the build.</h2>
     <ul class="checks">
       <li><span class="box"></span><div>Broker of Record approves the Ideal Buyer Program in writing, with Narges funding the credit personally<small>Including whether Royal LePage has a brand policy on inducements, and whether RECO's 2015 rebate bulletin still reflects its position</small></div></li>
-      <li><span class="box"></span><div>Minimum commission floor<small>The dollar amount below which the credit is void</small></div></li>
+      <li><span class="box"></span><div>Minimum purchase price $500,000, exclusions and the 31 March 2027 signing deadline<small>Decided 11 November 2026</small></div></li>
       <li><span class="box"></span><div>Record-keeping path<small>How the brokerage wants each signed schedule and each payment recorded in the trade file</small></div></li>
       <li><span class="box"></span><div>Exclusions confirmed<small>Private sales, no-commission assignments, Narges's own listings, any price floor</small></div></li>
       <li><span class="box"></span><div>Tax treatment confirmed by Narges's accountant</div></li>
       <li><span class="box"></span><div>Narges's registered title for advertising<small>The site says REALTOR®; the broker confirms whether Salesperson or Broker must appear</small></div></li>
       <li><span class="box"></span><div>Paid media budget for January to March 2027<small>Starting ranges in section 8</small></div></li>
+      <li><span class="box"></span><div>Messaging direction chosen by Narges<small>A, B, C or D from section 5, or the A-online / D-offline split; the landing page, ads and print follow the pick</small></div></li>
     </ul>
     <h3>What NRGTech delivers next</h3>
-    <p>As soon as the broker meeting is booked: the terms page draft, the BRA schedule wording and the lender disclosure note, so the broker reviews real documents rather than a concept.</p>
+    <p>Already drafted and approved by Narges: the terms page, the BRA schedule and the lender disclosure note, so the broker reviews real documents rather than a concept. The landing page and the buyer guide are live. Next: the broker meeting, the broker's answers above, and the messaging direction, after which the landing page and ad copy are updated to match.</p>
     <a class="cta" href="https://calendly.com/ottawaidealhomes/consultation">Book the broker meeting</a>
   </div>
 </section>

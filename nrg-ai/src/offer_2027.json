@@ -44,7 +44,7 @@
    "monthly": 49.99,
    "annual": 499,
    "mls": false,
-   "summary": "The real estate PA without MLS data: lead replies, follow-ups, morning brief, CRM, calendar, email, text and WhatsApp drafting, website chat."
+   "summary": "The real estate PA without MLS data: lead replies, follow-ups, morning brief, CRM, calendar, email and text drafting."
   },
   {
    "id": "solo-pro",
@@ -53,7 +53,7 @@
    "monthly": 49.99,
    "annual": 499,
    "mls": true,
-   "summary": "Everything in Assist plus live MLS search, sold data, valuations with CMA reports and listing alerts, through the agent's own MLS data connection."
+   "summary": "Everything in Assist plus live MLS search, sold data where your board's feed provides it, valuations with CMA reports and listing alerts, through the agent's own MLS data connection."
   },
   {
    "id": "team",
@@ -62,7 +62,7 @@
    "monthly": 179.0,
    "annual": 1790,
    "mls": true,
-   "summary": "Pro for 5 seats plus lead routing, team leaderboard and shared team knowledge."
+   "summary": "Pro for 5 seats on one account. Lead routing, a team leaderboard and shared knowledge are planned."
   },
   {
    "id": "brokerage",
@@ -71,7 +71,7 @@
    "monthly": 499.0,
    "annual": 4990,
    "mls": true,
-   "summary": "Pro for 15 seats plus broker console: compliance review, audit log and office reporting."
+   "summary": "Pro for 15 seats on one account. A broker console with compliance review, audit log and office reporting is planned."
   }
  ],
  "serviceMultiplier": {
@@ -123,12 +123,12 @@
   },
   {
    "id": "idx",
-   "category": "MLS/IDX/DDF & Data Integrations",
+   "category": "MLS/IDX & Data Integrations",
    "categoryKey": "mls",
    "name": "Listing Search (MLS® on your site)",
    "monthly": 29.99,
    "annual": 299,
-   "includes": "MLS® listing search on your site, with sold data, through your own feed. Needs the MLS® data connection below.",
+   "includes": "MLS® listing search on your site through your own feed, plus sold data where your board's feed provides it. Needs the MLS® data connection below.",
    "minimumMonths": 0,
    "includedWithAgent": false,
    "includedWithWebsiteOrCrm": false,
@@ -136,7 +136,7 @@
   },
   {
    "id": "integ",
-   "category": "MLS/IDX/DDF & Data Integrations",
+   "category": "MLS/IDX & Data Integrations",
    "categoryKey": "mls",
    "name": "Extra integration (e-sign, booking, payments, custom API)",
    "monthly": 14.99,
@@ -351,7 +351,7 @@
    "annual": 199,
    "includes": "24/7 chat on your site that answers buyers and sellers and captures leads.",
    "minimumMonths": 0,
-   "includedWithAgent": true,
+   "includedWithAgent": false,
    "includedWithWebsiteOrCrm": false,
    "perUnit": false
   },
@@ -364,7 +364,7 @@
    "annual": 249,
    "includes": "The instant home evaluation tool on your site, with a CMA report for each lead.",
    "minimumMonths": 0,
-   "includedWithAgent": true,
+   "includedWithAgent": false,
    "includedWithWebsiteOrCrm": false,
    "perUnit": false
   },
@@ -377,7 +377,7 @@
    "annual": 99,
    "includes": "Listing descriptions, posts and emails drafted in your voice.",
    "minimumMonths": 0,
-   "includedWithAgent": true,
+   "includedWithAgent": false,
    "includedWithWebsiteOrCrm": false,
    "perUnit": false
   },
@@ -658,11 +658,12 @@
      "care"
     ],
     "tagline": "NRG Agent Team + foundation",
-    "description": "One assistant for the whole team that routes every lead.",
+    "description": "NRG Agent for the whole team, with the shared CRM under it.",
     "highlights": [
      "NRG Agent Team, 5 seats",
      "Everything in Team Presence",
-     "Shared CRM with lead routing"
+     "Shared CRM",
+     "Planned: lead routing"
     ]
    },
    {
@@ -689,7 +690,7 @@
      "dash"
     ],
     "tagline": "Agent + team marketing engine",
-    "description": "Leads for the whole team, with a leaderboard to show who converts them.",
+    "description": "Leads for the whole team. Planned: a leaderboard to show who converts them.",
     "highlights": [
      "Everything in Team Essentials",
      "Automation",
@@ -698,7 +699,7 @@
      "Blog, 4 posts/month",
      "Social, 12 posts/month",
      "Market reports",
-     "Team dashboard and leaderboard"
+     "Planned: team dashboard and leaderboard"
     ]
    },
    {
@@ -802,11 +803,12 @@
      "care"
     ],
     "tagline": "NRG Agent Brokerage + foundation",
-    "description": "Every agent gets NRG Agent; the broker gets oversight.",
+    "description": "Every agent gets NRG Agent; the broker gets one account for the office.",
     "highlights": [
-     "NRG Agent Brokerage, 15 seats + broker console",
+     "NRG Agent Brokerage, 15 seats (broker console planned)",
      "Everything in Brokerage Presence",
-     "Centralized CRM, office-wide routing"
+     "Centralized CRM",
+     "Planned: office-wide routing"
     ]
    },
    {
@@ -833,7 +835,7 @@
      "dash"
     ],
     "tagline": "Agent + office marketing engine",
-    "description": "Office-wide lead generation with production reporting.",
+    "description": "Office-wide lead generation. Planned: production reporting.",
     "highlights": [
      "Everything in Brokerage Essentials",
      "Automation",
@@ -842,7 +844,7 @@
      "Blog, 4 posts/month",
      "Social, 12 posts/month",
      "Market reports",
-     "Office and agent analytics"
+     "Planned: office and agent analytics"
     ]
    },
    {

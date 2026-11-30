@@ -1,0 +1,45 @@
+== B2 counts (tenant 1, whole OREB region)
+{"area": "Ottawa", "days": 1}                    ok=True status=None total=27+ window=None calls=None ms=1494
+     X14206046 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | Detached 3/3 | list 989900 sold None on None
+     X14205816 231 Dagenham Street | 8203 - Stittsville (South) | Detached 3/3 | list 999999 sold None on None
+     X14205180 485 Richmond Road #802 | 5102 - Westboro West | Condo Apartment 1/1 | list 475000 sold None on None
+{"area": "Ottawa", "status": "sold", "days": 1}  ok=True status=None total=27+ window=None calls=None ms=1355
+     X14206046 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | Detached 3/3 | list 989900 sold None on None
+     X14205816 231 Dagenham Street | 8203 - Stittsville (South) | Detached 3/3 | list 999999 sold None on None
+     X14205180 485 Richmond Road #802 | 5102 - Westboro West | Condo Apartment 1/1 | list 475000 sold None on None
+{"area": "Ottawa", "status": "pending", "days": 1} ok=True status=None total=27+ window=None calls=None ms=1038
+     X14206046 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | Detached 3/3 | list 989900 sold None on None
+     X14205816 231 Dagenham Street | 8203 - Stittsville (South) | Detached 3/3 | list 999999 sold None on None
+     X14205180 485 Richmond Road #802 | 5102 - Westboro West | Condo Apartment 1/1 | list 475000 sold None on None
+{"area": "Ottawa", "status": "sold", "days": 7}  ok=True status=None total=149+ window=None calls=None ms=1020
+     X14206046 5557 Dickinson Street | 8002 - Manotick Village & Manotick Estates | Detached 3/3 | list 989900 sold None on None
+     X14205816 231 Dagenham Street | 8203 - Stittsville (South) | Detached 3/3 | list 999999 sold None on None
+     X14205180 485 Richmond Road #802 | 5102 - Westboro West | Condo Apartment 1/1 | list 475000 sold None on None
+{"area": "Kanata", "status": "sold", "days": 7}  ok=True status=None total=24+ window=None calls=None ms=1285
+     X14203672 16 Haywood Crescent N | 9002 - Kanata - Katimavik | Detached 4/3 | list 699900 sold None on None
+     X14204434 143 Palomino Drive | 9004 - Kanata - Bridlewood | Detached 5/3 | list 729900 sold None on None
+     X14202992 362 Gloaming Crescent | 9010 - Kanata - Emerald Meadows/Trailwest | Detached 5/4 | list 1168900 sold None on None
+{"area": "Bridlewood", "status": "sold", "days": 180} ok=True status=None total=25 window=None calls=None ms=116
+     X14204434 143 Palomino Drive | 9004 - Kanata - Bridlewood | Detached 5/3 | list 729900 sold None on None
+     X14201214 57 Chickasaw Crescent | 9004 - Kanata - Bridlewood | Detached 3/2 | list 599900 sold None on None
+     X14199970 2 Thunderbird Crescent | 9004 - Kanata - Bridlewood | Detached 3/3 | list 774900 sold None on None
+   check: pending must not equal the active count; sold days=1 should be same order of magnitude as OREB Market Watch (Narges's ref 2026-11-17: 28 sold, 23 conditional)
+
+== Sale-date fields on Closed rows (is closeDate a future closing date? is contractDate filled?)
+   X13605906 closeDate=None contractDate=None closePrice=None modified=2026-11-24T05:34:33Z status=Active/Extension dom=None geo=True
+   X14100778 closeDate=None contractDate=None closePrice=None modified=2026-11-24T03:33:54Z status=Active/Price Change dom=None geo=True
+   X14205792 closeDate=None contractDate=None closePrice=None modified=2026-11-24T01:46:41Z status=Active/New dom=None geo=True
+
+== B1 subject lookup
+   found: None | status None None | lease None | matches 0 | same street 0
+
+== B1 CMA selection twice (read-only, no document)
+   run 1 ok=True ms=758 keys=['area', 'listings', 'ms', 'ok', 'query', 'tenant', 'total', 'truncated']
+     subject: null
+     stats: null | reach: None
+     districts: {}
+   run 2 ok=True ms=987 keys=['area', 'listings', 'ms', 'ok', 'query', 'tenant', 'total', 'truncated']
+     subject: null
+     stats: null | reach: None
+     districts: {}
+   identical across runs: False

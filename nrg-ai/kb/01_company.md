@@ -4,9 +4,9 @@ When to use: pull from this file when a visitor asks who NRGTech is, who founded
 
 ## Who We Are
 
-NRGTech is a Canadian digital services company built exclusively for the real estate industry: solo agents, growing teams (2-8 agents), and brokerages. We started in Ontario, serving the Greater Toronto Area and the broader Ontario market, with the technology and compliance foundation to expand across Canada as we grow.
+NRGTech is a Canadian digital services company built exclusively for the real estate industry: solo agents, growing teams (2-8 agents), and brokerages. We started in Ottawa and serve the Ottawa area first, then the broader Ontario market, with the technology and compliance foundation to expand across Canada as we grow.
 
-We are not a generic web or marketing agency that happens to take real estate clients, and we are not an enterprise platform built for large U.S. teams. We are built specifically around Canadian MLS/DDF data, CASL and PIPEDA compliance, and the way Ontario real estate professionals actually work day to day.
+We are not a generic web or marketing agency that happens to take real estate clients, and we are not an enterprise platform built for large U.S. teams. We are built specifically around Canadian MLS(R) data, CASL and PIPEDA compliance, and the way Ontario real estate professionals actually work day to day.
 
 ## Founder
 
@@ -17,7 +17,7 @@ NRGTech was founded by Narges Shahsavarani. NRGTech is founder-led: the founder 
 Mission: give every Canadian real estate professional, regardless of team size or budget, a digital presence and technology stack that performs at the level of the top 1% of the market.
 
 Core values:
-- Compliance-first: RECO, CREA DDF, and CASL requirements are built into every deliverable, not bolted on afterward.
+- Compliance-first: RECO, board MLS(R) data rules, and CASL requirements are built into every deliverable, not bolted on afterward.
 - Transparent pricing: every tier and add-on has a real, published price; anything outside them is scoped and quoted, never guessed.
 - One team, one system: no hand-offs between a separate web vendor, marketing vendor, and compliance vendor.
 - Plain-spoken expertise: technical requirements get explained, not hidden behind jargon or hype.
@@ -28,13 +28,13 @@ Confident, not hype-driven. We use concrete numbers and specifics instead of vag
 
 ## How We're Different From Generic Web Agencies
 
-Most web and marketing shops serving individual Canadian agents (the long tail in our market, including legacy template-driven shops) don't have real depth in MLS/DDF data feeds or Canadian compliance (CASL, PIPEDA, RECO). That gap shows up as cluttered, templated sites, stock photography, and marketing language that oversells. NRGTech's technical work is compliance-native from the start: every marketing automation, email, and SMS feature captures and logs CASL-compliant consent before a lead can be contacted, and every client site is built with CREA DDF/IDX integration as a core competency, not an afterthought.
+Most web and marketing shops serving individual Canadian agents (the long tail in our market, including legacy template-driven shops) don't have real depth in MLS(R) data feeds or Canadian compliance (CASL, PIPEDA, RECO). That gap shows up as cluttered, templated sites, stock photography, and marketing language that oversells. NRGTech's technical work is compliance-native from the start: every marketing automation, email, and SMS feature captures and logs CASL-compliant consent before a lead can be contacted, and every client site is built with MLS(R) listing integration (through the client's own board-approved feed) as a core competency, not an afterthought.
 
 ## How We're Different From Enterprise Platforms
 
-Enterprise all-in-one platforms - BoldTrail/kvCORE, BoomTown, Lofty, Real Geeks, Sierra Interactive, Ylopo, Placester, and similar - are built and priced for large U.S. teams. A solo agent or small Ontario team ends up paying for (and navigating) a platform designed for a 50-agent operation, without the Canadian compliance depth (CASL, PIPEDA, RECO, CREA DDF) built in. NRGTech's premise is that the space between "generic agency" and "enterprise platform" is underserved, and that's exactly where we operate: bespoke-quality design and technical depth, at accessible-to-mid-market pricing, sized to fit a solo agent, a growing team, or a brokerage as they actually are today.
+Enterprise all-in-one platforms - BoldTrail/kvCORE, BoomTown, Lofty, Real Geeks, Sierra Interactive, Ylopo, Placester, and similar - are built and priced for large U.S. teams. A solo agent or small Ontario team ends up paying for (and navigating) a platform designed for a 50-agent operation, without the Canadian compliance depth (CASL, PIPEDA, RECO, board MLS(R) data rules) built in. NRGTech's premise is that the space between "generic agency" and "enterprise platform" is underserved, and that's exactly where we operate: bespoke-quality design and technical depth, at accessible-to-mid-market pricing, sized to fit a solo agent, a growing team, or a brokerage as they actually are today.
 
-AgentFire and boutique design-forward agencies sit closer to us on design quality, but without the same depth in Canadian MLS/DDF integration and CASL/PIPEDA compliance built into every tier as standard.
+AgentFire and boutique design-forward agencies sit closer to us on design quality, but without the same depth in Canadian MLS(R) integration and CASL/PIPEDA compliance built into every tier as standard.
 
 ## Guarantees and Commitments (per business plan)
 

@@ -64,5 +64,5 @@ r = await j("/api/setup", null, C); ok(r.d.hidden === true, "checklist reports h
 // solo trial owner: no invites, no sms yet
 r = await j("/api/setup/team/invite", { email: "a@example.com", name: "A" }, (await (async () => { sql("UPDATE ag_tenants SET segment = 'solo' WHERE owner_user_id = (SELECT id FROM ag_users WHERE email = '" + em + "')"); sql("UPDATE nrg_customers SET agent_tier = 'solo-pro' WHERE email = '" + em + "'"); sql("UPDATE ag_users SET access_json = NULL WHERE email = '" + em + "'"); return C; })())); ok(r.status === 400 && /Team and Brokerage/.test(r.d.text), "solo tenant (solo plan) cannot invite", r.d);
 // app bundle
-const js = await (await fetch(APP + "/app.js")).text(); ok(/renderSetup/.test(js) && /Get my number/.test(js) && /Request my feed/.test(js) && /Add teammate/.test(js), "client has the set-up view and forms");
+const js = await (await fetch(APP + "/app.js")).text(); ok(/renderSetup/.test(js) && /Get my number/.test(js) && /Request my feed/.test(js) && /Invite a teammate/.test(js) && /renderTeam/.test(js), "client has the set-up view and forms (team invites live on the Team page since 2026-11-24)");
 console.log(fails ? "\n" + fails + " FAILED" : "\nALL PASSED"); process.exit(fails ? 1 : 0);

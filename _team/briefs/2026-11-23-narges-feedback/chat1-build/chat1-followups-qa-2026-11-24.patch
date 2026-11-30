@@ -1,0 +1,52 @@
+--- a/nrg-ai/src/b0_agent_app.js
++++ b/nrg-ai/src/b0_agent_app.js
+@@ -490,6 +490,7 @@
+   const pr = p.property || {}, price = Number(p.listPrice) || 0;
+   if (pr.type === "RNT") return true;
+   if (/lease|rent/i.test(String(p.transactionType || p.leaseType || pr.transactionType || ""))) return true;
++  if (/leas/i.test(String(((p.mls || {}).statusText) || "") + " " + String(((p.mls || {}).status) || ""))) return true; /* QA 2026-11-24: "Closed / Leased" rows are rentals at any price */
+   return price > 0 && price < 20000 && pr.subType !== "UnimprovedLand";
+ }
+ /* Sale and pending dates (2026-11-24, Narges B2): PropTx reports a firm sale weeks before it closes, so sales.closeDate is usually a
+@@ -2634,7 +2635,10 @@
+     if (r.error) return r;
+     if (r.total === 0 && r.window && r.status !== "active" && r.window.days <= 2) { try { const w = await agFeedSearch(env, user._tenant, Object.assign({}, input, { days: 7, max_results: 1 }), null); if (!w.error) r.wider = { total: w.total, truncated: w.truncated, label: w.window.label }; } catch (e) { /* the zero stands on its own */ } }
+     const what = r.status === "sold" ? "sales" : r.status === "pending" ? "conditional sales" : (r.window ? "new listings" : "listings");
+-    cards.push({ type: "listings", title: (r.status === "sold" ? "Sold · " : r.status === "pending" ? "Sold conditional · " : r.window ? "New · " : "") + (r.window ? r.window.label + " · " : "") + r.area + (input.type && input.type !== "any" ? " · " + input.type : ""), listings: r.listings, total: r.total, truncated: r.truncated, site: r.site, status: r.status, window: r.window ? r.window.label : null });
++    /* QA 2026-11-24: a sold card shows the sold price (list price kept as list_price); an empty pending search shows no card at all, since the
++       feed barely carries conditional sales and a "0 · Nothing matched" card would contradict the reply */
++    const cardRows = r.status === "sold" ? r.listings.map(function(l) { return l.sold_price ? Object.assign({}, l, { list_price: l.price, price: l.sold_price }) : l; }) : r.listings;
++    if (!(r.status === "pending" && !r.total)) cards.push({ type: "listings", title: (r.status === "sold" ? "Sold · " : r.status === "pending" ? "Sold conditional · " : r.window ? "New · " : "") + (r.window ? r.window.label + " · " : "") + r.area + (input.type && input.type !== "any" ? " · " + input.type : ""), listings: cardRows, total: r.total, truncated: r.truncated, site: r.site, status: r.status, window: r.window ? r.window.label : null });
+     agRememberListings(user, r.listings);
+     r.note = r.status === "pending" ? AG_FEED_PENDING_NOTE : r.window && r.status !== "active" ? "counted by " + r.window.basis : null;
+     return { status: r.status, area: r.area, window: r.window, count: r.total, truncated: r.truncated, wider: r.wider || undefined, shown: r.listings.length, note: r.note, listings: r.listings.map(function(l) { return { mls: l.mls, address: l.address, area: l.area, price: l.price, sold_price: l.sold_price, sold: l.sold_date, beds: l.beds, baths: l.baths, type: l.type, listed: l.listed, dom: l.dom }; }), reply_rule: r.status === "pending" ? AG_FEED_PENDING_RULE : agListingsReplyRule(r) };
+--- a/nrg-ai/src/b0_docs.js
++++ b/nrg-ai/src/b0_docs.js
+@@ -677,6 +677,7 @@
+     if (String((p.mls || {}).status) !== "Closed" || agFeedIsLease(p)) return;
+     if (subject.mls && p.listingId === subject.mls) return;
+     if (subject.group && agCmaGroup(p) !== subject.group) return;
++    if (!subject.group && agCmaGroup(p) === "land") return; /* QA 2026-11-24: a home of unknown type is never compared with vacant land */
+     if (subject.number && agCmaRowNumber(p) === subject.number && agCmaRowSameStreet(p, subject.street)) return; /* never the subject itself */
+     const price = Number((p.sales || {}).closePrice) || Number(p.listPrice) || 0; if (!price) return;
+     const sold = agSoldDay(p); if (!sold) return;
+@@ -778,7 +779,7 @@
+     const box = subject.lat != null && pick.reach <= 2 ? agBoxAround(subject.lat, subject.lng, R.RINGS_KM[pick.reach]) : area ? area.box : agBoxAround(subject.lat, subject.lng, R.RINGS_KM[R.RINGS_KM.length - 1]);
+     const test = pick.reach === 3 && subject.district_code ? function(p) { return agCmaDistrictCode(p) === subject.district_code; } : pick.reach === 4 ? areaTest : null;
+     const ar = await agFeedCollect(conn.credentials, { statuses: ["Active"], passes: passes, box: box, query: preset && preset.query, sort: "-modified", test: test, pages: 2, budget: { spent: 0, max: 4 } }); /* its own budget: the sold fetch can't starve it */
+-    actives = ar.rows.filter(function(p) { return (!subject.group || agCmaGroup(p) === subject.group) && !(subject.number && agCmaRowNumber(p) === subject.number && agCmaRowSameStreet(p, subject.street)); }).map(function(p) { const l = agListingSimple(p, meta), g = p.geo || {}; l.km = subject.lat != null && g.lat ? Math.round(agKm(subject.lat, subject.lng, g.lat, g.lng) * 100) / 100 : null; return l; })
++    actives = ar.rows.filter(function(p) { return (subject.group ? agCmaGroup(p) === subject.group : agCmaGroup(p) !== "land") && !(subject.number && agCmaRowNumber(p) === subject.number && agCmaRowSameStreet(p, subject.street)); }).map(function(p) { const l = agListingSimple(p, meta), g = p.geo || {}; l.km = subject.lat != null && g.lat ? Math.round(agKm(subject.lat, subject.lng, g.lat, g.lng) * 100) / 100 : null; return l; })
+       .sort(function(a, b) { return ((a.km == null ? 99 : a.km) - (b.km == null ? 99 : b.km)) || String(a.mls || "").localeCompare(String(b.mls || "")); }).slice(0, 8);
+     activesOk = true;
+   } catch (e) { actives = []; activesOk = false; }
+--- a/nrg-ai/src/b0_agent_client.js
++++ b/nrg-ai/src/b0_agent_client.js
+@@ -542,7 +542,7 @@
+     if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+     if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
+     if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
+-    return c && c.doc ? docCard(c.doc, c.stats) : c && (c.title || c.url) ? h("div", { class: "card" }, [h("span", { class: "k" }, String(c.title || "Card")), c.url ? h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open")]) : null]) : h("div", { class: "card" }, [h("div", { class: "sub" }, "This card needs the newest app version. Close the app and open it again.")]); /* B4b (2026-11-24): never raw JSON */
++    return c && c.doc ? docCard(c.doc, c.stats) : c && (c.title || c.url) ? h("div", { class: "card" }, [h("span", { class: "k" }, String(c.title || "Card")), c.url ? h("div", { class: "row-btns" }, [isOwnUrl(c.url) ? docLink("btn pri", { url: c.url, title: c.title || "Document" }, "Open") : h("a", { class: "btn pri", href: c.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open")]) : null]) : h("div", { class: "card" }, [h("div", { class: "sub" }, "This card needs the newest app version. Close the app and open it again.")]); /* B4b (2026-11-24): never raw JSON */
+   }
+ 
+   /* ---------- inbox + calendar rows (Outlook) ---------- */

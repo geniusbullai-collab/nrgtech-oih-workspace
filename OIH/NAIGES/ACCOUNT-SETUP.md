@@ -49,7 +49,7 @@ Note: HeyGen clones a voice from the training footage automatically (`default_vo
 
 1. **R:** in the existing Google Cloud project used for Google Ads / Business Profile, enable **YouTube Data API v3**.
 2. **R:** OAuth client (Web) with redirect `https://ottawaidealhomes.ca/api/admin/youtube/oauth/callback`; scopes `youtube.upload`, `youtube` (for thumbnails/playlists), `youtube.readonly`. Add Narges's Google account as a test user if the app is unverified (fine for a single channel).
-3. **N:** signed into the Google account that owns @NRGdiaries, opens the admin → Video Studio → Settings → "Connect YouTube" and clicks Allow once. The refresh token is stored as `YOUTUBE_REFRESH_TOKEN` (client id/secret as `YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET`).
+3. **N:** signed into the Google account that owns the Ottawa Ideal Homes channel (@ottawaidealhomes), opens the admin → Video Studio → Settings → "Connect YouTube" and clicks Allow once. The refresh token is stored as `YOUTUBE_REFRESH_TOKEN` (client id/secret as `YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET`).
 4. Quota: 10,000 units/day; one upload ≈ 1,600 units, so 6 uploads/day max. Enough.
 5. Disclosure: uploads set `status.containsSyntheticMedia = true` (the Data API field behind YouTube's "altered or synthetic content" checkbox) and `status.selfDeclaredMadeForKids = false`.
 

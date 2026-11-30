@@ -7,7 +7,7 @@
    photos as-is; Word and PowerPoint files are OpenXML parts in a store/deflate zip written here. */
 const AG_PDF_W = {"R":[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],"B":[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556],"I":[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,761,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500]}; /* Helvetica / Bold / Oblique advance widths for WinAnsi 32..255, from the AFM via reportlab */
 const AG_DOC_FORMATS = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/html; charset=UTF-8" };
-const AG_DOC_KINDS = ["report", "letter", "guide", "presentation", "checklist", "proposal", "newsletter", "listing", "cma", "other"];
+const AG_DOC_KINDS = ["report", "letter", "guide", "presentation", "checklist", "proposal", "newsletter", "listing", "cma", "deal", "other"]; /* deal = deal sheet from prefill_form (b0_deals.js) */
 const AG_DOC_MODEL = "claude-sonnet-5-5";
 const AG_DOC_PER_DAY = 25;
 const AG_DOC_IMAGE_MAX = 450 * 1024;
@@ -165,12 +165,17 @@ function agPdfWrap(text, font, size, maxW) {
   return lines.length ? lines : [""];
 }
 function agPdfNum(n) { return (Math.round(n * 100) / 100).toString(); }
+/* Table cells may hold a second line after "\n" (the MLS® number under an address, 2026-11-29); each line wraps on its own. */
+function agPdfCellLines(text, font, size, maxW) { let out = []; String(text == null ? "" : text).split("\n").forEach(function(part) { out = out.concat(agPdfWrap(part, font, size, maxW)); }); return out; }
+function agPdfCellWidth(text, font, size) { let w = 0; String(text == null ? "" : text).split("\n").forEach(function(part) { w = Math.max(w, agPdfWidth(part, font, size)); }); return w; }
+/* Table links: block.links[row] = [column, url] or null; only plain https/http URLs become link annotations. */
+function agDocLinkOk(u) { return typeof u === "string" && u.length <= 500 && /^https?:\/\/[!-~]+$/.test(u) && !/[()\\<>"]/.test(u); }
 /* Renders a spec to PDF bytes. images: { url: {type, bytes, w, h} }; logo: decoded PNG ({w,h,rgb,alpha}) or JPEG ({type:"jpeg",bytes,w,h}). */
 async function agDocPdf(spec, brand, facts, images, logo) {
   const W = 612, H = 792, M = 54, CW = W - 2 * M, FOOT = 40, col = agDocColors(brand);
   const pri = agHexRgb(col.primary), ink = agHexRgb(col.ink), muted = agHexRgb(col.muted), acc = agHexRgb(col.accent);
   const rgb = function(c) { return agPdfNum(c[0]) + " " + agPdfNum(c[1]) + " " + agPdfNum(c[2]); };
-  const pages = []; let cs = [], y = H - M, pageIndex = 0; const xobjs = {}; let xn = 0;
+  const pages = []; let cs = [], y = H - M, pageIndex = 0; const xobjs = {}; let xn = 0; const annots = [];
   const imgRef = function(key) { if (!xobjs[key]) xobjs[key] = { name: "Im" + (++xn) }; return xobjs[key].name; };
   const newPage = function() { if (cs.length) pages.push(cs); cs = []; y = H - M; pageIndex++;
     if (pageIndex > 1 || !spec.cover) {
@@ -224,17 +229,19 @@ async function agDocPdf(spec, brand, facts, images, logo) {
       }
       else if (b.type === "table") {
         const n = b.columns.length, fs = n > 5 ? 8.5 : 9.5, pad = 5;
-        const widths = b.columns.map(function(c, ci) { let mx = agPdfWidth(c, "B", fs); b.rows.forEach(function(r) { mx = Math.max(mx, Math.min(agPdfWidth(r[ci] || "", "R", fs), 200)); }); return mx + 2 * pad; });
+        const widths = b.columns.map(function(c, ci) { let mx = agPdfWidth(c, "B", fs); b.rows.forEach(function(r) { mx = Math.max(mx, Math.min(agPdfCellWidth(r[ci] || "", "R", fs), 200)); }); return mx + 2 * pad; });
         let tot = 0; widths.forEach(function(w) { tot += w; }); const ws = widths.map(function(w) { return w * CW / tot; });
         const align = b.align || b.columns.map(function(c, ci) { return b.rows.every(function(r) { return /^\s*[-$\d.,%]+\s*$/.test(r[ci] || "") || !(r[ci] || "").trim(); }) ? "r" : "l"; });
-        const drawRow = function(cells, font, color, bg) {
-          const linesPer = cells.map(function(c, ci) { return agPdfWrap(c || "", font, fs, ws[ci] - 2 * pad); }); const nl = Math.max.apply(null, linesPer.map(function(l) { return l.length; })); const rh = nl * fs * 1.35 + 2 * pad;
+        const drawRow = function(cells, font, color, bg, link) {
+          const linesPer = cells.map(function(c, ci) { return agPdfCellLines(c || "", font, fs, ws[ci] - 2 * pad); }); const nl = Math.max.apply(null, linesPer.map(function(l) { return l.length; })); const rh = nl * fs * 1.35 + 2 * pad;
           need(rh); if (bg) rect(M, y - rh, CW, rh, bg); let x = M; const top = y;
-          linesPer.forEach(function(lines, ci) { y = top - pad; lines.forEach(function(ln) { y -= fs * 1.0; const tw = agPdfWidth(ln, font, fs); const xx = align[ci] === "r" ? x + ws[ci] - pad - tw : x + pad; cs.push("BT /F" + (font === "B" ? 2 : 1) + " " + fs + " Tf " + rgb(color) + " rg 1 0 0 1 " + agPdfNum(xx) + " " + agPdfNum(y) + " Tm (" + agPdfEnc(ln) + ") Tj ET"); y -= fs * 0.35; }); x += ws[ci]; });
+          linesPer.forEach(function(lines, ci) { const linked = link && link[0] === ci; y = top - pad; lines.forEach(function(ln, li) { y -= fs * 1.0; const tw = agPdfWidth(ln, font, fs); const xx = align[ci] === "r" ? x + ws[ci] - pad - tw : x + pad; cs.push("BT /F" + (font === "B" ? 2 : 1) + " " + fs + " Tf " + rgb(linked ? pri : color) + " rg 1 0 0 1 " + agPdfNum(xx) + " " + agPdfNum(y) + " Tm (" + agPdfEnc(ln) + ") Tj ET"); if (linked && li === 0) hline(xx, xx + tw, y - 1.2, pri, 0.4); y -= fs * 0.35; });
+            if (linked) annots.push({ page: pages.length, rect: [x, top - rh, x + ws[ci], top], uri: link[1] }); x += ws[ci]; });
           y = top - rh; return rh;
         };
+        const links = Array.isArray(b.links) ? b.links : [];
         need(40); drawRow(b.columns, "B", [1, 1, 1], pri);
-        b.rows.forEach(function(r, ri) { drawRow(r, "R", ink, ri % 2 ? agHexRgb("#f4f5f7") : null); hline(M, M + CW, y, agHexRgb("#e3e5ea"), 0.4); });
+        b.rows.forEach(function(r, ri) { const lk = links[ri]; drawRow(r, "R", ink, ri % 2 ? agHexRgb("#f4f5f7") : null, Array.isArray(lk) && lk[0] >= 0 && lk[0] < r.length && agDocLinkOk(lk[1]) ? lk : null); hline(M, M + CW, y, agHexRgb("#e3e5ea"), 0.4); });
         y -= 8;
       }
       else if (b.type === "bar") {
@@ -259,6 +266,7 @@ async function agDocPdf(spec, brand, facts, images, logo) {
     if (spec.cover && i === 0) return;
     const left = "Prepared by " + facts.agent + (facts.brokerage ? " · " + facts.brokerage : "") + " · " + (spec.date || facts.date);
     pc.push("BT /F1 8 Tf " + rgb(muted) + " rg 1 0 0 1 " + M + " " + (M - 14) + " Tm (" + agPdfEnc(agClip(left, 110)) + ") Tj ET");
+    if (spec.footer_note) pc.push("BT /F1 7.5 Tf " + rgb(muted) + " rg 1 0 0 1 " + M + " " + (M - 3) + " Tm (" + agPdfEnc(agClip(spec.footer_note, 150)) + ") Tj ET"); /* cma_revise: "Revised (version N): ..." */
     const pn = "Page " + (i + 1) + " of " + total; pc.push("BT /F1 8 Tf " + rgb(muted) + " rg 1 0 0 1 " + agPdfNum(W - M - agPdfWidth(pn, "R", 8)) + " " + (M - 14) + " Tm (" + agPdfEnc(pn) + ") Tj ET");
   });
   /* objects */
@@ -277,11 +285,13 @@ async function agDocPdf(spec, brand, facts, images, logo) {
   }
   let xo = ""; for (const key in xobjIds) xo += "/" + xobjs[key].name + " " + xobjIds[key] + " 0 R ";
   const res = "<< /Font << /F1 " + fonts[0] + " 0 R /F2 " + fonts[1] + " 0 R /F3 " + fonts[2] + " 0 R >>" + (xo ? " /XObject << " + xo + ">>" : "") + " >>";
+  const annotIds = pages.map(function() { return []; });
+  annots.forEach(function(a) { if (annotIds[a.page]) annotIds[a.page].push(add("<< /Type /Annot /Subtype /Link /Rect [" + a.rect.map(agPdfNum).join(" ") + "] /Border [0 0 0] /A << /S /URI /URI (" + agPdfEnc(a.uri) + ") >> >>")); });
   const pagesId = objs.length + 1 + pages.length * 2; /* reserved after content+page objects */
-  const pageIds = pages.map(function(pc) {
+  const pageIds = pages.map(function(pc, pi) {
     const body = Uint8Array.from(pc.join("\n"), function(c) { return c.charCodeAt(0) & 255; });
     const cid = add("<< /Length " + body.length + " >>", body);
-    return add("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources " + res + " /Contents " + cid + " 0 R >>");
+    return add("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources " + res + " /Contents " + cid + " 0 R" + (annotIds[pi].length ? " /Annots [" + annotIds[pi].map(function(id) { return id + " 0 R"; }).join(" ") + "]" : "") + " >>");
   });
   const pid = add("<< /Type /Pages /Kids [" + pageIds.map(function(i) { return i + " 0 R"; }).join(" ") + "] /Count " + pageIds.length + " >>");
   const cat = add("<< /Type /Catalog /Pages " + pid + " 0 R >>");
@@ -310,7 +320,7 @@ function agDocHtml(spec, brand, facts, logoUrl) {
     if (b.type === "quote") return "<blockquote>" + e(b.text) + "</blockquote>";
     if (b.type === "note") return "<p class=\"note\">" + e(b.text) + "</p>";
     if (b.type === "kpis") return "<div class=\"kpis\">" + b.items.map(function(k) { return "<div class=\"kpi\"><b>" + e(k.value) + "</b><span>" + e(k.label) + "</span></div>"; }).join("") + "</div>";
-    if (b.type === "table") return "<table><thead><tr>" + b.columns.map(function(c) { return "<th>" + e(c) + "</th>"; }).join("") + "</tr></thead><tbody>" + b.rows.map(function(r) { return "<tr>" + r.map(function(c) { return "<td" + (/^\s*[-$\d.,%]+\s*$/.test(c || "") ? " class=\"n\"" : "") + ">" + e(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+    if (b.type === "table") { const links = Array.isArray(b.links) ? b.links : []; return "<table><thead><tr>" + b.columns.map(function(c) { return "<th>" + e(c) + "</th>"; }).join("") + "</tr></thead><tbody>" + b.rows.map(function(r, ri) { const lk = links[ri]; return "<tr>" + r.map(function(c, ci) { const cell = e(c).split("\n").join("<br>"), first = cell.split("<br>")[0]; return "<td" + (/^\s*[-$\d.,%]+\s*$/.test(c || "") ? " class=\"n\"" : "") + ">" + (Array.isArray(lk) && lk[0] === ci && agDocLinkOk(lk[1]) ? "<a href=\"" + e(lk[1]) + "\" rel=\"noopener\" target=\"_blank\">" + first + "</a>" + cell.slice(first.length) : cell) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>"; }
     if (b.type === "bar") { const mx = Math.max.apply(null, b.rows.map(function(r) { return Math.abs(r.value); }).concat([1])); return "<div class=\"bars\">" + (b.title ? "<h4>" + e(b.title) + "</h4>" : "") + b.rows.map(function(r) { return "<div class=\"bar\"><span>" + e(r.label) + "</span><i style=\"width:" + Math.round(100 * Math.abs(r.value) / mx) + "%\"></i><b>" + e(r.text || (b.money ? agDocFmtMoney(r.value) : String(r.value))) + "</b></div>"; }).join("") + "</div>"; }
     if (b.type === "image") return "<figure><img src=\"" + e(b.url) + "\" alt=\"\">" + (b.caption ? "<figcaption>" + e(b.caption) + "</figcaption>" : "") + "</figure>";
     if (b.type === "pagebreak") return "<div class=\"pb\"></div>";
@@ -322,7 +332,7 @@ function agDocHtml(spec, brand, facts, logoUrl) {
     "<header>" + (logoUrl ? "<img src=\"" + e(logoUrl) + "\" alt=\"" + e(facts.brand) + "\">" : "<b>" + e(facts.brand) + "</b>") + "<span>" + e(facts.agent) + (facts.brokerage ? " · " + e(facts.brokerage) : "") + "</span></header>" +
     "<h1>" + e(spec.title) + "</h1>" + (spec.subtitle ? "<p class=\"sub\">" + e(spec.subtitle) + "</p>" : "") + "<p class=\"meta\">" + (spec.client ? "Prepared for " + e(spec.client) + " · " : "") + e(spec.date || facts.date) + "</p>" +
     spec.sections.map(function(s) { return (s.heading ? "<h2>" + e(s.heading) + "</h2>" : "") + s.blocks.map(block).join(""); }).join("") +
-    "<footer>Prepared by " + e(facts.agent) + (facts.brokerage ? ", " + e(facts.brokerage) : "") + " · " + e(facts.email) + "</footer></main></body></html>";
+    "<footer>" + (spec.footer_note ? e(spec.footer_note) + "<br>" : "") + "Prepared by " + e(facts.agent) + (facts.brokerage ? ", " + e(facts.brokerage) : "") + " · " + e(facts.email) + "</footer></main></body></html>";
 }
 
 /* ---------- OpenXML helpers ---------- */
@@ -479,11 +489,11 @@ async function agDocLogo(env, tenant, brand, forPdf) {
   } catch (e) { return null; }
 }
 async function agDocImages(spec) {
-  const out = {}; let n = 0;
-  for (let i = 0; i < spec.sections.length; i++) for (let j = 0; j < spec.sections[i].blocks.length; j++) {
-    const b = spec.sections[i].blocks[j]; if (b.type !== "image" || out[b.url] || n >= AG_DOC_IMAGES_MAX) continue;
-    n++; const im = await agDocImage(b.url); if (im) out[b.url] = im;
-  }
+  /* 2026-11-24 (B4a): fetched together, so six slow photo hosts cost one 7 s timeout, not six; a photo that fails is just left out */
+  const urls = [];
+  spec.sections.forEach(function(sec) { sec.blocks.forEach(function(b) { if (b.type === "image" && b.url && urls.indexOf(b.url) < 0 && urls.length < AG_DOC_IMAGES_MAX) urls.push(b.url); }); });
+  const got = await Promise.all(urls.map(function(u) { return agDocImage(u); }));
+  const out = {}; urls.forEach(function(u, i) { if (got[i]) out[u] = got[i]; });
   return out;
 }
 async function agDocBytes(env, tenant, user, spec, format) {
@@ -507,7 +517,7 @@ async function agDocRow(env, user, id) {
   const r = await env.DB.prepare("SELECT d.*, c.name AS client_name FROM ag_documents d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.id = ? AND d.user_id = ?").bind(id, user.id).first();
   return r ? agDocPublic(r) : null;
 }
-function agDocPublic(r) { return { id: r.id, title: r.title, kind: r.kind, format: r.format, size: r.size, client: r.client_name || null, client_id: r.client_id || null, created_at: r.created_at, url: "/api/documents/" + r.id + "/file", download: "/api/documents/" + r.id + "/file?dl=1", name: agDocFileName(r.title, r.format) }; }
+function agDocPublic(r) { return { id: r.id, title: r.title, kind: r.kind, format: r.format, size: r.size, client: r.client_name || null, client_id: r.client_id || null, created_at: r.created_at, version: r.version || null, parent_id: r.parent_id || null, url: "/api/documents/" + r.id + "/file", download: "/api/documents/" + r.id + "/file?dl=1", name: agDocFileName(r.title, r.format) }; }
 async function agDocList(env, user, clientId, q) {
   const rows = ((await (clientId ? env.DB.prepare("SELECT d.*, c.name AS client_name FROM ag_documents d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.user_id = ? AND d.client_id = ? ORDER BY d.id DESC LIMIT 50").bind(user.id, clientId)
     : q ? env.DB.prepare("SELECT d.*, c.name AS client_name FROM ag_documents d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.user_id = ? AND (d.title LIKE ? OR c.name LIKE ? OR d.kind LIKE ?) ORDER BY d.id DESC LIMIT 50").bind(user.id, "%" + q + "%", "%" + q + "%", "%" + q + "%")
@@ -531,10 +541,44 @@ async function agDocPurge(env, prefix) {
 }
 
 /* ---------- create_document: Sonnet writes the spec from a brief ---------- */
+/* B3 (2026-11-24, ai-model SPEC.md): listing facts come from the feed, never from the writer's memory. Sources in order, first wins:
+   feed lookups of mls_numbers / addresses, then listings on screen in this conversation (user._listings: this turn's search_listings + the
+   listings cards of the last 24 messages within 14 days). */
+const AG_DOC_LOOKUPS_MAX = 6; /* feed lookups per document (2 calls each) */
+const AG_DOC_LISTINGS_MAX = 20;
+const AG_ADDR_SKIP = /^(bed|bedroom|bedrooms|bath|bathroom|bathrooms|storey|storeys|story|car|cars|year|years|month|months|day|days|week|weeks|km|sq|square|percent|minute|minutes|hour|hours|page|pages|section|sections|listing|listings|home|homes|unit|units|of|to|or|and)\b/;
+function agDocListingFacts(l) { return { mls: l.mls || null, address: l.address || null, city: l.city || null, area: l.area || null, status: l.status_text || l.status || null, price: l.price || null, sold_price: l.sold_price || null, sold_date: l.sold_date || null, beds: l.beds, baths: l.baths, sqft: l.sqft || null, type: l.type || null, dom: l.dom, listed: l.listed || null, url: l.url || null }; }
+async function agDocListings(env, tenant, user, input, text) {
+  const pool = (user._listings || []).slice(), want = [], out = [], unresolved = [], seen = {};
+  (Array.isArray(input.mls_numbers) ? input.mls_numbers : []).forEach(function(m) { if (agClip(m, 20)) want.push({ mls: agClip(m, 20).toUpperCase(), named: true }); });
+  (Array.isArray(input.addresses) ? input.addresses : []).forEach(function(a) { if (agClip(a, 160)) want.push({ address: agClip(a, 160), named: true }); });
+  (String(text || "").match(/\b[A-Z]\d{7,8}\b/g) || []).forEach(function(m) { want.push({ mls: m }); });
+  const norm = " " + String(text || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ") + " ";
+  pool.forEach(function(l) { const k = agStreetKey(l.address); if (k.num && k.name && norm.indexOf(" " + k.num + " " + k.name + " ") >= 0) want.push({ seen: l }); });
+  /* deviation from SPEC (tech): street addresses written in the brief itself ("compare 108 Escarpment, 123 Meadowbreeze Drive and 364 Andalusian")
+     are looked up too, inside the same lookup cap, in case the model didn't pass them in addresses */
+  String(text || "").split(/,|;|\n|\band\b|\bvs\.?|\bversus\b|&/i).forEach(function(seg) { const t = seg.trim().replace(/^(compare|comparing|between|of|for|on|at)\s+/i, ""); const m = /^(\d{1,5}[A-Za-z]?)\s+([A-Za-z][A-Za-z' .-]{1,40})$/.exec(t); if (m && t.split(/\s+/).length <= 6 && !AG_ADDR_SKIP.test(m[2].toLowerCase())) want.push({ address: t }); });
+  let conn = null, lookups = 0;
+  const canFeed = !(user._access && user._access.mls === false);
+  for (let i = 0; i < want.length; i++) {
+    const w = want[i]; let l = w.seen || null;
+    if (!l && w.mls) l = pool.filter(function(x) { return x.mls && (x.mls.toUpperCase() === w.mls || x.mls.toUpperCase().slice(1) === w.mls); })[0] || null;
+    if (!l && w.address) { const k = agStreetKey(w.address); l = pool.filter(function(x) { return agSameAddress(agStreetKey(x.address), k); })[0] || null; }
+    if (!l && canFeed && lookups < AG_DOC_LOOKUPS_MAX) {
+      if (conn === null) conn = (await agFeedConn(env, tenant)) || false;
+      if (conn) { lookups++; try { const r = await agFeedLookup(conn, w.mls || w.address, { budget: { spent: 0, max: 2 } }); if (r.row) l = agListingSimple(r.row, conn.meta || {}); } catch (e) { l = null; } }
+    }
+    const key = l ? (l.mls || l.address) : null;
+    if (l && !seen[key]) { seen[key] = true; out.push(l); }
+    if (!l && w.named) unresolved.push(w.mls || w.address);
+  }
+  if (!out.length && /\b(these|those|them|above)\b|\bthe (two|three|four|five|homes|listings|houses)\b|\bfrom (the|my|your) list\b/i.test(String(text || ""))) (user._lastListings || pool).slice(0, 12).forEach(function(l) { const key = l.mls || l.address; if (!seen[key]) { seen[key] = true; out.push(l); } });
+  return { listings: out.slice(0, AG_DOC_LISTINGS_MAX).map(agDocListingFacts), unresolved: unresolved, lookups: lookups };
+}
 const AG_DOC_SYSTEM = "You write the full content of a professional document for a Canadian real estate professional, in their voice, as ONE JSON object and nothing else (no markdown fences):\n" +
   "{\"title\", \"subtitle\" (optional, short), \"sections\": [{\"heading\", \"blocks\": [block...]}]}\n" +
   "Block types: {\"type\":\"p\",\"text\"} paragraph; {\"type\":\"h\",\"text\"} sub-heading; {\"type\":\"bullets\",\"items\":[...]}; {\"type\":\"numbers\",\"items\":[...]}; {\"type\":\"table\",\"columns\":[...],\"rows\":[[...],...]} (up to 6 columns, cells are short strings); {\"type\":\"kpis\",\"items\":[{\"label\",\"value\"}]} (2 to 4 headline numbers); {\"type\":\"quote\",\"text\"}; {\"type\":\"note\",\"text\"} small print; {\"type\":\"bar\",\"title\",\"rows\":[{\"label\",\"value\"(number),\"text\"(optional display)}],\"money\":true|false} simple bar chart.\n" +
-  "Rules: plain, warm, specific, no hype and no exclamation marks; Canadian spelling and CAD; never invent prices, statistics, addresses, names or legal facts: when a figure isn't in the brief, write the structure with a clearly marked placeholder like [confirm: 2025 sale price] instead of a number; respect CASL, PIPEDA and RECO/TRESA; recommend the client's lawyer, lender or accountant for legal, mortgage and tax matters. " +
+  "Rules: plain, warm, specific, no hype and no exclamation marks; Canadian spelling and CAD; FACTS: the input may hold facts.listings, MLS® listings from the agent's feed (list price, sold price and date, bedrooms, bathrooms, type, district, days on market, MLS® number, status). Those values are authoritative: copy them exactly as given (prices as $724,900, bathrooms as given, type as written, e.g. Att/Row/Townhouse) and never write a placeholder for any of them. Use the brief and about_the_agent for everything else. Never invent prices, statistics, addresses, names, measurements or legal facts: when a fact the document needs is in none of these, write a placeholder like [confirm: 2025 sale price] in that spot only. In a comparison table, leave out a column no listing has a value for (square footage is rarely in this feed) and write n/a in a cell when only some listings lack the value. When facts.unresolved names a home, say once, plainly, that its details weren't found in the MLS® feed, and use the brief's facts for it if any. Show MLS® numbers as given. respect CASL, PIPEDA and RECO/TRESA; recommend the client's lawyer, lender or accountant for legal, mortgage and tax matters. " +
   "LENGTH short = 2–3 sections, medium = 4–6, long = 7–10. FORMAT pdf/docx: flowing prose with headings, bullets where they help, a table or kpis when there are numbers. FORMAT pptx: every section is ONE slide: a heading of a few words and 3 to 6 short bullets, or one table/kpis block; no paragraphs longer than two sentences; 6 to 12 sections. Letters: one section, greeting line as the first paragraph, sign-off paragraph with the agent's first name last. Checklists: numbered or bulleted items grouped under headings.";
 async function agDocCreate(env, tenant, user, input) {
   const format = AG_DOC_FORMATS[input.format] ? input.format : "pdf", kind = AG_DOC_KINDS.indexOf(input.kind) >= 0 ? input.kind : (format === "pptx" ? "presentation" : "report");
@@ -545,7 +589,10 @@ async function agDocCreate(env, tenant, user, input) {
   const client = input.client_name ? await agFindClient(env, user.id, input.client_name) : null;
   const brand = agBrand(tenant), facts = agDocFacts(user, brand);
   const mem = ((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 12").bind(user.id).all()).results) || [];
+  let lf = { listings: [], unresolved: [] };
+  try { lf = await agDocListings(env, tenant, user, input, title + "\n" + brief); } catch (e) { await agLog(env, user.id, "document_error", "listing facts: " + agClip(String(e && e.message || e), 160)); }
   const ask = { kind: kind, format: format, title: title || null, length: ["short", "medium", "long"].indexOf(input.length) >= 0 ? input.length : "medium", brief: brief, date: facts.date,
+    facts: lf.listings.length || lf.unresolved.length ? { listings: lf.listings, unresolved: lf.unresolved } : undefined,
     agent: { name: user.name || "", brokerage: user.brokerage || "", email: user.email, business: brand.name, tagline: brand.tagline || "", voice: brand.voice || "" },
     client: client ? { name: client.name, kind: client.kind, stage: client.stage, areas: client.areas, budget: client.budget, details: agClip(client.details, 600) } : (input.client_name ? { name: agClip(input.client_name, 120) } : null),
     about_the_agent: mem.map(function(m) { return m.text; }) };
@@ -562,8 +609,8 @@ async function agDocCreate(env, tenant, user, input) {
   spec.client = client ? client.name : (ask.client ? ask.client.name : ""); spec.date = facts.date;
   const bytes = await agDocBytes(env, tenant, user, spec, format);
   const doc = await agDocStore(env, tenant, user, { title: spec.title, kind: kind, format: format, client_id: client ? client.id : null, spec: spec, bytes: bytes });
-  await agLog(env, user.id, "document", kind + "/" + format + " " + spec.title + " " + bytes.length);
-  return { ok: true, doc: doc, spec: spec };
+  await agLog(env, user.id, "document", kind + "/" + format + " " + spec.title + " " + bytes.length + (lf.listings.length ? " · " + lf.listings.length + " listings from the feed" : ""));
+  return { ok: true, doc: doc, spec: spec, listings_used: lf.listings.length ? lf.listings.map(function(l) { return l.address + (l.mls ? " (" + l.mls + ")" : ""); }) : null, unresolved: lf.unresolved };
 }
 async function agDocConvert(env, tenant, user, id, format) {
   const r = await env.DB.prepare("SELECT * FROM ag_documents WHERE id = ? AND user_id = ?").bind(id, user.id).first();
@@ -571,70 +618,710 @@ async function agDocConvert(env, tenant, user, id, format) {
   if (!AG_DOC_FORMATS[format]) return { error: "Formats: pdf, docx, pptx, html." };
   let spec = null; try { spec = r.spec_json ? JSON.parse(r.spec_json) : null; } catch (e) { spec = null; }
   if (!spec) return { error: "That document can't be converted (no source)." };
+  /* QA S3 (2026-11-29): a converted CMA stays in its version chain (same version and parent; the root set when it was the first version) */
+  const chain = r.kind === "cma" && spec._cma ? { root: spec._cma.root || r.root_id || r.id, version: r.version || 1, parent: r.parent_id || null } : null;
+  if (chain) { spec._cma.root = chain.root; await agCmaEnsureCols(env); }
   const bytes = await agDocBytes(env, tenant, user, spec, format);
   const doc = await agDocStore(env, tenant, user, { title: r.title, kind: r.kind, format: format, client_id: r.client_id, spec: spec, bytes: bytes });
+  if (chain) {
+    const k = await env.DB.prepare("SELECT key FROM ag_documents WHERE id = ?").bind(doc.id).first();
+    if (!(await agDocClaimVersion(env, user, doc.id, k && k.key, chain.root, chain.version, chain.parent))) {
+      const had = await env.DB.prepare("SELECT id FROM ag_documents WHERE user_id = ? AND root_id = ? AND version = ? AND format = ?").bind(user.id, chain.root, chain.version, format).first();
+      return had ? { ok: true, doc: await agDocRow(env, user, had.id), existing: true } : { error: "That version was just converted; open it from Documents." };
+    }
+    return { ok: true, doc: await agDocRow(env, user, doc.id) };
+  }
   return { ok: true, doc: doc };
 }
 
-/* ---------- cma_report: comparables from the tenant's MLS® feed ---------- */
+/* ---------- cma_report: comparables chosen in code, the same way every time (2026-11-24, Narges B1) ----------
+   Rules = ai-model's spec (nrg-ai/evals/accuracy-2026-11-23/SPEC.md, reference cma_rank_reference.mjs, 16 self-checks): locate the subject in
+   the feed (any status, leases included) or on the map; one Closed fetch per class pass in a 4 km box (then the district / preset area only
+   when needed); rings 1, 2, 4 km, district, area; strict order same street > ring > |beds| > |baths| > newest sale > distance > MLS® number;
+   same-street sales of the last 24 months always shown (older than the window: flagged, out of the stats). The model's `area` is a hint only. */
+const AG_CMA_RULES = { RINGS_KM: [1, 2, 4], MIN_COMPS: 6, TARGET: 10, MIN_FOR_RANGE: 3, BEDS_TOLERANCE: [1, 2], MONTHS_DEFAULT: 6, MONTHS_RETRY: 12, SAME_STREET_MAX: 4, SAME_STREET_MONTHS: 24 };
+const AG_CMA_FETCH_PAGES = 5;
+const AG_CMA_NARRATIVE_MS = 25000; /* B4a: the narrative is optional; past this the report uses its plain-text paragraphs */
 function agMedian(a) { if (!a.length) return 0; const s = a.slice().sort(function(x, y) { return x - y; }); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 function agPct(a, p) { if (!a.length) return 0; const s = a.slice().sort(function(x, y) { return x - y; }); const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
 function agRound(n, step) { return Math.round(n / step) * step; }
-const AG_CMA_NARRATIVE = "You write the narrative of a comparative market analysis (CMA) for a Canadian real estate agent to give a seller or buyer. Reply with ONE JSON object only: {\"summary\": one paragraph on what the comparables say about this market segment, \"comparables\": one paragraph on how the sold homes compare to the subject (beds, size, condition unknowns, days on market), \"pricing\": one paragraph that explains the suggested list price range and what would push toward the top or bottom, \"next_steps\": [3 to 5 short items]}. Plain, warm, specific, no hype, no exclamation marks, Canadian spelling, CAD. Use only the numbers given; never invent sales, prices or facts about the subject. It is an opinion of value, not an appraisal.";
+/* Street matching (QA 2026-11-24): one normaliser for the whole app, agStreetKey in b0_agent_app.js (Pvt/Pv/Private, directional suffixes,
+   "Unit 5, 251 Tofino Private" and "5-251 Tofino Private" = number 251 on Tofino Private). */
+function agCmaParseAddress(text) { const k = agStreetKey(text); return { number: k.num, street: k.name ? k : null }; }
+function agCmaRowKey(p) { const ad = p.address || {}; return agStreetKey(ad.full || [ad.streetNumberText || ad.streetNumber, ad.streetName].filter(Boolean).join(" ")); }
+function agCmaRowNumber(p) { return agCmaRowKey(p).num; }
+function agCmaRowSameStreet(p, street) { return !!street && agSameStreet(agCmaRowKey(p), street); }
+function agSoldDay(p) { const t = agSaleDate(p); return t ? new Date(t).toISOString().slice(0, 10) : null; }
+function agCmaGroup(p) {
+  const pr = p.property || {}, t = String(pr.subTypeText || "").toLowerCase(), st = String(pr.subType || "");
+  if (st === "UnimprovedLand" || /vacant land/.test(t)) return "land";
+  if (st === "Townhouse" || /town|row/.test(t)) return "town";
+  if (st === "Duplex" || st === "Triplex" || /duplex|triplex|fourplex|multi/.test(t)) return "multi";
+  if (/semi/.test(t)) return "semi";
+  if (pr.type === "CND" || /condo apartment|apartment/.test(t)) return "condo";
+  return "detached";
+}
+function agCmaGroupFromType(t) { t = String(t || "").toLowerCase(); if (!t || t === "any") return null; if (/town|row/.test(t)) return "town"; if (/condo|apart/.test(t)) return "condo"; if (/semi/.test(t)) return "semi"; if (/land|lot/.test(t)) return "land"; if (/multi|duplex|triplex/.test(t)) return "multi"; return "detached"; }
+const AG_CMA_GROUP_LABEL = { town: "townhouse", condo: "condo apartment", semi: "semi-detached", detached: "detached", land: "vacant land", multi: "multi-family" };
+function agCmaPasses(group) {
+  if (group === "town") return [{ type: "RES", subtype: "Townhouse" }, { type: "CND", subtype: "Townhouse" }];
+  if (group === "condo") return [{ type: "CND" }];
+  if (group === "land") return [{ type: "RES", subtype: "UnimprovedLand" }];
+  if (group === "multi") return [{ type: "RES", subtype: "Duplex" }, { type: "RES", subtype: "Triplex" }];
+  if (group === "detached" || group === "semi") return [{ type: "RES", subtype: "SingleFamilyResidence" }]; /* the group test splits them */
+  return [{ type: "RES" }, { type: "CND" }];
+}
+function agCmaBeds(p) { const b = (p.property || {}).bedrooms; return b == null ? null : Number(b); }
+function agCmaBaths(p) { const pr = p.property || {}; const n = (Number(pr.bathsFull) || 0) + 0.5 * (Number(pr.bathsHalf) || 0); return n || null; }
+function agCmaDistrictCode(p) { return (/^(\d{4})\b/.exec(String((p.mls || {}).area || "")) || [])[1] || null; }
+function agCmaDistrictName(d) { return String(d || "the subject's district").replace(/^\d{4}\s*-\s*/, ""); }
+/* The subject among the lookup rows: exact number + street; a sale record beats a lease record, then the newest. */
+function agCmaLocate(rows, address) {
+  const want = agCmaParseAddress(address);
+  if (!want.number || !want.street) return null;
+  const hits = (rows || []).filter(function(p) { return agCmaRowNumber(p) === want.number && agCmaRowSameStreet(p, want.street) && p.geo && p.geo.lat && p.geo.lng; });
+  if (!hits.length) return null;
+  hits.sort(function(a, b) { return (agFeedIsLease(a) ? 1 : 0) - (agFeedIsLease(b) ? 1 : 0) || String(b.modified || "").localeCompare(String(a.modified || "")) || String(a.listingId).localeCompare(String(b.listingId)); });
+  const p = hits[0];
+  return { mls: p.listingId || null, mls_id: p.mlsId != null ? String(p.mlsId) : null, lat: Number(p.geo.lat), lng: Number(p.geo.lng), district: (p.mls || {}).area || null, district_code: agCmaDistrictCode(p), street: want.street,
+    group: agCmaGroup(p), beds: agCmaBeds(p), baths: agCmaBaths(p), sqft: Number((p.property || {}).area) || null, type_text: (p.property || {}).subTypeText || null, from_lease: agFeedIsLease(p), status: (p.mls || {}).status || null };
+}
+/* Rank and pick (ai-model reference agCmaPick; a subject without a point is ranked inside its district / area only). */
+function agCmaPick(subject, rows, opts) {
+  const R = AG_CMA_RULES, today = (opts && opts.today) || new Date().toISOString().slice(0, 10);
+  const areaTest = (opts && opts.areaTest) || function() { return false; };
+  const mDefault = (opts && opts.months) || R.MONTHS_DEFAULT, mRetry = Math.max(R.MONTHS_RETRY, mDefault);
+  const hasPoint = subject.lat != null && subject.lng != null;
+  const radius = hasPoint && opts && Number(opts.radius_km) > 0 ? Number(opts.radius_km) : null; /* cma_revise set_radius_km: one ring, never widened */
+  const seen = {}, pool = [];
+  (rows || []).forEach(function(p) {
+    const key = String(p.listingId || p.mlsId); if (seen[key]) return; seen[key] = true;
+    if (String((p.mls || {}).status) !== "Closed" || agFeedIsLease(p)) return;
+    if (subject.mls && p.listingId === subject.mls) return;
+    if (subject.group && agCmaGroup(p) !== subject.group) return;
+    if (!subject.group && agCmaGroup(p) === "land") return; /* QA 2026-11-24: a home of unknown type is never compared with vacant land */
+    if (subject.number && agCmaRowNumber(p) === subject.number && agCmaRowSameStreet(p, subject.street)) return; /* never the subject itself */
+    const price = Number((p.sales || {}).closePrice) || Number(p.listPrice) || 0; if (!price) return;
+    const sold = agSoldDay(p); if (!sold) return;
+    const g = p.geo || {};
+    if (hasPoint && !g.lat) return;
+    const km = hasPoint ? agKm(subject.lat, subject.lng, Number(g.lat), Number(g.lng)) : null;
+    const sameStreet = agCmaRowSameStreet(p, subject.street);
+    const inDistrict = subject.district_code && agCmaDistrictCode(p) === subject.district_code;
+    const ring = radius ? (km != null && km <= radius ? 0 : 9) : km != null && km <= R.RINGS_KM[0] ? 0 : km != null && km <= R.RINGS_KM[1] ? 1 : km != null && km <= R.RINGS_KM[2] ? 2 : inDistrict ? 3 : areaTest(p) ? 4 : sameStreet ? 4 : 9;
+    if (ring === 9) return;
+    pool.push({ p: p, mls: String(p.listingId || ""), km: km == null ? null : Math.round(km * 100) / 100, ring: ring, same_street: sameStreet, sold: sold, price: price,
+      bd: subject.beds != null && agCmaBeds(p) != null ? Math.abs(agCmaBeds(p) - subject.beds) : 0, bt: subject.baths != null && agCmaBaths(p) != null ? Math.abs(agCmaBaths(p) - subject.baths) : 0 });
+  });
+  const monthsAgo = function(m) { const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - Math.round(m * 30.4)); return d.toISOString().slice(0, 10); };
+  const order = function(a, b) { return (b.same_street - a.same_street) || (a.ring - b.ring) || (a.bd - b.bd) || (a.bt - b.bt) || b.sold.localeCompare(a.sold) || ((a.km == null ? 0 : a.km) - (b.km == null ? 0 : b.km)) || a.mls.localeCompare(b.mls); };
+  const attempt = function(m, tol) {
+    const since = monthsAgo(m), sinceStreet = monthsAgo(R.SAME_STREET_MONTHS);
+    const elig = pool.filter(function(c) { return c.sold >= since && c.bd <= tol; });
+    let reach = radius ? 0 : 4;
+    for (let r = hasPoint ? 0 : 3; r <= 4 && !radius; r++) { if (elig.filter(function(c) { return c.ring <= r; }).length >= R.MIN_COMPS) { reach = r; break; } }
+    const inReach = elig.filter(function(c) { return c.ring <= reach; }).sort(order);
+    const street = pool.filter(function(c) { return c.same_street && c.sold >= sinceStreet && c.bd <= R.BEDS_TOLERANCE[1]; }).sort(order).slice(0, R.SAME_STREET_MAX);
+    const rest = inReach.filter(function(c) { return !c.same_street; });
+    const picked = street.concat(rest).slice(0, Math.max(R.TARGET, street.length));
+    picked.forEach(function(c) { c.in_window = c.sold >= since; });
+    return { months: m, beds_tolerance: tol, reach: reach, eligible: elig.length, comps: picked };
+  };
+  let out = null;
+  const tries = [[mDefault, R.BEDS_TOLERANCE[0]], [mDefault, R.BEDS_TOLERANCE[1]]].concat(opts && opts.strict_months ? [] : [[mRetry, R.BEDS_TOLERANCE[1]]]); /* an agent-set window is never widened */
+  for (let i = 0; i < tries.length; i++) { out = attempt(tries[i][0], tries[i][1]); if (out.comps.filter(function(c) { return c.in_window; }).length >= R.MIN_COMPS) break; }
+  const labels = ["within 1 km", "within 2 km", "within 4 km", "in " + agCmaDistrictName(subject.district), (opts && opts.areaLabel ? "across " + opts.areaLabel : "in the wider area")];
+  out.reach_label = radius ? "within " + agCmaKmText(radius) + " km" : labels[out.reach];
+  out.stats_comps = out.comps.filter(function(c) { return c.in_window; });
+  out.enough_for_range = out.stats_comps.length >= R.MIN_FOR_RANGE;
+  out.same_street = out.comps.filter(function(c) { return c.same_street; }).length;
+  return out;
+}
+/* Google Geocoding for a subject the feed doesn't have; street-level answers only (a city-wide point would be worse than none). */
+async function agGeocode(env, address, preset) {
+  if (!env.GOOGLE_MAPS_API_KEY) return null;
+  try {
+    const r = await fetch("https://maps.googleapis.com/maps/api/geocode/json?region=ca&components=country:CA&address=" + encodeURIComponent(address) + "&key=" + encodeURIComponent(env.GOOGLE_MAPS_API_KEY), { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const d = await r.json(), g = d && d.status === "OK" && d.results && d.results[0];
+    if (!g || !g.geometry || !g.geometry.location || g.geometry.location_type === "APPROXIMATE") return null;
+    const lat = g.geometry.location.lat, lng = g.geometry.location.lng, b = preset && preset.bounds;
+    if (b && (lat > b.north || lat < b.south || lng > b.east || lng < b.west)) return null;
+    return { lat: lat, lng: lng, label: g.formatted_address || address };
+  } catch (e) { return null; }
+}
+/* The comparable selection, shared by cma_report and the staff probe (Admin → Customers feed test ?cma=). Reads the feed, writes nothing. */
+async function agCmaSelect(env, conn, input) {
+  const address = agClip(input.address, 200); if (!address) return { error: "Which property? Give the address." };
+  const meta = conn.meta || {}, preset = agFeedPreset(meta), R = AG_CMA_RULES;
+  const months = Math.min(24, Math.max(1, Number(input.months) || R.MONTHS_DEFAULT)), fetchMonths = input.strict_months ? months : Math.max(months, R.MONTHS_RETRY);
+  const since = Date.now() - Math.round(fetchMonths * 30.4) * 86400000;
+  let calls = 0, lookupRows = [], locatedBy = null;
+  try { const lk = await agFeedLookup(conn, address); calls += lk.calls || 0; lookupRows = lk.all || []; } catch (e) { lookupRows = []; }
+  const found = agCmaLocate(lookupRows, address);
+  const want = agCmaParseAddress(address);
+  const subject = found ? Object.assign({}, found) : { mls: null, lat: null, lng: null, district: null, district_code: null, street: want.street, group: null, beds: null, baths: null, sqft: null, from_lease: false };
+  subject.number = want.number;
+  if (found) locatedBy = "MLS® record " + found.mls + (found.from_lease ? " (a past lease; compared as a " + (AG_CMA_GROUP_LABEL[found.group] || found.group) + ")" : "");
+  else { const gc = await agGeocode(env, address + (/ottawa|ontario|\bon\b/i.test(address) ? "" : ", Ottawa, ON"), preset); if (gc) { subject.lat = gc.lat; subject.lng = gc.lng; locatedBy = "its address on the map (" + gc.label + "); not found in the MLS® feed"; } }
+  /* the agent's own figures override the record */
+  if (Number(input.beds)) subject.beds = Number(input.beds);
+  if (Number(input.baths)) subject.baths = Number(input.baths);
+  if (Number(input.sqft)) subject.sqft = Number(input.sqft);
+  const typeGroup = agCmaGroupFromType(input.type); if (typeGroup) subject.group = typeGroup;
+  const passes = agCmaPasses(subject.group);
+  /* the preset area that holds the home (by its district), else the agent's hint with punctuation stripped ("Ottawa," never becomes free text) */
+  const hint = String(input.area || "").replace(/[,.;:()\/]+/g, " ").replace(/\s+/g, " ").trim();
+  const byCode = subject.district_code && preset ? preset.areas.filter(function(a) { return a.key !== "ottawa" && a.district && new RegExp(a.district).test(subject.district_code); })[0] : null;
+  const hinted = agFeedArea(preset, hint);
+  const area = byCode || (hinted && hinted.key !== "ottawa" ? hinted : null);
+  const radius = Number(input.radius_km) > 0 ? Number(input.radius_km) : null;
+  if (radius && subject.lat == null) return { error: "A radius needs the home's position on the map, and " + address + " has none (it wasn't found in the MLS® feed or on the map). Keep the neighbourhood comparables, or give a different address.", subject_found: !!found, calls: calls };
+  if (subject.lat == null && !area) return { error: "I couldn't find " + address + " in the MLS® feed or on the map, so I can't pick comparables near it. Tell me the neighbourhood (for example Kanata or Barrhaven), or check the address.", subject_found: false, calls: calls };
+  const budget = { spent: 0, max: 16 }; let truncated = false;
+  /* newest closing first when the feed honours it (QA 2026-11-24), else last change first; either way paging stops once rows are older than the window */
+  let soldSort = "-closedate";
+  const fetchSold = async function(box, test) {
+    const o = { statuses: ["Closed"], passes: passes, box: box, query: preset && preset.query, sort: soldSort, since: since, when: agSaleDate, stopBefore: since, test: test || null, pages: AG_CMA_FETCH_PAGES, budget: budget };
+    let r;
+    try { r = await agFeedCollect(conn.credentials, o); }
+    catch (e) { if (soldSort !== "-closedate" || !e.status || e.status >= 500) throw e; soldSort = "-modified"; o.sort = soldSort; r = await agFeedCollect(conn.credentials, o); }
+    if (r.truncated) truncated = true; return r.rows;
+  };
+  const areaTest = area ? agAreaTest(area) : function() { return false; };
+  /* same-street sales of the last 24 months come from the lookup (q = the street, every status) */
+  let rows = lookupRows.slice();
+  if (subject.lat != null) rows = rows.concat(await fetchSold(agBoxAround(subject.lat, subject.lng, radius || R.RINGS_KM[R.RINGS_KM.length - 1])));
+  const pickOpts = { months: months, areaTest: areaTest, areaLabel: area ? area.label : null, radius_km: radius, strict_months: !!input.strict_months };
+  let pick = agCmaPick(subject, rows, pickOpts);
+  if (pick.reach >= 3 && area && !radius) { rows = rows.concat(await fetchSold(area.box, areaTest)); pick = agCmaPick(subject, rows, pickOpts); }
+  if (!pick.comps.length) return { error: "No sold " + (AG_CMA_GROUP_LABEL[subject.group] || "") + " homes were reported in the last " + pick.months + " months near " + address + ". Try another property type, or tell me the neighbourhood.", subject_found: !!found, calls: calls + budget.spent };
+  if (!subject.district) { const count = {}; pick.comps.forEach(function(c) { const a = (c.p.mls || {}).area; if (a) count[a] = (count[a] || 0) + 1; }); subject.district = Object.keys(count).sort(function(a, b) { return (count[b] - count[a]) || a.localeCompare(b); })[0] || null; if (pick.reach < 3) pick.reach_label = pick.reach_label; }
+  const comps = pick.comps.map(function(c) { const l = agListingSimple(c.p, meta); l.km = c.km; l.same_street = c.same_street; l.in_window = c.in_window; l.ring = c.ring; return l; });
+  /* active competition inside the same reach, nearest first */
+  let actives = [], activesOk = false;
+  try {
+    const box = radius ? agBoxAround(subject.lat, subject.lng, radius) : subject.lat != null && pick.reach <= 2 ? agBoxAround(subject.lat, subject.lng, R.RINGS_KM[pick.reach]) : area ? area.box : agBoxAround(subject.lat, subject.lng, R.RINGS_KM[R.RINGS_KM.length - 1]);
+    const test = pick.reach === 3 && subject.district_code ? function(p) { return agCmaDistrictCode(p) === subject.district_code; } : pick.reach === 4 ? areaTest : null;
+    const ar = await agFeedCollect(conn.credentials, { statuses: ["Active"], passes: passes, box: box, query: preset && preset.query, sort: "-modified", test: test, pages: 2, budget: { spent: 0, max: 4 } }); /* its own budget: the sold fetch can't starve it */
+    actives = ar.rows.filter(function(p) { return (subject.group ? agCmaGroup(p) === subject.group : agCmaGroup(p) !== "land") && !(radius && p.geo && p.geo.lat && agKm(subject.lat, subject.lng, Number(p.geo.lat), Number(p.geo.lng)) > radius) && !(subject.number && agCmaRowNumber(p) === subject.number && agCmaRowSameStreet(p, subject.street)); }).map(function(p) { const l = agListingSimple(p, meta), g = p.geo || {}; l.km = subject.lat != null && g.lat ? Math.round(agKm(subject.lat, subject.lng, g.lat, g.lng) * 100) / 100 : null; return l; })
+      .sort(function(a, b) { return ((a.km == null ? 99 : a.km) - (b.km == null ? 99 : b.km)) || String(a.mls || "").localeCompare(String(b.mls || "")); }).slice(0, 8);
+    activesOk = true;
+  } catch (e) { actives = []; activesOk = false; }
+  return { subject: { address: address, mls: subject.mls, mls_id: subject.mls_id || null, district: subject.district, district_name: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), lat: subject.lat, lng: subject.lng, group: subject.group, group_label: AG_CMA_GROUP_LABEL[subject.group] || "home", beds: subject.beds, baths: subject.baths, sqft: subject.sqft, located_by: locatedBy || "the " + (area ? area.label : "") + " area (the address was not found in the MLS® feed or on the map)", from_lease: !!subject.from_lease },
+    selection: { district: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), reach_label: pick.reach_label, months: pick.months, same_street: pick.same_street, subject_found: !!found },
+    months: pick.months, radius_km: radius, beds_tolerance: pick.beds_tolerance, eligible: pick.eligible, enough_for_range: pick.enough_for_range, out_of_window: comps.filter(function(l) { return !l.in_window; }).length, reach: pick.reach, truncated: truncated, sold_sort: soldSort, comps: comps, actives: actives, actives_ok: activesOk, calls: calls + budget.spent };
+}
+const AG_CMA_NARRATIVE = "You write the narrative of a comparative market analysis (CMA) for a Canadian real estate agent to give a seller or buyer. Reply with ONE JSON object only: {\"summary\": one paragraph on what the comparables say about this market segment, \"comparables\": one paragraph on how the sold homes compare to the subject (beds, size, condition unknowns, days on market), \"pricing\": one paragraph that explains the suggested list price range and what would push toward the top or bottom, \"next_steps\": [3 to 5 short items]}. The input's selection says where the comparables come from: name the neighbourhood (selection.district) and how far they reach (selection.reach_label) in the comparables paragraph, mention sales on the subject's own street when selection.same_street is above zero, and never name any other neighbourhood or city. Plain, warm, specific, no hype, no exclamation marks, Canadian spelling, CAD. Use only the numbers given; never invent sales, prices or facts about the subject. It is an opinion of value, not an appraisal.";
+const AG_CMA_REPLY_RULE = "The CMA is on screen as a card. Reply in one or two sentences naming the neighbourhood and how far the comparables reach, and same-street sales if any (e.g. 'Comparables are townhouses within 2 km in Kanata - Bridlewood, including two on Tofino Private'); no prices. If subject_found is false, say the home wasn't found in the MLS® feed and the comparables are centred on its address.";
+/* Links to the tenant's OWN website (2026-11-29, Roozbeh "Yes, add links"): each comparable's address, and the subject's, links to that
+   listing on the tenant's site. Source, first wins: the listing-page template staff set on the tenant's MLS® feed (meta.listing_url, e.g.
+   https://ottawaidealhomes.ca/search?mlsId={mlsId}); else the origin of the tenant's website library bridge when it is the NRGTech-built
+   endpoint /api/nrg-agent/library (only NRGTech-made sites serve it, and they all serve /search?mlsId=). No website: no link, never a guess.
+   The link carries the numeric SimplyRETS mlsId (the only id /search?mlsId= takes); the MLS® number shown stays the listingId. */
+const AG_CMA_BRIDGE_PATH = "/api/nrg-agent/library";
+async function agCmaSiteTemplate(env, tenant, feed) {
+  const t = String((feed && feed.meta && feed.meta.listing_url) || "").trim();
+  if (/^https:\/\/[A-Za-z0-9.-]+(\/[^\s"'<>()\\]*)?$/.test(t) && t.indexOf("{mlsId}") >= 0) return t;
+  let lib = null; try { lib = await agConnectionGet(env, tenant, { id: null }, "library"); } catch (e) { lib = null; }
+  const m = /^(https:\/\/[A-Za-z0-9.-]+)(\/[^?#\s]*)?$/.exec(String((lib && lib.credentials && lib.credentials.url) || "").trim().replace(/\/+$/, ""));
+  return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + "/search?mlsId={mlsId}" : null;
+}
+function agCmaLink(tpl, mlsId, mls) { return tpl && mlsId != null && /^\d+$/.test(String(mlsId)) ? tpl.split("{mlsId}").join(String(mlsId)).split("{mls}").join(encodeURIComponent(String(mls || ""))) : null; }
+function agCmaApplyLinks(sel, tpl) {
+  (sel.comps || []).concat(sel.actives || []).forEach(function(l) { l.url = agCmaLink(tpl, l.mlsId, l.mls); });
+  if (sel.subject) sel.subject.url = agCmaLink(tpl, sel.subject.mls_id, sel.subject.mls);
+}
+function agCmaCardComps(sel) { return (sel.comps || []).map(function(l) { return { address: l.address, mls: l.mls || null, mls_id: l.mlsId || null, sold_price: l.sold_price || null, sold_date: l.sold_date || null, km: l.km != null ? l.km : null, in_figures: l.in_window !== false, added: l.added ? true : undefined, url: l.url || null }; }); }
+function agCmaKmText(km) { return String(Math.round(Number(km) * 10) / 10); }
+/* Figures from a comparable set, the same arithmetic for a first CMA and every revision (cma_revise never lets the model write a number). */
+function agCmaFigures(comps, actives, enough) {
+  const inWin = comps.filter(function(l) { return l.in_window; });
+  const soldPrices = inWin.map(function(l) { return l.sold_price || l.price; }).filter(Boolean);
+  const ranged = !!enough && soldPrices.length >= AG_CMA_RULES.MIN_FOR_RANGE;
+  const med = agMedian(soldPrices), lo = ranged ? agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.25) : med * 0.95, 5000) : null, hi = ranged ? agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.75) : med * 1.05, 5000) : null;
+  const doms = inWin.map(function(l) { return l.dom; }).filter(function(x) { return x != null; });
+  const ratios = inWin.filter(function(l) { return l.sold_price && l.price; }).map(function(l) { return l.sold_price / l.price; });
+  const stats = { n: inWin.length, shown: comps.length, median: soldPrices.length ? agRound(med, 1000) : null, low: soldPrices.length ? Math.min.apply(null, soldPrices) : null, high: soldPrices.length ? Math.max.apply(null, soldPrices) : null, avg_dom: doms.length ? Math.round(doms.reduce(function(a, b) { return a + b; }, 0) / doms.length) : null, ratio: ratios.length ? Math.round(1000 * ratios.reduce(function(a, b) { return a + b; }, 0) / ratios.length) / 10 : null, range_low: lo, range_high: hi, actives: actives.length, active_median: actives.length ? agRound(agMedian(actives.map(function(l) { return l.price; }).filter(Boolean)), 1000) : null, exact_sold_prices: soldPrices.length === inWin.length && inWin.every(function(l) { return l.sold_price; }) };
+  return { inWin: inWin, soldPrices: soldPrices, ranged: ranged, lo: lo, hi: hi, stats: stats };
+}
+function agCmaNarrativeInput(subject, sel, stats, user) {
+  return { subject: subject, selection: sel.selection, stats: stats, months: sel.months, sold: sel.comps.map(function(l) { return { address: l.address, km: l.km, same_street: l.same_street || undefined, in_window: l.in_window === false ? false : undefined, sold: l.sold_price || null, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom, sold_on: l.sold_date, type: l.type }; }), active: sel.actives.map(function(l) { return { address: l.address, km: l.km, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom }; }), agent: { name: user.name || "", brokerage: user.brokerage || "" } };
+}
+async function agCmaNarrate(env, user, payload) {
+  if (!env.ANTHROPIC_API_KEY) return null;
+  try {
+    const call = callClaudeModel(env, AG_DOC_MODEL, AG_CMA_NARRATIVE, [{ role: "user", content: JSON.stringify(payload) }], 1800, { thinking: { type: "between_tools" }, effort: "medium" } /* Sonnet 5.5 refuses thinking "disabled"; between_tools is its off switch (same as AG_CHAT_CONFIGS.sonnet55) */);
+    const res = await Promise.race([call, new Promise(function(r) { setTimeout(function() { r(null); }, AG_CMA_NARRATIVE_MS); })]);
+    if (!res) { call.catch(function() {}); await agLog(env, user.id, "cma_error", "narrative over " + AG_CMA_NARRATIVE_MS + " ms; plain text used"); return null; }
+    await agJobUsage(env, user.id, "cma", res); const m = /\{[\s\S]*\}/.exec(res.text || ""); return m ? JSON.parse(m[0]) : null;
+  } catch (e) { await agLog(env, user.id, "cma_error", agClip(String(e && e.message || e), 200)); return null; }
+}
+function agCmaWords(sel) {
+  const subj = sel.subject, where = sel.selection.district || "the area", reach = sel.selection.reach_label;
+  /* QA 2026-11-24: grammatical with or without a point / a known type ("sold homes in Kanata", never "home homes" or "of the subject" without a point) */
+  return { where: where, reach: reach, homes: "sold " + (subj.group ? subj.group_label + " " : "") + "homes", place: sel.reach <= 2 && subj.lat != null ? reach + " of the home in " + where : reach };
+}
+function agCmaPlainSummary(sel, fig) { const w = agCmaWords(sel), stats = fig.stats, money = agDocFmtMoney; return "The " + stats.n + " " + w.homes + " " + w.place + " range from " + money(stats.low) + " to " + money(stats.high) + ", with a median of " + money(stats.median) + (stats.avg_dom != null ? " and an average of " + stats.avg_dom + " days on market" : "") + "."; }
+/* The CMA spec. o: { address, client, sel, fig, nar, user, facts, feedLabel, notes } plus, for a revision (cma_revise), rev, version, history, footer. */
+function agCmaSpec(o) {
+  const sel = o.sel, fig = o.fig, nar = o.nar, user = o.user, facts = o.facts, rev = o.rev || null, address = o.address;
+  const comps = sel.comps, actives = sel.actives, months = sel.months, subj = sel.subject, stats = fig.stats, inWin = fig.inWin, ranged = fig.ranged, lo = fig.lo, hi = fig.hi;
+  const money = agDocFmtMoney, w = agCmaWords(sel), homes = w.homes, place = w.place;
+  const af = (rev && rev.facts) || {}, tag = " (agent-provided)", txt = (rev && rev.text) || {};
+  const truncNote = sel.truncated ? " The area has more sales than one search reads, so the nearest " + comps.length + " " + place + " were used; a later run can differ." : "";
+  const soldRows = comps.map(function(l) { return [l.address + (l.same_street ? " (same street)" : "") + (l.added ? " (added by the agent)" : "") + (l.in_window === false ? " (older, not in figures)" : "") + (l.mls ? "\nMLS® " + l.mls : ""), l.sold_price ? money(l.sold_price) : "n/a", money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : "", l.sold_date || "", l.km != null ? l.km.toFixed(1) : ""]; });
+  const soldLinks = comps.map(function(l) { return l.url ? [0, l.url] : null; });
+  const photos = inWin.filter(function(l) { return l.photo; }).slice(0, 4).map(function(l) { return { type: "image", url: l.photo, caption: l.address + (l.sold_price ? " · sold " + money(l.sold_price) : " · listed " + money(l.price)) + (l.sold_date ? " on " + l.sold_date : "") }; });
+  const rangeText = ranged ? money(lo) + " – " + money(hi) : "not enough sales";
+  const agentRange = rev && rev.price_range ? money(rev.price_range.low) + " – " + money(rev.price_range.high) : null, agentLabel = "Agent's opinion of price (not computed)";
+  const methodNote = "Comparables: " + homes + " " + place + ", sold in the last " + months + " months, closest first, then closest in bedrooms and bathrooms, newest first; sales on the same street in the last 24 months are always listed" + (sel.out_of_window ? " (older ones are shown for reference and left out of the figures)" : "") + "." + truncNote;
+  const revNote = o.history && o.history.length ? "Revisions by " + (user.name || "the agent") + ": " + o.history.map(function(h) { return "version " + h.v + ", " + h.changes; }).join("; ") + ". Every figure is recomputed from the comparables listed." : null;
+  const summary = txt.summary && txt.summary.text ? txt.summary.text : nar && nar.summary ? nar.summary : agCmaPlainSummary(sel, fig);
+  const subjNotes = af.notes != null ? af.notes : o.notes; /* QA R1: the agent's notes appear only here, verbatim; no model ever sees them */
+  const glance = [{ label: "Suggested list price range", value: rangeText }, { label: "Median sold price (" + stats.n + " comparables)", value: stats.median ? money(stats.median) : "n/a" }, { label: "Average days on market", value: stats.avg_dom != null ? String(stats.avg_dom) : "n/a" }, { label: stats.ratio ? "Sold-to-list ratio" : "Active competition", value: stats.ratio ? stats.ratio + "%" : String(stats.actives) }].concat(agentRange ? [{ label: agentLabel, value: agentRange }] : []);
+  const priceKpis = (ranged ? [{ label: "Suggested range", value: rangeText }, { label: "Median sold", value: money(stats.median) }] : []).concat(agentRange ? [{ label: agentLabel, value: agentRange }] : []);
+  const spec = { title: "Comparative Market Analysis", subtitle: address + (o.version > 1 ? " · version " + o.version : ""), client: o.client, date: facts.date, cover: true, sections: [
+    { heading: "At a glance", blocks: [{ type: "kpis", items: glance },
+      { type: "p", text: summary }].concat(ranged ? [] : [{ type: "note", text: "Fewer than " + AG_CMA_RULES.MIN_FOR_RANGE + " comparable sales qualified in the last " + months + " months, so this analysis gives no price range; the sales below are for reference." }]) },
+    { heading: "Subject property", blocks: [{ type: "table", columns: ["Detail", "Value"], rows: [["Address", address + (subj.mls ? "\nMLS® " + subj.mls : "")]].concat(subj.district ? [["MLS® district", agCmaDistrictName(subj.district)]] : [], [["Type", subj.group_label]], subj.beds ? [["Bedrooms" + (af.beds != null ? tag : ""), String(subj.beds)]] : [], subj.baths ? [["Bathrooms" + (af.baths != null ? tag : ""), String(subj.baths)]] : [], subj.sqft ? [["Approx. size" + (af.sqft != null ? tag : ""), Number(subj.sqft).toLocaleString("en-CA") + " sq ft"]] : [], [["Located by", subj.located_by]]), links: [subj.url ? [1, subj.url] : null] }].concat(subjNotes ? [{ type: "h", text: "Agent's notes" }, { type: "p", text: subjNotes }] : []) },
+    { heading: "Sold comparables (last " + months + " months)", blocks: (o.version > 1 ? [{ type: "note", text: "Comparables as of " + (o.dataLabel || facts.date) + "." }] : []).concat([{ type: "table", columns: ["Address", "Sold", "List", "Beds", "Baths", "DOM", "Sold on", "Km"], rows: soldRows, links: soldLinks }]).concat([{ type: "bar", title: "Sold prices", rows: inWin.map(function(l) { return { label: l.address, value: l.sold_price || l.price }; }), money: true },
+      { type: "p", text: nar && nar.comparables ? nar.comparables : "These are " + homes + " " + place + ", same-street sales first, then the closest in bedrooms and bathrooms and the newest. Condition, finishes and lot are not visible in the feed and should be weighed in person." }]).concat(photos) },
+    { heading: "Active competition", blocks: actives.length ? [{ type: "table", columns: ["Address", "List price", "Beds", "Baths", "DOM", "Km"], rows: actives.map(function(l) { return [l.address + (l.city ? ", " + l.city : ""), money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : "", l.km != null ? l.km.toFixed(1) : ""]; }) }, { type: "note", text: "Buyers will compare the subject with these homes the week it lists." + (stats.active_median ? " Their median asking price is " + money(stats.active_median) + "." : "") }] : [{ type: "p", text: sel.actives_ok ? "No comparable homes are on the market " + place + " right now, which favours a well-prepared listing." : "The check of homes on the market right now didn't complete; look at current competition before setting the price." }] },
+    { heading: "Pricing recommendation", blocks: (priceKpis.length ? [{ type: "kpis", items: priceKpis }] : []).concat([{ type: "p", text: nar && nar.pricing ? nar.pricing : ranged ? "A list price inside the suggested range positions the home against the strongest recent sales. Price toward the top when the home shows better than the comparables or the market is tight; toward the bottom when it needs work or competing listings are plentiful." : "There are too few recent comparable sales for a price range; walk the home and review the sales above together before setting a price." }]).concat(agentRange ? [{ type: "note", text: "The agent's opinion of price, " + agentRange + ", was entered by " + (user.name || "the agent") + "; it is not computed from the sales above." + (ranged ? " The suggested range, " + rangeText + ", is." : "") }] : []) },
+    { heading: "Next steps", blocks: [{ type: "bullets", items: nar && Array.isArray(nar.next_steps) && nar.next_steps.length ? nar.next_steps.map(function(x) { return agClip(x, 200); }) : ["Walk the home together and note condition, upgrades and anything buyers will ask about.", "Agree on the list price and the launch date.", "Prepare photos, floor plan and a one-page feature sheet.", "Review offers against this analysis when they come in."] }] },
+    { heading: "Method and notes", blocks: [{ type: "note", text: methodNote + " Data from the agent's MLS® feed (" + o.feedLabel + ") as of " + (o.dataLabel || facts.date) + "; the home was located by " + subj.located_by + ". Sold on = the date the sale was reported (closing is often weeks later)." + (stats.exact_sold_prices ? "" : " Where the feed withholds the sold price, the list price is shown and used.") + (ranged ? " The suggested range is the middle half of the sold prices (or ±5% of the median when fewer than four sales qualify), rounded to $5,000." : "") }].concat(revNote ? [{ type: "note", text: revNote }] : [], [{ type: "note", text: "This comparative market analysis is an opinion of value prepared by " + (user.name || "a licensed real estate agent") + (user.brokerage ? ", " + user.brokerage : "") + ". It is not an appraisal and should not be relied on as one. Information is believed accurate but not guaranteed; buyers and sellers should verify independently. MLS® is a trademark of The Canadian Real Estate Association." }]) }
+  ] };
+  if (o.footer) spec.footer_note = o.footer;
+  return spec;
+}
+function agCmaRevEmpty() { return { removed: [], added: [], radius_km: null, months: null, price_range: null, facts: {}, text: {} }; }
+/* What makes two versions the same: the comparables (and whether each is in the figures) plus every agent setting. */
+function agCmaSig(state) {
+  const rev = state.rev || agCmaRevEmpty(), t = rev.text || {};
+  return JSON.stringify({ c: (state.sel.comps || []).map(function(l) { return String(l.mls || l.address) + (l.in_window === false ? "~" : ""); }), r: rev.radius_km || null, m: rev.months || null, p: rev.price_range || null, f: rev.facts || {}, s: t.summary ? t.summary.words : null, n: t.notes ? t.notes.words : null });
+}
 async function agCmaCreate(env, tenant, user, input) {
   const address = agClip(input.address, 200); if (!address) return { error: "Which property? Give the address." };
   if (user._access && user._access.mls === false) return { error: "The MLS® feed isn't part of the " + (user._access.label || "current") + " plan, so a CMA with live comparables isn't available; moving to NRG Agent Pro adds it." };
   const feed = await agFeedConn(env, tenant); if (!feed) return { error: "No MLS® feed is connected for this account yet, so there are no comparables to pull. NRGTech connects it during onboarding." };
   if (!(await agDocCapOk(env, user))) return { error: "That's " + AG_DOC_PER_DAY + " documents today; more tomorrow." };
   const format = AG_DOC_FORMATS[input.format] ? input.format : "pdf";
-  const beds = Number(input.beds) || null, baths = Number(input.baths) || null, sqft = Number(input.sqft) || null, months = Math.min(24, Math.max(1, Number(input.months) || 6));
-  const area = agClip(input.area, 80) || agClip(String(address).split(",").slice(1).join(",").replace(/\b(ON|Ontario|Canada|K\d[A-Z]\s?\d[A-Z]\d)\b/g, "").trim(), 80) || null;
-  const type = agClip(input.type, 20) || "any";
+  const agentNotes = agClip(input.notes, 600) || null;
+  if (agentNotes && agCmaHasPrice(agentNotes)) return { error: "The notes include a price, so I didn't build the CMA. " + AG_CMA_PRICE_ASK + " Make the CMA without it, then set your price range on it." };
   const client = input.client_name ? await agFindClient(env, user.id, input.client_name) : null;
-  const since = agAddDays(agNow().slice(0, 10), -Math.round(months * 30.4));
-  let sold;
-  try { sold = await agFeedSearch(env, tenant, { area: area, type: type, min_beds: beds ? Math.max(1, beds - 1) : undefined, status: "sold", max_results: 20, sort: "newest" }, feed); } catch (e) { return { error: agClip(String(e && e.message || e), 200) }; }
-  if (sold.error) return sold;
-  let comps = sold.listings.filter(function(l) { return (!beds || l.beds == null || l.beds <= beds + 1) && (!l.sold_date || l.sold_date >= since); });
-  if (comps.length < 3) comps = sold.listings.filter(function(l) { return !l.sold_date || l.sold_date >= since; });
-  if (comps.length < 3) comps = sold.listings.slice();
-  if (!comps.length) return { error: "No sold comparables came back for " + (area || "that area") + " in the feed; try a wider area or a different property type." };
-  comps.sort(function(a, b) { return String(b.sold_date || b.updated || "").localeCompare(String(a.sold_date || a.updated || "")); });
-  comps = comps.slice(0, 10);
-  let active = { listings: [] }; try { active = await agFeedSearch(env, tenant, { area: area, type: type, min_beds: beds ? Math.max(1, beds - 1) : undefined, status: "active", max_results: 8, sort: "newest" }, feed); } catch (e) { active = { listings: [] }; }
-  const actives = (active.listings || []).filter(function(l) { return !beds || l.beds == null || l.beds <= beds + 1; }).slice(0, 8);
-  const soldPrices = comps.map(function(l) { return l.sold_price || l.price; }).filter(Boolean);
-  const med = agMedian(soldPrices), lo = agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.25) : med * 0.95, 5000), hi = agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.75) : med * 1.05, 5000);
-  const doms = comps.map(function(l) { return l.dom; }).filter(function(x) { return x != null; });
-  const ratios = comps.filter(function(l) { return l.sold_price && l.price; }).map(function(l) { return l.sold_price / l.price; });
-  const stats = { n: comps.length, median: agRound(med, 1000), low: Math.min.apply(null, soldPrices), high: Math.max.apply(null, soldPrices), avg_dom: doms.length ? Math.round(doms.reduce(function(a, b) { return a + b; }, 0) / doms.length) : null, ratio: ratios.length ? Math.round(1000 * ratios.reduce(function(a, b) { return a + b; }, 0) / ratios.length) / 10 : null, range_low: lo, range_high: hi, actives: actives.length, active_median: actives.length ? agRound(agMedian(actives.map(function(l) { return l.price; }).filter(Boolean)), 1000) : null, exact_sold_prices: soldPrices.length === comps.length && comps.every(function(l) { return l.sold_price; }) };
-  const subject = { address: address, area: area, type: type !== "any" ? type : null, beds: beds, baths: baths, sqft: sqft, notes: agClip(input.notes, 600) };
-  let nar = null;
-  if (env.ANTHROPIC_API_KEY) {
-    try {
-      const res = await callClaudeModel(env, AG_DOC_MODEL, AG_CMA_NARRATIVE, [{ role: "user", content: JSON.stringify({ subject: subject, stats: stats, months: months, sold: comps.map(function(l) { return { address: l.address, sold: l.sold_price || null, list: l.price, beds: l.beds, baths: l.baths, sqft: l.sqft, dom: l.dom, sold_on: l.sold_date, type: l.type }; }), active: actives.map(function(l) { return { address: l.address, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom }; }), agent: { name: user.name || "", brokerage: user.brokerage || "" } }) }], 1800, { thinking: { type: "between_tools" }, effort: "medium" } /* Sonnet 5.5 refuses thinking "disabled"; between_tools is its off switch (same as AG_CHAT_CONFIGS.sonnet55) */);
-      await agJobUsage(env, user.id, "cma", res);
-      const m = /\{[\s\S]*\}/.exec(res.text || ""); nar = m ? JSON.parse(m[0]) : null;
-    } catch (e) { await agLog(env, user.id, "cma_error", agClip(String(e && e.message || e), 200)); nar = null; }
-  }
-  const money = agDocFmtMoney, brand = agBrand(tenant), facts = agDocFacts(user, brand);
-  const soldRows = comps.map(function(l) { return [l.address + (l.city ? ", " + l.city : ""), l.sold_price ? money(l.sold_price) : "n/a", money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : "", l.sold_date || ""]; });
-  const photos = comps.filter(function(l) { return l.photo; }).slice(0, 4).map(function(l) { return { type: "image", url: l.photo, caption: l.address + (l.sold_price ? " · sold " + money(l.sold_price) : " · listed " + money(l.price)) + (l.sold_date ? " on " + l.sold_date : "") }; });
-  const spec = { title: "Comparative Market Analysis", subtitle: address, client: client ? client.name : agClip(input.client_name, 120), date: facts.date, cover: true, sections: [
-    { heading: "At a glance", blocks: [{ type: "kpis", items: [{ label: "Suggested list price range", value: money(lo) + " – " + money(hi) }, { label: "Median sold price (" + stats.n + " comparables)", value: money(stats.median) }, { label: "Average days on market", value: stats.avg_dom != null ? String(stats.avg_dom) : "n/a" }, { label: stats.ratio ? "Sold-to-list ratio" : "Active competition", value: stats.ratio ? stats.ratio + "%" : String(stats.actives) }] },
-      { type: "p", text: nar && nar.summary ? nar.summary : "The " + stats.n + " most recent sold comparables in " + (area || "the area") + " range from " + money(stats.low) + " to " + money(stats.high) + ", with a median of " + money(stats.median) + (stats.avg_dom != null ? " and an average of " + stats.avg_dom + " days on market" : "") + "." }] },
-    { heading: "Subject property", blocks: [{ type: "table", columns: ["Detail", "Value"], rows: [["Address", address]].concat(area ? [["Area", area]] : [], subject.type ? [["Type", subject.type]] : [], beds ? [["Bedrooms", String(beds)]] : [], baths ? [["Bathrooms", String(baths)]] : [], sqft ? [["Approx. size", sqft.toLocaleString("en-CA") + " sq ft"]] : [], subject.notes ? [["Notes", subject.notes]] : []) }] },
-    { heading: "Sold comparables (last " + months + " months)", blocks: [{ type: "table", columns: ["Address", "Sold", "List", "Beds", "Baths", "DOM", "Sold on"], rows: soldRows }, { type: "bar", title: "Sold prices", rows: comps.map(function(l) { return { label: l.address, value: l.sold_price || l.price }; }), money: true },
-      { type: "p", text: nar && nar.comparables ? nar.comparables : "Comparables were chosen from the same area and property class, nearest in bedroom count, newest first. Condition, finishes and lot are not visible in the feed and should be weighed in person." }].concat(photos) },
-    { heading: "Active competition", blocks: actives.length ? [{ type: "table", columns: ["Address", "List price", "Beds", "Baths", "DOM"], rows: actives.map(function(l) { return [l.address + (l.city ? ", " + l.city : ""), money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : ""]; }) }, { type: "note", text: "Buyers will compare the subject with these homes the week it lists." + (stats.active_median ? " Their median asking price is " + money(stats.active_median) + "." : "") }] : [{ type: "p", text: "No comparable homes are on the market in this area right now, which favours a well-prepared listing." }] },
-    { heading: "Pricing recommendation", blocks: [{ type: "kpis", items: [{ label: "Suggested range", value: money(lo) + " – " + money(hi) }, { label: "Median sold", value: money(stats.median) }] }, { type: "p", text: nar && nar.pricing ? nar.pricing : "A list price inside the suggested range positions the home against the strongest recent sales. Price toward the top when the home shows better than the comparables or the market is tight; toward the bottom when it needs work or competing listings are plentiful." }] },
-    { heading: "Next steps", blocks: [{ type: "bullets", items: nar && Array.isArray(nar.next_steps) && nar.next_steps.length ? nar.next_steps.map(function(x) { return agClip(x, 200); }) : ["Walk the home together and note condition, upgrades and anything buyers will ask about.", "Agree on the list price and the launch date.", "Prepare photos, floor plan and a one-page feature sheet.", "Review offers against this analysis when they come in."] }] },
-    { heading: "Method and notes", blocks: [{ type: "note", text: "Comparables come from the agent's MLS® feed (" + (feed.meta && feed.meta.site_label ? feed.meta.site_label : "board data") + ") as of " + facts.date + ": sold listings in " + (area || "the area") + (type !== "any" ? " of type " + type : "") + " over the last " + months + " months, nearest in bedrooms, newest first." + (stats.exact_sold_prices ? "" : " Where the feed withholds the sold price, the list price is shown and used.") + " The suggested range is the middle half of the sold prices (or ±5% of the median when fewer than four sales qualify), rounded to $5,000." }, { type: "note", text: "This comparative market analysis is an opinion of value prepared by " + (user.name || "a licensed real estate agent") + (user.brokerage ? ", " + user.brokerage : "") + ". It is not an appraisal and should not be relied on as one. Information is believed accurate but not guaranteed; buyers and sellers should verify independently. MLS® is a trademark of The Canadian Real Estate Association." }] }
-  ] };
+  let sel;
+  try { sel = await agCmaSelect(env, feed, input); } catch (e) { await agLog(env, user.id, "cma_error", "select: " + agClip(String(e && e.message || e), 200)); return { error: "The MLS® feed didn't answer while I was picking comparables. Try again in a minute." }; }
+  if (sel.error) return { error: sel.error };
+  agCmaApplyLinks(sel, await agCmaSiteTemplate(env, tenant, feed));
+  const comps = sel.comps, actives = sel.actives, subj = sel.subject, selection = sel.selection;
+  const fig = agCmaFigures(comps, actives, sel.enough_for_range), stats = fig.stats;
+  const subject = { address: address, district: selection.district, type: subj.group_label, beds: subj.beds, baths: subj.baths, sqft: subj.sqft }; /* QA R1: the agent's notes are never a fact for model-written text */
+  const nar = await agCmaNarrate(env, user, agCmaNarrativeInput(subject, sel, stats, user));
+  const facts = agDocFacts(user, agBrand(tenant)), feedLabel = feed.meta && feed.meta.site_label ? feed.meta.site_label : "board data";
+  const w = agCmaWords(sel), place = w.place, reach = w.reach;
+  const spec = agCmaSpec({ address: address, client: client ? client.name : agClip(input.client_name, 120), sel: sel, fig: fig, nar: nar, user: user, facts: facts, feedLabel: feedLabel, notes: agentNotes });
+  /* cma_revise (2026-11-29) rebuilds from this: the inputs, the comparable set and the narrative, never from the rendered text */
+  const state = { v: 1, version: 1, root: null, data_iso: new Date().toISOString().slice(0, 10), data_label: facts.date, input: { address: address, area: agClip(input.area, 80) || null, type: agClip(input.type, 40) || null, beds: Number(input.beds) || null, baths: Number(input.baths) || null, sqft: Number(input.sqft) || null, months: Number(input.months) || null, notes: agentNotes }, sel: sel, narrative: nar, feed_label: feedLabel, rev: agCmaRevEmpty(), history: [] };
+  state.sig = agCmaSig(state); spec._cma = state;
   const bytes = await agDocBytes(env, tenant, user, spec, format);
   const doc = await agDocStore(env, tenant, user, { title: "CMA – " + address, kind: "cma", format: format, client_id: client ? client.id : null, spec: spec, bytes: bytes });
-  await agLog(env, user.id, "document", "cma/" + format + " " + address + " " + comps.length + " comps " + bytes.length);
-  return { ok: true, doc: doc, stats: stats, comps: comps.length, actives: actives.length, area: area };
+  await agLog(env, user.id, "document", "cma/" + format + " " + address + " " + comps.length + " comps " + bytes.length + " · " + reach + " · " + (subj.district || "no district") + " · " + sel.calls + " feed calls");
+  return { ok: true, doc: doc, stats: stats, comps: comps.length, actives: actives.length, actives_checked: sel.actives_ok, truncated: sel.truncated || undefined, truncated_note: sel.truncated ? "The area has more sales than one search reads; the nearest " + comps.length + " " + place + " were used, so another run can differ. Say so if the agent compares runs." : undefined, selection: selection, comps_used: comps.map(function(l) { return l.address + (l.km != null ? " (" + l.km.toFixed(1) + " km)" : "") + (l.same_street ? " same street" : "") + (l.in_window === false ? " older" : ""); }), comparables: agCmaCardComps(sel), subject_url: subj.url || null };
+}
+
+/* ---------- cma_revise (2026-11-29, Roozbeh option A "Yes, revise by chat"): a NEW version of a CMA from the agent's changes ----------
+   The agent asks in chat ("drop 12 Elm", "add MLS® X1234567", "use a 1.5 km radius", "change the range to $720–760K", "mention the new roof");
+   the model turns that into a STRICT list of operations, the server applies them to the stored comparable set (spec._cma), recomputes every
+   figure in code (agCmaFigures, the same arithmetic as cma_report), and stores a new ag_documents row (version N+1, parent_id = the source).
+   The old version is never touched. The model never writes a number: rewording is checked number by number against its sources.
+   Atomic: if any change can't be made, nothing is stored and the reply says why. Re-running a change already in effect makes no new version. */
+const AG_CMA_REVISE_OPS = { remove_comp: ["address", "mls"], add_comp: ["mls"], set_radius_km: ["km"], set_date_window_months: ["months"], set_price_range: ["low", "high"], set_subject_facts: ["beds", "baths", "sqft", "notes"], edit_text: ["target", "text"] };
+const AG_CMA_REVISE = { OPS_MAX: 12, RADIUS_MIN: 0.2, RADIUS_MAX: 25, ADD_MAX_KM: 10, ADD_MAX_MONTHS: 24, PRICE_MIN: 10000, PRICE_MAX: 100000000 };
+const AG_CMA_REWRITE = "You rewrite one paragraph of a comparative market analysis (CMA) for a Canadian real estate agent, following the agent's own words. Reply with ONE JSON object only: {\"text\": the paragraph}. The paragraph is the summary of what the comparables say about the market. Use only the facts in current and figures (agent_words says what to change, it is not a source of facts); never add a number, price, percentage, date, measurement or fact that is not in them, and never change a figure. Plain, warm, specific, no hype, no exclamation marks, Canadian spelling, at most 110 words. It is an opinion of value, not an appraisal.";
+const AG_CMA_REVISE_REPLY_RULE = "The new version of the CMA is on screen as a card; the earlier version is kept. Reply in one sentence: it is version N and what changed (use changes). No prices, except the agent's own range when they set one.";
+/* The version columns and the one-row-per-version index belong in agEnsureTables (hook H9). This fallback runs only on the POST paths that
+   write versions (revise, convert), never on a GET, and tolerates a second isolate adding the same column at the same moment. */
+let agCmaColsReady = false, agDocColsSeen = null;
+async function agDocCols(env) { if (!agDocColsSeen) agDocColsSeen = (((await env.DB.prepare("PRAGMA table_info(ag_documents)").all()).results) || []).map(function(c) { return c.name; }); return agDocColsSeen; }
+async function agCmaEnsureCols(env) {
+  if (agCmaColsReady) return;
+  agDocColsSeen = null; const cols = await agDocCols(env);
+  const add = [["version", "INTEGER"], ["parent_id", "INTEGER"], ["root_id", "INTEGER"]].filter(function(c) { return cols.indexOf(c[0]) < 0; });
+  for (let i = 0; i < add.length; i++) { try { await env.DB.prepare("ALTER TABLE ag_documents ADD COLUMN " + add[i][0] + " " + add[i][1]).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message || e))) throw e; } }
+  await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ag_documents_version ON ag_documents (root_id, version, format)").run();
+  agDocColsSeen = null; agCmaColsReady = true;
+}
+/* Claims version N of a CMA chain for a stored row. The unique index (root_id, version, format) makes the second of two simultaneous
+   writes fail here; that row and its file are removed and the caller answers with the version that won. */
+async function agDocClaimVersion(env, user, id, key, root, version, parent) {
+  try { await env.DB.prepare("UPDATE ag_documents SET version = ?, parent_id = ?, root_id = ? WHERE id = ? AND user_id = ?").bind(version, parent || null, root, id, user.id).run(); return true; }
+  catch (e) {
+    if (!/unique|constraint/i.test(String(e && e.message || e))) throw e;
+    await env.DB.prepare("DELETE FROM ag_documents WHERE id = ? AND user_id = ?").bind(id, user.id).run();
+    if (env.FILES && key) { try { await env.FILES.delete(key); } catch (x) { /* gone */ } }
+    return false;
+  }
+}
+function agCmaMlsIn(v) { const s = String(v == null ? "" : v).toUpperCase().replace(/MLS|®|#|:|\s/g, ""); return /^[A-Z]?\d{6,9}$/.test(s) ? s : null; }
+function agCmaMoneyIn(v) { if (typeof v === "number") return isFinite(v) ? v : NaN; const m = /^(\d+(?:\.\d+)?)(k|m)?$/.exec(String(v == null ? "" : v).toLowerCase().replace(/[$,\s]|cad/g, "")); return m ? Number(m[1]) * (m[2] === "k" ? 1000 : m[2] === "m" ? 1000000 : 1) : NaN; }
+function agCmaChangesClean(changes) {
+  const L = AG_CMA_REVISE, errors = [], ops = [];
+  if (!Array.isArray(changes) || !changes.length) return { errors: ["Say what to change (for example: drop 12 Elm Street, or use a 1.5 km radius)."], ops: ops };
+  if (changes.length > L.OPS_MAX) errors.push("At most " + L.OPS_MAX + " changes at a time.");
+  changes.slice(0, L.OPS_MAX).forEach(function(c, i) {
+    const n = "Change " + (i + 1);
+    if (!c || typeof c !== "object" || Array.isArray(c)) { errors.push(n + " isn't a change."); return; }
+    const op = String(c.op || ""), allowed = AG_CMA_REVISE_OPS[op];
+    if (!allowed) { errors.push(n + ": \"" + agClip(op, 40) + "\" isn't a change I can make to a CMA."); return; }
+    const extra = Object.keys(c).filter(function(k) { return k !== "op" && allowed.indexOf(k) < 0 && c[k] != null; });
+    if (extra.length) { errors.push(n + " (" + op + ") has fields it doesn't take: " + extra.join(", ") + "."); return; }
+    if (op === "remove_comp") { const mls = agCmaMlsIn(c.mls), address = agClip(c.address, 200); if (!mls && !(address && agStreetKey(address).num)) { errors.push(n + ": which comparable? Give its street address or MLS® number."); return; } ops.push({ op: op, mls: mls, address: mls ? null : address }); return; }
+    if (op === "add_comp") { const mls = agCmaMlsIn(c.mls); if (!mls) { errors.push(n + ": a comparable is added by its MLS® number (for example X12345678)."); return; } ops.push({ op: op, mls: mls }); return; }
+    if (op === "set_radius_km") { const km = Number(c.km); if (!isFinite(km) || km < L.RADIUS_MIN || km > L.RADIUS_MAX) { errors.push(n + ": the radius must be between " + L.RADIUS_MIN + " and " + L.RADIUS_MAX + " km."); return; } ops.push({ op: op, km: Math.round(km * 10) / 10 }); return; }
+    if (op === "set_date_window_months") { const m = Number(c.months); if (!isFinite(m) || m !== Math.round(m) || m < 1 || m > 24) { errors.push(n + ": the sold window is a whole number of months from 1 to 24."); return; } ops.push({ op: op, months: m }); return; }
+    if (op === "set_price_range") { const lo = agCmaMoneyIn(c.low), hi = agCmaMoneyIn(c.high); if (!(lo >= L.PRICE_MIN && hi <= L.PRICE_MAX && lo < hi && hi <= lo * 2)) { errors.push(n + ": the price range needs a low and a high price, low first (for example 720000 and 760000)."); return; } ops.push({ op: op, low: Math.round(lo), high: Math.round(hi) }); return; }
+    if (op === "set_subject_facts") {
+      const f = {}, bad = [];
+      if (c.beds != null) { const b = Number(c.beds); if (isFinite(b) && b === Math.round(b) && b >= 0 && b <= 20) f.beds = b; else bad.push("bedrooms"); }
+      if (c.baths != null) { const b = Number(c.baths); if (isFinite(b) && b * 2 === Math.round(b * 2) && b >= 0 && b <= 20) f.baths = b; else bad.push("bathrooms"); }
+      if (c.sqft != null) { const s = Number(c.sqft); if (isFinite(s) && s >= 100 && s <= 50000) f.sqft = Math.round(s); else bad.push("size"); }
+      if (c.notes != null) { const t = agClip(c.notes, 600); if (t && agCmaHasPrice(t)) { errors.push(AG_CMA_PRICE_ASK); return; } if (t) f.notes = t; else bad.push("notes"); }
+      if (bad.length) { errors.push(n + ": these facts don't look right: " + bad.join(", ") + "."); return; }
+      if (!Object.keys(f).length) { errors.push(n + ": which facts? Bedrooms, bathrooms, size or notes."); return; }
+      ops.push({ op: op, facts: f }); return;
+    }
+    if (op === "edit_text") { const target = String(c.target || ""), text = agClip(c.text, 1000); if (target !== "summary" && target !== "notes") { errors.push(n + ": only the summary or the notes can be reworded."); return; } if (!text) { errors.push(n + ": say how to reword it."); return; } if (agCmaHasPrice(text)) { errors.push(AG_CMA_PRICE_ASK); return; } ops.push({ op: op, target: target, text: text }); }
+  });
+  return { errors: errors, ops: ops };
+}
+/* Number guard for reworded text: every number in the output must be in the sources (as written, or the same amount in thousands/millions). */
+function agCmaNumTokens(s) { return (String(s == null ? "" : s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map(function(t) { return String(Number(t.replace(/,/g, ""))); }).filter(function(t) { return t !== "NaN"; }); }
+function agCmaAllowedNumbers(source) {
+  const set = {};
+  agCmaNumTokens(source).forEach(function(t) { const v = Number(t); set[t] = true; set[String(Math.round(v))] = true;
+    if (v >= 1000) { [0, 1].forEach(function(d) { set[String(Number((v / 1000).toFixed(d)))] = true; }); [1, 2, 3].forEach(function(d) { set[String(Number((v / 1000000).toFixed(d)))] = true; }); } });
+  return set;
+}
+function agCmaForeignNumbers(text, source) { const ok = agCmaAllowedNumbers(source); return agCmaNumTokens(text).filter(function(t, i, a) { return !ok[t] && a.indexOf(t) === i; }); }
+/* QA 2026-11-29 (B1, S4): model-written CMA text may hold no price or number that isn't in the computed facts, whatever the agent's words
+   say. From the agent's words only a year (1900-2099) or a small count (up to 20) may pass, and only where it is not shaped like money.
+   Also refused: appraisal wording (other than "not an appraisal"), spelled-out large numbers or money, and neighbourhood names the facts
+   don't contain. A price the agent wants shown goes through set_price_range, which labels it as their opinion. */
+const AG_CMA_PRICE_ASK = "To show your own price, set your price range; it appears labelled as your opinion.";
+const AG_CMA_SPELLED = /\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|grand)\b/gi;
+const AG_CMA_PLACES = ["Kanata", "Bridlewood", "Kanata Lakes", "Katimavik", "Beaverbrook", "Morgan's Grant", "Hazeldean", "Stittsville", "Barrhaven", "Nepean", "Orleans", "Orléans", "Manotick", "Westboro", "Hintonburg", "Wellington Village", "Glebe", "Centretown", "Downtown", "ByWard", "Byward Market", "Sandy Hill", "Alta Vista", "Riverside South", "Findlay Creek", "Greely", "Rockland", "Gatineau", "Old Ottawa South", "Old Ottawa East", "New Edinburgh", "Rockcliffe", "Vanier", "Bells Corners", "Carp", "Richmond", "Kemptville", "Arnprior", "Constance Bay", "Carleton Place", "Almonte", "Embrun", "Russell", "Navan", "Cumberland", "Blackburn Hamlet", "Beacon Hill", "Overbrook", "Westcliffe", "Craig Henry", "Centrepointe", "Qualicum", "Bayshore", "Britannia", "Carlingwood", "Mooney's Bay", "Hunt Club", "Leitrim", "Half Moon Bay", "Chapel Hill", "Avalon", "Fallingbrook", "Convent Glen", "Little Italy", "Chinatown", "Lowertown", "Island Park", "McKellar Park", "Civic Hospital", "Dow's Lake", "Toronto", "Montreal", "Kingston"];
+function agCmaPlaceWords() { let list = AG_CMA_PLACES.slice(); try { if (typeof AG_AREA_PRESETS !== "undefined") Object.keys(AG_AREA_PRESETS).forEach(function(k) { ((AG_AREA_PRESETS[k] || {}).areas || []).forEach(function(a) { if (a.label) list.push(a.label); (a.aliases || []).forEach(function(x) { list.push(x); }); }); }); } catch (e) { /* the list above is enough */ } const seen = {}; return list.filter(function(x) { const k = String(x || "").toLowerCase().replace(/^the /, ""); if (!x || k.length < 3 || seen[k] || k === "ottawa") return false; seen[k] = true; return true; }); }
+function agCmaHasPrice(words) { const t = String(words || ""); return /\$\s*\d/.test(t) || /\d\s*(k|m)\b/i.test(t) || /\b\d[\d,.]*\s*(thousand|million|dollars|bucks|grand)\b/i.test(t) || /\b\d{1,3}(,\d{3})+\b/.test(t) || /\b\d{5,}\b/.test(t) || /\b(hundred|thousand|million)\b/i.test(t) || /\b(five|six|seven|eight|nine|[5-9])[- ]figures?\b/i.test(t); }
+function agCmaTextProblems(text, factsSource, agentWords) {
+  const out = [], t = String(text || ""), facts = String(factsSource || ""), factsLow = facts.toLowerCase(), ok = agCmaAllowedNumbers(facts);
+  const fromAgent = {}; agCmaNumTokens(agentWords).forEach(function(x) { const v = Number(x); if ((v >= 1900 && v <= 2099 && x === String(Math.round(v))) || (v <= 20 && x === String(Math.round(v)))) fromAgent[x] = true; });
+  const re = /(\$\s*)?(\d[\d,]*(?:\.\d+)?)(\s*(?:k|m|%|percent|thousand|million|dollars|grand)\b)?/gi; let m;
+  while ((m = re.exec(t))) {
+    const tok = String(Number(m[2].replace(/,/g, ""))), money = !!(m[1] || m[3]);
+    if (tok === "NaN" || ok[tok]) continue;
+    if (!money && fromAgent[tok]) continue;
+    if (out.indexOf(m[0].trim()) < 0) out.push(m[0].trim());
+  }
+  if (/apprais/i.test(t.replace(/not an appraisal|not be relied on as one/gi, ""))) out.push("appraisal wording");
+  (t.match(AG_CMA_SPELLED) || []).forEach(function(w) { if (factsLow.indexOf(w.toLowerCase()) < 0 && out.indexOf(w) < 0) out.push(w); });
+  agCmaPlaceWords().forEach(function(pl) { const r = new RegExp("(^|[^A-Za-z])" + pl.replace(/[.*+?^()|[\]\\]/g, "") + "([^A-Za-z]|$)", "i"); if (r.test(t) && !r.test(facts) && !out.some(function(o) { return o.toLowerCase() === pl.toLowerCase(); })) out.push(pl); });
+  return out;
+}
+/* A regenerated narrative keeps only paragraphs whose numbers all come from its input; the rest fall back to the plain wording. */
+function agCmaNarrativeGuard(nar, payload) {
+  if (!nar || typeof nar !== "object") return null;
+  const src = JSON.stringify(payload), out = {};
+  ["summary", "comparables", "pricing"].forEach(function(k) { if (typeof nar[k] === "string" && nar[k] && !agCmaTextProblems(nar[k], src, null).length) out[k] = nar[k]; });
+  if (Array.isArray(nar.next_steps)) out.next_steps = nar.next_steps.filter(function(x) { return typeof x === "string" && !agCmaTextProblems(x, src, null).length; });
+  return out;
+}
+async function agCmaRewrite(env, user, target, words, current, figures) {
+  if (!env.ANTHROPIC_API_KEY) return { error: "Rewording needs the writer, which isn't available right now; nothing was changed." };
+  const payload = { target: target, agent_words: words, current: current || "", figures: target === "summary" ? figures : undefined };
+  let res = null;
+  try {
+    const call = callClaudeModel(env, AG_DOC_MODEL, AG_CMA_REWRITE, [{ role: "user", content: JSON.stringify(payload) }], 900, { thinking: { type: "between_tools" }, effort: "medium" } /* Sonnet 5.5: between_tools, never disabled */);
+    res = await Promise.race([call, new Promise(function(r) { setTimeout(function() { r(null); }, AG_CMA_NARRATIVE_MS); })]);
+    if (!res) call.catch(function() {}); else await agJobUsage(env, user.id, "cma", res);
+  } catch (e) { await agLog(env, user.id, "cma_error", "rewrite: " + agClip(String(e && e.message || e), 200)); res = null; }
+  if (!res) return { error: "The writer didn't answer, so the " + target + " wasn't reworded and nothing was changed. Try again in a minute." };
+  let text = null; try { const m = /\{[\s\S]*\}/.exec(res.text || ""); text = m ? agClip(JSON.parse(m[0]).text, 1200) : null; } catch (e) { text = null; }
+  if (!text) return { error: "The reworded " + target + " came back unusable, so nothing was changed. Try saying it another way." };
+  const bad = agCmaTextProblems(text, JSON.stringify({ current: payload.current, figures: payload.figures }), words); /* the facts only: never the agent's words for a price */
+  if (bad.length) { await agLog(env, user.id, "cma_error", "rewrite refused, not in the facts: " + bad.slice(0, 5).join(", ")); return { error: "The reworded " + target + " added things that aren't in the CMA's facts (" + bad.slice(0, 3).join(", ") + "), so I left it as it was and changed nothing." + (bad.some(function(b) { return /\d|hundred|thousand|million|grand/i.test(b); }) ? " " + AG_CMA_PRICE_ASK : "") }; }
+  return { text: text };
+}
+function agCmaCompIs(l, want) {
+  if (!l || !want) return false;
+  if (want.mls) { const a = String(l.mls || "").toUpperCase(), b = String(want.mls).toUpperCase(); return !!a && (a === b || a.slice(1) === b || b.slice(1) === a); }
+  return !!want.address && agSameAddress(agStreetKey(l.address), agStreetKey(want.address));
+}
+async function agCmaFindSource(env, tenant, user, input) {
+  const id = parseInt(input.document_id, 10);
+  if (id) {
+    const r = await env.DB.prepare("SELECT * FROM ag_documents WHERE id = ? AND tenant_id = ? AND user_id = ?").bind(id, tenant.id, user.id).first();
+    if (!r) return { error: "That CMA isn't one of yours or no longer exists." };
+    if (r.kind !== "cma") return { error: "Document " + id + " isn't a CMA; only CMAs can be revised this way." };
+    return { row: r };
+  }
+  const address = agClip(input.address, 200), k = address ? agStreetKey(address) : null;
+  if (!k || !k.num || !k.name) return { error: "Which CMA? Give its document id or the property's street address." };
+  const rows = ((await env.DB.prepare("SELECT id, title, kind FROM ag_documents WHERE tenant_id = ? AND user_id = ? AND kind = 'cma' ORDER BY id DESC LIMIT 200").bind(tenant.id, user.id).all()).results) || [];
+  const hit = rows.filter(function(r) { const a = agBridgeAddress(r); return a && agSameAddress(agStreetKey(a), k); })[0];
+  if (!hit) return { error: "There's no CMA for " + address + " yet; make one first." };
+  return { row: await env.DB.prepare("SELECT * FROM ag_documents WHERE id = ? AND tenant_id = ? AND user_id = ?").bind(hit.id, tenant.id, user.id).first() };
+}
+/* Every version of one CMA (the first one and every row whose spec carries its root id), newest first. */
+async function agCmaLineage(env, tenant, user, root) {
+  const rows = ((await env.DB.prepare("SELECT * FROM ag_documents WHERE tenant_id = ? AND user_id = ? AND kind = 'cma' AND (id = ? OR root_id = ? OR spec_json LIKE ?) ORDER BY id DESC LIMIT 200").bind(tenant.id, user.id, root, root, "%\"root\":" + root + ",%").all()).results) || [];
+  return rows.map(function(r) { let st = null; try { st = JSON.parse(r.spec_json || "null")._cma || null; } catch (e) { st = null; } return { row: r, state: st }; }).filter(function(x) { return x.row.id === root || x.row.root_id === root || (x.state && x.state.root === root); });
+}
+async function agCmaMaxVersion(env, user, root) { const r = await env.DB.prepare("SELECT MAX(version) AS v FROM ag_documents WHERE user_id = ? AND (id = ? OR root_id = ?)").bind(user.id, root, root).first(); return (r && r.v) || 1; }
+async function agCmaRevise(env, tenant, user, input) {
+  input = input || {};
+  if (user._access && user._access.mls === false) return { error: "The MLS® feed isn't part of the " + (user._access.label || "current") + " plan, so CMAs can't be revised; moving to NRG Agent Pro adds it." };
+  const cl = agCmaChangesClean(input.changes);
+  if (cl.errors.length) return { error: "I didn't change the CMA. " + cl.errors.join(" ") };
+  const feed = await agFeedConn(env, tenant); if (!feed) return { error: "No MLS® feed is connected for this account, so the comparables can't be checked; nothing was changed." };
+  const src = await agCmaFindSource(env, tenant, user, input); if (src.error) return { error: src.error };
+  if (!(await agDocCapOk(env, user))) return { error: "That's " + AG_DOC_PER_DAY + " documents today; more tomorrow." }; /* before any feed or model spend (QA N1) */
+  await agCmaEnsureCols(env);
+  const row = src.row;
+  let spec0 = null; try { spec0 = JSON.parse(row.spec_json || "null"); } catch (e) { spec0 = null; }
+  const prev = spec0 && spec0._cma && spec0._cma.v === 1 && spec0._cma.sel ? spec0._cma : null, legacy = !prev;
+  const address = prev ? prev.input.address : agBridgeAddress(row);
+  if (!address) return { error: "That CMA has no address I can read, so it can't be revised; make a new one." };
+  const state = prev ? JSON.parse(JSON.stringify(prev)) : { v: 1, version: row.version || 1, root: null, input: { address: address }, sel: null, narrative: null, feed_label: feed.meta && feed.meta.site_label ? feed.meta.site_label : "board data", rev: agCmaRevEmpty(), history: [] };
+  state.root = state.root || row.root_id || row.id;
+  /* QA S6: the date the comparables were pulled; kept until a re-pick pulls them again */
+  if (!state.data_label) { const d0 = new Date(Date.parse(row.created_at) || Date.now()); state.data_iso = d0.toISOString().slice(0, 10); state.data_label = d0.toLocaleDateString("en-CA", { year: "numeric", month: "long", day: "numeric", timeZone: AG_TZ }); }
+  const rev = state.rev = Object.assign(agCmaRevEmpty(), state.rev || {}), done = [], noop = [], refused = [];
+  let reselect = legacy, regenerate = legacy;
+  /* 1. selection settings: radius, window, the facts that rank comparables */
+  cl.ops.forEach(function(op) {
+    if (op.op === "set_radius_km") { if (rev.radius_km === op.km) noop.push("the radius is already " + agCmaKmText(op.km) + " km"); else { rev.radius_km = op.km; reselect = true; done.push("radius " + agCmaKmText(op.km) + " km"); } }
+    if (op.op === "set_date_window_months") { if (rev.months === op.months) noop.push("the window is already " + op.months + " months"); else { rev.months = op.months; reselect = true; done.push("sold in the last " + op.months + " months"); } }
+    if (op.op === "set_subject_facts") {
+      const ch = [];
+      Object.keys(op.facts).forEach(function(k) { if (rev.facts[k] === op.facts[k]) return; rev.facts[k] = op.facts[k]; ch.push(k === "notes" ? "notes" : k === "sqft" ? op.facts[k] + " sq ft" : op.facts[k] + " " + (k === "beds" ? "bedrooms" : "bathrooms")); if (k === "beds" || k === "baths") reselect = true; else if (k === "sqft") regenerate = true; });
+      if (ch.length) done.push("subject " + ch.join(", ") + " (agent-provided)"); else noop.push("those subject facts are already set");
+    }
+    if (op.op === "edit_text" && op.target === "notes") { if (rev.facts.notes === op.text) noop.push("the agent's notes already say that"); else { rev.facts.notes = op.text; done.push("agent's notes updated (shown as written)"); } } /* QA R1: verbatim, never model-written */
+  });
+  let sel = state.sel;
+  if (reselect) {
+    const inp = Object.assign({}, state.input, { radius_km: rev.radius_km || null, months: rev.months || state.input.months || null, strict_months: !!rev.months });
+    if (rev.facts.beds != null) inp.beds = rev.facts.beds;
+    if (rev.facts.baths != null) inp.baths = rev.facts.baths;
+    let ns;
+    try { ns = await agCmaSelect(env, feed, inp); } catch (e) { await agLog(env, user.id, "cma_error", "revise select: " + agClip(String(e && e.message || e), 200)); return { error: "The MLS® feed didn't answer while I was picking comparables again; nothing was changed. Try again in a minute." }; }
+    if (ns.error) return { error: "I didn't change the CMA. " + ns.error };
+    sel = ns; regenerate = true;
+    state.data_iso = new Date().toISOString().slice(0, 10); state.data_label = agDocFacts(user, agBrand(tenant)).date; /* a fresh pull: the new date */
+    /* earlier versions' removals and additions still stand */
+    sel.comps = sel.comps.filter(function(l) { return !rev.removed.some(function(x) { return agCmaCompIs(l, x); }); });
+    rev.added.forEach(function(a) { if (!sel.comps.some(function(l) { return agCmaCompIs(l, { mls: a.mls }); })) sel.comps.push(a); });
+  }
+  const before = JSON.stringify((sel.comps || []).map(function(l) { return l.mls || l.address; }));
+  const street = agCmaParseAddress(address).street, subjectKey = agStreetKey(address);
+  /* 2. comparables: removals (by MLS® or address) and additions (by MLS® only, checked in the feed) */
+  for (let i = 0; i < cl.ops.length; i++) {
+    const op = cl.ops[i];
+    if (op.op === "remove_comp") {
+      const hit = sel.comps.filter(function(l) { return agCmaCompIs(l, op); })[0], label = op.mls ? "MLS® " + op.mls : op.address;
+      if (hit) { sel.comps = sel.comps.filter(function(l) { return l !== hit; }); rev.added = rev.added.filter(function(a) { return !agCmaCompIs(a, { mls: hit.mls }); }); if (!hit.added) rev.removed.push({ mls: hit.mls || null, address: hit.address }); done.push("removed " + hit.address); }
+      else if (rev.removed.some(function(x) { return agCmaCompIs(x, op); })) noop.push(label + " was already removed");
+      else refused.push(label + " isn't one of the comparables in this CMA.");
+    }
+    if (op.op === "add_comp") {
+      if (sel.comps.some(function(l) { return agCmaCompIs(l, op); })) { noop.push("MLS® " + op.mls + " is already a comparable"); continue; }
+      let lk = null;
+      try { lk = await agFeedLookup(feed, op.mls); } catch (e) { refused.push("The MLS® feed didn't answer for " + op.mls + "."); continue; }
+      const p = ((lk && lk.rows) || []).filter(function(x) { return agCmaCompIs({ mls: x.listingId }, op); })[0] || null;
+      if (!p) { refused.push("MLS® " + op.mls + " isn't in the MLS® feed."); continue; }
+      const st = String((p.mls || {}).status || ""), price = Number((p.sales || {}).closePrice) || Number(p.listPrice) || 0, sold = agSoldDay(p);
+      if (agSameAddress(agCmaRowKey(p), subjectKey) || (sel.subject.mls && agCmaCompIs({ mls: p.listingId }, { mls: sel.subject.mls }))) { refused.push("MLS® " + op.mls + " is the home itself."); continue; }
+      if (agFeedIsLease(p)) { refused.push("MLS® " + op.mls + " is a lease, not a sale."); continue; }
+      if (st !== "Closed") { refused.push("MLS® " + op.mls + " is " + (st === "Active" ? "still for sale" : /pending|contract/i.test(st) ? "conditionally sold, not firm" : (st || "not sold").toLowerCase()) + ", so it can't be a sold comparable."); continue; }
+      if (!price || !sold) { refused.push("The feed has no sale price or date for MLS® " + op.mls + "."); continue; }
+      const oldest = new Date(Date.now() - Math.round(AG_CMA_REVISE.ADD_MAX_MONTHS * 30.4) * 86400000).toISOString().slice(0, 10);
+      if (sold < oldest) { refused.push("MLS® " + op.mls + " sold on " + sold + ", more than " + AG_CMA_REVISE.ADD_MAX_MONTHS + " months ago."); continue; }
+      /* QA S1: the same property class as the subject (the CMA's own type rules), and a sale inside this CMA's current window */
+      const grp = agCmaGroup(p), want = sel.subject.group;
+      if (want ? grp !== want : grp === "land") { refused.push("MLS® " + op.mls + " is " + (grp === "land" ? "vacant land" : "a " + (AG_CMA_GROUP_LABEL[grp] || "home of another type") + " home") + ", and this CMA compares " + (want ? AG_CMA_GROUP_LABEL[want] + " homes" : "homes, not land") + "."); continue; }
+      const winRef = Date.parse((state.data_iso || new Date().toISOString().slice(0, 10)) + "T12:00:00Z"), winStart = new Date(winRef - Math.round(sel.months * 30.4) * 86400000).toISOString().slice(0, 10);
+      if (sold < winStart) { refused.push("MLS® " + op.mls + " sold on " + sold + ", outside this CMA's " + sel.months + "-month window. To include it, widen the window with set_date_window_months (up to 24) first."); continue; }
+      const g = p.geo || {}, s = sel.subject, km = s.lat != null && g.lat ? agKm(s.lat, s.lng, Number(g.lat), Number(g.lng)) : null;
+      if (km != null && km > AG_CMA_REVISE.ADD_MAX_KM) { refused.push("MLS® " + op.mls + " is " + agCmaKmText(km) + " km from the home; comparables must be within " + AG_CMA_REVISE.ADD_MAX_KM + " km."); continue; }
+      if (km == null) { const code = agCmaDistrictCode(p), want = (/^(\d{4})\b/.exec(String(s.district || "")) || [])[1] || null; if (!want || code !== want) { refused.push("MLS® " + op.mls + " can't be checked for distance and isn't in the home's MLS® district."); continue; } }
+      const l = agListingSimple(p, feed.meta || {}); l.km = km == null ? null : Math.round(km * 100) / 100; l.same_street = agCmaRowSameStreet(p, street); l.in_window = true; l.ring = null; l.added = true;
+      sel.comps.push(l); rev.added.push(l); rev.removed = rev.removed.filter(function(x) { return !agCmaCompIs(x, op) && !agCmaCompIs(l, x); });
+      done.push("added MLS® " + l.mls + " (" + l.address + ")");
+    }
+    if (op.op === "set_price_range") { if (rev.price_range && rev.price_range.low === op.low && rev.price_range.high === op.high) noop.push("that price opinion is already set"); else { rev.price_range = { low: op.low, high: op.high }; done.push("agent's price opinion " + agDocFmtMoney(op.low) + " – " + agDocFmtMoney(op.high)); } }
+  }
+  if (refused.length) return { error: "I didn't change the CMA. " + refused.join(" ") };
+  /* 3. derived selection facts, recomputed from the revised set */
+  if (rev.facts.beds != null) sel.subject.beds = rev.facts.beds;
+  if (rev.facts.baths != null) sel.subject.baths = rev.facts.baths;
+  if (rev.facts.sqft != null) sel.subject.sqft = rev.facts.sqft;
+  sel.out_of_window = sel.comps.filter(function(l) { return l.in_window === false; }).length;
+  sel.selection.same_street = sel.same_street = sel.comps.filter(function(l) { return l.same_street; }).length;
+  sel.enough_for_range = sel.comps.filter(function(l) { return l.in_window; }).length >= AG_CMA_RULES.MIN_FOR_RANGE;
+  agCmaApplyLinks(sel, await agCmaSiteTemplate(env, tenant, feed));
+  const fig = agCmaFigures(sel.comps, sel.actives, sel.enough_for_range), stats = fig.stats;
+  if (!fig.inWin.length) return { error: "That would leave no comparable sales in the figures, so nothing was changed. Add a comparable or widen the radius or window." };
+  if (JSON.stringify(sel.comps.map(function(l) { return l.mls || l.address; })) !== before) regenerate = true;
+  state.sel = sel;
+  /* 4. words. Plan first (QA N1): an unchanged request or one an existing version already has costs no model call */
+  const subj = sel.subject, notes = rev.facts.notes != null ? rev.facts.notes : state.input.notes || null;
+  const subject = { address: address, district: sel.selection.district, type: subj.group_label, beds: subj.beds, baths: subj.baths, sqft: subj.sqft }; /* what models see: never the agent's notes (QA R1) */
+  const edits = {}; cl.ops.forEach(function(op) { if (op.op === "edit_text" && op.target === "summary") edits[op.target] = op.text; });
+  const plan = [];
+  ["summary"].forEach(function(t) {
+    const prior = rev.text[t] || null;
+    if (edits[t] != null && (!prior || prior.words !== edits[t])) { plan.push({ t: t, words: edits[t], fresh: true }); done.push(t === "summary" ? "summary reworded" : "agent's notes reworded"); rev.text[t] = { words: edits[t], text: null }; }
+    else { if (edits[t] != null) noop.push("the " + t + " already says that"); if (t === "summary" && regenerate && prior) plan.push({ t: t, words: prior.words, fresh: false }); }
+  });
+  if (!done.length && !legacy) {
+    const d0 = await agDocRow(env, user, row.id);
+    return { ok: true, unchanged: true, doc: d0, version: row.version || 1, message: "Nothing changed: " + (noop.length ? noop.join("; ") : "the CMA already matches") + ".", noop: noop };
+  }
+  let sig = agCmaSig(state);
+  const lineage = await agCmaLineage(env, tenant, user, state.root);
+  const sameOf = function(sg) { const hits = lineage.filter(function(x) { return x.state && x.state.sig === sg; }); return hits.filter(function(x) { return x.row.format === row.format; })[0] || hits[0] || null; };
+  const same = legacy ? null : sameOf(sig);
+  if (same) { const d1 = await agDocRow(env, user, same.row.id); return { ok: true, unchanged: true, doc: d1, version: same.row.version || 1, message: "Version " + (same.row.version || 1) + " already has exactly these changes, so no new version was made.", noop: noop }; }
+  let nar = state.narrative;
+  if (regenerate) { const payload = agCmaNarrativeInput(subject, sel, stats, user); nar = agCmaNarrativeGuard(await agCmaNarrate(env, user, payload), payload); }
+  const figures = { stats: stats, selection: sel.selection, subject: subject, sold: sel.comps.map(function(l) { return { address: l.address, sold: l.sold_price || null, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom, sold_on: l.sold_date, km: l.km }; }) };
+  for (let i = 0; i < plan.length; i++) {
+    const pl = plan[i];
+    const current = (nar && nar.summary) || agCmaPlainSummary(sel, fig);
+    const rw = await agCmaRewrite(env, user, pl.t, pl.words, current, figures);
+    if (rw.error && pl.fresh) return { error: rw.error };
+    if (rw.error) { delete rev.text[pl.t]; done.push("summary back to the standard wording (the earlier rewording couldn't be redone for the new figures)"); continue; } /* QA N2: a re-pick never fails on an old edit */
+    rev.text[pl.t] = { words: pl.words, text: rw.text };
+  }
+  state.narrative = nar; sig = agCmaSig(state);
+  const version = 1 + Math.max.apply(null, lineage.map(function(x) { return x.row.version || (x.state && x.state.version) || 1; }).concat([row.version || 1, await agCmaMaxVersion(env, user, state.root)]));
+  const changesText = done.join("; ") + (legacy ? (done.length ? "; " : "") + "comparables picked again from today's feed (this CMA was made before revisions)" : "");
+  state.history = (state.history || []).concat([{ v: version, changes: changesText }]);
+  state.version = version; state.parent = row.id; state.sig = sig;
+  const facts = agDocFacts(user, agBrand(tenant));
+  let clientName = null; if (row.client_id) { const c = await env.DB.prepare("SELECT name FROM ag_clients WHERE id = ? AND user_id = ?").bind(row.client_id, user.id).first(); clientName = c ? c.name : null; }
+  if (!clientName && spec0 && spec0.client) clientName = spec0.client;
+  const footer = agClip("Revised (version " + version + "): " + changesText, 150);
+  const spec = agCmaSpec({ address: address, client: clientName, sel: sel, fig: fig, nar: nar, user: user, facts: facts, feedLabel: state.feed_label || "board data", notes: notes, rev: rev, version: version, history: state.history, footer: footer, dataLabel: state.data_label });
+  spec._cma = state;
+  const format = AG_DOC_FORMATS[row.format] ? row.format : "pdf";
+  const bytes = await agDocBytes(env, tenant, user, spec, format);
+  const stored = await agDocStore(env, tenant, user, { title: row.title, kind: "cma", format: format, client_id: row.client_id || null, spec: spec, bytes: bytes });
+  const storedRow = await env.DB.prepare("SELECT key FROM ag_documents WHERE id = ?").bind(stored.id).first();
+  if (!(await agDocClaimVersion(env, user, stored.id, storedRow && storedRow.key, state.root, version, row.id))) {
+    /* QA S2: a second tap (or another device) saved version N first; answer with that one */
+    const won = (await agCmaLineage(env, tenant, user, state.root)).filter(function(x) { return x.row.version === version && x.row.format === format; })[0];
+    if (won && won.state && won.state.sig === sig) { const dw = await agDocRow(env, user, won.row.id); return { ok: true, unchanged: true, doc: dw, version: version, message: "Version " + version + " was just saved with these changes, so no second copy was made.", noop: [] }; }
+    return { error: "Another change to this CMA was saved at the same moment (version " + version + "), so yours wasn't applied. Ask again to apply it on top of version " + version + "." };
+  }
+  const doc = await agDocRow(env, user, stored.id);
+  await agLog(env, user.id, "document", "cma_revise/" + format + " " + address + " v" + version + " from #" + row.id + " · " + sel.comps.length + " comps · " + agClip(changesText, 300));
+  return { ok: true, doc: doc, version: version, parent_id: row.id, changes: done, changes_text: changesText, stats: stats, comps: sel.comps.length, actives: sel.actives.length, selection: sel.selection, agent_range: rev.price_range || null,
+    comps_used: sel.comps.map(function(l) { return l.address + (l.km != null ? " (" + l.km.toFixed(1) + " km)" : "") + (l.same_street ? " same street" : "") + (l.added ? " added by the agent" : "") + (l.in_window === false ? " older" : ""); }), comparables: agCmaCardComps(sel), subject_url: subj.url || null };
+}
+/* The chat tool's answer for cma_revise (the card is pushed by the tool runner, hook H2 in scripts/cma_revise_hooks.md). */
+function agCmaReviseToolResult(r) {
+  if (r.unchanged) return { ok: true, unchanged: true, document_id: r.doc ? r.doc.id : null, version: r.version, note: r.message, reply_rule: "No new version was made. Say so in one sentence using note; the card shows the current version." };
+  return { ok: true, document_id: r.doc.id, title: r.doc.title, version: r.version, previous_document_id: r.parent_id, changes: r.changes_text, comparables: r.comps, suggested_range: r.stats.range_low ? [r.stats.range_low, r.stats.range_high] : null, median_sold: r.stats.median, agent_range: r.agent_range ? [r.agent_range.low, r.agent_range.high] : null, selection: r.selection, comps_used: r.comps_used, reply_rule: AG_CMA_REVISE_REPLY_RULE };
+}
+
+/* ---------- B6 (2026-11-24): documents in email drafts go as files, never as app links ---------- */
+/* A link to /api/documents/<id>/file (any host, with or without ?dl=1) needs the agent's sign-in, so a client can't open it: the whole URL
+   token goes, with a dangling lead-in ("here:", "Open it at", empty brackets), and the ids come back for attaching. Returns { ids, text }. */
+function agDocLinksIn(text) {
+  const ids = [], src = String(text || "");
+  let out = src.replace(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)*[a-z0-9-]*\/?api\/documents\/(\d+)\/file(?:\?[^\s)<>"']*)?/gi, function(m, id) { const n = parseInt(id, 10); if (n && ids.indexOf(n) < 0) ids.push(n); return "@@DOCLINK@@"; });
+  if (!ids.length) return { ids: ids, text: src };
+  out = out.replace(/[ \t]*\(\s*@@DOCLINK@@\s*\)/g, "@@DOCLINK@@")
+    .replace(/[ \t]*(?:\b(?:you can )?(?:open|view|download|see|find|get|access)(?: it| the (?:file|pdf|report|cma|document))?(?: here| at| below)?|\bhere(?: is the link)?|\blink)\s*:?[ \t]*@@DOCLINK@@/gi, "@@DOCLINK@@")
+    .replace(/:[ \t]*@@DOCLINK@@/g, ".@@DOCLINK@@").replace(/@@DOCLINK@@/g, "")
+    .replace(/[ \t]+([.,;!?])/g, "$1").replace(/\.{2,}/g, ".").replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return { ids: ids, text: out };
+}
+/* QA 2026-11-24: never guess from history or titles (a buyer agent's "Re: showing at 18 Elm" must not get the seller's CMA). The only
+   automatic attachment is a document built in THIS turn when the draft says it is attached / enclosed / the CMA, report or PDF. */
+function agDocForDraft(cards, text) {
+  const turn = (cards || []).filter(function(c) { return c && c.type === "document" && c.doc && c.doc.id; }).map(function(c) { return c.doc; });
+  if (!turn.length) return null;
+  return /\b(attach|attached|attaching|enclosed|cma|report|pdf)\b/i.test(String(text || "")) ? turn[turn.length - 1].id : null;
+}
+
+/* ---------- B5 (2026-11-24): the tenant's documents for its own website admin ----------
+   GET /api/leads/documents?email=&address=&inquiryId=&limit=   and   GET /api/leads/documents/<id>/file[?download=1]
+   Authorization: Bearer <the tenant's website lead key> (same lookup as POST /api/leads/in). Tenant-scoped: documents of every user of the
+   tenant. Spec agreed with chat 4 (OIH admin): nrg-ai/DOCUMENTS-BRIDGE.md. Read-only; every call is logged as a docs_bridge event. */
+const AG_BRIDGE_LIMITS = { list: 60, file: 120 }; /* calls per key per 10 minutes */
+const agBridgeRefused = {}; /* unknown-key refusals logged once per key prefix per 10 minutes per isolate, so a bad caller can't fill ag_events */
+function agBridgeAddress(r) { return r.kind === "cma" ? String(r.title || "").replace(/^CMA\s*\S\s*/, "").trim() || null : null; }
+async function agDocsBridge(request, env, url, path) {
+  if (request.method !== "GET") return agJson({ ok: false, error: "Not found." }, 404);
+  const fm = path.match(/^\/api\/leads\/documents\/(\d+)\/file$/), kind = fm ? "file" : path === "/api/leads/documents" ? "list" : null;
+  if (!kind) return agJson({ ok: false, error: "Not found." }, 404);
+  const m = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") || "");
+  const conn = await agLeadKeyLookup(env, m ? m[1] : null);
+  if (!conn) {
+    const pre = m ? String(m[1]).trim().slice(0, 9).toLowerCase() : "none", now = Date.now();
+    if (!agBridgeRefused[pre] || now - agBridgeRefused[pre] > 600000) { agBridgeRefused[pre] = now; await agLog(env, null, "docs_bridge", "refused · unknown key " + pre + "…"); }
+    return agJson({ ok: false, error: "Unknown lead key." }, 401);
+  }
+  const tag = kind + " · tenant " + conn.tenant_id + " · conn " + conn.id + " ·";
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_events WHERE type = 'docs_bridge' AND detail LIKE ? AND created_at >= ?").bind(tag + "%", new Date(Date.now() - 600000).toISOString()).first();
+  if (recent && recent.c >= AG_BRIDGE_LIMITS[kind]) {
+    const lk = "429 " + tag, now = Date.now();
+    if (!agBridgeRefused[lk] || now - agBridgeRefused[lk] > 600000) { agBridgeRefused[lk] = now; await agLog(env, null, "docs_bridge", "limited · " + tag); } /* "limited ·" rows don't count toward the limit */
+    return agJson({ ok: false, error: "Too many requests; try again in a few minutes." }, 429, { "retry-after": "600" });
+  }
+  if (kind === "file") {
+    const r = await env.DB.prepare("SELECT * FROM ag_documents WHERE id = ? AND tenant_id = ?").bind(parseInt(fm[1], 10), conn.tenant_id).first();
+    if (!r || !env.FILES) { await agLog(env, null, "docs_bridge", tag + " doc " + fm[1] + " · 404"); return agJson({ ok: false, error: "Not found." }, 404); }
+    const obj = await env.FILES.get(r.key);
+    if (!obj) { await agLog(env, null, "docs_bridge", tag + " doc " + r.id + " · gone"); return agJson({ ok: false, error: "Not found." }, 404); }
+    await agLog(env, null, "docs_bridge", tag + " doc " + r.id);
+    const dl = url.searchParams.get("download") === "1";
+    return new Response(obj.body, { headers: { "content-type": AG_DOC_FORMATS[r.format] || "application/octet-stream", "content-disposition": (dl ? "attachment" : "inline") + "; filename=\"" + agDocFileName(r.title, r.format) + "\"", "cache-control": "private, no-store", "X-Robots-Tag": "noindex" } });
+  }
+  const email = agClip(url.searchParams.get("email"), 160).toLowerCase(), address = agClip(url.searchParams.get("address"), 200);
+  const limit = Math.min(100, Math.max(1, parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+  /* all=1 (2026-11-29, the OIH admin's "NRG Agent" tab): every document of the tenant, every kind and user, newest first, paged by an id
+     cursor (before=<id>, answer next_before). Wins over email/address. The 10 agreed fields plus version and parent_id (this mode only:
+     the other modes keep their exact shape, which journey_test.py pins). */
+  if (url.searchParams.get("all") === "1") {
+    const vc = (await agDocCols(env)).indexOf("parent_id") >= 0; /* read-only; the columns arrive with agEnsureTables (hook H9) */
+    const before = parseInt(url.searchParams.get("before") || "0", 10) || 0;
+    const page = ((await env.DB.prepare("SELECT d.id, d.title, d.kind, d.format, d.size, d.created_at, d.client_id, " + (vc ? "d.version, d.parent_id" : "NULL AS version, NULL AS parent_id") + ", c.name AS client_name, c.email AS client_email FROM ag_documents d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? AND (? = 0 OR d.id < ?) ORDER BY d.id DESC LIMIT ?").bind(conn.tenant_id, before, before, limit + 1).all()).results) || [];
+    const more = page.length > limit, list = page.slice(0, limit).map(function(r) {
+      return { id: r.id, title: r.title, kind: AG_DOC_KINDS.indexOf(r.kind) >= 0 ? r.kind : "other", clientEmail: r.client_email || null, clientName: r.client_name || null, address: agBridgeAddress(r), oihInquiryId: null, createdAt: Date.parse(r.created_at) || null, contentType: AG_DOC_FORMATS[r.format] || "application/octet-stream", bytes: r.size || 0, version: r.version || 1, parent_id: r.parent_id || null };
+    });
+    const nextBefore = more && list.length ? list[list.length - 1].id : null;
+    await agLog(env, null, "docs_bridge", tag + " " + list.length + " docs · all" + (before ? " · before " + before : ""));
+    return agJson({ ok: true, documents: list, next_before: nextBefore });
+  }
+  if (!email && !address) return agJson({ ok: false, error: "Give email or address (inquiryId alone is not used yet)." }, 400);
+  const rows = ((await env.DB.prepare("SELECT d.id, d.title, d.kind, d.format, d.size, d.created_at, d.client_id, c.name AS client_name, c.email AS client_email FROM ag_documents d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? ORDER BY d.id DESC LIMIT 500").bind(conn.tenant_id).all()).results) || [];
+  const staff = email ? await env.DB.prepare("SELECT id FROM ag_users WHERE tenant_id = ? AND lower(email) = ?").bind(conn.tenant_id, email).first() : null;
+  const ak = address ? agStreetKey(address) : null;
+  const addrMatch = function(r) {
+    if (!ak || !ak.num || !ak.name) return false;
+    const subj = agBridgeAddress(r); if (subj) return agSameAddress(agStreetKey(subj), ak);
+    const t = " " + String(r.title || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ") + " ";
+    return t.indexOf(" " + ak.num + " " + ak.name + " ") >= 0;
+  };
+  const out = rows.filter(function(r) { return (email && r.client_email && String(r.client_email).trim().toLowerCase() === email) || (email && staff && !r.client_id) || addrMatch(r); }).slice(0, limit).map(function(r) {
+    return { id: r.id, title: r.title, kind: AG_DOC_KINDS.indexOf(r.kind) >= 0 ? r.kind : "other", clientEmail: r.client_email || null, clientName: r.client_name || null, address: agBridgeAddress(r), oihInquiryId: null, createdAt: Date.parse(r.created_at) || null, contentType: AG_DOC_FORMATS[r.format] || "application/octet-stream", bytes: r.size || 0 };
+  });
+  await agLog(env, null, "docs_bridge", tag + " " + out.length + " docs" + (email ? " · by email" : "") + (address ? " · by address" : ""));
+  return agJson({ ok: true, documents: out });
 }
 
 /* ---------- API: /api/documents* ---------- */
@@ -646,12 +1333,13 @@ async function agDocsApi(request, env, user, path, url) {
     const r = await env.DB.prepare("SELECT * FROM ag_documents WHERE id = ? AND user_id = ?").bind(parseInt(fm[1], 10), user.id).first();
     if (!r || !env.FILES) return agJson({ ok: false, error: "Not found." }, 404);
     const obj = await env.FILES.get(r.key); if (!obj) return agJson({ ok: false, error: "The file is gone." }, 404);
+    if (!r.opened_at) { try { await env.DB.prepare("UPDATE ag_documents SET opened_at = ? WHERE id = ?").bind(agNow(), r.id).run(); } catch (e) { /* column arrives with agEnsureTables */ } } /* first open (2026-11-20) */
     const dl = url.searchParams.get("dl") === "1" || (r.format !== "pdf" && r.format !== "html");
     return new Response(obj.body, { headers: { "content-type": AG_DOC_FORMATS[r.format] || "application/octet-stream", "content-disposition": (dl ? "attachment" : "inline") + "; filename=\"" + agDocFileName(r.title, r.format) + "\"", "cache-control": "private, no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": "default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com" } });
   }
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
-  const dm = path.match(/^\/api\/documents\/(\d+)\/(delete|convert)$/);
+  const dm = path.match(/^\/api\/documents\/(\d+)\/(delete|convert|revise)$/);
   if (dm && dm[2] === "delete") {
     const r = await env.DB.prepare("SELECT * FROM ag_documents WHERE id = ? AND user_id = ?").bind(parseInt(dm[1], 10), user.id).first();
     if (!r) return agJson({ ok: false, error: "Not found." }, 404);
@@ -659,6 +1347,7 @@ async function agDocsApi(request, env, user, path, url) {
     await env.DB.prepare("DELETE FROM ag_documents WHERE id = ?").bind(r.id).run();
     return agJson({ ok: true });
   }
+  if (dm && dm[2] === "revise") { user._access = user._access || await agAccessFor(env, user, false); try { const r = await agCmaRevise(env, tenant, user, { document_id: parseInt(dm[1], 10), changes: b.changes }); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); } catch (e) { await agLog(env, user.id, "cma_error", "revise: " + agClip(String(e && e.stack || e), 900)); return agJson({ ok: false, error: "Couldn't revise the CMA: " + agClip(String(e && e.message || e), 160) }, 502); } }
   if (dm && dm[2] === "convert") { try { const r = await agDocConvert(env, tenant, user, parseInt(dm[1], 10), String(b.format || "")); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); } catch (e) { return agJson({ ok: false, error: "Couldn't convert: " + agClip(String(e && e.message || e), 160) }, 502); } }
   if (path === "/api/documents/create") { user._access = user._access || await agAccessFor(env, user, false); try { const r = await agDocCreate(env, tenant, user, b); return agJson(r.error ? { ok: false, error: r.error } : { ok: true, doc: r.doc }, r.error ? 400 : 200); } catch (e) { return agJson({ ok: false, error: "Couldn't make the document: " + agClip(String(e && e.message || e), 160) }, 502); } }
   if (path === "/api/documents/cma") { user._access = user._access || await agAccessFor(env, user, false); try { const r = await agCmaCreate(env, tenant, user, b); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); } catch (e) { return agJson({ ok: false, error: "Couldn't make the CMA: " + agClip(String(e && e.message || e), 160) }, 502); } }

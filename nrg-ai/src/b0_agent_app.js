@@ -22,7 +22,7 @@ const AG_ESCALATE_CONFIG = "sonnet55";
 const AG_CONNECTION_KINDS = [
   { kind: "simplyrets", label: "MLS® feed (SimplyRETS)", scope: "tenant", stage: "next" },
   { kind: "microsoft", label: "Outlook mail and calendar", scope: "user", stage: "next" },
-  { kind: "google", label: "Google Calendar and Drive", scope: "user", stage: "next" },
+  { kind: "google", label: "Google Calendar and Gmail sending", scope: "user", stage: "next" }, /* no Drive scope (2026-11-30, part 5c) */
   { kind: "fub", label: "Follow Up Boss", scope: "tenant", stage: "beta" },
   { kind: "website", label: "Website leads", scope: "tenant", stage: "beta" },
   { kind: "mailchimp", label: "Mailchimp", scope: "tenant", stage: "launch" },
@@ -80,8 +80,22 @@ async function agEnsureTables(env) {
     "CREATE TABLE IF NOT EXISTS ag_listing_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, client_id INTEGER NOT NULL, mls TEXT NOT NULL, mls_id TEXT, address TEXT, price INTEGER, created_at TEXT NOT NULL, UNIQUE (client_id, mls))",
     "CREATE TABLE IF NOT EXISTS ag_documents (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, client_id INTEGER, kind TEXT, title TEXT NOT NULL, format TEXT NOT NULL, key TEXT NOT NULL, size INTEGER, spec_json TEXT, created_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_documents_user ON ag_documents (user_id, id)",
+    "CREATE INDEX IF NOT EXISTS ag_documents_tenant ON ag_documents (tenant_id, id)", /* documents bridge (2026-11-24) */
+    "CREATE INDEX IF NOT EXISTS ag_events_type ON ag_events (type, created_at)", /* documents bridge rate limit (2026-11-24) */
     "CREATE TABLE IF NOT EXISTS ag_library (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, title TEXT NOT NULL, name TEXT NOT NULL, key TEXT NOT NULL, type TEXT, size INTEGER, category TEXT, created_at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS ag_library_tenant ON ag_library (tenant_id, id)",
+    /* deals + forms, Phase 1 (2026-11-20, src/b0_deals.js): the transaction record behind OREA forms; ag_forms carries the Phase 2 columns (source, filled_key, e-sign) already */
+    "CREATE TABLE IF NOT EXISTS ag_deals (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, client_id INTEGER, kind TEXT NOT NULL DEFAULT 'buy', status TEXT NOT NULL DEFAULT 'draft', property_address TEXT, property_city TEXT, property_mls TEXT, legal_description TEXT, pin TEXT, arn TEXT, property_type TEXT, property_json TEXT, price INTEGER, deposit_amount INTEGER, deposit_when TEXT, deposit_holder TEXT, hst TEXT, irrevocable_at TEXT, irrevocable_by TEXT, completion_date TEXT, requisition_date TEXT, possession_date TEXT, chattels_json TEXT, exclusions_json TEXT, rentals_json TEXT, conditions_json TEXT, commission TEXT, term_start TEXT, term_end TEXT, holdover_days INTEGER, notes TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_deals_user ON ag_deals (user_id, status, updated_at)",
+    "CREATE TABLE IF NOT EXISTS ag_deal_parties (id INTEGER PRIMARY KEY AUTOINCREMENT, deal_id INTEGER NOT NULL, client_id INTEGER, role TEXT NOT NULL, for_side TEXT, legal_name TEXT NOT NULL, email TEXT, phone TEXT, address TEXT, firm TEXT, dob TEXT, signer INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_deal_parties_deal ON ag_deal_parties (deal_id, sort)",
+    "CREATE TABLE IF NOT EXISTS ag_forms (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, deal_id INTEGER NOT NULL, form_type TEXT NOT NULL, title TEXT, source TEXT NOT NULL DEFAULT 'nrg', source_ref TEXT, field_map_json TEXT, filled_key TEXT, document_id INTEGER, esign_provider TEXT, envelope_id TEXT, esign_status TEXT NOT NULL DEFAULT 'draft', sent_at TEXT, completed_at TEXT, signed_key TEXT, meta_json TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_forms_user ON ag_forms (user_id, deal_id, id)",
+    /* Phase 2A schema, empty until the fill tools exist (AI spec §6): a template = one fillable PDF's field inventory + Sonnet mapping (the agent's own non-OREA documents; OREA forms go through SkySlope); a mapping = one fill of a deal onto a template */
+    "CREATE TABLE IF NOT EXISTS ag_form_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, inventory_hash TEXT NOT NULL, kind TEXT, side_of_form TEXT, pages INTEGER, fields_total INTEGER, mapping_json TEXT, status TEXT NOT NULL DEFAULT 'review', model TEXT, created_at TEXT NOT NULL)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS ag_form_templates_hash ON ag_form_templates (tenant_id, inventory_hash)",
+    "CREATE TABLE IF NOT EXISTS ag_form_mappings (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, template_id INTEGER NOT NULL, deal_id INTEGER NOT NULL, form_id INTEGER, values_json TEXT, missing_json TEXT, conflicts_json TEXT, created_at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS ag_form_mappings_deal ON ag_form_mappings (user_id, deal_id, id)",
     "CREATE INDEX IF NOT EXISTS ag_tasks_user ON ag_tasks (user_id, status, due_date)",
     "CREATE INDEX IF NOT EXISTS ag_clients_user ON ag_clients (user_id, name)",
     "CREATE INDEX IF NOT EXISTS ag_messages_user ON ag_messages (user_id, id)"
@@ -95,11 +109,24 @@ async function agEnsureTables(env) {
   if (cols.indexOf("last_wrap_date") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN last_wrap_date TEXT").run();
   if (cols.indexOf("access_json") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN access_json TEXT").run();
   if (cols.indexOf("sig_json") < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN sig_json TEXT").run(); /* per-user email signature (2026-11-10) */
+  for (const col of [["reco_number", "TEXT"], ["brokerage_legal", "TEXT"], ["brokerage_address", "TEXT"], ["brokerage_phone", "TEXT"]]) if (cols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_users ADD COLUMN " + col[0] + " " + col[1]).run(); /* registrant + brokerage facts for forms (2026-11-20) */
+  const ncols = (((await env.DB.prepare("PRAGMA table_info(ag_tenants)").all()).results) || []).map(function(c) { return c.name; });
+  if (ncols.indexOf("brokerage_json") < 0) await env.DB.prepare("ALTER TABLE ag_tenants ADD COLUMN brokerage_json TEXT").run(); /* tenant-level fallback {legal_name, address, phone, registration} (2026-11-20) */
+  const gcols = (((await env.DB.prepare("PRAGMA table_info(ag_deals)").all()).results) || []).map(function(c) { return c.name; });
+  for (const col of [["arn", "TEXT"], ["property_json", "TEXT"], ["hst", "TEXT"], ["irrevocable_by", "TEXT"], ["possession_date", "TEXT"]]) if (gcols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_deals ADD COLUMN " + col[0] + " " + col[1]).run(); /* AI-spec columns (2026-11-23) for a table made by the first Phase 1 build */
+  const pcols = (((await env.DB.prepare("PRAGMA table_info(ag_deal_parties)").all()).results) || []).map(function(c) { return c.name; });
+  for (const col of [["for_side", "TEXT"], ["dob", "TEXT"]]) if (pcols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_deal_parties ADD COLUMN " + col[0] + " " + col[1]).run();
+  const acols = (((await env.DB.prepare("PRAGMA table_info(ag_approvals)").all()).results) || []).map(function(c) { return c.name; });
+  if (acols.indexOf("form_row_id") < 0) await env.DB.prepare("ALTER TABLE ag_approvals ADD COLUMN form_row_id INTEGER").run(); /* Phase 2B: the ag_forms row an esign approval sends (2026-11-20, unused until then) */
+  const dcols = (((await env.DB.prepare("PRAGMA table_info(ag_documents)").all()).results) || []).map(function(c) { return c.name; });
+  if (dcols.indexOf("opened_at") < 0) await env.DB.prepare("ALTER TABLE ag_documents ADD COLUMN opened_at TEXT").run(); /* first time the agent opened the file (2026-11-20) */
+  for (const col of [["version", "INTEGER"], ["parent_id", "INTEGER"], ["root_id", "INTEGER"]]) if (dcols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_documents ADD COLUMN " + col[0] + " " + col[1]).run(); /* CMA versions (cma_revise, 2026-11-29) */
+  await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS ag_documents_version ON ag_documents (root_id, version, format)").run(); /* one row per CMA version and format: a double tap can't make two */
   const tcols = (((await env.DB.prepare("PRAGMA table_info(ag_tasks)").all()).results) || []).map(function(c) { return c.name; });
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
   const ccols = (((await env.DB.prepare("PRAGMA table_info(ag_clients)").all()).results) || []).map(function(c) { return c.name; });
-  for (const col of [["fub_id", "INTEGER"], ["source", "TEXT"], ["tags", "TEXT"], ["fub_updated", "TEXT"], ["fub_json", "TEXT"]]) if (ccols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_clients ADD COLUMN " + col[0] + " " + col[1]).run();
+  for (const col of [["fub_id", "INTEGER"], ["source", "TEXT"], ["tags", "TEXT"], ["fub_updated", "TEXT"], ["fub_json", "TEXT"], ["legal_name", "TEXT"], ["address", "TEXT"], ["dob", "TEXT"], ["lawyer_name", "TEXT"], ["lawyer_firm", "TEXT"], ["lawyer_email", "TEXT"], ["co_client_id", "INTEGER"]]) if (ccols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_clients ADD COLUMN " + col[0] + " " + col[1]).run(); /* legal_name … co_client_id: prefill fields for forms (2026-11-20) */
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS ag_clients_fub ON ag_clients (user_id, fub_id)").run();
   /* seeded tenants (Ottawa Ideal Homes = 1): fixed ids, owner linked by email whenever the user row exists */
   for (let i = 0; i < AG_SEED_TENANTS.length; i++) {
@@ -110,6 +137,7 @@ async function agEnsureTables(env) {
   }
   try { await agBrandSeed(env); } catch (e) { /* the brand seed never blocks requests */ }
   try { await agLibrarySeed(env); } catch (e) { /* same for the OIH library link */ }
+  await agTeamEnsureColumns(env); /* hand-over, CRM write-back and mail archive columns (b0_team.js, 2026-11-24) */
   agTablesReady = true;
 }
 
@@ -259,13 +287,13 @@ async function agSessionUser(request, env) {
   return s;
 }
 function agPublicUser(u, tenant) {
-  return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "", settings: agSettings(u),
+  return { id: u.id, email: u.email, name: u.name || "", segment: u.segment || "solo", brokerage: u.brokerage || "", reco_number: u.reco_number || "", brokerage_legal: u.brokerage_legal || "", brokerage_address: u.brokerage_address || "", brokerage_phone: u.brokerage_phone || "", settings: agSettings(u),
     tenant: tenant ? { id: tenant.id, name: tenant.name, segment: tenant.segment, role: u.role || "member" } : null, brand: agBrandPublic(tenant), signature: agSigGet(u).mode };
 }
 const AG_BRIEF_TIMES = ["off", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"];
 function agSettings(u) {
   let s = {}; try { s = u.settings_json ? JSON.parse(u.settings_json) : {}; } catch (e) { s = {}; }
-  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false, setup_hidden: s.setup_hidden === true };
+  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false, setup_hidden: s.setup_hidden === true, mail_via: s.mail_via === "gmail" ? "gmail" : "outlook" }; /* part 4: Outlook unless the agent picks Gmail */
 }
 function agMinutes(hhmm) { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
@@ -332,12 +360,13 @@ async function agConnectionRow(env, tenantId, kind, userId) {
 function agConnectionPublic(def, row) {
   let meta = {}; try { meta = row && row.meta_json ? JSON.parse(row.meta_json) : {}; } catch (e) { meta = {}; }
   const preset = def.kind === "simplyrets" && meta.preset && AG_AREA_PRESETS[meta.preset] ? AG_AREA_PRESETS[meta.preset].label : null;
-  const fubText = def.kind === "fub" && row ? (row.account || "Follow Up Boss") + " · " + (meta.imported || 0) + " contacts imported" + (meta.cursor && !meta.cursor.full_done ? " (first import running)" : "") : null;
+  const fubText = def.kind === "fub" && row ? (row.account || "Follow Up Boss") + " · " + (meta.imported || 0) + " contacts imported" + (meta.cursor && !meta.cursor.full_done ? " (first import running)" : "") + (meta.fub_write === "forbidden" ? " · import only: this key can't add contacts" : meta.fub_write === "ok" ? " · new contacts sync back" : "") : null;
   const smsText = def.kind === "twilio" && row ? "Your number: " + (meta.pretty || row.account) : null;
   const webText = def.kind === "website" && row ? "Leads from " + (meta.label || row.account) + " arrive here with a reply drafted" : null;
   const mcText = def.kind === "mailchimp" && row ? (meta.list_name ? "Audience \"" + meta.list_name + "\"" + (meta.member_count ? " · " + meta.member_count + " members" : "") + " · consent synced" : "Key saved, audience not chosen yet") : null;
+  const gText = def.kind === "google" && row ? row.account + (typeof agGoogleNeedsReconnect === "function" && agGoogleNeedsReconnect(row) ? " · reconnect to enable Gmail sending" : " · calendar and Gmail sending") : null; /* parts 4-5: granted scopes differ -> More shows Reconnect */
   const msText = def.kind === "microsoft" && row ? row.account + (agDriveReady(row) ? " · mail, calendar, OneDrive" : " · reconnect to add OneDrive") : null;
-  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : def.kind === "fub" ? fubText : def.kind === "twilio" ? smsText : def.kind === "website" ? webText : def.kind === "microsoft" ? msText : def.kind === "mailchimp" ? mcText : row.account) : null,
+  return { kind: def.kind, label: def.label, scope: def.scope, stage: def.stage, status: row ? row.status : "not_connected", account: row ? (def.kind === "simplyrets" ? (meta.site_label || "MLS® feed") + (preset ? " · " + preset : "") : def.kind === "fub" ? fubText : def.kind === "twilio" ? smsText : def.kind === "website" ? webText : def.kind === "google" ? gText : def.kind === "microsoft" ? msText : def.kind === "mailchimp" ? mcText : row.account) : null,
     connected_at: row ? row.connected_at : null, last_sync_at: row ? row.last_sync_at : null, error: row ? row.error : null, managed: def.kind === "simplyrets" || def.kind === "fub" || def.kind === "twilio" || def.kind === "website" || def.kind === "mailchimp" };
 }
 /* Every kind the model knows, with this user's view of its status (tenant-wide rows plus their own mailbox rows). */
@@ -402,6 +431,7 @@ async function agConnectionsApi(request, env, user, path) {
   const m = path.match(/^\/api\/connections\/([a-z]+)\/(disconnect|selftest)$/);
   if (!m || request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   if (m[2] === "disconnect" && agKindDef(m[1]) && agKindDef(m[1]).scope === "tenant" && !agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can disconnect this." }, 403);
+  if (m[2] === "disconnect" && m[1] === "google" && typeof agGoogleRevoke === "function") { try { await agGoogleRevoke(env, tenant, user); } catch (e) { /* tokens are deleted below either way */ } } /* part 5d */
   if (m[2] === "disconnect") return agJson({ ok: await agConnectionDisconnect(env, tenant, user, m[1]) });
   if (user.email !== "journey-test@nrgtech.ca") return agJson({ ok: false, error: "Not found." }, 404);
   const probe = { token: agRandomHex(16), at: agNow() };
@@ -465,23 +495,73 @@ function agFeedIsLease(p) {
   const pr = p.property || {}, price = Number(p.listPrice) || 0;
   if (pr.type === "RNT") return true;
   if (/lease|rent/i.test(String(p.transactionType || p.leaseType || pr.transactionType || ""))) return true;
+  if (/leas/i.test(String(((p.mls || {}).statusText) || "") + " " + String(((p.mls || {}).status) || ""))) return true; /* QA 2026-11-24: "Closed / Leased" rows are rentals at any price */
   return price > 0 && price < 20000 && pr.subType !== "UnimprovedLand";
 }
+/* Sale and pending dates (2026-11-24, Narges B2): PropTx reports a firm sale weeks before it closes, so sales.closeDate is usually a
+   FUTURE closing date and can never answer "sold today". The date a sale (or a conditional sale) was reported = sales.contractDate
+   when the feed carries it, else the earlier of the closing date and the record's last change. Epoch ms, or null. */
+function agFeedTime(v) { const x = v ? Date.parse(v) : NaN; return isFinite(x) ? x : null; }
+function agSaleDate(p) {
+  /* live probe 2026-11-24: this feed's sales.contractDate is the LISTING contract date (often before the listing went up), never the sale
+     date, so it is ignored; a firm sale shows up as the record's last change while its closing date is still ahead */
+  const s = (p && p.sales) || {}, soon = Date.now() + 86400000;
+  const close = agFeedTime(s.closeDate), mod = agFeedTime(p && p.modified);
+  if (close && mod) return Math.min(close, mod);
+  return close && close <= soon ? close : mod;
+}
+function agListedDate(p) { return agFeedTime((p.mls && p.mls.originalEntryTimestamp) || p.listDate || p.modified); } /* originalEntryTimestamp = the real listing date on this feed */
+const AG_FEED_STATUS = { active: ["Active"], sold: ["Closed"], pending: ["Pending", "ActiveUnderContract"] }; /* SimplyRETS takes a repeated status param */
+const AG_FEED_WINDOW_BASIS = { active: "listing date", sold: "the date the sale was reported (its status change to sold), not the closing date", pending: "the date it went conditional or under contract (its last status change)" };
+const AG_FEED_PENDING_NOTE = "Conditional sales (sold conditional / under contract) are not reliably in this MLS® feed: the board sends almost none of them."; /* live probe 2026-11-24: 2 Pending rows in the whole feed, both from Dec 2025 */
+const AG_FEED_PENDING_RULE = "Say plainly, in one sentence, that conditional sales (sold conditional / under contract) are not reliably in this MLS® feed, so you can't give that count, and suggest the board's Market Watch for it. Never say there were 0 conditional sales and never give a number for them.";
+function agFeedStatusKey(s) { s = String(s || "active").toLowerCase(); if (/pend|condition|under ?contract/.test(s)) return "pending"; if (/sold|closed/.test(s)) return "sold"; return "active"; }
+function agWindowLabel(days) { return days === 1 ? "last 24 h" : "last " + days + " days"; }
+/* Street addresses as comparable keys: "251 Tofino Private, Ottawa, ON" and "251 TOFINO Pvt" → num 251, name "tofino", suffix "pvt". */
+const AG_STREET_SUFFIX = { street: "st", st: "st", drive: "dr", dr: "dr", avenue: "ave", ave: "ave", av: "ave", road: "rd", rd: "rd", crescent: "cres", cres: "cres", cr: "cres", court: "crt", crt: "crt", ct: "crt", private: "pvt", pvt: "pvt", pv: "pvt", place: "pl", pl: "pl", boulevard: "blvd", blvd: "blvd", lane: "ln", ln: "ln", way: "way", terrace: "terr", terr: "terr", ter: "terr", circle: "cir", cir: "cir", trail: "trl", trl: "trl", gate: "gate", heights: "hts", hts: "hts", grove: "grv", grv: "grv", parkway: "pkwy", pkwy: "pkwy", square: "sq", sq: "sq", ridge: "ridge", row: "row", walk: "walk", path: "path", point: "pt", pt: "pt", landing: "lndg", lndg: "lndg", hill: "hill", mews: "mews", glen: "glen", green: "grn", grn: "grn", common: "common", park: "park", view: "view", circuit: "circt", circt: "circt", line: "line", sideroad: "sdrd", sdrd: "sdrd", highway: "hwy", hwy: "hwy" };
+const AG_STREET_DIRS = { north: "n", south: "s", east: "e", west: "w", n: "n", s: "s", e: "e", w: "w" };
+function agStreetKey(text) {
+  let s = String(text || "").toLowerCase().replace(/^\s*(?:unit|apt|apartment|suite|ph|#)\s*[a-z0-9]+\s*,\s*/, "").split(",")[0]; /* "Unit 5, 251 Tofino Private" */
+  s = s.replace(/\b[a-z]\d[a-z]\s?\d[a-z]\d\b/g, " ").replace(/#\s*[a-z0-9]+/g, " ").replace(/\b(unit|apt|suite|ph)\s*[a-z0-9]+/g, " ").replace(/[^a-z0-9 -]+/g, " ").replace(/\s+/g, " ").trim();
+  const m = /^(\d+[a-z]?)(?:\s*-\s*(\d+[a-z]?))?\s+(.+)$/.exec(s); /* "16-164 Barrow Crescent" = unit 16 at number 164 */
+  if (!m) return { num: null, name: s.replace(/-/g, " ").trim(), suffix: null, key: null };
+  let words = m[3].replace(/-/g, " ").split(" ").filter(Boolean), suffix = null;
+  /* the first street-type word after the name ends the street ("251 tofino private ottawa on" → tofino + pvt); a direction may follow it */
+  let dir = null;
+  for (let i = 1; i < words.length; i++) { if (AG_STREET_SUFFIX[words[i]]) { suffix = AG_STREET_SUFFIX[words[i]]; dir = words[i + 1] && AG_STREET_DIRS[words[i + 1]] ? AG_STREET_DIRS[words[i + 1]] : null; words = words.slice(0, i); break; } }
+  if (!suffix && words.length > 1 && AG_STREET_DIRS[words[words.length - 1]]) dir = AG_STREET_DIRS[words.pop()];
+  const name = words.join(" "), num = m[2] || m[1];
+  return { num: num, name: name, suffix: suffix, dir: dir, key: num + " " + name + (suffix ? " " + suffix : "") + (dir ? " " + dir : "") };
+}
+function agSameStreet(a, b) { return !!(a && b && a.name && a.name === b.name && (!a.suffix || !b.suffix || a.suffix === b.suffix) && (!a.dir || !b.dir || a.dir === b.dir)); }
+function agSameAddress(a, b) { return !!(a && b && a.num && a.num === b.num && agSameStreet(a, b)); }
+function agKm(lat1, lng1, lat2, lng2) {
+  if ([lat1, lng1, lat2, lng2].some(function(v) { return typeof v !== "number" || !isFinite(v); })) return null;
+  const r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function agBoxAround(lat, lng, km) { const dLat = km / 111.2, dLng = km / (111.2 * Math.cos(lat * Math.PI / 180)); return { north: lat + dLat, south: lat - dLat, east: lng + dLng, west: lng - dLng }; }
 function agListingSimple(p, meta) {
-  const pr = p.property || {}, ad = p.address || {}, mls = p.mls || {};
+  const pr = p.property || {}, ad = p.address || {}, mls = p.mls || {}, g = p.geo || {};
   const baths = (Number(pr.bathsFull) || 0) + (Number(pr.bathsHalf) || 0) * 0.5;
   const tpl = (meta && meta.listing_url) || "";
+  const sold = p.sales && (p.sales.closePrice != null || p.sales.closeDate) ? agSaleDate(p) : null;
   return { mls: p.listingId || null, mlsId: p.mlsId != null ? String(p.mlsId) : null, address: ad.full || [ad.streetNumberText || ad.streetNumber, ad.streetName].filter(Boolean).join(" "), city: ad.city || null, area: mls.area || null,
     price: Number(p.listPrice) || null, beds: pr.bedrooms != null ? Number(pr.bedrooms) : null, baths: baths || null, sqft: Number(pr.area) || null, type: pr.subTypeText || pr.subType || pr.type || null,
-    photo: (p.photos && p.photos[0]) || null, sold_price: p.sales && p.sales.closePrice != null ? Number(p.sales.closePrice) || null : null, sold_date: String((p.sales && p.sales.closeDate) || "").slice(0, 10) || null, listed: String(mls.originalEntryTimestamp || p.listDate || "").slice(0, 10) || null, updated: String(p.modified || "").slice(0, 10) || null, dom: mls.daysOnMarket != null ? Number(mls.daysOnMarket) : null, status: mls.status || null, status_text: mls.statusText || null, cls: pr.type || null, lease: agFeedIsLease(p),
+    photo: (p.photos && p.photos[0]) || null, sold_price: p.sales && p.sales.closePrice != null ? Number(p.sales.closePrice) || null : null, sold_date: sold ? new Date(sold).toISOString().slice(0, 10) : null, close_date: String((p.sales && p.sales.closeDate) || "").slice(0, 10) || null, listed: String(mls.originalEntryTimestamp || p.listDate || "").slice(0, 10) || null, updated: String(p.modified || "").slice(0, 10) || null, dom: mls.daysOnMarket != null ? Number(mls.daysOnMarket) : null, status: mls.status || null, status_text: mls.statusText || null, cls: pr.type || null, subtype: pr.subType || null, lease: agFeedIsLease(p),
+    lat: typeof g.lat === "number" ? g.lat : null, lng: typeof g.lng === "number" ? g.lng : null,
     url: tpl && p.mlsId != null ? tpl.replace("{mlsId}", encodeURIComponent(String(p.mlsId))).replace("{mls}", encodeURIComponent(String(p.listingId || ""))) : null };
 }
-async function agFeedPage(creds, qs, budget) {
+/* meta (optional, 2026-11-29): receives total = SimplyRETS X-Total-Count (sent when the query has count=true) and updated =
+   X-SimplyRETS-LastUpdate (when the vendor sends it: the feed's last refresh, so a count can say how fresh it is). */
+async function agFeedPage(creds, qs, budget, meta) {
   for (let attempt = 0; attempt < 3; attempt++) {
     budget.spent++;
     let r;
     try { r = await fetch(AG_FEED_API + "/properties?" + qs.toString(), { headers: { "Authorization": "Basic " + btoa(creds.key + ":" + creds.secret), "Accept": "application/json" }, signal: AbortSignal.timeout(budget.timeoutMs || 9000) }); }
     catch (e) { if (attempt === 2 || budget.spent >= budget.max) throw new Error("The MLS® feed took too long to answer."); continue; }
+    if (r.ok && meta) { const tc = r.headers.get("X-Total-Count"); meta.total = tc !== null && tc !== "" && isFinite(Number(tc)) ? Number(tc) : null; meta.updated = r.headers.get("X-SimplyRETS-LastUpdate") || null; }
     if (r.ok) return await r.json();
     if (r.status === 401 || r.status === 403) { const e = new Error("The MLS® feed refused the credentials."); e.status = r.status; throw e; }
     if (r.status < 500 && r.status !== 429) { const e = new Error("The MLS® feed rejected the search (HTTP " + r.status + ")."); e.status = r.status; throw e; }
@@ -490,61 +570,214 @@ async function agFeedPage(creds, qs, budget) {
   }
   return { };
 }
-/* The tenant's feed connection, or null. Credentials are opened only here. */
-async function agFeedConn(env, tenant) { return await agConnectionGet(env, tenant, { id: null }, "simplyrets"); }
-/* Search the tenant's feed. params: area, type, min_price, max_price, min_beds, min_baths, status (active|sold), max_results, sort (newest|price_asc|price_desc), days (listed within N days). */
-async function agFeedSearch(env, tenant, params, conn) {
-  conn = conn || await agFeedConn(env, tenant);
-  if (!conn) return { error: "No MLS® feed is connected for this account yet." };
-  const meta = conn.meta || {}, preset = agFeedPreset(meta);
-  let area = agFeedArea(preset, params.area);
-  const freeText = params.area && !area ? agClip(params.area, 80) : null;
-  /* no named area (or free text): still stay inside the board's region when the preset defines one */
-  if (!area && preset && preset.bounds) area = { key: "region", label: freeText ? freeText : preset.label, district: preset.region || null, nameMatch: null, cityMatch: null, box: preset.bounds };
-  const passes = agFeedPasses(params.type);
-  const maxResults = Math.min(Math.max(Number(params.max_results) || 8, 1), 20);
-  const budget = { spent: 0, max: 8 }, pagesPerPass = area && area.box ? 3 : 2;
-  const test = agAreaTest(area);
-  const seen = {}, found = [];
+/* Page the feed for every pass and return the raw rows that pass the filters (2026-11-24). opts: statuses, passes [{type|types, subtype,
+   textMatch, textExclude}], box, q, query (preset), min_price, max_price, min_beds, min_baths, sort, test(p), since (ms) + when(p) (the
+   window), stopBefore (ms: with sort -modified, stop paging once a page's last row changed before it: every date we filter on is at or
+   before the record's last change, so nothing older can qualify), keepLeases, pages (per pass), budget. */
+/* One page's query string (same filters for a row page and for a count, 2026-11-29). */
+function agFeedQs(opts, pass, page, limit) {
+  const qs = new URLSearchParams();
+  qs.set("limit", String(limit || 100)); qs.set("offset", String(page * (limit || 100)));
+  (opts.statuses || ["Active"]).forEach(function(s) { qs.append("status", s); });
+  qs.set("sort", opts.sort || "-modified");
+  if (opts.query) Object.keys(opts.query).forEach(function(k) { qs.set(k, opts.query[k]); });
+  (pass.types || (pass.type ? [pass.type] : [])).forEach(function(t) { qs.append("type", t); });
+  if (pass.subtype) qs.set("subtype", pass.subtype);
+  if (opts.min_price) qs.set("minprice", String(Math.round(Number(opts.min_price))));
+  if (opts.max_price) qs.set("maxprice", String(Math.round(Number(opts.max_price))));
+  if (opts.min_beds) qs.set("minbeds", String(Math.round(Number(opts.min_beds))));
+  if (opts.min_baths) qs.set("minbaths", String(Math.round(Number(opts.min_baths))));
+  if (opts.q) qs.set("q", opts.q);
+  if (opts.box) [[opts.box.north, opts.box.west], [opts.box.north, opts.box.east], [opts.box.south, opts.box.east], [opts.box.south, opts.box.west]].forEach(function(c) { qs.append("points", c[0] + "," + c[1]); });
+  return qs;
+}
+async function agFeedCollect(creds, opts) {
+  const budget = opts.budget || { spent: 0, max: 8 }, pages = opts.pages || 3, seen = {}, rows = [];
   let truncated = false;
   const runPass = async function(pass) {
-    for (let page = 0; page < pagesPerPass; page++) {
+    for (let page = 0; page < pages; page++) {
       if (budget.spent >= budget.max) { truncated = true; break; }
-      const qs = new URLSearchParams();
-      qs.set("limit", "100"); qs.set("offset", String(page * 100)); qs.set("status", params.status === "sold" ? "Closed" : "Active");
-      qs.set("sort", params.sort === "price_asc" ? "listprice" : params.sort === "price_desc" ? "-listprice" : "-modified"); /* listDate is empty on this feed's active listings */
-      if (preset && preset.query) Object.keys(preset.query).forEach(function(k) { qs.set(k, preset.query[k]); });
-      qs.set("type", pass.type); if (pass.subtype) qs.set("subtype", pass.subtype);
-      if (params.min_price) qs.set("minprice", String(Math.round(Number(params.min_price))));
-      if (params.max_price) qs.set("maxprice", String(Math.round(Number(params.max_price))));
-      if (params.min_beds) qs.set("minbeds", String(Math.round(Number(params.min_beds))));
-      if (params.min_baths) qs.set("minbaths", String(Math.round(Number(params.min_baths))));
-      if (freeText) qs.set("q", freeText);
-      if (area && area.box) [[area.box.north, area.box.west], [area.box.north, area.box.east], [area.box.south, area.box.east], [area.box.south, area.box.west]].forEach(function(c) { qs.append("points", c[0] + "," + c[1]); });
-      const rows = await agFeedPage(conn.credentials, qs, budget);
-      const list = Array.isArray(rows) ? rows : [];
+      const qs = agFeedQs(opts, pass, page, 100);
+      const got = await agFeedPage(creds, qs, budget);
+      const list = Array.isArray(got) ? got : [];
       list.forEach(function(p) {
         const key = String(p.mlsId || p.listingId);
         if (seen[key]) return;
         const txt = String(p.property && p.property.subTypeText || "");
         if (pass.textMatch && !pass.textMatch.test(txt)) return;
         if (pass.textExclude && pass.textExclude.test(txt)) return;
-        if (!test(p)) return;
+        if (opts.test && !opts.test(p)) return;
         if (pass.type && (p.property || {}).type !== pass.type) return; /* the feed's type filter is a loose class match: enforce it */
-        if (pass.type !== "RNT" && params.type !== "rental" && agFeedIsLease(p)) return;
-        const when = (p.mls && p.mls.originalEntryTimestamp) || p.listDate || p.modified; /* originalEntryTimestamp = the real listing date on this feed */
-        if (params.days && (!when || new Date(when).getTime() < Date.now() - Number(params.days) * 86400 * 1000)) return;
-        seen[key] = true; found.push(agListingSimple(p, meta));
+        if (!opts.keepLeases && pass.type !== "RNT" && agFeedIsLease(p)) return;
+        if (opts.since) { const w = opts.when ? opts.when(p) : agFeedTime(p.modified); if (!w || w < opts.since) return; }
+        seen[key] = true; rows.push(p);
       });
       if (list.length < 100) break;
-      if (page === pagesPerPass - 1) truncated = true;
+      const last = list[list.length - 1];
+      const lastT = !last ? null : (opts.sort || "-modified") === "-modified" ? agFeedTime(last.modified) : opts.sort === "-closedate" ? agFeedTime((last.sales || {}).closeDate) : null; /* closing is at or after the reported sale */
+      if (opts.stopBefore && lastT && lastT < opts.stopBefore) break;
+      if (page === pages - 1) truncated = true;
     }
   };
-  await Promise.all(passes.map(runPass));
+  await Promise.all((opts.passes || [{}]).map(runPass));
+  return { rows: rows, truncated: truncated, calls: budget.spent };
+}
+/* The tenant's feed connection, or null. Credentials are opened only here. */
+async function agFeedConn(env, tenant) { return await agConnectionGet(env, tenant, { id: null }, "simplyrets"); }
+/* Search the tenant's feed. params: area, type, min_price, max_price, min_beds, min_baths, status (active | sold | pending = sold conditional),
+   max_results, sort (newest|price_asc|price_desc), days (active: listed within N days; sold/pending: sale reported within N days).
+   2026-11-24 (B2): a windowed search pages until the window is exhausted (sorted by last change), so a count is complete unless truncated. */
+async function agFeedSearch(env, tenant, params, conn) {
+  conn = conn || await agFeedConn(env, tenant);
+  if (!conn) return { error: "No MLS® feed is connected for this account yet." };
+  const meta = conn.meta || {}, preset = agFeedPreset(meta);
+  const ar = agFeedResolveArea(preset, params.area), area = ar.area, freeText = ar.freeText;
+  const statusKey = agFeedStatusKey(params.status);
+  const days = Number(params.days) > 0 ? Math.min(Math.round(Number(params.days) * 100) / 100, 730) : null;
+  const since = days ? Date.now() - days * 86400000 : null;
+  const priceSort = params.sort === "price_asc" || params.sort === "price_desc";
+  const maxResults = Math.min(Math.max(Number(params.max_results) || 8, 1), 20);
+  const windowed = !!since && !priceSort;
+  const res = await agFeedCollect(conn.credentials, { statuses: AG_FEED_STATUS[statusKey], passes: agFeedPasses(params.type), box: area && area.box, q: freeText, query: preset && preset.query,
+    min_price: params.min_price, max_price: params.max_price, min_beds: params.min_beds, min_baths: params.min_baths,
+    sort: params.sort === "price_asc" ? "listprice" : params.sort === "price_desc" ? "-listprice" : "-modified", test: agAreaTest(area),
+    since: since, when: statusKey === "active" ? agListedDate : agSaleDate, stopBefore: windowed ? since : null,
+    pages: windowed ? 6 : (area && area.box ? 3 : 2), budget: { spent: 0, max: windowed ? 12 : 8 }, keepLeases: params.type === "rental" });
+  const found = res.rows.map(function(p) { const l = agListingSimple(p, meta); l._t = statusKey === "active" ? agListedDate(p) || agFeedTime(p.modified) || 0 : agSaleDate(p) || 0; return l; });
   if (params.sort === "price_asc") found.sort(function(a, b) { return (a.price || 0) - (b.price || 0); });
   else if (params.sort === "price_desc") found.sort(function(a, b) { return (b.price || 0) - (a.price || 0); });
-  else found.sort(function(a, b) { return String(b.listed || b.updated || "").localeCompare(String(a.listed || a.updated || "")); });
-  return { area: area ? area.label : (freeText || (preset ? preset.label : "the feed")), type: params.type || "any", total: found.length, truncated: truncated, listings: found.slice(0, maxResults), site: meta.site_label || null };
+  else found.sort(function(a, b) { return (b._t - a._t) || String(a.mls || "").localeCompare(String(b.mls || "")); });
+  found.forEach(function(l) { delete l._t; });
+  /* 2026-11-29 (Narges item 1): "how many active" with no window used to stop at the pages read ("at least 425"); the real inventory count
+     comes from agFeedActiveTotal (every active listing, whatever its list date) */
+  let total = found.length, truncated = res.truncated, approx = false, calls = res.calls;
+  if (statusKey === "active" && !days && truncated && params.type !== "rental") {
+    try { const t = await agFeedActiveTotal(conn.credentials, { passes: agFeedPasses(params.type), area: area, q: freeText, query: preset && preset.query, min_price: params.min_price, max_price: params.max_price, min_beds: params.min_beds, min_baths: params.min_baths }); calls += t.calls; if (t.total != null && t.total >= total) { total = t.total; truncated = !!t.at_least; approx = !!t.approx; } }
+    catch (e) { /* the paged count stands, marked truncated */ }
+  }
+  return { area: area ? area.label : (freeText || (preset ? preset.label : "the feed")), type: params.type || "any", status: statusKey, window: days ? { days: days, label: agWindowLabel(days), basis: AG_FEED_WINDOW_BASIS[statusKey], since: new Date(since).toISOString() } : null,
+    total: total, truncated: truncated, approx: approx || undefined, listings: found.slice(0, maxResults), site: meta.site_label || null, calls: calls };
+}
+/* The area a search means: a preset area, or free text (street, postal code) kept inside the board's region. */
+function agFeedResolveArea(preset, text) {
+  let area = agFeedArea(preset, text);
+  const freeText = text && !area ? agClip(text, 80) : null;
+  /* no named area (or free text): still stay inside the board's region when the preset defines one */
+  if (!area && preset && preset.bounds) area = { key: "region", label: freeText ? freeText : preset.label, district: preset.region || null, nameMatch: null, cityMatch: null, box: preset.bounds };
+  return { area: area, freeText: freeText };
+}
+/* ---------- Active inventory and the market summary (Narges 2026-11-29, items 1-3 and 18) ----------
+   Active = every listing for sale now, whatever its list date (the board's "active" figure), never the new-listing count.
+   SimplyRETS answers count=true with X-Total-Count for the server-side filters (status, type class, sub-type, counties, map box, prices),
+   so a region-wide count is one call per class pass. A named area's box also covers neighbouring districts, and some filters are only
+   applied here (district, detached vs semi text, leases priced like a sale), so those are paged and filtered row by row when the pool fits
+   the budget; otherwise the box-wide count is reported as approximate. A RES/CND row under $20,000 is a monthly rent (agFeedIsLease), so
+   counts ask minprice 20,000 unless rentals are wanted. */
+const AG_FEED_LEASE_FLOOR = 20000;
+const AG_FEED_COUNT_BUDGET = 18;
+function agFeedAreaIsWhole(area) { return !area || area.key === "region" || area.key === "ottawa" || (!area.district && !area.nameMatch && !area.cityMatch); }
+async function agFeedActiveTotal(creds, o) {
+  const budget = { spent: 0, max: AG_FEED_COUNT_BUDGET }, passes = o.passes || [{}], area = o.area || null;
+  const minPrice = o.rentals ? o.min_price : Math.max(Number(o.min_price) || 0, AG_FEED_LEASE_FLOOR);
+  const base = { statuses: ["Active"], box: area && area.box, q: o.q || null, query: o.query || null, min_price: minPrice, max_price: o.max_price, min_beds: o.min_beds, min_baths: o.min_baths };
+  const metas = await Promise.all(passes.map(async function(pass) { const m = { total: null, updated: null }; const qs = agFeedQs(base, pass, 0, 1); qs.set("count", "true"); await agFeedPage(creds, qs, budget, m); return m; }));
+  const counted = metas.every(function(m) { return m.total !== null; }) ? metas.reduce(function(s, m) { return s + m.total; }, 0) : null;
+  const updated = metas.map(function(m) { return m.updated; }).filter(Boolean).sort()[0] || null;
+  const textFilter = passes.some(function(p) { return p.textMatch || p.textExclude; });
+  if (counted !== null && agFeedAreaIsWhole(area) && !textFilter) return { total: counted, method: "count", calls: budget.spent, updated: updated };
+  /* row by row: pages each pass needs (from its count when we have one), within what's left of the budget */
+  const need = metas.map(function(m) { return m.total === null ? 10 : Math.max(1, Math.ceil(m.total / 100)); });
+  const left = AG_FEED_COUNT_BUDGET - budget.spent;
+  if (counted !== null && need.reduce(function(s, n) { return s + n; }, 0) > left) return { total: counted, approx: true, method: "count_box", calls: budget.spent, updated: updated };
+  const res = await agFeedCollect(creds, Object.assign({}, base, { min_price: o.min_price, passes: passes, test: agAreaTest(area), keepLeases: !!o.rentals, pages: Math.max.apply(null, need), budget: budget }));
+  return { total: res.rows.length, at_least: res.truncated || undefined, method: "rows", calls: budget.spent, updated: updated };
+}
+function agFeedClock(ms) { /* "Fri 2:56 pm" in Ottawa time */
+  const d = new Date(ms);
+  const wd = new Intl.DateTimeFormat("en-CA", { timeZone: AG_TZ, weekday: "short" }).format(d).replace(/\.$/, "");
+  const t = new Intl.DateTimeFormat("en-US", { timeZone: AG_TZ, hour: "numeric", minute: "2-digit", hour12: true }).format(d).replace(" AM", " am").replace(" PM", " pm");
+  return wd + " " + t;
+}
+const AG_FEED_NOT_IN_FEED = "Sold conditional and price changes aren't in this MLS® feed; the board's Market Watch has them."; /* evidence 2026-11-29: 2 Pending rows in the whole feed (last change Dec 2025) vs Market Watch "Sold Cond 30" in one day; no price-change date on any row */
+const AG_FEED_MW_NOTE = "Market Watch can differ by a few: the newest listings take a while to reach this feed, listings that went conditional, were suspended or ended inside the window drop out of it, and Market Watch uses its own time frame and area settings."; /* evidence 2026-11-29: Fri 27 Nov 2:56 pm the agent counted 63-64 new vs Market Watch 66; the same window counted again on 29 Nov = 67 (listings that reached the feed late); sold 28 = 28 */
+/* Active, new and sold for one area and window, as one table (no listing cards). params: area, type, days (default 1 = last 24 h). */
+async function agFeedMarket(env, tenant, params, conn) {
+  conn = conn || await agFeedConn(env, tenant);
+  if (!conn) return { error: "No MLS® feed is connected for this account yet." };
+  const preset = agFeedPreset(conn.meta || {});
+  const ar = agFeedResolveArea(preset, params.area), area = ar.area;
+  const days = Number(params.days) > 0 ? Math.min(Math.round(Number(params.days) * 100) / 100, 31) : 1;
+  const now = Date.now(), since = now - days * 86400000, passes = agFeedPasses(params.type);
+  const base = { passes: passes, box: area && area.box, q: ar.freeText, query: preset && preset.query, test: agAreaTest(area), sort: "-modified", since: since, stopBefore: since, pages: 6 };
+  const out = await Promise.all([
+    agFeedActiveTotal(conn.credentials, { passes: passes, area: area, q: ar.freeText, query: preset && preset.query }).catch(function(e) { return { error: String(e && e.message || e) }; }),
+    agFeedCollect(conn.credentials, Object.assign({}, base, { statuses: AG_FEED_STATUS.active, when: agListedDate, budget: { spent: 0, max: 12 } })).catch(function(e) { return { error: String(e && e.message || e) }; }),
+    agFeedCollect(conn.credentials, Object.assign({}, base, { statuses: AG_FEED_STATUS.sold, when: agSaleDate, budget: { spent: 0, max: 12 } })).catch(function(e) { return { error: String(e && e.message || e) }; })
+  ]);
+  const act = out[0], nw = out[1], sold = out[2];
+  if (act.error && nw.error && sold.error) return { error: "The MLS® feed didn't answer: " + agClip(act.error, 160) };
+  /* new = came on the market inside the window, including any that already sold firm (both still in the feed) */
+  const soldNew = sold.error ? 0 : sold.rows.filter(function(p) { const t = agListedDate(p); return t && t >= since; }).length;
+  const label = agWindowLabel(days);
+  return {
+    area: area ? area.label : (ar.freeText || (preset ? preset.label : "the feed")), type: params.type || "any",
+    window: { days: days, label: label, from: agFeedClock(since), to: agFeedClock(now), since: new Date(since).toISOString() },
+    active: act.error ? { error: agClip(act.error, 160) } : { count: act.total, at_least: !!act.at_least, approx: !!act.approx },
+    new: nw.error ? { error: agClip(nw.error, 160) } : { count: nw.rows.length + soldNew, already_sold: soldNew, truncated: !!nw.truncated },
+    sold: sold.error ? { error: agClip(sold.error, 160) } : { count: sold.rows.length, truncated: !!sold.truncated },
+    feed_updated: act.updated ? agFeedClock(Date.parse(act.updated) || now) : null,
+    calls: (act.calls || 0) + (nw.calls || 0) + (sold.calls || 0)
+  };
+}
+/* The market table card and what the model is told (ai-model style: the reply rule travels with the result). */
+function agFeedMarketView(m, type) {
+  const fmt = function(x, word) {
+    if (!x || x.error) return [word, "—", "the feed didn't answer"];
+    const n = (x.at_least || x.truncated ? "at least " : x.approx ? "about " : "") + Number(x.count).toLocaleString("en-CA");
+    return [word, n, null];
+  };
+  const kind = !type || type === "any" ? "houses and condos for sale" : type + " for sale";
+  const rows = [fmt(m.active, "Active"), fmt(m.new, "New"), fmt(m.sold, "Sold")];
+  rows[0][2] = rows[0][2] || "on the market now, any list date";
+  rows[1][2] = rows[1][2] || ("listed in the window" + (m.new && m.new.already_sold ? " (" + m.new.already_sold + " already sold)" : ""));
+  rows[2][2] = rows[2][2] || "sale reported in the window";
+  const card = { type: "market", title: "Market · " + m.area, window: m.window.label + " · " + m.window.from + " to " + m.window.to + " (Ottawa time)", rows: rows,
+    foot: AG_FEED_NOT_IN_FEED + " Counts " + kind + "; rentals and commercial aren't included." + (m.feed_updated ? " Feed updated " + m.feed_updated + "." : "") };
+  const result = { area: m.area, window: m.window, counted: kind + "; rentals and commercial not included",
+    active: m.active, new: m.new, sold: m.sold, sold_conditional: "not in this MLS® feed", price_changes: "not in this MLS® feed", feed_updated: m.feed_updated || undefined,
+    market_watch_note: AG_FEED_MW_NOTE,
+    reply_rule: "The table is on screen with the counts. Reply in one or two short sentences: name the area and the window (" + m.window.label + ", " + m.window.from + " to " + m.window.to + " Ottawa time), and say that sold conditional and price changes aren't in the MLS® feed, so Market Watch is the place for those. Active is the whole inventory on the market now, not the new listings. Don't list homes and don't repeat every number. If the agent compares with Market Watch, say market_watch_note in one sentence; never guess a number." };
+  return { card: card, result: result };
+}
+/* ai-model's reply rule for a search_listings result (SPEC.md B2, verbatim). */
+function agListingsReplyRule(r) {
+  const what = r.status === "sold" ? "sales" : r.status === "pending" ? "conditional sales (sold conditional or under contract)" : (r.window ? "new listings (listed in the window; not the active inventory)" : "active listings (on the market now, any list date)");
+  const scope = what + " in " + r.area + (r.window ? " in the " + r.window.label : "");
+  const note = r.note ? " Also say, in your own words: " + r.note : "";
+  if (r.total === 0) return "The feed returned 0 " + scope + ". Say exactly that in one sentence, naming the status, area and window" + (r.wider ? " and add the wider count (" + r.wider.total + (r.wider.truncated ? "+" : "") + " in the " + r.wider.label + ")" : "") + ". Never say there were no sales or listings on MLS and never guess a reason (no 'not posted yet', no 'the feed hasn't picked them up')." + note;
+  if (r.approx) return "Say 'about " + r.total + " " + scope + "' (counted across the area's map box, which takes in a little of the neighbouring districts) in one sentence; the card has the newest homes." + note;
+  if (r.truncated) return "The feed holds more than one search can read: say 'at least " + r.total + " " + scope + "' and offer to narrow it by area or type; never give " + r.total + " as the exact count." + note;
+  return "Say '" + r.total + " " + scope + "' in one sentence (with the other counts the agent asked for); the card has the homes. Don't repeat prices or MLS® numbers." + note;
+}
+/* One listing by MLS® number or street address, any status (2026-11-24, B1/B3). SimplyRETS q= searches the address and the listingId;
+   statuses and types are repeated params. Returns { row (raw), street: [raw rows on the same street], calls } or { row: null }. */
+async function agFeedLookup(conn, text, opts) {
+  opts = opts || {};
+  const preset = agFeedPreset(conn.meta || {}), raw = String(text || "").trim();
+  const mlsNo = /^[A-Za-z]?\d{6,9}$/.test(raw.replace(/\s+/g, "")) ? raw.replace(/\s+/g, "").toUpperCase() : null;
+  const k = mlsNo ? null : agStreetKey(raw);
+  if (!mlsNo && (!k || !k.name)) return { row: null, street: [], calls: 0 };
+  const budget = opts.budget || { spent: 0, max: 4 };
+  const base = { statuses: ["Active", "ActiveUnderContract", "Pending", "Closed"], q: mlsNo || k.name, query: preset && preset.query, pages: 2, keepLeases: true, budget: budget };
+  let res;
+  try { res = await agFeedCollect(conn.credentials, Object.assign({ passes: [{ types: ["RES", "CND", "RNT"] }] }, base)); }
+  catch (e) { if (e.status && e.status < 500) res = await agFeedCollect(conn.credentials, Object.assign({ passes: [{}] }, base)); else throw e; } /* a feed that refuses repeated types: ask without */
+  const rows = res.rows;
+  const hits = rows.filter(function(p) { return mlsNo ? (String(p.listingId || "").toUpperCase() === mlsNo || String(p.listingId || "").toUpperCase().slice(1) === mlsNo || String(p.mlsId) === mlsNo) : agSameAddress(agStreetKey((p.address || {}).full), k); });
+  const rank = function(p) { const t = (p.property || {}).type, lease = agFeedIsLease(p); return (lease ? 2 : 0) + (t === "RES" || t === "CND" ? 0 : 1); };
+  hits.sort(function(a, b) { return (rank(a) - rank(b)) || ((agFeedTime(b.modified) || 0) - (agFeedTime(a.modified) || 0)) || String(a.listingId || "").localeCompare(String(b.listingId || "")); });
+  const street = k ? rows.filter(function(p) { return agSameStreet(agStreetKey((p.address || {}).full), k); }) : [];
+  return { row: hits[0] || null, rows: hits, street: street, all: rows, key: k, mls: mlsNo, calls: res.calls };
 }
 /* Admin → Customers: tenants with their feed status, and the form to set a tenant's SimplyRETS feed. */
 async function agAdminTenantRows(env) {
@@ -558,7 +791,7 @@ async function agAdminTenantRows(env) {
     let meta = {}; try { meta = feed && feed.meta_json ? JSON.parse(feed.meta_json) : {}; } catch (e) { meta = {}; }
     let fmeta = {}; try { fmeta = fub && fub.meta_json ? JSON.parse(fub.meta_json) : {}; } catch (e) { fmeta = {}; }
     let tset = {}; try { tset = t.settings_json ? JSON.parse(t.settings_json) : {}; } catch (e) { tset = {}; }
-    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, feed_request: tset.feed_request && !tset.feed_request.done_at ? tset.feed_request : null, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
+    return { id: t.id, name: t.name, segment: t.segment, owner_email: t.owner_email, users: t.users, crm_writeback: tset.crm_writeback === true, feed_request: tset.feed_request && !tset.feed_request.done_at ? tset.feed_request : null, feed: feed ? { status: feed.status, account: feed.account, preset: meta.preset || null, listing_url: meta.listing_url || null, site_label: meta.site_label || null, last_sync_at: feed.last_sync_at, error: feed.error } : null,
       fub: fub ? { status: fub.status, account: fub.account, imported: fmeta.imported || 0, total: fmeta.total || null, mode: fmeta.stats ? fmeta.stats.mode : null, last_sync_at: fub.last_sync_at, error: fub.error } : null,
       sms: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "twilio"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; } return { status: r.status, number: r.account, pretty: m.pretty || r.account, friendly: m.friendly || null }; })(),
       website: (function() { const r = conns.filter(function(c) { return c.tenant_id === t.id && c.kind === "website"; })[0]; if (!r) return null; let m = {}; try { m = r.meta_json ? JSON.parse(r.meta_json) : {}; } catch (e) { m = {}; }
@@ -584,7 +817,10 @@ function agAdminTenantsHtml(rows, notice) {
   const body = rows.length ? rows.map(function(t) {
     const f = t.feed;
     const status = !f ? (t.feed_request ? "<span class=\"admin-badge lost\">REQUESTED " + esc(String(t.feed_request.at || "").slice(0, 10)) + "</span><div style=\"font-size:12px;color:#ffd60a;\">" + esc(t.feed_request.board) + (t.feed_request.notes ? " · " + esc(t.feed_request.notes) : "") + "</div>" : "<span class=\"admin-badge\">no feed</span>") : f.status === "connected" ? "<span class=\"admin-badge won\">connected</span>" : "<span class=\"admin-badge lost\">" + esc(f.status) + "</span>";
-    return "<tr><td><b>" + esc(t.name) + "</b><div style=\"font-size:12px;color:#a1a1a6;\">#" + t.id + " · " + esc(t.segment) + " · " + t.users + " user" + (t.users === 1 ? "" : "s") + "</div></td><td>" + esc(t.owner_email || "—") + "</td>" +
+    return "<tr><td><b>" + esc(t.name) + "</b><div style=\"font-size:12px;color:#a1a1a6;\">#" + t.id + " · " + esc(t.segment) + " · " + t.users + " user" + (t.users === 1 ? "" : "s") + "</div>" +
+      "<form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/segment\" style=\"display:flex;gap:6px;margin-top:6px;\"><select name=\"segment\" class=\"admin-input\" aria-label=\"Plan size\">" + ["solo", "team", "brokerage"].map(function(k) { return "<option value=\"" + k + "\"" + (t.segment === k ? " selected" : "") + ">" + k + "</option>"; }).join("") + "</select><button class=\"admin-btn\" type=\"submit\">Set</button></form>" +
+      "<form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/writeback\" style=\"display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:#a1a1a6;\"><input type=\"hidden\" name=\"on\" value=\"" + (t.crm_writeback ? "0" : "1") + "\">CRM write-back " + (t.crm_writeback ? "ON" : "off") + " <button class=\"admin-btn\" type=\"submit\">" + (t.crm_writeback ? "Turn off" : "Turn on") + "</button></form>" +
+      "</td><td>" + esc(t.owner_email || "—") + "</td>" +
       "<td>" + status + (f ? "<div style=\"font-size:12px;color:#a1a1a6;\">key …" + esc(String(f.account || "").slice(-4)) + (f.preset ? " · " + esc((AG_AREA_PRESETS[f.preset] || {}).label || f.preset) : "") + (f.error ? "<br>" + esc(f.error) : "") + "</div>" : "") + "</td>" +
       "<td><form method=\"POST\" action=\"/api/admin/agent/tenants/" + t.id + "/feed\" style=\"display:grid;gap:6px;min-width:300px;\">" +
       "<input name=\"key\" placeholder=\"SimplyRETS API key\" autocomplete=\"off\" style=\"background:#111;color:#f5f5f7;border:1px solid #333;border-radius:8px;padding:6px 8px;\">" +
@@ -629,13 +865,29 @@ async function agAdminTestFeed(request, env, tenantId) {
   const url = new URL(request.url);
   const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
   if (!tenant) return agJson({ ok: false, error: "No such tenant." }, 404);
-  const params = { area: agClip(url.searchParams.get("area"), 80) || null, type: agClip(url.searchParams.get("type"), 20) || "any", max_price: Number(url.searchParams.get("max_price")) || null, min_price: Number(url.searchParams.get("min_price")) || null, min_beds: Number(url.searchParams.get("min_beds")) || null, days: Number(url.searchParams.get("days")) || null, max_results: Number(url.searchParams.get("max_results")) || 10, sort: agClip(url.searchParams.get("sort"), 12) || null };
+  const params = { area: agClip(url.searchParams.get("area"), 80) || null, type: agClip(url.searchParams.get("type"), 20) || "any", max_price: Number(url.searchParams.get("max_price")) || null, min_price: Number(url.searchParams.get("min_price")) || null, min_beds: Number(url.searchParams.get("min_beds")) || null, days: Number(url.searchParams.get("days")) || null, max_results: Number(url.searchParams.get("max_results")) || 10, sort: agClip(url.searchParams.get("sort"), 12) || null, status: agClip(url.searchParams.get("status"), 24) || null };
   const started = Date.now();
+  /* 2026-11-24 (B1/B2): read-only probes for staff: lookup=<MLS® number or address> finds one listing in any status; cma=<address> runs the
+     CMA comparable selection exactly as cma_report does (no narrative, no document, nothing stored) and returns the comps it would use. */
+  if (url.searchParams.get("lookup") || url.searchParams.get("cma")) {
+    try {
+      const conn = await agFeedConn(env, tenant);
+      if (!conn) return agJson({ ok: false, error: "No feed." }, 400);
+      if (url.searchParams.get("lookup")) { const r = await agFeedLookup(conn, agClip(url.searchParams.get("lookup"), 120)); return agJson({ ok: true, ms: Date.now() - started, calls: r.calls, key: r.key || null, found: r.row ? agListingSimple(r.row, conn.meta || {}) : null, matches: (r.rows || []).map(function(p) { return agListingSimple(p, conn.meta || {}); }), same_street: (r.street || []).map(function(p) { return agListingSimple(p, conn.meta || {}); }) }); }
+      const sel = await agCmaSelect(env, conn, { address: agClip(url.searchParams.get("cma"), 200), area: params.area, type: url.searchParams.get("type") || null, beds: params.min_beds || Number(url.searchParams.get("beds")) || null, baths: Number(url.searchParams.get("baths")) || null, sqft: Number(url.searchParams.get("sqft")) || null, months: Number(url.searchParams.get("months")) || null });
+      return agJson(Object.assign({ ok: !sel.error, ms: Date.now() - started }, sel));
+    } catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 300) }, 502); }
+  }
+  /* 2026-11-29: summary=1 runs market_summary exactly as the chat tool does (read-only) and returns the table card, for live checks */
+  if (url.searchParams.get("summary") === "1") {
+    try { const m = await agFeedMarket(env, tenant, params, null); return agJson(Object.assign({ ok: !m.error, tenant: tenant.name, ms: Date.now() - started }, m, { card: m.error ? null : agFeedMarketView(m, params.type).card }), m.error ? 400 : 200); }
+    catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 300) }, 502); }
+  }
   if (url.searchParams.get("raw") === "1") {
     try {
       const conn = await agFeedConn(env, tenant);
       if (!conn) return agJson({ ok: false, error: "No feed." }, 400);
-      const qs = new URLSearchParams({ limit: "3", status: "Active" });
+      const qs = new URLSearchParams({ limit: "3" }); (AG_FEED_STATUS[agFeedStatusKey(url.searchParams.get("status"))] || ["Active"]).forEach(function(st) { qs.append("status", st); }); qs.set("sort", "-modified");
       if (params.area) qs.set("q", params.area);
       if (url.searchParams.get("type")) qs.set("type", url.searchParams.get("type"));
       if (url.searchParams.get("maxprice")) qs.set("maxprice", url.searchParams.get("maxprice"));
@@ -647,7 +899,7 @@ async function agAdminTestFeed(request, env, tenantId) {
   try {
     const r = await agFeedSearch(env, tenant, params, null);
     if (r.error) return agJson({ ok: false, tenant: tenant.name, error: r.error }, 400);
-    return agJson({ ok: true, tenant: tenant.name, ms: Date.now() - started, query: params, area: r.area, total: r.total, truncated: r.truncated, listings: r.listings });
+    return agJson({ ok: true, tenant: tenant.name, ms: Date.now() - started, query: params, area: r.area, status: r.status, window: r.window, calls: r.calls, total: r.total, truncated: r.truncated, listings: r.listings });
   } catch (e) { return agJson({ ok: false, tenant: tenant.name, ms: Date.now() - started, error: agClip(String(e && e.message || e), 300) }, 502); }
 }
 async function agAdminSetFeed(request, env, tenantId) {
@@ -775,7 +1027,9 @@ async function agSetupApi(request, env, user, path, url) {
     const seg = OFFER_2027.segments[tenant.segment] || OFFER_2027.segments.solo;
     const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
     if (seg.maxAgents <= 1) return agJson({ ok: false, text: "Seats are part of the Team and Brokerage plans. Change plan at nrgtech.ca/billing and the invite button appears." }, 400);
-    if (count.c >= seg.maxAgents) return agJson({ ok: false, text: "This plan holds up to " + seg.maxAgents + " agents. Email info@nrgtech.ca for more." }, 400);
+    const again = await env.DB.prepare("SELECT id FROM ag_users WHERE email = ? AND tenant_id = ?").bind(email, tenant.id).first(); /* re-sending an invite never needs a free seat */
+    if (again && again.id === tenant.owner_user_id) return agJson({ ok: false, text: "That's the account owner's address." }, 400);
+    if (count.c >= seg.seatsIncluded && !again) return agJson({ ok: false, text: "All " + seg.seatsIncluded + " seats are in use." }, 400); /* Rome 2026-11-24: extra seats are not billed yet, so invites stop at the included seats */
     const existing = await env.DB.prepare("SELECT id, tenant_id FROM ag_users WHERE email = ?").bind(email).first();
     if (existing && existing.tenant_id && existing.tenant_id !== tenant.id) return agJson({ ok: false, text: "That email already has its own NRG Agent account. They can email info@nrgtech.ca to move it." }, 400);
     if (existing) await env.DB.prepare("UPDATE ag_users SET tenant_id = ?, role = 'member', name = COALESCE(name, ?), access_json = NULL WHERE id = ?").bind(tenant.id, name || null, existing.id).run();
@@ -783,19 +1037,21 @@ async function agSetupApi(request, env, user, path, url) {
     const html = "<div style=\"font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#13131a;max-width:560px\"><p>Hi " + agEsc(name.split(/\s+/)[0] || "there") + ",</p><p>" + agEsc(user.name || user.email) + " added you to <b>" + agEsc(tenant.name) + "</b> on NRG Agent, the real estate assistant that lives on your phone.</p>" +
       "<p><b>To start:</b> open <a href=\"https://app.nrgtech.ca\">app.nrgtech.ca</a>, enter this email address (" + agEsc(email) + "), and we send you a 6-digit code. On iPhone tap Share, then Add to Home Screen, and turn on notifications in More.</p>" +
       "<p>Then connect your own Outlook or Google calendar in More, and tell it about a client in Chat.</p><p style=\"color:#676a76\">NRG Agent by NRGTech · Ottawa</p></div>";
-    const sent = email === "journey-test@nrgtech.ca" ? true : await agResend(env, email, (user.name || "Your team") + " added you to NRG Agent", html);
+    const sent = /^journey-[a-z0-9-]+@nrgtech\.ca$/.test(email) ? true : await agResend(env, email, (user.name || "Your team") + " added you to NRG Agent", html);
     await agLog(env, user.id, "team_invited", email);
     return agJson({ ok: true, text: "Added " + (name || email) + (sent ? " and emailed them their sign-in steps." : ". Tell them to sign in at app.nrgtech.ca with this email.") });
   }
+  if (path === "/api/setup/team/rename") { const rn = await agTeamRename(env, tenant, user, b); return agJson(rn.body, rn.status); }
   if (path === "/api/setup/team/remove") {
     const id = Number(b.user_id) || 0;
     if (!id || id === user.id) return agJson({ ok: false, text: "Pick a teammate to remove." }, 400);
     const row = await env.DB.prepare("SELECT id, email FROM ag_users WHERE id = ? AND tenant_id = ?").bind(id, tenant.id).first();
     if (!row) return agJson({ ok: false, text: "Not on your team." }, 404);
     await env.DB.prepare("DELETE FROM ag_sessions WHERE user_id = ?").bind(id).run();
+    const back = await agTeamReturnClients(env, tenant, id, user.id); /* their clients come back to the owner (2026-11-24) */
     await env.DB.prepare("UPDATE ag_users SET tenant_id = NULL, role = NULL, access_json = NULL WHERE id = ?").bind(id).run();
-    await agLog(env, user.id, "team_removed", row.email);
-    return agJson({ ok: true, text: row.email + " removed. Their records stay with your account." });
+    await agLog(env, user.id, "team_removed", row.email + " · " + back + " clients returned");
+    return agJson({ ok: true, returned: back, text: row.email + " removed. " + (back ? back + " client" + (back === 1 ? "" : "s") + " came back to you." : "They had no clients.") });
   }
   return agJson({ ok: false, error: "Not found." }, 404);
 }
@@ -825,7 +1081,7 @@ async function agJobListingAlerts(env, tenant, user, local) {
   const conn = await agFeedConn(env, tenant);
   if (!conn) return { connected: false, clients: 0, matches: [] };
   const preset = agFeedPreset(conn.meta || {});
-  const clients = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (kind LIKE '%buyer%' OR kind = 'lead') AND (stage IS NULL OR stage NOT IN ('closed')) AND (areas IS NOT NULL OR budget IS NOT NULL) ORDER BY updated_at DESC LIMIT 8").bind(user.id).all()).results) || [];
+  const clients = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND archived_at IS NULL AND (kind LIKE '%buyer%' OR kind = 'lead') AND (stage IS NULL OR stage NOT IN ('closed')) AND (areas IS NOT NULL OR budget IS NOT NULL) ORDER BY updated_at DESC LIMIT 8").bind(user.id).all()).results) || [];
   const matches = [];
   for (let i = 0; i < clients.length; i++) {
     const c = clients[i], crit = agClientCriteria(c, preset);
@@ -897,16 +1153,17 @@ async function agLeadInbound(request, env) {
 }
 /* The lead pipeline shared by the website webhook and portal emails: client, to-do, drafted first reply, push, autopilot. */
 async function agLeadProcess(env, tenant, user, lead, contact) {
-  const ownerId = user.id;
+  let ownerId = user.id;
   const email = contact.email && !agPlaceholderEmail(contact.email) ? contact.email : null, phone = contact.phone || null, name = contact.name || (email ? email.split("@")[0] : phone ? "Lead " + agPrettyPhone(phone) : "New lead");
   if (!email && !phone) return { error: contact.email ? "A lead needs a real email or a phone; " + contact.email + " is a CRM placeholder." : "A lead needs an email or a phone." };
   const now = agNow(), local = agLocalParts();
   /* client: match by email, then phone; new ones are leads with the form's consent */
-  let client = email ? await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(email) = ?").bind(ownerId, email).first() : null;
-  if (!client && phone && agDigits(phone).length === 10) client = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND phone IS NOT NULL AND substr(replace(replace(replace(replace(replace(replace(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '+', ''), -10) = ?").bind(ownerId, agDigits(phone)).first();
+  /* matched across the tenant (2026-11-24): a lead from a client handed to a teammate lands with that teammate */
+  let client = await agTeamMatchClient(env, tenant.id, ownerId, email, phone);
+  if (client && client.user_id !== ownerId) { const holder = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(client.user_id).first(); if (holder) { user = holder; ownerId = holder.id; } }
   const note = "Web lead " + local.date + " (" + lead.category + " via " + lead.source + ")" + (lead.message ? ": " + agClip(lead.message, 300) : "");
   if (client) {
-    await env.DB.prepare("UPDATE ag_clients SET email = COALESCE(email, ?), phone = COALESCE(phone, ?), details = ?, consent_type = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN 'express' ELSE consent_type END, consent_note = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_note END, consent_at = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_at END, last_contact_at = ?, updated_at = ? WHERE id = ?")
+    await env.DB.prepare("UPDATE ag_clients SET email = COALESCE(email, ?), phone = COALESCE(phone, ?), details = ?, consent_type = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN 'express' ELSE consent_type END, consent_note = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_note END, consent_at = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_at END, last_contact_at = ?, updated_at = ?, archived_at = NULL, archived_by = NULL WHERE id = ?") /* a new inquiry brings an archived client back (2026-11-29) */
       .bind(email, phone, agClip((client.details ? client.details + "\n" : "") + note, 3000), lead.consent ? 1 : 0, lead.consent ? 1 : 0, "Ticked the consent box on the " + lead.source + " form", lead.consent ? 1 : 0, now, now, now, client.id).run();
     client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(client.id).first();
   } else {
@@ -961,20 +1218,36 @@ async function agPortalLead(env, tenant, user, m) {
   return !r.error;
 }
 async function agApprovalList(env, user) {
-  const rows = ((await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id WHERE a.user_id = ? AND a.status = 'waiting' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all()).results) || [];
-  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at }; });
+  const rows = ((await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id AND c.user_id = a.user_id WHERE a.user_id = ? AND a.status = 'waiting' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all()).results) || [];
+  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at, attach: (function() { try { return a.attach_json ? JSON.parse(a.attach_json) : []; } catch (e) { return []; } })(), ref_kind: a.ref_kind || null, ref_id: a.ref_id || null, send_after: a.send_after || null }; });
 }
-async function agApprovalSend(env, tenant, user, id, auto) {
-  const a = await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(id, user.id).first();
+async function agApprovalSend(env, tenant, user, id, auto, opts) {
+  /* H17 (QA A1/A2 2026-11-29): claim first; opts.claimed = the caller (agShowAutoSend) already moved the row to 'sending' */
+  if (!(opts && opts.claimed)) {
+    const c = await env.DB.prepare("UPDATE ag_approvals SET status = 'sending', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(agNow(), id, user.id).run();
+    if (!(c.meta && c.meta.changes === 1)) return { error: "That draft was already handled." };
+  }
+  const a = await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ? AND status = 'sending'").bind(id, user.id).first();
   if (!a) return { error: "That draft was already handled." };
-  if (a.kind === "email" && agPlaceholderEmail(a.to_addr)) return { error: (a.to_addr || "That address") + " " + AG_PLACEHOLDER_NOTE };
+  const release = async function() { await env.DB.prepare("UPDATE ag_approvals SET status = 'waiting', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'sending'").bind(agNow(), id, user.id).run(); };
+  if (a.kind === "email" && agPlaceholderEmail(a.to_addr)) { await release(); return { error: (a.to_addr || "That address") + " " + AG_PLACEHOLDER_NOTE }; }
   let r;
-  if (a.kind === "email") r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body });
-  else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body });
-  if (r.error) return r;
-  await env.DB.prepare("UPDATE ag_approvals SET status = 'sent', auto = ?, sent_at = ?, updated_at = ? WHERE id = ?").bind(auto ? 1 : 0, agNow(), agNow(), id).run();
+  try {
+    if (a.kind === "email") { let att; try { att = a.attach_json ? JSON.parse(a.attach_json) : undefined; } catch (e) { att = undefined; } r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body, attach: att, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null }); }
+    else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null }); /* CASL class (b0_privacy.js) */
+  } catch (e) {
+    /* QA final pass 3 F1: certainly not sent (a 4xx, or no request reached the provider: Outlook not connected / sign-in expired, tagged notSent by H17b)
+       -> back to 'waiting' and the error goes up as today. Anything else (timeout, network drop, 5xx after the request went out) may have gone: it stays
+       'sending' and the sweep turns it into 'check' after 15 minutes. */
+    const st = Number(e && e.status) || 0, notSent = (st >= 400 && st < 500) || !!(e && e.notSent) || /^Outlook isn't connected/.test(String(e && e.message || ""));
+    if (notSent) { await release(); try { e.notSent = true; } catch (x) { /* a frozen error still goes up */ } }
+    throw e;
+  }
+  if (r.error) { await release(); return r; }
+  await env.DB.prepare("UPDATE ag_approvals SET status = 'sent', auto = ?, sent_at = ?, updated_at = ? WHERE id = ? AND status IN ('sending', 'check')").bind(auto ? 1 : 0, agNow(), agNow(), id).run();
   await env.DB.prepare("UPDATE ag_tasks SET status = 'done', done_at = ? WHERE user_id = ? AND client_id = ? AND source = 'lead' AND status = 'open'").bind(agNow(), user.id, a.client_id).run();
   await agLog(env, user.id, auto ? "autopilot_sent" : "approval_sent", a.kind + " to " + a.to_addr);
+  if (a.ref_kind && typeof agShowApprovalSent === "function") { try { await agShowApprovalSent(env, a); } catch (e) { /* bookkeeping only; the email already went */ } } /* showing note -> 48 h reminder due; report -> sent */
   return { ok: true, kind: a.kind, to: a.to_addr, auto: !!auto };
 }
 async function agApprovalsApi(request, env, user, path) {
@@ -983,7 +1256,7 @@ async function agApprovalsApi(request, env, user, path) {
   const m = path.match(/^\/api\/approvals\/(\d+)\/(send|dismiss)$/);
   if (!m || request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   const id = parseInt(m[1], 10);
-  if (m[2] === "dismiss") { await env.DB.prepare("UPDATE ag_approvals SET status = 'dismissed', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(agNow(), id, user.id).run(); return agJson({ ok: true }); }
+  if (m[2] === "dismiss") { await env.DB.prepare("UPDATE ag_approvals SET status = 'dismissed', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(agNow(), id, user.id).run(); if (typeof agShowApprovalDismissed === "function") { try { await agShowApprovalDismissed(env, await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ?").bind(id, user.id).first()); } catch (e) { /* bookkeeping only */ } } return agJson({ ok: true }); }
   try { const r = await agApprovalSend(env, tenant, user, id, false); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); }
   catch (e) { return agJson({ ok: false, error: "Couldn't send: " + agClip(String(e && e.message || e), 200) }, 502); }
 }
@@ -1039,6 +1312,7 @@ async function agSmsInbound(request, env, url) {
   let form; try { form = await request.formData(); } catch (e) { return new Response("bad request", { status: 400 }); }
   const publicUrl = "https://" + AG_HOST + url.pathname;
   if (!(await agTwilioSignatureOk(env, publicUrl, form, request.headers.get("x-twilio-signature")))) return new Response("forbidden", { status: 403 });
+  if (typeof agSmsInboundGuard === "function") { const g = await agSmsInboundGuard(request, env, url, form); if (g) return g; } /* WhatsApp never filed as a text; Meta's verification code never makes a client (b0_privacy.js) */
   const sid = agClip(form.get("MessageSid"), 64), from = agE164(form.get("From")), to = agE164(form.get("To"));
   let body = agClip(form.get("Body"), 1600);
   const media = parseInt(form.get("NumMedia") || "0", 10) || 0;
@@ -1056,6 +1330,7 @@ async function agSmsInbound(request, env, url) {
   }
   await env.DB.prepare("INSERT OR IGNORE INTO ag_sms (id, user_id, client_id, direction, from_number, to_number, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(sid, userId, client.id, "in", from, to, body, "new", now, now).run();
   await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE id = ?").bind(now, now, client.id).run();
+  if (typeof agCaslSmsKeyword === "function") { try { await agCaslSmsKeyword(env, conn.tenant_id, userId, from, body); } catch (e) { await agLog(env, userId, "casl_error", agClip(String(e && e.message || e), 200)); } } /* part 1: STOP -> consent none */
   await agPushUser(env, userId, { title: "Text from " + client.name, body: agClip(body, 120), url: "/?tab=today", tag: "sms-" + sid.slice(-10), urgency: "high", ttl: 3600 });
   await agLog(env, userId, "sms_in", client.name);
   return twiml;
@@ -1069,7 +1344,7 @@ async function agSmsSend(env, tenant, user, input) {
   const conn = await agSmsConn(env, tenant);
   if (!conn) return { error: "Texting isn't set up for this account yet." };
   if (!agTwilioReady(env)) return { error: "Texting isn't configured on the server." };
-  const body = agClip(input.body, 1600);
+  let body = agClip(input.body, 1600); /* H10: the CASL line is appended */
   if (!body) return { error: "The message is empty." };
   let client = null, to = null, replyTo = agClip(input.reply_to, 64) || null;
   if (replyTo) { const s = await env.DB.prepare("SELECT * FROM ag_sms WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first(); if (!s) return { error: "That text isn't in your inbox any more." }; to = s.from_number; client = s.client_id ? await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(s.client_id).first() : null; }
@@ -1077,6 +1352,11 @@ async function agSmsSend(env, tenant, user, input) {
   else if (input.to) { to = agE164(input.to); if (to) client = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND phone IS NOT NULL AND substr(replace(replace(replace(replace(replace(replace(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '+', ''), -10) = ?").bind(user.id, to.slice(-10)).first(); }
   if (!to) return { error: "Add the client's mobile number first." };
   if (client && client.consent_type === "none") return { error: "This person's consent is recorded as none, so NRG Agent won't text them (CASL)." };
+  if (!replyTo && typeof agCaslPrepare === "function") { /* part 1: sender + "Reply STOP to opt out" on every new text that isn't a lead's first reply */
+    const casl = await agCaslPrepare(env, tenant, user, { channel: "sms", to: to, reply: false, cls: input.casl_class || null, ack: false, body: body });
+    if (casl.error) return { error: casl.error, code: casl.code };
+    if (casl.text) body = agClip(body, 1600 - casl.text.length) + casl.text;
+  }
   const r = await agTwilioCall(env, "/Messages.json", { From: conn.account, To: to, Body: body });
   const now = agNow();
   await env.DB.prepare("INSERT OR IGNORE INTO ag_sms (id, user_id, client_id, direction, from_number, to_number, body, status, reply_to, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)").bind(r.sid || agRandomHex(8), user.id, client ? client.id : null, "out", conn.account, to, body, "sent", replyTo, now, now).run();
@@ -1091,7 +1371,7 @@ async function agSmsApi(request, env, user, path) {
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   if (path === "/api/sms/send") {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
-    try { const r = await agSmsSend(env, tenant, user, b); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); }
+    try { b.casl_class = null; const r = await agSmsSend(env, tenant, user, b); return agJson(r.error ? { ok: false, error: r.error, code: r.code || undefined } : r, r.error ? 400 : 200); }
     catch (e) { return agJson({ ok: false, error: "Couldn't send: " + agClip(String(e && e.message || e), 200) }, 502); }
   }
   const m = path.match(/^\/api\/sms\/([A-Za-z0-9]+)\/status$/);
@@ -1224,7 +1504,7 @@ async function agMcSync(env, tenant, opts) {
       const consent = m.status === "subscribed" ? "express" : (m.status === "unsubscribed" || m.status === "cleaned") ? "none" : null;
       const note = m.status === "subscribed" ? "Subscribed to the " + (meta.list_name || "newsletter") + " newsletter in Mailchimp" + (m.timestamp_opt ? " on " + String(m.timestamp_opt).slice(0, 10) : "") : m.status === "unsubscribed" ? "Unsubscribed from the Mailchimp newsletter" : m.status === "cleaned" ? "Email bounced in Mailchimp" : "Pending double opt-in in Mailchimp";
       const tags = (m.tags || []).map(function(t) { return t.name; }).filter(Boolean);
-      const row = await env.DB.prepare("SELECT id, consent_type, tags FROM ag_clients WHERE user_id = ? AND lower(email) = ?").bind(ownerId, email).first();
+      const row = await env.DB.prepare("SELECT id, consent_type, tags FROM ag_clients WHERE " + agTeamScope() + " AND lower(email) = ?").bind(ownerId, tenant.id, email).first(); /* tenant-wide (2026-11-24) */
       const now = agNow();
       if (row) {
         stats.matched++;
@@ -1334,12 +1614,12 @@ function agFubShape(p, preset) {
 }
 function agDigits(v) { return String(v || "").replace(/\D/g, "").slice(-10); }
 /* Insert or update one client from FUB. Returns "created" | "updated". */
-async function agFubUpsert(env, userId, c) {
+async function agFubUpsert(env, userId, c, tenantId) { /* matches across the tenant (2026-11-24): a client handed to a teammate is updated in place, never re-created on the owner */
   const now = agNow();
-  let row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND fub_id = ?").bind(userId, c.fub_id).first();
-  if (!row && c.email) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(email) = ? AND fub_id IS NULL").bind(userId, c.email).first();
-  if (!row && c.phone && agDigits(c.phone).length === 10) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND fub_id IS NULL AND phone IS NOT NULL AND substr(replace(replace(replace(replace(replace(replace(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '+', ''), -10) = ?").bind(userId, agDigits(c.phone)).first();
-  if (!row) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) = lower(?) AND fub_id IS NULL").bind(userId, c.name).first();
+  let row = await env.DB.prepare("SELECT * FROM ag_clients WHERE " + agTeamScope() + " AND fub_id = ?").bind(userId, tenantId || 0, c.fub_id).first();
+  if (!row && c.email) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE " + agTeamScope() + " AND lower(email) = ? AND fub_id IS NULL").bind(userId, tenantId || 0, c.email).first();
+  if (!row && c.phone && agDigits(c.phone).length === 10) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE " + agTeamScope() + " AND fub_id IS NULL AND phone IS NOT NULL AND substr(replace(replace(replace(replace(replace(replace(phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', ''), '+', ''), -10) = ?").bind(userId, tenantId || 0, agDigits(c.phone)).first();
+  if (!row) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) = lower(?) AND fub_id IS NULL").bind(userId, c.name).first(); /* a name alone never links a teammate's client */
   const extras = JSON.stringify(c.extras).slice(0, 4000);
   if (row) {
     const consentType = c.consent && c.consent.type === "none" ? "none" : (row.consent_type || (c.consent ? c.consent.type : null));
@@ -1383,7 +1663,7 @@ async function agFubSync(env, tenant, opts) {
     for (let i = 0; i < people.length; i++) {
       const p = people[i];
       if (since && p.updated && p.updated < since) { stop = true; break; }
-      const r = await agFubUpsert(env, ownerId, agFubShape(p, feedPreset || preset));
+      const r = await agFubUpsert(env, ownerId, agFubShape(p, feedPreset || preset), tenant.id);
       stats[r]++;
     }
     url = (d._metadata && d._metadata.nextLink) || null;
@@ -1392,7 +1672,7 @@ async function agFubSync(env, tenant, opts) {
   if (!cursor.full_done && !url) { cursor.full_done = true; cursor.next = null; meta.last_full_at = agNow(); }
   else if (!cursor.full_done && url) stats.mode = "full (continues next run)";
   meta.cursor = cursor; meta.total = stats.total; meta.stats = { created: stats.created, updated: stats.updated, at: agNow(), mode: stats.mode };
-  const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND source = 'fub'").bind(ownerId).first();
+  const count = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE " + agTeamScope() + " AND source = 'fub'").bind(ownerId, tenant.id).first();
   meta.imported = (count && count.c) || 0;
   delete meta.running_since;
   await persist();
@@ -1472,7 +1752,7 @@ async function agAttachmentsFor(env, tenant, user, list) {
   for (let i = 0; i < (list || []).length && i < 5; i++) {
     const a = list[i]; if (!a) continue;
     if (a.id && /^(lib|api):/.test(String(a.id))) { let c = null; try { c = await agLibContent(env, tenant, a.id); } catch (e) { out.links.push((a.name || a.id) + ": couldn't be fetched (" + agClip(String(e && e.message || e), 80) + ")"); continue; } if (c && c.size <= AG_ATTACH_MAX) out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: c.name, contentType: c.type, contentBytes: agB64(c.bytes) }); else if (c) out.links.push(c.title + ": too large to attach (" + Math.round(c.size / 1024) + " KB)"); else out.links.push((a.name || a.id) + ": not found in the library"); continue; }
-    if (a.doc) { const d = await agDocAttachment(env, user, parseInt(a.doc, 10)); if (d && d.size <= AG_ATTACH_MAX) out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: d.name, contentType: d.contentType, contentBytes: agB64(d.bytes) }); else if (d) out.links.push(d.title + ": too large to attach (" + Math.round(d.size / 1024) + " KB)"); continue; }
+    if (a.doc) { const d = await agDocAttachment(env, user, parseInt(a.doc, 10)); if (d && d.size <= AG_ATTACH_MAX) out.attachments.push({ "@odata.type": "#microsoft.graph.fileAttachment", name: d.name, contentType: d.contentType, contentBytes: agB64(d.bytes) }); else if (d) out.links.push(d.title + " is too large to attach to an email; ask me for a shorter version."); continue; }
     if (!a.id) continue;
     const meta = await agGraph(env, tenant, user, "/me/drive/items/" + encodeURIComponent(a.id) + "?$select=id,name,size,file");
     const name = agClip(meta.name || a.name, 160), size = Number(meta.size) || 0;
@@ -1485,7 +1765,7 @@ function agMsRedirect(url) { return url.origin + "/api/connect/microsoft/callbac
 /* ---------- Google Calendar through the Google Cloud project "NRG Agent" (Phase 1 step 6, 2026-11-04) ----------
    Same shape as Microsoft: delegated OAuth, tokens sealed per user, refresh on use. The consent screen is in Testing until
    Google's review, so a refresh token stops working after 7 days: the row then flips to error and More shows Reconnect. */
-const AG_GOOGLE = { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", api: "https://www.googleapis.com", scopes: "openid email https://www.googleapis.com/auth/calendar.events" };
+const AG_GOOGLE = { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", api: "https://www.googleapis.com", scopes: "openid email https://www.googleapis.com/auth/calendar.events.owned https://www.googleapis.com/auth/gmail.send" }; /* = "openid email " + AG_GOOGLE_CAL_SCOPE + " " + AG_GOOGLE_GMAIL_SCOPE (b0_google.js); 2026-11-30 parts 4-5 */
 function agGoogleRedirect(url) { return url.origin + "/api/connect/google/callback"; }
 async function agGoogleToken(env, params) {
   const body = new URLSearchParams(Object.assign({ client_id: env.GOOGLE_OAUTH_CLIENT_ID, client_secret: env.GOOGLE_OAUTH_CLIENT_SECRET }, params));
@@ -1621,13 +1901,14 @@ async function agGraphFetch(token, path, method, body, headers) {
   return d;
 }
 async function agGraph(env, tenant, user, path, method, body, headers) {
+  const notConnected = function() { const e = new Error("Outlook isn't connected."); e.notSent = true; return e; }; /* H17b: nothing was sent */
   let t = await agMsAccessToken(env, tenant, user, false);
-  if (!t) throw new Error("Outlook isn't connected.");
+  if (!t) throw notConnected();
   try { return await agGraphFetch(t.token, path, method, body, headers); }
   catch (e) {
     if (e.status !== 401) throw e;
     t = await agMsAccessToken(env, tenant, user, true);
-    if (!t) throw new Error("Outlook isn't connected.");
+    if (!t) throw notConnected();
     return await agGraphFetch(t.token, path, method, body, headers);
   }
 }
@@ -1687,12 +1968,14 @@ async function agMailSync(env, tenant, user, local) {
   const msgs = (data.value || []).filter(function(m) { const a = m.from && m.from.emailAddress && m.from.emailAddress.address; return a && a.toLowerCase() !== conn.account; });
   const known = {};
   if (msgs.length) {
-    const st = env.DB.prepare("SELECT id FROM ag_mail WHERE user_id = ? AND id IN (" + msgs.map(function() { return "?"; }).join(",") + ")");
-    (((await st.bind.apply(st, [user.id].concat(msgs.map(function(m) { return m.id; }))).all()).results) || []).forEach(function(r) { known[r.id] = true; });
+    const ph = msgs.map(function() { return "?"; }).join(","), mids = msgs.map(function(m) { return m.id; }); /* outlook_id: the id after an archive + undo moved it (2026-11-24) */
+    const st = env.DB.prepare("SELECT id, outlook_id FROM ag_mail WHERE user_id = ? AND (id IN (" + ph + ") OR outlook_id IN (" + ph + "))");
+    (((await st.bind.apply(st, [user.id].concat(mids, mids)).all()).results) || []).forEach(function(r) { known[r.id] = true; if (r.outlook_id) known[r.outlook_id] = true; });
   }
-  const fresh = msgs.filter(function(m) { return !known[m.id]; });
+  let fresh = msgs.filter(function(m) { return !known[m.id]; });
   const out = { connected: true, fetched: msgs.length, new: fresh.length, todos: 0, pushed: 0, retried: 0 };
-  const clients = ((await env.DB.prepare("SELECT id, name, email, kind, stage FROM ag_clients WHERE user_id = ? ORDER BY updated_at DESC LIMIT 200").bind(user.id).all()).results) || [];
+  if (typeof agShowTakeMail === "function") { try { fresh = await agShowTakeMail(env, tenant, user, fresh, out); } catch (e) { await agLog(env, user.id, "showings_error", agClip(String(e && e.message || e), 200)); } } /* ShowingTime mail is handled (and filed 'done') before triage; replies and "no thanks" / "stop reports" are noted; the rest goes on to triage */
+  const clients = ((await env.DB.prepare("SELECT id, name, email, kind, stage FROM ag_clients WHERE user_id = ? AND archived_at IS NULL ORDER BY updated_at DESC LIMIT 200").bind(user.id).all()).results) || [];
   try { out.retried = await agMailRetryTriage(env, user, clients); } catch (e) { /* next sync */ }
   if (fresh.length) {
     const byEmail = {}; clients.forEach(function(c) { if (c.email) byEmail[c.email.toLowerCase()] = c; });
@@ -1737,6 +2020,8 @@ async function agMailSend(env, tenant, user, input) {
   let body = agClip(input.body, 8000), to = agClip(input.to, 200), subject = agClip(input.subject, 200) || "(no subject)", replyTo = agClip(input.reply_to, 300);
   if (!body) return { error: "The message is empty." };
   if (to && agPlaceholderEmail(to)) return { error: to + " " + AG_PLACEHOLDER_NOTE };
+  const docLinks = agDocLinksIn(body); /* B6 (2026-11-24): an app link to a document is never sent; the file goes instead */
+  if (docLinks.ids.length) { body = docLinks.text; input.attach = (Array.isArray(input.attach) ? input.attach : []).concat(docLinks.ids.filter(function(n) { return !(input.attach || []).some(function(a) { return a && parseInt(a.doc, 10) === n; }); }).map(function(n) { return { doc: n }; })); }
   let files = { attachments: [], links: [] };
   if (Array.isArray(input.attach) && input.attach.length) {
     try { files = await agAttachmentsFor(env, tenant, user, input.attach); } catch (e) { return { error: "Couldn't attach the file: " + agClip(String(e && e.message || e), 160) }; }
@@ -1756,14 +2041,25 @@ async function agMailSend(env, tenant, user, input) {
   if (replyTo) {
     const m = await env.DB.prepare("SELECT * FROM ag_mail WHERE id = ? AND user_id = ?").bind(replyTo, user.id).first();
     if (!m) return { error: "That email isn't in your triaged inbox any more." };
-    await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(replyTo) + "/reply", "POST", { comment: agMailHtml(tenant, user, body) });
+    await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(m.outlook_id || replyTo) + "/reply", "POST", { comment: agMailHtml(tenant, user, body) });
     await env.DB.prepare("UPDATE ag_mail SET status = 'done', updated_at = ? WHERE id = ?").bind(agNow(), replyTo).run();
     await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, String(m.from_email || "").toLowerCase()).run();
     await agLog(env, user.id, "mail_sent", "reply to " + m.from_email);
     return { ok: true, to: m.from_email, replied: true };
   }
   if (!agEmailOk(to)) return { error: "Add the recipient's email address first." };
-  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: Object.assign({ subject: subject, body: { contentType: "HTML", content: agMailHtml(tenant, user, body) }, toRecipients: [{ emailAddress: { address: to } }] }, files.attachments.length ? { attachments: files.attachments } : {}), saveToSentItems: true });
+  /* parts 1 + 4 (2026-11-30): the CASL identification + unsubscribe line is added here, at send time, and Gmail sends when it is the agent's mail route */
+  const via = typeof agMailVia === "function" ? await agMailVia(env, tenant, user) : { via: "outlook" };
+  const casl = typeof agCaslPrepare === "function" ? await agCaslPrepare(env, tenant, user, { channel: "email", to: to, reply: false, cls: input.casl_class || null, ack: input.casl_ack === true, account: via.account, body: body }) : { html: "" };
+  if (casl.error) return { error: casl.error, code: casl.code };
+  if (!via.via && via.google) return { error: "Gmail sending isn't on your Google connection yet. Reconnect Google in More to turn it on." };
+  if (via.via === "gmail") {
+    await agGmailSend(env, tenant, user, { to: to, subject: subject, html: agMailHtml(tenant, user, body) + casl.html, attachments: files.attachments });
+    await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, to.toLowerCase()).run();
+    await agLog(env, user.id, "mail_sent", "gmail new to " + to + (casl.cem ? " (casl line)" : ""));
+    return { ok: true, to: to, replied: false, via: "gmail" };
+  }
+  await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: Object.assign({ subject: subject, body: { contentType: "HTML", content: agMailHtml(tenant, user, body) + casl.html }, toRecipients: [{ emailAddress: { address: to } }] }, files.attachments.length ? { attachments: files.attachments } : {}), saveToSentItems: true });
   await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE user_id = ? AND lower(email) = ?").bind(agNow(), agNow(), user.id, to.toLowerCase()).run();
   await agLog(env, user.id, "mail_sent", "new to " + to);
   return { ok: true, to: to, replied: false };
@@ -1778,19 +2074,27 @@ async function agMailApi(request, env, user, path) {
   const tenant = await agTenantFor(env, user);
   if (path === "/api/mail") return agJson({ ok: true, connected: !!(await agConnectionGet(env, tenant, user, "microsoft")), mail: await agMailList(env, user, "new") });
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
+  const arch = await agMailArchiveApi(request, env, user, path); if (arch) return arch; /* B10 archive (b0_team.js) */
   if (path === "/api/mail/sync") {
     try { return agJson(Object.assign({ ok: true }, await agMailSync(env, tenant, user, agLocalParts()))); }
     catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 502); }
   }
   if (path === "/api/mail/send") {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
-    try { const r = await agMailSend(env, tenant, user, b); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); }
+    b.casl_class = null; b.casl_ack = b.casl_ack === true; /* the class is never taken from the browser; a reworked lead reply or showings draft keeps its own */
+    if (b.replaces_approval_id) { const ra = await env.DB.prepare("SELECT ref_kind, lead_source FROM ag_approvals WHERE id = ? AND user_id = ?").bind(Number(b.replaces_approval_id) || 0, user.id).first(); if (ra) b.casl_class = ra.ref_kind ? "showings" : ra.lead_source ? "inquiry_reply" : null; }
+    try {
+      if (b.replaces_approval_id && typeof agShowReworkCheck === "function") { const c = await agShowReworkCheck(env, user, b.replaces_approval_id, b.body); if (c.error) return agJson({ ok: false, error: c.error }, 409); b.body = c.body; } /* no double send; a seller report keeps its unsubscribe sentence */
+      const r = await agMailSend(env, tenant, user, b);
+      if (!r.error && b.replaces_approval_id && typeof agShowReworkSent === "function") { try { await agShowReworkSent(env, user, b.replaces_approval_id); } catch (e) { /* bookkeeping only; the email went */ } } /* original leaves Today; showing -> sent (reminder timer), report -> sent */
+      return agJson(r.error ? { ok: false, error: r.error, code: r.code || undefined } : r, r.error ? 400 : 200);
+    }
     catch (e) { return agJson({ ok: false, error: "Couldn't send: " + agClip(String(e && e.message || e), 200) }, 502); }
   }
   const m = path.match(/^\/api\/mail\/(.+)\/status$/);
   if (m) {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
-    const status = ["new", "done", "ignored"].indexOf(b.status) >= 0 ? b.status : "done";
+    const status = ["new", "done", "ignored", "archived"].indexOf(b.status) >= 0 ? b.status : "done";
     await env.DB.prepare("UPDATE ag_mail SET status = ?, updated_at = ? WHERE id = ? AND user_id = ?").bind(status, agNow(), decodeURIComponent(m[1]), user.id).run();
     return agJson({ ok: true, status: status });
   }
@@ -2016,6 +2320,7 @@ async function agRunJobs(env, opts) {
     try { if (!(await agAccessFor(env, u, false)).allowed) { out.blocked = (out.blocked || 0) + 1; continue; } } catch (e) { /* on doubt, keep serving */ }
     try { const r = await agJobReminders(env, u, local); out.reminders += r.due; out.pushes += r.pushed; } catch (e) { out.errors.push("reminders u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agMailSync(env, await agTenantFor(env, u), u, local); if (r.connected) { out.mail = (out.mail || 0) + r.new; out.pushes += r.pushed || 0; } } catch (e) { out.errors.push("mail u" + u.id + ": " + String(e && e.message || e)); }
+    if (typeof agShowJobs === "function") { try { const r = await agShowJobs(env, await agTenantFor(env, u), u, local, { now_override: opts.showings_now || null }); if (r.drafted || r.reminders || r.reports) { out.showings = (out.showings || 0) + (r.drafted || 0) + (r.reminders || 0); out.seller_reports = (out.seller_reports || 0) + (r.reports || 0); } if (r.errors && r.errors.length) out.errors.push("showings u" + u.id + ": " + r.errors.join(" | ").slice(0, 300)); } catch (e) { out.errors.push("showings u" + u.id + ": " + String(e && e.message || e)); } } /* F1 notes + reminders, F2 weekly reports (b0_showings.js); D1 only */
     try {
       const tn = await agTenantFor(env, u);
       if (tn.owner_user_id === u.id) {
@@ -2026,6 +2331,10 @@ async function agRunJobs(env, opts) {
         if (due || opts.force) { const r = await agFubSync(env, tn, {}); if (r.connected && !r.error) out.fub = (out.fub || 0) + r.created + r.updated; }
       }
     } catch (e) { out.errors.push("fub u" + u.id + ": " + String(e && e.message || e)); }
+    try { /* CRM write-back (b0_team.js): queued new clients to FUB, express-consent ones to Mailchimp */
+      const tn = await agTenantFor(env, u);
+      if (tn.owner_user_id === u.id) { const p = await agFubPushPending(env, tn, {}); if (p.pushed || p.matched) out.fub_pushed = (out.fub_pushed || 0) + p.pushed + p.matched; const m = await agMcPushPending(env, tn); if (m.added || m.existing) out.mc_pushed = (out.mc_pushed || 0) + m.added + m.existing; }
+    } catch (e) { out.errors.push("crm push u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobWrap(env, u, local, !!opts.force); if (r.sent) { out.wraps = (out.wraps || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("wrap u" + u.id + ": " + String(e && e.message || e)); }
   }
@@ -2115,12 +2424,20 @@ async function agAccountExport(env, user, tenant) {
     drafts: await rows("SELECT id, kind, to_addr, subject, body, status, created_at FROM ag_approvals WHERE user_id = ? ORDER BY id", [user.id]),
     texts: await rows("SELECT id, direction, from_number, to_number, body, status, created_at FROM ag_sms WHERE user_id = ? ORDER BY created_at", [user.id]),
     listing_alerts: await rows("SELECT * FROM ag_listing_alerts WHERE user_id = ? ORDER BY id", [user.id]),
+    deals: await rows("SELECT * FROM ag_deals WHERE user_id = ? ORDER BY id", [user.id]),
+    deal_parties: await rows("SELECT p.* FROM ag_deal_parties p JOIN ag_deals d ON d.id = p.deal_id WHERE d.user_id = ? ORDER BY p.id", [user.id]),
+    forms: await rows("SELECT id, deal_id, form_type, title, source, source_ref, field_map_json, document_id, esign_provider, envelope_id, esign_status, sent_at, completed_at, created_at FROM ag_forms WHERE user_id = ? ORDER BY id", [user.id]),
+    form_mappings: await rows("SELECT * FROM ag_form_mappings WHERE user_id = ? ORDER BY id", [user.id]),
+    form_templates: await rows("SELECT id, kind, side_of_form, pages, fields_total, status, created_at FROM ag_form_templates WHERE tenant_id = ? ORDER BY id", [tenant.id]),
+    seller_automations: typeof agShowExportRows === "function" ? await agShowExportRows(env, user) : null,
     connections: conns
   };
 }
 async function agDeleteUserData(env, userId) {
   try { const t = await env.DB.prepare("SELECT tenant_id FROM ag_users WHERE id = ?").bind(userId).first(); if (t && t.tenant_id) await agDocPurge(env, "docs/" + t.tenant_id + "/" + userId + "/"); await env.DB.prepare("DELETE FROM ag_documents WHERE user_id = ?").bind(userId).run(); } catch (e) { /* files only */ }
-  const tables = ["ag_clients", "ag_notes", "ag_tasks", "ag_memory", "ag_messages", "ag_approvals", "ag_sms", "ag_listing_alerts", "ag_mail", "ag_push_subscriptions", "ag_sessions", "ag_oauth_states"];
+  try { await env.DB.prepare("DELETE FROM ag_deal_parties WHERE deal_id IN (SELECT id FROM ag_deals WHERE user_id = ?)").bind(userId).run(); } catch (e) { /* table may not exist locally */ }
+  if (typeof agShowDeleteUserData === "function") { try { await agShowDeleteUserData(env, userId); } catch (e) { /* tables may not exist */ } }
+  const tables = ["ag_clients", "ag_notes", "ag_tasks", "ag_memory", "ag_messages", "ag_approvals", "ag_sms", "ag_listing_alerts", "ag_mail", "ag_push_subscriptions", "ag_sessions", "ag_oauth_states", "ag_forms", "ag_form_mappings", "ag_deals"];
   for (let i = 0; i < tables.length; i++) { try { await env.DB.prepare("DELETE FROM " + tables[i] + " WHERE user_id = ?").bind(userId).run(); } catch (e) { /* table may not exist locally */ } }
   await env.DB.prepare("DELETE FROM ag_connections WHERE user_id = ?").bind(userId).run();
   await env.DB.prepare("DELETE FROM ag_events WHERE user_id = ? AND type <> 'chat_usage' AND type <> 'job_usage'").bind(userId).run(); /* usage totals stay for billing, anonymised by the user row going away */
@@ -2141,6 +2458,7 @@ async function agAccountDelete(env, user, tenant, reason) {
       }
     } catch (e) { out.subscription = "cancel error: " + agClip(String(e && e.message || e), 120); }
     await env.DB.prepare("DELETE FROM ag_connections WHERE tenant_id = ?").bind(tenant.id).run();
+    try { await env.DB.prepare("DELETE FROM ag_form_templates WHERE tenant_id = ?").bind(tenant.id).run(); } catch (e) { /* table may not exist locally */ }
     if (tenant.id !== 1) { try { out.brand_files = await agBrandFilesPurge(env, tenant.id); } catch (e) { out.brand_files = "purge error"; } try { await agDocPurge(env, "library/" + tenant.id + "/"); await env.DB.prepare("DELETE FROM ag_library WHERE tenant_id = ?").bind(tenant.id).run(); } catch (e) { /* files only */ } }
   }
   for (let i = 0; i < users.length; i++) {
@@ -2180,6 +2498,7 @@ async function agJobPurge(env) {
 async function agAccountApi(request, env, user, path) {
   const tenant = await agTenantFor(env, user);
   if (path === "/api/account/export" && request.method === "GET") {
+    if (typeof agExportApi === "function") { const z = await agExportApi(request, env, user, tenant, new URL(request.url)); if (z) return z; } /* part 2: ?format=zip, rate limit, owner = whole account */
     const data = await agAccountExport(env, user, tenant);
     await agLog(env, user.id, "account_exported", String(data.clients.length) + " clients");
     return new Response(JSON.stringify(data, null, 2), { headers: { "content-type": "application/json", "content-disposition": "attachment; filename=\"nrg-agent-export-" + agNow().slice(0, 10) + ".json\"", "cache-control": "no-store" } });
@@ -2265,6 +2584,16 @@ function agMortgage(input) {
 }
 
 /* ---------- chat tools ---------- */
+/* Accuracy rules (2026-11-24, Narges B1-B6). ai-model owns the wording; each is one constant so a refinement is a one-line change. */
+const AG_DESC_SEARCH = "MLS® feed only: search the agent's feed for one status at a time: active (default; listings on the market), sold (firm sales), or pending (sold conditional / under contract). area is a neighbourhood, district or city (Kanata, Barrhaven, Orleans, Bridlewood), or a street or postal code. days limits to the last N days: for active by the date the listing went up, for sold and pending by the date the sale was reported (never the closing date). Returns a card plus status, window, count and truncated, and a note when there is one. Use it to SHOW homes (a list of cards); for counts and market statistics (how many active, new, sold, as of today) call market_summary instead. With status active and days, it returns NEW listings (listed in the window), never the active inventory.";
+const AG_DESC_MARKET = "MLS® feed only: market statistics for one area and window as a single summary table (no property cards): Active = every listing on the market now, whatever its list date (the whole inventory); New = listed in the window; Sold = sale reported in the window. Sold conditional and price changes aren't in the feed; the result says so. Use it for any 'how many active / new / sold / conditional listings', 'market stats', 'market update numbers' or 'as of today' question, once per area. When the agent names no area, call it right away without one (the whole board region) and never ask which area first; they can narrow it after. days defaults to 1 (last 24 h). Only call search_listings afterwards if the agent asks to see the listings.";
+const AG_DESC_CMA_REVISE = "MLS® feed only: make a NEW version of a CMA the agent already has, from the changes they ask for; the old version is kept. Use it for any change to an existing CMA, never cma_report again. Find it by document_id (from the CMA card) or, when they name the home, by address (the newest CMA for that address). changes is a list of operations: remove_comp {address or mls}; add_comp {mls} (MLS® number only; the server checks it exists, is sold and is within 10 km, and refuses otherwise); set_radius_km {km}; set_date_window_months {months}; set_price_range {low, high} (the agent's own opinion of price; shown labelled as theirs, next to the computed range, never instead of it); set_subject_facts {beds, baths, sqft, notes} (agent-provided, labelled); edit_text {target: summary (reworded by the writer from the computed facts) or notes (shown exactly as the agent wrote them, in an Agent's notes block), text: the agent's own words}. Never put a price in notes or text: the server refuses it; the agent's own price goes in set_price_range. Every figure is recomputed by the server; never compute or state new figures yourself.";
+const AG_DESC_CMA = "MLS® feed only: build a branded comparative market analysis (CMA) PDF for one property. The server finds the home in the MLS® feed by its street address (any status, past leases included), takes its location, MLS® district, type, bedrooms and bathrooms, and picks sold homes of the same type nearest to it: same street first, then within 1, 2 or 4 km, then the district, closest in bedrooms and bathrooms, newest first. The same inputs always give the same comparables. Pass the full street address exactly as the agent said it, with the unit number if any. Pass type, beds and baths only when the agent states them (they override the feed). area is a fallback hint for a home the feed can't place; never derive it from the city in the address. Takes about a minute.";
+const AG_DESC_DOC = "Write and build a branded document file for the agent (PDF, Word .docx, PowerPoint .pptx or HTML): reports, comparisons, letters, buyer/seller guides, presentations, checklists, proposals, newsletters, listing feature sheets, market write-ups. NRGTech's writer model writes the content from the brief. Listings shown earlier in this conversation are passed to the writer automatically; for any home named in the request, put its MLS® number in mls_numbers or its street address in addresses and the server supplies its price, beds, baths, type, district, days on market and status from the feed. Put the agent's own words and asks in the brief; never type listing figures into it from memory. The file shows as a card with Open/Download. Takes about a minute; never promise a document before calling this.";
+const AG_DESC_DRAFT = "Write an email, text or WhatsApp message for the agent to review. When Outlook is connected, an email draft gets a Send button that the agent taps (you never send). Set reply_to_mail_id when it answers an inbox email from check_inbox. To send a document NRG Agent made, put its id in attach_document_ids; never paste a document link (/api/documents/...) into the body: links to the app need the agent's sign-in and the client can't open them.";
+const AG_RULE_COUNTS = "For market numbers (how many active, new, sold or conditional listings, market stats, 'as of today') call market_summary once: it puts one summary table on screen, so don't show listing cards unless the agent asks to see the homes. Active means the whole inventory on the market now, whatever the list date; new listings are only those listed in the window; never call the new-listing count the active count. Sold conditional and price changes aren't in the MLS® feed: say so and point to the board's Market Watch; never give a number for them. search_listings shows homes, one status at a time (active, sold or pending). Report counts exactly as the tools give them: 'at least N' when truncated, the tool's note when there is one, and when a search fails say it failed and why in one sentence, with no number. Never say there were no sales or no listings on MLS, and never guess why a count is low; say what was searched (status, area, window) and the count. If the agent compares with the board's Market Watch, explain the difference in one honest sentence (the newest listings take a while to reach the feed; listings that went conditional or came off the market inside the window drop out of it; Market Watch uses its own time frame and area), without guessing a number. Show the MLS® number from the card; never invent listings or prices.";
+const AG_DESC_ARCHIVE = "Archive, restore or permanently delete one of the agent's clients. When the agent says remove, close, archive, hide, drop or delete a client, ARCHIVE them (the default): they leave the Clients list, Today, listing alerts and the CRM queue; notes, to-dos, documents and deals are kept, and it can be undone from the card or with action restore. Use action delete only when the agent explicitly asks to delete permanently or erase their data; even then nothing is deleted by you: the app shows a card and the agent must tap to confirm. Follow Up Boss is never changed.";
+const AG_RULE_DOCS = "Never paste a document link into an email; attach it with attach_document_ids. For a CMA pass the full street address; never guess the area. For a document about specific listings pass their MLS® numbers or addresses (mls_numbers, addresses) so the facts come from the feed.";
 const AG_TOOLS = [
   { name: "add_task", description: "Create a to-do for the agent. Use whenever they mention something to do later, or when a follow-up is implied.", input_schema: { type: "object", properties: {
     title: { type: "string" }, due_date: { type: "string", description: "YYYY-MM-DD in Toronto time, or omit" }, due_time: { type: "string", description: "HH:MM 24h, or omit" }, client_name: { type: "string" }, notes: { type: "string" } }, required: ["title"], additionalProperties: false } },
@@ -2274,17 +2603,22 @@ const AG_TOOLS = [
   { name: "save_client", description: "Create or update a client or lead (matched by name or email). Record CASL consent when the agent mentions how the person agreed to be contacted.", input_schema: { type: "object", properties: {
     name: { type: "string" }, email: { type: "string" }, phone: { type: "string" }, kind: { type: "string", description: "buyer, seller, buyer and seller, landlord, tenant, past client, lead, other" },
     stage: { type: "string", description: "new, active, under contract, closed, nurture" }, areas: { type: "string" }, budget: { type: "string" }, details: { type: "string", description: "facts worth remembering about this person" },
-    consent_type: { type: "string", description: "express, implied or none" }, consent_note: { type: "string", description: "how and when consent was given" } }, required: ["name"], additionalProperties: false } },
-  { name: "find_clients", description: "Search the agent's clients by name, area, kind or stage. Empty query lists the most recent.", input_schema: { type: "object", properties: { query: { type: "string" } }, additionalProperties: false } },
+    consent_type: { type: "string", description: "express, implied or none" }, consent_note: { type: "string", description: "how and when consent was given" },
+    legal_name: { type: "string", description: "full legal name as it goes on a form, when it differs from the everyday name" }, address: { type: "string", description: "mailing address" }, dob: { type: "string", description: "date of birth YYYY-MM-DD, only when the agent gives it" }, lawyer_name: { type: "string" }, lawyer_firm: { type: "string" }, lawyer_email: { type: "string" }, co_client_name: { type: "string", description: "spouse or co-buyer/co-seller who is also a saved client" } }, required: ["name"], additionalProperties: false } },
+  { name: "find_clients", description: "Search the agent's clients by name, area, kind or stage. Empty query lists the most recent. Archived clients are left out unless include_archived is true. For the account owner, team_clients lists teammates' matching clients (read-only, with the holder's name).", input_schema: { type: "object", properties: { query: { type: "string" }, include_archived: { type: "boolean", description: "true to also search archived clients (e.g. to restore one)" } }, additionalProperties: false } },
+  { name: "archive_client", description: AG_DESC_ARCHIVE, input_schema: { type: "object", properties: {
+    name: { type: "string", description: "the client's name or email as the agent said it" }, action: { type: "string", description: "archive (default), restore, or delete (only when the agent explicitly asks to delete permanently)" } }, required: ["name"], additionalProperties: false } },
   { name: "upcoming_occasions", description: "Birthdays and closing (home) anniversaries coming up across ALL the agent's clients, from the dates their CRM holds (Follow Up Boss custom fields). Use for any question like who has a birthday this week / this month, whose anniversary is coming, who to send a card to. Returns name, kind, date, how many years, and the CRM link.", input_schema: { type: "object", properties: { days: { type: "integer", description: "how many days ahead to look (default 7, max 366)" } }, additionalProperties: false } },
   { name: "add_note", description: "Save a note, optionally about a client (meeting notes, showing feedback, call notes). Also marks the client as contacted today when it records a conversation.", input_schema: { type: "object", properties: {
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
-  { name: "draft_message", description: "Write an email, text or WhatsApp message for the agent to review. When Outlook is connected, an email draft gets a Send button that the agent taps (you never send). Set reply_to_mail_id when it answers an inbox email from check_inbox.", input_schema: { type: "object", properties: {
+  { name: "draft_message", description: AG_DESC_DRAFT, input_schema: { type: "object", properties: {
     channel: { type: "string", description: "email, text or whatsapp" }, to: { type: "string", description: "recipient's email address or mobile number when known" }, subject: { type: "string" }, body: { type: "string" }, reply_to_mail_id: { type: "string", description: "id of the inbox email this replies to" }, attach_document_ids: { type: "array", items: { type: "integer" }, description: "ids of documents made by create_document / cma_report / list_documents to attach (email only)" }, reply_to_sms_id: { type: "string", description: "id of the text message this replies to" }, attach_file_ids: { type: "array", items: { type: "string" }, description: "OneDrive file ids from find_files to attach (email only)" } }, required: ["channel", "body"], additionalProperties: false } },
-  { name: "search_listings", description: "MLS® feed only: search active listings for the agent's area. Returns a card with MLS® numbers, prices, beds, baths and links. Use the client's criteria when they ask what's out there for someone.", input_schema: { type: "object", properties: {
+  { name: "search_listings", description: AG_DESC_SEARCH, input_schema: { type: "object", properties: {
     area: { type: "string", description: "neighbourhood or city, e.g. Kanata, Barrhaven, Orleans, Nepean, Stittsville, Manotick, downtown, Westboro; or a street/postal code as free text" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land, multi-family, rental" },
-    min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default) or sold" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only listings from the last N days" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
+    min_price: { type: "number" }, max_price: { type: "number" }, min_beds: { type: "number" }, min_baths: { type: "number" }, status: { type: "string", description: "active (default), sold, or pending (= sold conditional / under contract)" }, sort: { type: "string", description: "newest (default), price_asc or price_desc" }, days: { type: "number", description: "only the last N days: listing date for active, sale-reported date for sold and pending; 1 = last 24 h" }, max_results: { type: "number", description: "default 8, max 20" } }, additionalProperties: false } },
+  { name: "market_summary", description: AG_DESC_MARKET, input_schema: { type: "object", properties: {
+    area: { type: "string", description: "neighbourhood or city as the agent said it (Kanata, Barrhaven, Orleans, Nepean, Stittsville, Manotick, downtown, Westboro); omit for the whole Ottawa board region" }, type: { type: "string", description: "any (default: houses and condos), house, detached, semi, townhouse, condo" }, days: { type: "number", description: "window in days for new and sold; 1 (default) = last 24 h, 7 = last week" } }, additionalProperties: false } },
   { name: "plan_route", description: "Drive times and the best order for a run of showings or stops (Google Routes). Give the stops as addresses; the first is where they start unless start is set. Returns a card with the order, minutes per leg, the total and a Google Maps link.", input_schema: { type: "object", properties: {
     stops: { type: "array", items: { type: "string" }, description: "addresses in the order the agent mentioned them" }, start: { type: "string", description: "starting address, e.g. the office or home; omit to start at the first stop" }, round_trip: { type: "boolean", description: "end back at the start" }, depart_at: { type: "string", description: "YYYY-MM-DDTHH:MM Toronto time, for traffic; omit for now" }, region: { type: "string", description: "city/province appended to bare addresses, default Ottawa, ON" } }, required: ["stops"], additionalProperties: false } },
   { name: "find_files", description: "Search the agent's document library (guides, forms, checklists they uploaded or that their website holds) and their OneDrive when connected, by name or words. ALWAYS call this before saying a file isn't available. Returns files with ids you attach to an email draft with draft_message attach_file_ids.", input_schema: { type: "object", properties: { query: { type: "string" } }, required: ["query"], additionalProperties: false } },
@@ -2293,22 +2627,31 @@ const AG_TOOLS = [
   { name: "list_events", description: "The agent's calendar for one day (Toronto time), from Outlook and/or Google Calendar when connected.", input_schema: { type: "object", properties: { date: { type: "string", description: "YYYY-MM-DD; today when omitted" } }, additionalProperties: false } },
   { name: "land_transfer_tax", description: "Exact Ontario land transfer tax, with Toronto's municipal tax and first-time buyer rebates.", input_schema: { type: "object", properties: {
     price: { type: "number" }, province: { type: "string" }, toronto: { type: "boolean" }, first_time_buyer: { type: "boolean" } }, required: ["price"], additionalProperties: false } },
-  { name: "create_document", description: "Write and build a branded document file for the agent (PDF, Word .docx, PowerPoint .pptx or HTML): reports, letters, buyer/seller guides, presentations, checklists, proposals, newsletters, listing feature sheets, market write-ups. NRGTech's writer model writes the content from the brief; the file shows as a card with Open/Download. Takes about a minute; never promise a document before calling this.", input_schema: { type: "object", properties: {
-    title: { type: "string" }, kind: { type: "string", description: "report, letter, guide, presentation, checklist, proposal, newsletter, listing or other" }, format: { type: "string", description: "pdf (default), docx, pptx or html; use pptx when they ask for slides or a presentation" }, brief: { type: "string", description: "everything the document should contain or say, with the facts the agent gave" }, client_name: { type: "string", description: "the client it is for, when any" }, length: { type: "string", description: "short, medium (default) or long" } }, required: ["brief"], additionalProperties: false } },
-  { name: "cma_report", description: "MLS® feed only: build a branded comparative market analysis (CMA) PDF for one property from live sold and active comparables in the agent's feed (suggested price range, stats, comps table, chart, photos, narrative). Needs the address; beds/type/area sharpen it. Takes about a minute.", input_schema: { type: "object", properties: {
-    address: { type: "string" }, area: { type: "string", description: "neighbourhood or city for the comparables, e.g. Kanata, Barrhaven, Orleans, downtown" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land" }, beds: { type: "number" }, baths: { type: "number" }, sqft: { type: "number" }, months: { type: "number", description: "look-back for sold comparables, default 6" }, client_name: { type: "string" }, notes: { type: "string", description: "condition, upgrades, anything the agent said about the home" }, format: { type: "string", description: "pdf (default), docx or pptx" } }, required: ["address"], additionalProperties: false } },
+  { name: "create_document", description: AG_DESC_DOC, input_schema: { type: "object", properties: {
+    title: { type: "string" }, kind: { type: "string", description: "report, letter, guide, presentation, checklist, proposal, newsletter, listing or other" }, format: { type: "string", description: "pdf (default), docx, pptx or html; use pptx when they ask for slides or a presentation" }, brief: { type: "string", description: "everything the document should contain or say, with the facts the agent gave" }, client_name: { type: "string", description: "the client it is for, when any" }, length: { type: "string", description: "short, medium (default) or long" }, mls_numbers: { type: "array", items: { type: "string" }, description: "MLS® numbers (e.g. X12345678) of the homes the document is about; the server fetches their facts" }, addresses: { type: "array", items: { type: "string" }, description: "street addresses of the homes the document is about when you don't have their MLS® numbers" } }, required: ["brief"], additionalProperties: false } },
+  { name: "cma_report", description: AG_DESC_CMA, input_schema: { type: "object", properties: {
+    address: { type: "string", description: "full street address as the agent said it, e.g. 251 Tofino Private, Ottawa" }, area: { type: "string", description: "only when the agent names the neighbourhood and the home may not be in the MLS® feed (new build, never listed); never the city" }, type: { type: "string", description: "any, house, detached, semi, townhouse, condo, land" }, beds: { type: "number" }, baths: { type: "number" }, sqft: { type: "number" }, months: { type: "number", description: "look-back for sold comparables, default 6" }, client_name: { type: "string" }, notes: { type: "string", description: "condition, upgrades, anything the agent said about the home" }, format: { type: "string", description: "pdf (default), docx or pptx" } }, required: ["address"], additionalProperties: false } },
+  { name: "cma_revise", description: AG_DESC_CMA_REVISE, input_schema: { type: "object", properties: {
+    document_id: { type: "integer", description: "id of the CMA to revise (from its card); omit only when the agent names the home instead" }, address: { type: "string", description: "street address of the home when there is no document_id; the newest CMA for it is revised" },
+    changes: { type: "array", description: "the changes, in the agent's order; one operation per item", items: { type: "object", properties: {
+      op: { type: "string", enum: ["remove_comp", "add_comp", "set_radius_km", "set_date_window_months", "set_price_range", "set_subject_facts", "edit_text"] },
+      address: { type: "string", description: "remove_comp: the comparable's street address" }, mls: { type: "string", description: "remove_comp or add_comp: MLS® number, e.g. X12345678" },
+      km: { type: "number", description: "set_radius_km" }, months: { type: "integer", description: "set_date_window_months, 1 to 24" },
+      low: { type: "number", description: "set_price_range: low end in dollars" }, high: { type: "number", description: "set_price_range: high end in dollars" },
+      beds: { type: "number" }, baths: { type: "number" }, sqft: { type: "number" }, notes: { type: "string", description: "set_subject_facts: what the agent said about the home" },
+      target: { type: "string", enum: ["summary", "notes"], description: "edit_text" }, text: { type: "string", description: "edit_text: the agent's own words for the rewording" } }, required: ["op"], additionalProperties: false } } }, required: ["changes"], additionalProperties: false } },
   { name: "list_documents", description: "The documents NRG Agent has made for the agent (title, kind, format, client, id). Use it to find a document to attach or when they ask what documents exist.", input_schema: { type: "object", properties: { client_name: { type: "string" }, query: { type: "string" } }, additionalProperties: false } },
   { name: "create_brand_kit", description: "Make a complete brand kit for the agent's business (palette, fonts, vector mark, wordmark, voice, social bio, email signature design) with NRGTech's designer model; the result opens on the Brand page. Only after the agent has given the business name and some direction; owner only. Takes about a minute.", input_schema: { type: "object", properties: {
     business_name: { type: "string" }, tagline: { type: "string", description: "a tagline idea, if any" }, about: { type: "string", description: "what they do, who for, areas, what makes them different" }, style: { type: "string", description: "style words, e.g. warm, modern, luxury, minimal" }, colours: { type: "string", description: "colour wishes" }, avoid: { type: "string", description: "anything to avoid" } }, required: ["business_name"], additionalProperties: false } },
   { name: "mortgage_estimate", description: "Canadian mortgage estimate: minimum down payment, default insurance premium, monthly payment and stress-test payment.", input_schema: { type: "object", properties: {
     price: { type: "number" }, down_payment: { type: "number" }, down_percent: { type: "number" }, rate: { type: "number", description: "annual %" }, amortization_years: { type: "number" } }, required: ["price", "rate"], additionalProperties: false } }
-];
+].concat(AG_DEAL_TOOLS, typeof AG_SHOWING_TOOLS !== "undefined" ? AG_SHOWING_TOOLS : [], typeof AG_CAL_TOOLS !== "undefined" ? AG_CAL_TOOLS : []); /* AG_CAL_TOOLS: calendar_event (b0_google.js, spliced before this file) */ /* save_deal, find_deals, prefill_form (src/b0_deals.js, spliced before this file); send_for_signature + signature_status are Phase 2, not declared; record_showing, list_showings, set_seller_updates, preview_seller_report, send_seller_report_now (b0_showings.js, spliced before this file) */
 
 async function agFindClient(env, userId, name) {
   if (!name) return null;
   const n = agClip(name, 120);
-  return await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (lower(name) = lower(?) OR lower(email) = lower(?)) ORDER BY updated_at DESC LIMIT 1").bind(userId, n, n).first()
-    || await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) LIKE lower(?) ORDER BY updated_at DESC LIMIT 1").bind(userId, "%" + n + "%").first();
+  return await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (lower(name) = lower(?) OR lower(email) = lower(?)) ORDER BY (archived_at IS NOT NULL), updated_at DESC LIMIT 1").bind(userId, n, n).first()
+    || await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) LIKE lower(?) ORDER BY (archived_at IS NOT NULL), updated_at DESC LIMIT 1").bind(userId, "%" + n + "%").first(); /* archived clients last (2026-11-29) */
 }
 function agTaskCard(t, clientName) { return { id: t.id, title: t.title, due_date: t.due_date, due_time: t.due_time, status: t.status, client: clientName || null }; }
 
@@ -2336,7 +2679,7 @@ function agOccasionKind(key) {
   return null;
 }
 async function agOccasions(env, user, days, local) {
-  const rows = ((await env.DB.prepare("SELECT id, name, fub_id, fub_json FROM ag_clients WHERE user_id = ? AND fub_json LIKE '%\"custom\"%'").bind(user.id).all()).results) || [];
+  const rows = ((await env.DB.prepare("SELECT id, name, fub_id, fub_json FROM ag_clients WHERE user_id = ? AND archived_at IS NULL AND fub_json LIKE '%\"custom\"%'").bind(user.id).all()).results) || [];
   let domain = null; try { const fc = await agFubConn(env, await agTenantFor(env, user)); domain = fc && fc.meta ? fc.meta.domain : null; } catch (e) { domain = null; }
   const to = agAddDays(local.date, days), items = []; let scanned = 0;
   rows.forEach(function(c) {
@@ -2363,6 +2706,9 @@ function agOccasionsLine(items) {
 }
 async function agRunTool(env, user, name, input, cards) {
   const uid = user.id, now = agNow();
+  const dealOut = await agDealsTool(env, user, name, input, cards); /* save_deal / find_deals / prefill_form (b0_deals.js); undefined for every other tool */
+  if (dealOut !== undefined) return dealOut;
+  if (typeof agShowingsTool === "function") { const showOut = await agShowingsTool(env, user, name, input, cards); if (showOut !== undefined) return showOut; } /* seller automations (b0_showings.js) */
   if (name === "add_task") {
     const c = input.client_name ? await agFindClient(env, uid, input.client_name) : null;
     const due = /^\d{4}-\d{2}-\d{2}$/.test(input.due_date || "") ? input.due_date : null;
@@ -2410,22 +2756,25 @@ async function agRunTool(env, user, name, input, cards) {
   if (name === "save_client") {
     const existing = (input.email && await agFindClient(env, uid, input.email)) || await agFindClient(env, uid, input.name);
     const f = {};
-    ["name", "email", "phone", "kind", "stage", "areas", "budget", "consent_type", "consent_note"].forEach(function(k) { if (input[k] !== undefined && input[k] !== "") f[k] = agClip(input[k], k === "consent_note" ? 300 : 160); });
+    ["name", "email", "phone", "kind", "stage", "areas", "budget", "consent_type", "consent_note", "legal_name", "address", "dob", "lawyer_name", "lawyer_firm", "lawyer_email"].forEach(function(k) { if (input[k] !== undefined && input[k] !== "") f[k] = agClip(input[k], k === "consent_note" || k === "address" ? 300 : 160); });
     if (f.consent_type) f.consent_at = now;
+    if (input.co_client_name) { const co = await agFindClient(env, uid, input.co_client_name); if (co && (!existing || co.id !== existing.id)) f.co_client_id = co.id; } /* spouse / co-buyer link for forms (2026-11-20) */
     let id;
     if (existing) {
       if (input.details) f.details = agClip((existing.details ? existing.details + "\n" : "") + input.details, 3000);
+      if (existing.archived_at) { f.archived_at = null; f.archived_by = null; } /* saving news about an archived client brings them back (2026-11-29) */
       const keys = Object.keys(f);
       if (keys.length) { const st = env.DB.prepare("UPDATE ag_clients SET " + keys.map(function(k) { return k + " = ?"; }).join(", ") + ", updated_at = ? WHERE id = ?"); await st.bind.apply(st, keys.map(function(k) { return f[k]; }).concat([now, existing.id])).run(); }
       id = existing.id;
     } else {
-      const r = await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, areas, budget, details, consent_type, consent_note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(uid, f.name, f.email || null, f.phone || null, f.kind || "lead", f.stage || "new", f.areas || null, f.budget || null, agClip(input.details, 3000) || null, f.consent_type || null, f.consent_note || null, f.consent_at || null, now, now).run();
+      const r = await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, areas, budget, details, consent_type, consent_note, consent_at, created_at, updated_at, legal_name, address, dob, lawyer_name, lawyer_firm, lawyer_email, co_client_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(uid, f.name, f.email || null, f.phone || null, f.kind || "lead", f.stage || "new", f.areas || null, f.budget || null, agClip(input.details, 3000) || null, f.consent_type || null, f.consent_note || null, f.consent_at || null, now, now, f.legal_name || null, f.address || null, f.dob || null, f.lawyer_name || null, f.lawyer_firm || null, f.lawyer_email || null, f.co_client_id || null).run();
       id = r.meta.last_row_id;
     }
+    try { if (!existing) await agCrmQueue(env, id); else if (f.consent_type === "express") await agMcQueue(env, id); } catch (e) { /* CRM write-back never blocks a save */ }
     const c = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(id).first();
     cards.push({ type: "client", client: { id: c.id, name: c.name, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, consent: c.consent_type || "unknown" } });
-    return { ok: true, client_id: id, created: !existing };
+    return { ok: true, client_id: id, created: !existing, restored_from_archive: existing && existing.archived_at ? true : undefined };
   }
   if (name === "upcoming_occasions") {
     const days = Math.min(366, Math.max(1, parseInt(input.days, 10) || 7));
@@ -2433,12 +2782,13 @@ async function agRunTool(env, user, name, input, cards) {
     return { days: days, from: r.from, to: r.to, count: r.items.length, occasions: r.items, clients_with_dates: r.scanned, note: r.items.length ? "Dates come from the agent's CRM; years = age for birthdays, years since closing for anniversaries." : (r.scanned ? "No birthday or anniversary falls in the next " + days + " days among the " + r.scanned + " clients whose CRM record has dates." : "No client record carries a birthday or anniversary date yet (they come from Follow Up Boss custom fields).") };
   }
   if (name === "find_clients") {
-    const q = agClip(input.query, 80);
+    const q = agClip(input.query, 80), arch = input.include_archived === true ? "" : " AND archived_at IS NULL"; /* archived clients only on request (2026-11-29) */
     const rows = q
-      ? ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (name LIKE ? OR areas LIKE ? OR kind LIKE ? OR stage LIKE ? OR details LIKE ?) ORDER BY updated_at DESC LIMIT 20").bind(uid, "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%").all()).results) || []
-      : ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? ORDER BY updated_at DESC LIMIT 20").bind(uid).all()).results) || [];
-    return { count: rows.length, clients: rows.map(function(c) { let f = null; if (c.source === "fub") { try { f = c.fub_json ? JSON.parse(c.fub_json) : null; } catch (e) { f = null; } } return { id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, source: c.source || "nrg agent", tags: c.tags || null, from_fub: f ? { stage: f.stage, source: f.source, assigned_to: f.assigned_to, address: f.address, custom: f.custom } : null }; }) };
+      ? ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ?" + arch + " AND (name LIKE ? OR areas LIKE ? OR kind LIKE ? OR stage LIKE ? OR details LIKE ?) ORDER BY updated_at DESC LIMIT 20").bind(uid, "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%").all()).results) || []
+      : ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ?" + arch + " ORDER BY updated_at DESC LIMIT 20").bind(uid).all()).results) || [];
+    return await agTeamFindExtra(env, user, q, { count: rows.length, clients: rows.map(function(c) { let f = null; if (c.source === "fub") { try { f = c.fub_json ? JSON.parse(c.fub_json) : null; } catch (e) { f = null; } } return { id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, source: c.source || "nrg agent", tags: c.tags || null, archived: c.archived_at ? String(c.archived_at).slice(0, 10) : undefined, from_fub: f ? { stage: f.stage, source: f.source, assigned_to: f.assigned_to, address: f.address, custom: f.custom } : null }; }) });
   }
+  if (name === "archive_client") return await agClientArchiveTool(env, user, input, cards); /* b0_team.js, 2026-11-29 */
   if (name === "add_note") {
     const c = input.client_name ? await agFindClient(env, uid, input.client_name) : null;
     await env.DB.prepare("INSERT INTO ag_notes (user_id, client_id, text, created_at) VALUES (?,?,?,?)").bind(uid, c ? c.id : null, agClip(input.text, 4000), now).run();
@@ -2450,28 +2800,56 @@ async function agRunTool(env, user, name, input, cards) {
     await env.DB.prepare("INSERT INTO ag_memory (user_id, text, created_at) VALUES (?,?,?)").bind(uid, agClip(input.text, 500), now).run();
     return { ok: true };
   }
+  if (name === "calendar_event" && typeof agCalTool === "function") return await agCalTool(env, user, input, cards); /* part 5a (b0_google.js) */
   if (name === "draft_message") {
     const channel = agClip(input.channel, 20), to = agClip(input.to, 160), replyTo = agClip(input.reply_to_mail_id, 300), replySms = agClip(input.reply_to_sms_id, 64);
     const isText = channel === "text" || channel === "sms";
     if (channel === "email" && to && agPlaceholderEmail(to)) return { error: to + " " + AG_PLACEHOLDER_NOTE + " Tell the agent this in one line." };
-    const canSend = (channel === "email" && !!user._outlook && (!!replyTo || agEmailOk(to))) || (isText && !!user._sms && (!!replySms || !!agE164(to)));
+    const canSend = (channel === "email" && (replyTo ? !!user._outlook : (!!(user._mailVia || user._outlook) && agEmailOk(to)))) || (isText && !!user._sms && (!!replySms || !!agE164(to))); /* part 4: a new email can go through Gmail; replies need Outlook */
+    let caslOut = null; /* part 1: flag a draft to someone who opted out */
+    if (!replyTo && !replySms && to && typeof agCaslOptedOut === "function") { try { caslOut = await agCaslOptedOut(env, user._tenant || await agTenantFor(env, user), isText ? "sms" : "email", agCaslAddr(isText ? "sms" : "email", to)); } catch (e) { caslOut = null; } }
     let attach = [];
     if (channel === "email" && Array.isArray(input.attach_file_ids) && input.attach_file_ids.length) {
       for (let i = 0; i < input.attach_file_ids.length && i < 5; i++) { const fid = agClip(input.attach_file_ids[i], 200); const known = (user._files || []).filter(function(f) { return f.id === fid; })[0]; attach.push({ id: fid, name: known ? known.name : "file" }); }
     }
-    if (channel === "email" && Array.isArray(input.attach_document_ids) && input.attach_document_ids.length) {
-      for (let i = 0; i < input.attach_document_ids.length && i < 3; i++) { const did = parseInt(input.attach_document_ids[i], 10); const d = did ? await agDocRow(env, user, did) : null; if (d) attach.push({ doc: d.id, name: d.name }); }
+    let body = agClip(input.body, 4000);
+    const docIds = [], tooBig = [], dropped = [];
+    if (channel === "email") {
+      (Array.isArray(input.attach_document_ids) ? input.attach_document_ids : []).forEach(function(x) { const n = parseInt(x, 10); if (n && docIds.indexOf(n) < 0) docIds.push(n); });
+      const linked = agDocLinksIn(body); /* B6: a pasted app link is never sent; the document goes as a file */
+      linked.ids.forEach(function(n) { if (docIds.indexOf(n) < 0) docIds.push(n); });
+      body = linked.text;
+      if (!docIds.length) { const auto = agDocForDraft(cards, agClip(input.subject, 200) + "\n" + body); if (auto) docIds.push(auto); }
+      for (let i = 0; i < docIds.length; i++) { const d = i < 3 ? await agDocRow(env, user, docIds[i]) : null; if (!d) { dropped.push(docIds[i]); continue; } if (d.size > AG_ATTACH_MAX) { tooBig.push(d.name); dropped.push(docIds[i]); continue; } attach.push({ doc: d.id, name: d.name }); }
+      if (tooBig.length) body += "\n\n(" + tooBig.join(", ") + " is too large to attach to an email; ask me for a shorter version.)";
     }
-    cards.push({ type: "draft", channel: isText ? "text" : channel, to: to, subject: agClip(input.subject, 200), body: agClip(input.body, 4000), reply_to: replyTo || null, reply_to_sms: replySms || null, can_send: canSend, attach: attach });
-    return { ok: true, shown_to_agent: true, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
+    cards.push({ type: "draft", channel: isText ? "text" : channel, to: to, subject: agClip(input.subject, 200), body: body, reply_to: replyTo || null, reply_to_sms: replySms || null, can_send: canSend, attach: attach, via: channel === "email" && !replyTo ? (user._mailVia || "outlook") : undefined, casl_opted_out: caslOut ? true : undefined });
+    if (caslOut) return { ok: true, shown_to_agent: true, casl_note: caslOut, reply_rule: "This person has opted out of the agent's " + (isText ? "texts" : "emails") + " (CASL). Say so in one sentence: NRG Agent will only send it if the agent confirms it's only about a deal or showing that person agreed to." };
+    return { ok: true, shown_to_agent: true, attached: attach.map(function(a) { return a.name; }), dropped_document_ids: dropped.length ? dropped : undefined, note: channel === "email" && !attach.length && !tooBig.length ? "nothing attached; pass attach_document_ids if the agent asked to send a document" : undefined, too_large: tooBig.length ? tooBig : undefined, reply_rule: "The draft is on screen as a card" + (canSend ? " with a Send button; say the agent can send it with a tap" : "") + (attach.length ? "; the card shows what is attached" : "") + (tooBig.length ? "; say in one sentence that " + tooBig.join(", ") + " is too large to attach" : "") + ". Reply in one short sentence; do not repeat or quote any of the draft text." };
   }
   if (name === "search_listings") {
     if (user._access && !user._access.mls) return { error: "The MLS® feed isn't part of the " + (user._access.label || "current") + " plan. Moving to NRG Agent Pro at nrgtech.ca/billing adds it; tell the agent that in one line and offer to help another way." };
     if (!user._feed) return { error: "No MLS® feed is connected for this account yet. NRGTech connects it during onboarding." };
-    let r; try { r = await agFeedSearch(env, user._tenant, input, null); } catch (e) { return { error: agClip(String(e && e.message || e), 200) }; }
+    let r; try { r = await agFeedSearch(env, user._tenant, input, null); } catch (e) { return { error: "The MLS® search failed: " + agClip(String(e && e.message || e), 160), reply_rule: "Say the search failed and why in one sentence, with no number." }; }
     if (r.error) return r;
-    cards.push({ type: "listings", title: (input.status === "sold" ? "Sold · " : "") + r.area + (input.type && input.type !== "any" ? " · " + input.type : ""), listings: r.listings, total: r.total, truncated: r.truncated, site: r.site });
-    return { area: r.area, shown: r.listings.length, found: r.total + (r.truncated ? "+" : ""), listings: r.listings.map(function(l) { return { mls: l.mls, address: l.address, area: l.area, price: l.price, beds: l.beds, baths: l.baths, type: l.type, listed: l.listed, dom: l.dom }; }), reply_rule: "The listings are on screen as a card with prices and MLS® numbers. Reply in one or two short sentences (how many, anything notable) without repeating prices or MLS® numbers." };
+    if (r.total === 0 && r.window && r.status !== "active" && r.window.days <= 2) { try { const w = await agFeedSearch(env, user._tenant, Object.assign({}, input, { days: 7, max_results: 1 }), null); if (!w.error) r.wider = { total: w.total, truncated: w.truncated, label: w.window.label }; } catch (e) { /* the zero stands on its own */ } }
+    const what = r.status === "sold" ? "sales" : r.status === "pending" ? "conditional sales" : (r.window ? "new listings" : "listings");
+    /* QA 2026-11-24: a sold card shows the sold price (list price kept as list_price); an empty pending search shows no card at all, since the
+       feed barely carries conditional sales and a "0 · Nothing matched" card would contradict the reply */
+    const cardRows = r.status === "sold" ? r.listings.map(function(l) { return l.sold_price ? Object.assign({}, l, { list_price: l.price, price: l.sold_price }) : l; }) : r.listings;
+    if (!(r.status === "pending" && !r.total)) cards.push({ type: "listings", title: (r.status === "sold" ? "Sold · " : r.status === "pending" ? "Sold conditional · " : r.window ? "New · " : "Active · ") + (r.window ? r.window.label + " · " : "") + r.area + (input.type && input.type !== "any" ? " · " + input.type : ""), listings: cardRows, total: r.total, truncated: r.truncated, site: r.site, status: r.status, window: r.window ? r.window.label : null });
+    agRememberListings(user, r.listings);
+    r.note = r.status === "pending" ? AG_FEED_PENDING_NOTE : r.window && r.status !== "active" ? "counted by " + r.window.basis : null;
+    return { status: r.status, area: r.area, window: r.window, count: r.total, truncated: r.truncated, wider: r.wider || undefined, shown: r.listings.length, note: r.note, listings: r.listings.map(function(l) { return { mls: l.mls, address: l.address, area: l.area, price: l.price, sold_price: l.sold_price, sold: l.sold_date, beds: l.beds, baths: l.baths, type: l.type, listed: l.listed, dom: l.dom }; }), reply_rule: r.status === "pending" ? AG_FEED_PENDING_RULE : agListingsReplyRule(r) };
+  }
+  if (name === "market_summary") { /* Narges 2026-11-29 items 1-3 and 18: one table, Active = whole inventory */
+    if (user._access && !user._access.mls) return { error: "The MLS® feed isn't part of the " + (user._access.label || "current") + " plan. Moving to NRG Agent Pro at nrgtech.ca/billing adds it; tell the agent that in one line and offer to help another way." };
+    if (!user._feed) return { error: "No MLS® feed is connected for this account yet. NRGTech connects it during onboarding." };
+    let m; try { m = await agFeedMarket(env, user._tenant, input, null); } catch (e) { return { error: "The MLS® search failed: " + agClip(String(e && e.message || e), 160), reply_rule: "Say the search failed and why in one sentence, with no number." }; }
+    if (m.error) return m;
+    const v = agFeedMarketView(m, input.type);
+    cards.push(v.card);
+    return v.result;
   }
   if (name === "plan_route") {
     if (!agMapsReady(env)) return { error: "Route planning isn't switched on for the app yet (NRGTech adds the maps key)." };
@@ -2527,10 +2905,21 @@ async function agRunTool(env, user, name, input, cards) {
   }
   if (name === "create_document" || name === "cma_report") {
     const tenant = user._tenant || await agTenantFor(env, user);
-    const r = name === "cma_report" ? await agCmaCreate(env, tenant, user, input) : await agDocCreate(env, tenant, user, input);
+    let r;
+    try { r = name === "cma_report" ? await agCmaCreate(env, tenant, user, input) : await agDocCreate(env, tenant, user, input); }
+    catch (e) { await agLog(env, user.id, name === "cma_report" ? "cma_error" : "document_error", agClip(String(e && e.stack || e), 900)); return { error: (name === "cma_report" ? "The CMA" : "The document") + " couldn't be built this time. Try again in a minute; if it fails again, NRGTech has the details.", reply_rule: "Say that in one sentence; nothing else." }; }
     if (r.error) return r;
-    cards.push({ type: "document", doc: r.doc, stats: r.stats || null });
-    return Object.assign({ ok: true, document_id: r.doc.id, title: r.doc.title, format: r.doc.format, size_kb: Math.round(r.doc.size / 1024) }, r.stats ? { comparables: r.comps, actives: r.actives, suggested_range: [r.stats.range_low, r.stats.range_high], median_sold: r.stats.median, avg_dom: r.stats.avg_dom } : {}, { reply_rule: "The document is on screen as a card with Open and Download buttons; the agent can also say 'email it to <name>' and you attach it with draft_message attach_document_ids. Reply in one or two short sentences; don't repeat its contents or numbers." });
+    cards.push({ type: "document", doc: r.doc, stats: r.stats || null, comparables: r.comparables || undefined, subject_url: r.subject_url || undefined });
+    return Object.assign({ ok: true, document_id: r.doc.id, title: r.doc.title, format: r.doc.format, size_kb: Math.round(r.doc.size / 1024) }, r.stats ? { comparables: r.comps, actives: r.actives, suggested_range: r.stats.range_low ? [r.stats.range_low, r.stats.range_high] : null, median_sold: r.stats.median, avg_dom: r.stats.avg_dom, selection: r.selection, comps_used: r.comps_used, truncated_note: r.truncated_note, actives_checked: r.actives_checked } : {}, r.listings_used ? { listings_used: r.listings_used, not_found: r.unresolved && r.unresolved.length ? r.unresolved : undefined } : {}, { reply_rule: r.selection ? AG_CMA_REPLY_RULE : "The document is on screen as a card with Open and Download buttons; the agent can also say 'email it to <name>' and you attach it with draft_message attach_document_ids. Reply in one or two short sentences; don't repeat its contents or numbers." });
+  }
+  if (name === "cma_revise") {
+    const tenant = user._tenant || await agTenantFor(env, user);
+    let r;
+    try { r = await agCmaRevise(env, tenant, user, input); }
+    catch (e) { await agLog(env, user.id, "cma_error", "revise: " + agClip(String(e && e.stack || e), 900)); return { error: "The CMA couldn't be revised this time; nothing was changed. Try again in a minute; if it fails again, NRGTech has the details.", reply_rule: "Say that in one sentence; nothing else." }; }
+    if (r.error) return { error: r.error, reply_rule: "Nothing was changed. Say why in one or two plain sentences, using the error's own reason." };
+    if (r.doc) cards.push({ type: "document", doc: r.doc, stats: r.stats || null, comparables: r.comparables || undefined, subject_url: r.subject_url || undefined, revised: r.unchanged ? null : r.changes_text });
+    return agCmaReviseToolResult(r);
   }
   if (name === "list_documents") {
     const c = input.client_name ? await agFindClient(env, uid, input.client_name) : null;
@@ -2555,10 +2944,10 @@ function agSystemPrompt(user, memory, local, env) {
   const outlook = !!user._outlook, feed = !!user._feed;
   return "You are NRG Agent, the AI personal assistant of a Canadian real estate professional, made by NRGTech. You work for " + (user.name || "the agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ".\n" +
     "Each of the agent's messages starts with an app note saying when it was sent; the latest one is now. Resolve relative dates (tomorrow, Friday, next week) to YYYY-MM-DD yourself, and double-check the weekday.\n\n" +
-    "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act.\n" +
+    "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act. " + AG_DEAL_RULE + "\n" +
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself.\n\n" +
     "WHAT RUNS ON ITS OWN: a morning brief at the time set in More (default 7:30), an evening wrap at 9 pm, and a push reminder for every to-do that has a time, when notifications are on. You don't need a to-do to remind yourself to send those.\n" +
-    (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. Show the MLS® number from the card; never invent listings or prices.\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
+    (feed ? "MLS® FEED IS CONNECTED: search_listings searches live listings (areas: " + (user._feedAreas || "the agent's market") + "; types house/detached/semi/townhouse/condo/land). Every morning, new listings that fit each buyer client's saved areas and budget are matched for them. " + AG_RULE_COUNTS + "\n" : "NO MLS® FEED YET: you can't search listings; say so in one sentence when asked and offer a to-do.\n") +
     (agMapsReady(env) ? "ROUTES: plan_route gives drive times and the best order for showings; use it whenever they mention several addresses to visit or ask how long a drive is.\n" : "") +
     "OCCASIONS: for any birthday or anniversary question (this week, this month, who to send a card to) call upcoming_occasions; the dates come from the agent's CRM. When it returns none, say so plainly instead of guessing.\n" +
     (user._mc ? "MAILCHIMP IS CONNECTED (read-only): clients tagged Newsletter are on the agent's Mailchimp audience; their CASL consent comes from that opt-in or unsubscribe.\n" : "") +
@@ -2569,9 +2958,12 @@ function agSystemPrompt(user, memory, local, env) {
     (outlook ? "OUTLOOK IS CONNECTED (" + (user._outlookAccount || "their mailbox") + "): new inbox mail is triaged for them every few minutes; check_inbox shows it, list_events shows their calendar" + (user._drive ? ", find_files searches their OneDrive and draft_message can attach those files" : "") + ". Email drafts you write with draft_message get a Send button; the agent sends with a tap and you never send anything yourself. Still no texts or WhatsApp yet: say so in one sentence when asked and draft or make a to-do instead.\n\n"
       : "WHAT YOU CAN'T DO YET: you can't send emails, texts or WhatsApp messages, or read their inbox or calendar. Outlook can be connected under More. When asked, say it's coming soon in one sentence and do the most useful thing now: draft the message for them to send, or create a to-do. Never claim you sent, booked or looked up something you didn't.\n\n") +
     "CANADIAN RULES: respect CASL (no promotional messages without consent; record consent when mentioned), PIPEDA privacy, provincial real estate rules (RECO and TRESA in Ontario) and FINTRAC duties. Never give legal, tax or mortgage advice; explain and suggest the client's lawyer, accountant or lender. Use Canadian spelling and CAD.\n\n" +
-    "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + (agSigGet(user).mode !== "unset" && agSigGet(user).mode !== "none" ? " Their email signature block (title, brokerage, phone, logo) is added automatically to every email sent from NRG Agent, so never write contact details, a title or the brokerage under the name." : "") + " Never invent names. No hype and no exclamation marks unless the agent writes that way." +
+    "WRITING DRAFTS: write in the agent's voice: warm, professional, short. " + (agFirstName(user) ? "Sign off as " + agFirstName(user) + "." : "The agent's name isn't known yet, so end without a name.") + (agSigGet(user).mode !== "unset" && agSigGet(user).mode !== "none" ? " Their email signature block (title, brokerage, phone, logo) is added automatically to every email sent from NRG Agent, so never write contact details, a title or the brokerage under the name." : "") + " Never invent names. No hype and no exclamation marks unless the agent writes that way. The sender identification and unsubscribe line (CASL) is added automatically when it is sent, to new emails and texts; never write one into a draft." + (user._mailVia === "gmail" ? " New emails go out from the agent's Gmail; replies to inbox emails need Outlook." : "") +
+    "\n\nCALENDAR: calendar_event proposes an event for the agent's own Outlook or Google calendar as a card; it is added only when they tap Add (no one is invited). Use it when they ask to put a showing, meeting or call in their calendar." +
     "\n\nFILES THE AGENT ALREADY HAS: find_files searches their document library (guides, forms, checklists they uploaded" + (user._libRemote ? ", and the " + user._libRemote + " on their website" : "") + ")" + (user._drive ? " and their OneDrive" : "") + ". When they ask to send a named file (the buyer guide, the seller checklist, a form), call find_files with the words they used, then draft_message with attach_file_ids. Never say a file isn't available before searching; never invent one." +
-    "\n\nDOCUMENTS: create_document writes and builds branded files (PDF, Word, PowerPoint, HTML): reports, letters, guides, presentations, checklists, proposals, newsletters, feature sheets. Give it everything the agent said as the brief; ask at most one clarifying question first and only when the request is too vague to write. " + (feed ? "cma_report builds a comparative market analysis PDF for an address from live sold and active comparables in the MLS\u00ae feed (ask for the address; beds, type and area sharpen it). " : "Without an MLS\u00ae feed, cma_report can't run: offer a document from figures the agent supplies instead. ") + "Documents show as cards with Open and Download; to send one, draft_message with attach_document_ids (ids from the card or list_documents). Never claim a document exists before the tool returns." +
+    "\n\nDOCUMENTS: create_document writes and builds branded files (PDF, Word, PowerPoint, HTML): reports, letters, guides, presentations, checklists, proposals, newsletters, feature sheets. Give it everything the agent said as the brief; ask at most one clarifying question first and only when the request is too vague to write. " + (feed ? "cma_report builds a comparative market analysis PDF for an address from live sold and active comparables in the MLS\u00ae feed (ask for the address; beds, type and area sharpen it). To change a CMA they already have (drop or add a comparable, radius, sold window, their own price range, subject facts, reword the summary or notes) call cma_revise with the document id from its card: it makes a new version and keeps the old one. " : "Without an MLS\u00ae feed, cma_report can't run: offer a document from figures the agent supplies instead. ") + "Documents show as cards with Open and Download; to send one, draft_message with attach_document_ids (ids from the card or list_documents). Never claim a document exists before the tool returns. " + AG_RULE_DOCS +
+    "\n\nDEALS: save_deal records a transaction as the agent dictates it (property, parties, price, deposit, HST, irrevocable and completion dates, conditions, chattels and exclusions, listing or representation term, status); update it as facts arrive, matched by the exact address or the deal_id from find_deals, never asking the agent for ids; when the tool returns candidates, call it again with the right deal_id. find_deals looks deals up by client, address, party or status. Every deal lives under Clients → Deals with a Fill in the rest page; when facts are missing, ask for them in groups of 2 to 3 related items (the tool's ask_next), the blocking group first, never one at a time and never the whole list, and read money, dates and legal names back the way they will print so a slip is caught now. prefill_form maps a saved deal onto one form, aps (Agreement of Purchase and Sale), bra (Buyer Representation Agreement) or listing (Listing Agreement), returns the field values with a MISSING list and builds a branded deal sheet PDF the agent carries into their forms software. The registrant's own facts (RECO number, brokerage legal name, address, phone) live under More → Your profile and on the Fill in the rest page; when they are missing, say so once. You can't fill or send forms yet; when asked, say so in one sentence, offer to save the deal facts with save_deal so the form is ready to fill later, and make a to-do." +
+    "\n\nSHOWINGS AND SELLER REPORTS: ShowingTime emails in Outlook are read on their own and each showing on the agent's listing is logged; two hours after it ends a short feedback note to the showing agent is drafted on Today for the agent's tap (only for listings with seller updates on). list_showings answers showing and feedback questions; record_showing saves a showing or feedback the agent tells you (never invent an email address). set_seller_updates turns feedback notes and the weekly seller report on or off per listing, only when the agent asks; preview_seller_report builds the PDF, send_seller_report_now leaves an email draft with the PDF on Today. Nothing here sends by itself." +
     "\n\nBRANDING: the Brand page (More → Brand and signature) holds the agent's logo, mark, colours, fonts, brand files and email signature" + (user._brand && user._brand.has_kit ? "; a brand kit already exists there" : "") + ". When they want a brand, logo, colours or a brand kit made, collect in ONE message what's missing from: business name, what makes them different (areas, clients, promise), three style words, colour wishes, anything to avoid; then call create_brand_kit (owner only; it takes about a minute and shows a card). To upload a logo or signature, or to change the app icon, point them to the Brand page; you can't upload files yourself." +
     (memory.length ? "\n\nWHAT YOU KNOW ABOUT THIS AGENT:\n" + memory.map(function(m) { return "- " + m; }).join("\n") : "");
 }
@@ -2623,10 +3015,12 @@ async function agChat(request, env, user) {
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; user._drive = agDriveReady(ms); } catch (e) { user._outlook = false; user._drive = false; }
   try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
   try { const gc = await agConnectionGet(env, user._tenant, user, "google"); user._google = !!gc; user._googleAccount = gc ? gc.account : null; } catch (e) { user._google = false; }
+  try { user._mailVia = typeof agMailVia === "function" ? (await agMailVia(env, user._tenant, user)).via : (user._outlook ? "outlook" : null); } catch (e) { user._mailVia = user._outlook ? "outlook" : null; } /* part 4 */
   try { const sc = await agSmsConn(env, user._tenant); user._sms = !!sc; user._smsNumber = sc ? (sc.meta && sc.meta.pretty) || sc.account : null; } catch (e) { user._sms = false; }
   try { user._web = !!(await agConnectionGet(env, user._tenant, { id: null }, "website")); } catch (e) { user._web = false; }
   try { user._mc = !!(await agMcConn(env, user._tenant)); } catch (e) { user._mc = false; }
   try { const fd = await agFeedConn(env, user._tenant); user._feed = !!fd; const pr = fd ? agFeedPreset(fd.meta || {}) : null; user._feedAreas = pr ? pr.areas.map(function(a) { return a.label; }).join(", ") : null; } catch (e) { user._feed = false; }
+  agTurnContext(user, hist);
   const cards = [];
   let result;
   try {
@@ -2634,8 +3028,8 @@ async function agChat(request, env, user) {
     const cfgKey = pick.key, cfg = AG_CHAT_CONFIGS[cfgKey];
     /* routed turns run on the bigger model, which tends to re-verify and add extras; pin it to the request (not stored, so history stays byte-stable) */
     if (body.approval_id) {
-      const ap = await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id WHERE a.id = ? AND a.user_id = ?").bind(Number(body.approval_id), user.id).first();
-      if (ap) messages[messages.length - 1].content += "\n(App note: the agent wants to rework the drafted first reply to " + (ap.client_name || ap.to_addr) + " (" + ap.kind + " to " + ap.to_addr + "). Context: " + agClip(ap.context, 300) + " Current draft" + (ap.subject ? ", subject \"" + ap.subject + "\"" : "") + ": " + agClip(ap.body, 1200) + " Rewrite it as asked with draft_message, channel " + ap.kind + ", to " + ap.to_addr + ".)";
+      const ap = await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id AND c.user_id = a.user_id WHERE a.id = ? AND a.user_id = ?").bind(Number(body.approval_id), user.id).first();
+      if (ap) messages[messages.length - 1].content += "\n(App note: the agent wants to rework the drafted email to " + (ap.client_name || ap.to_addr) + " (" + ap.kind + " to " + ap.to_addr + "). Context: " + agClip(ap.context, 300) + " Current draft" + (ap.subject ? ", subject \"" + ap.subject + "\"" : "") + ": " + agClip(ap.body, ap.ref_kind ? 4000 : 1200) + " Rewrite it as asked with draft_message, channel " + ap.kind + ", to " + ap.to_addr + "." + (ap.ref_kind ? " Keep the subject \"" + ap.subject + "\" exactly, so replies stay in the same thread." : "") + (ap.attach_json ? " It carries document " + (JSON.parse(ap.attach_json)[0] || {}).doc + "; keep it attached with attach_document_ids." : "") + ")";
     }
     if (body.sms_id && user._sms) {
       const sm = await env.DB.prepare("SELECT s.*, c.name AS client_name FROM ag_sms s LEFT JOIN ag_clients c ON c.id = s.client_id WHERE s.id = ? AND s.user_id = ?").bind(agClip(body.sms_id, 64), user.id).first();
@@ -2657,6 +3051,7 @@ async function agChat(request, env, user) {
     return agJson({ ok: false, error: "I couldn't finish that just now. Please try again in a moment." }, 502);
   }
   const reply = agClip(String(result.text || "").replace(/^\s*[(\[](?:App note|Actions (?:taken|done))[^)\]]*[)\]]\s*$/gim, "").trim() || "Done.", 6000);
+  if (body.approval_id) cards.forEach(function(c) { if (c && c.type === "draft") c.replaces_approval_id = Number(body.approval_id); }); /* rework: the card knows which approval it replaces (b0_showings.js agShowReworkCheck / agShowReworkSent) */
   await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", reply, cards.length ? JSON.stringify(cards) : null, agNow()).run();
   /* the action log goes back to the model on later turns, so it knows what it already did (prevents duplicate to-dos) */
   const usage = Object.assign({ config: result.cfgKey, model: result.model, routed: result.routed || null, rounds: result.rounds || null, tools: (result.toolCalls || []).map(function(t) { return t.name; }) }, result.usage || {});
@@ -2705,13 +3100,39 @@ function agActionLog(cardsJson) {
     if (c.type === "texts") return "listed " + c.texts.length + " text messages";
     if (c.type === "files") return "found " + c.files.length + " OneDrive files for \"" + c.query + "\"";
     if (c.type === "route") return "planned a route of " + c.stops.length + " stops, " + c.total_minutes + " minutes driving (card on screen)";
-    if (c.type === "listings") return "showed " + c.listings.length + " listings (" + c.title + ")";
+    if (c.type === "listings") return "showed " + c.listings.length + (c.total != null && c.total !== c.listings.length ? " of " + c.total + (c.truncated ? "+" : "") : "") + " listings (" + c.title + ")" + (c.listings.length ? ": " + c.listings.slice(0, 20).map(function(l) { return [l.mls ? "MLS® " + l.mls : null, l.address || "?", l.sold_price ? "sold $" + l.sold_price : l.price ? "$" + l.price : null, l.beds != null ? l.beds + " bd" : null, l.baths != null ? l.baths + " ba" : null, l.type].filter(Boolean).join(" "); }).join("; ") : "");
+    if (c.type === "document" && c.doc) return "built document #" + c.doc.id + " \"" + c.doc.title + "\" (" + c.doc.format + ", on screen with Open and Download; to email it use draft_message attach_document_ids [" + c.doc.id + "])";
+    if (c.type === "documents") return "listed " + (c.documents || []).length + " documents (" + (c.documents || []).slice(0, 5).map(function(d) { return "#" + d.id + " " + d.title; }).join("; ") + ")";
+    if (c.type === "deal") return c.form_type ? "prepared the " + (c.form_title || c.form_type) + " checklist for deal #" + c.deal.id + " " + c.deal.address + (c.doc ? " with deal sheet document #" + c.doc.id : "") + " (" + (c.form_missing || []).length + " blank: " + (c.form_missing || []).join("; ") + "); nothing was filled, sent or signed" : (c.updated ? "updated" : "saved") + " deal #" + c.deal.id + " " + c.deal.address + " (" + c.deal.kind + ", " + c.deal.status + ", " + c.deal.facts_filled + " of " + c.deal.facts_total + " facts; missing: " + (c.deal.missing || []).join("; ") + ")";
+    if (c.type === "deals") return "listed " + c.deals.length + " deals (" + c.title + ")";
     if (c.type === "events") return "listed " + c.events.length + " calendar appointments for " + c.date;
     if (c.type === "calc") return "ran the " + c.title + " calculation and showed its card (do not run it again unless the inputs change)";
     if (c.type === "tasks") return "listed " + c.tasks.length + " to-dos";
     return null;
   }).filter(Boolean);
   return acts.length ? "(App note: in your previous reply you " + acts.join("; ") + ".)" : "";
+}
+
+/* Turn context (2026-11-24, B3): the listings already on screen in this conversation, newest first, from the stored cards (the listings
+   card keeps every fact the agent saw); create_document gets them. */
+const AG_TURN_LISTINGS_MAX = 40;
+function agRememberListings(user, list) {
+  const seen = {}, out = [];
+  (list || []).concat(user._listings || []).forEach(function(l) { const k = l && (l.mls || l.address); if (!k || seen[k]) return; seen[k] = true; out.push(l); });
+  user._listings = out.slice(0, AG_TURN_LISTINGS_MAX);
+  if (list && list.length) user._lastListings = list.slice();
+}
+function agTurnContext(user, hist) {
+  user._listings = []; user._lastListings = null;
+  const cutoff = new Date(Date.now() - 14 * 86400000).toISOString();
+  for (let i = (hist || []).length - 1; i >= 0; i--) {
+    if (hist[i].created_at && hist[i].created_at < cutoff) break;
+    let cards = []; try { cards = hist[i].cards_json ? JSON.parse(hist[i].cards_json) : []; } catch (e) { cards = []; }
+    cards.forEach(function(c) {
+      if (c && c.type === "listings" && Array.isArray(c.listings) && c.listings.length && !user._lastListings) user._lastListings = c.listings.slice();
+      if (c && c.type === "listings" && Array.isArray(c.listings) && (user._listings || []).length < AG_TURN_LISTINGS_MAX) { const seen = {}; user._listings.forEach(function(l) { seen[l.mls || l.address] = true; }); c.listings.forEach(function(l) { const k = l && (l.mls || l.address); if (k && !seen[k] && user._listings.length < AG_TURN_LISTINGS_MAX) { seen[k] = true; user._listings.push(l); } }); }
+    });
+  }
 }
 
 async function agHistory(env, user) {
@@ -2727,8 +3148,8 @@ async function agTodayData(env, user, local) {
   const today = await q(base + "AND t.due_date = ? ORDER BY CASE WHEN t.due_time IS NULL THEN 1 ELSE 0 END, t.due_time", [user.id, local.date]);
   const upcoming = await q(base + "AND t.due_date > ? AND t.due_date <= ? ORDER BY t.due_date, t.due_time LIMIT 20", [user.id, local.date, agAddDays(local.date, 7)]);
   const undated = await q(base + "AND t.due_date IS NULL ORDER BY t.id DESC LIMIT 20", [user.id]);
-  const stale = await q("SELECT id, name, kind, stage, last_contact_at, created_at FROM ag_clients WHERE user_id = ? AND (stage IS NULL OR stage NOT IN ('closed')) AND kind != 'past client' AND COALESCE(last_contact_at, created_at) < ? ORDER BY COALESCE(last_contact_at, created_at) LIMIT 8", [user.id, new Date(Date.now() - 10 * 86400 * 1000).toISOString()]);
-  const counts = (await q("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ?", [user.id]))[0] || { c: 0 };
+  const stale = await q("SELECT id, name, kind, stage, last_contact_at, created_at FROM ag_clients WHERE user_id = ? AND archived_at IS NULL AND (stage IS NULL OR stage NOT IN ('closed')) AND kind != 'past client' AND COALESCE(last_contact_at, created_at) < ? ORDER BY COALESCE(last_contact_at, created_at) LIMIT 8", [user.id, new Date(Date.now() - 10 * 86400 * 1000).toISOString()]);
+  const counts = (await q("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND archived_at IS NULL", [user.id]))[0] || { c: 0 };
   let events = [], inbox = [], texts = [], approvals = [], outlook = false, google = false, sms = false, calendarError = null;
   try {
     const tenant = await agTenantFor(env, user);
@@ -2751,28 +3172,29 @@ async function agTodayData(env, user, local) {
   if (events.length) parts.push(events.length + " appointment" + (events.length === 1 ? "" : "s"));
   if (inbox.length) parts.push(inbox.length + " email" + (inbox.length === 1 ? "" : "s") + " to look at");
   if (texts.length) parts.push(texts.length + " text" + (texts.length === 1 ? "" : "s") + " to answer");
+  let assigned = []; try { assigned = await agTodayAssigned(env, user); } catch (e) { assigned = []; } /* hand-over (b0_team.js) */
+  if (assigned.length) parts.unshift(assigned.length + " client" + (assigned.length === 1 ? "" : "s") + " handed to you");
   if (approvals.length) parts.push(approvals.length + " repl" + (approvals.length === 1 ? "y" : "ies") + " waiting for your tap");
   const map = function(t) { return agTaskCard(t, t.client); };
-  return { ok: true, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
+  return { ok: true, assigned: assigned, date: local.date, weekday: local.weekday, greeting: greet, summary: parts.length ? parts.join(", ") + "." : "Nothing due today. Tell me what's on your plate and I'll keep track of it.",
     overdue: overdue.map(map), today: today.map(map), upcoming: upcoming.map(map), undated: undated.map(map), followups: stale, client_count: counts.c,
-    outlook: outlook, google: google, calendar: outlook || google, events: events, calendar_error: calendarError, inbox: inbox, sms: sms, texts: texts, approvals: approvals };
+    outlook: outlook, google: google, calendar: outlook || google, events: events, calendar_error: calendarError, inbox: inbox, sms: sms, texts: texts, approvals: approvals, showings: await (async function() { if (typeof agShowTodayData !== "function") return null; try { return await agShowTodayData(env, user, local); } catch (e) { return null; } })() };
 }
 
-async function agClients(env, user, url) {
-  const q = agClip(url.searchParams.get("q"), 80);
-  const st = q ? env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (name LIKE ? OR areas LIKE ? OR kind LIKE ?) ORDER BY updated_at DESC LIMIT 200").bind(user.id, "%" + q + "%", "%" + q + "%", "%" + q + "%")
-    : env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? ORDER BY updated_at DESC LIMIT 200").bind(user.id);
-  return agJson({ ok: true, clients: ((await st.all()).results) || [] });
-}
+async function agClients(env, user, url) { return agClientsScoped(env, user, url); } /* ?scope=mine|team (b0_team.js, 2026-11-24) */
 async function agClientDetail(env, user, id) {
-  const c = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  let c = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ? AND user_id = ?").bind(id, user.id).first(), holder = user;
+  if (!c) { const t = await agTeamClientFor(env, user, id); if (t) { c = t.client; holder = t.holder; } } /* the owner reading a teammate's client (2026-11-24) */
   if (!c) return agJson({ ok: false, error: "Not found." }, 404);
-  const notes = ((await env.DB.prepare("SELECT text, created_at FROM ag_notes WHERE user_id = ? AND client_id = ? ORDER BY id DESC LIMIT 50").bind(user.id, id).all()).results) || [];
-  const tasks = ((await env.DB.prepare("SELECT * FROM ag_tasks WHERE user_id = ? AND client_id = ? ORDER BY status, due_date LIMIT 50").bind(user.id, id).all()).results) || [];
+  const notes = ((await env.DB.prepare("SELECT text, created_at FROM ag_notes WHERE user_id = ? AND client_id = ? ORDER BY id DESC LIMIT 50").bind(holder.id, id).all()).results) || [];
+  const tasks = ((await env.DB.prepare("SELECT * FROM ag_tasks WHERE user_id = ? AND client_id = ? ORDER BY status, due_date LIMIT 50").bind(holder.id, id).all()).results) || [];
   let fub = null;
   if (c.source === "fub") { try { fub = c.fub_json ? JSON.parse(c.fub_json) : {}; } catch (e) { fub = {}; } try { const fc = await agFubConn(env, await agTenantFor(env, user)); if (fc && fc.meta && fc.meta.domain && c.fub_id) fub.link = "https://" + fc.meta.domain + ".followupboss.com/2/people/view/" + c.fub_id; } catch (e) { /* no link */ } }
   delete c.fub_json;
-  return agJson({ ok: true, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }), fub: fub, documents: await agDocList(env, user, id, null) });
+  const dctx = agDealCtx(user, await agTenantFor(env, user)), dlocal = agLocalParts();
+  const deals = agDealSort(await agDealsForClient(env, user, id), dlocal).map(function(d) { return agDealPublic(d, dctx, dlocal); });
+  const team = await agClientTeamInfo(env, user, holder, c);
+  return agJson({ ok: true, team: team, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }), fub: fub, documents: await agDocList(env, user, id, null), deals: deals });
 }
 async function agTaskAction(request, env, user, id) {
   let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
@@ -2789,19 +3211,32 @@ const AG_MANIFEST = { name: "NRG Agent", short_name: "NRG Agent", description: "
   icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png" }, { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 function agServiceWorker() {
   var self = globalThis;
-  var SHELL = "nrg-agent-shell-v2";
+  var SHELL = "nrg-agent-shell-v3";
   self.addEventListener("install", function(e) { e.waitUntil(self.caches.open(SHELL).then(function(c) { return c.addAll(["/", "/app.js", "/manifest.webmanifest", "/icon-192.png"]); })); self.skipWaiting(); });
   self.addEventListener("activate", function(e) { e.waitUntil(self.caches.keys().then(function(keys) { return Promise.all(keys.filter(function(k) { return k !== SHELL; }).map(function(k) { return self.caches.delete(k); })); })); self.clients.claim(); });
   self.addEventListener("fetch", function(e) {
     var url = new URL(e.request.url);
     if (e.request.method !== "GET" || url.pathname.indexOf("/api/") === 0) return;
-    e.respondWith(fetch(e.request).then(function(r) { var copy = r.clone(); self.caches.open(SHELL).then(function(c) { c.put(e.request, copy); }); return r; }).catch(function() { return self.caches.match(e.request).then(function(m) { return m || self.caches.match("/"); }); }));
+    /* B9: /app.js is fetched past the HTTP cache so an open window never keeps an old build; the cached copy is the offline fallback only */
+    e.respondWith((url.pathname === "/app.js" ? fetch(url.href, { cache: "no-store", credentials: "same-origin" }) : fetch(e.request)).then(function(r) { var copy = r.clone(); self.caches.open(SHELL).then(function(c) { c.put(e.request, copy); }); return r; }).catch(function() { return self.caches.match(e.request).then(function(m) { return m || self.caches.match("/"); }); }));
   });
   self.addEventListener("push", function(e) {
     var d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: "NRG Agent", body: e.data ? e.data.text() : "" }; }
-    e.waitUntil(self.registration.showNotification(d.title || "NRG Agent", { body: d.body || "", icon: d.icon || "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" } }));
+    /* B9: show the notification (iOS requires it), then tell any open app window to refresh quietly */
+    e.waitUntil(self.registration.showNotification(d.title || "NRG Agent", { body: d.body || "", icon: d.icon || "/icon-192.png", badge: "/icon-192.png", data: { url: d.url || "/" } })
+      .then(function() { return self.clients.matchAll({ type: "window", includeUncontrolled: true }); })
+      .then(function(list) { list.forEach(function(c) { c.postMessage({ type: "nrg:push", url: d.url || "/", tag: d.tag || null }); }); }));
   });
-  self.addEventListener("notificationclick", function(e) { e.notification.close(); e.waitUntil(self.clients.openWindow((e.notification.data && e.notification.data.url) || "/")); });
+  self.addEventListener("notificationclick", function(e) {
+    e.notification.close();
+    var url = (e.notification.data && e.notification.data.url) || "/";
+    /* B9: an open app window is focused and told where to go; a second window opens only when none exists */
+    e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(list) {
+      var w = list.filter(function(c) { return new URL(c.url).origin === self.location.origin; })[0];
+      if (w) return w.focus().then(function(f) { (f || w).postMessage({ type: "nrg:open", url: url }); });
+      return self.clients.openWindow(url);
+    }));
+  });
   self.addEventListener("pushsubscriptionchange", function(e) {
     var key = e.oldSubscription && e.oldSubscription.options && e.oldSubscription.options.applicationServerKey;
     if (!key) return;
@@ -2818,7 +3253,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/manifest.webmanifest") return new Response(JSON.stringify(await agManifestFor(env, parseInt(url.searchParams.get("t") || "0", 10) || 0)), { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=600" } });
   if (path.indexOf("/brand/") === 0 && request.method === "GET") return (await agBrandServe(env, path)) || Response.redirect(url.origin + "/", 302);
   if (path === "/sw.js") return new Response("(" + agServiceWorker.toString() + ")();", { headers: { "content-type": "application/javascript; charset=UTF-8", "cache-control": "no-cache" } });
-  if (path === "/app.js") return new Response("(" + agentAppClient.toString() + ")();", { headers: { "content-type": "application/javascript; charset=UTF-8", "cache-control": "no-cache" } });
+  if (path === "/app.js") return new Response("var AG_APP_BUILD = " + JSON.stringify(AG_BUILD) + ";\n(" + agentAppClient.toString() + ")();", { headers: { "content-type": "application/javascript; charset=UTF-8", "cache-control": "no-cache" } });
   if (path === "/icon-192.png") return agPng(AG_ICON_192_B64);
   if (path === "/icon-512.png") return agPng(AG_ICON_512_B64);
   if (path === "/apple-touch-icon.png" || path === "/icon-180.png") return agPng(AG_ICON_180_B64);
@@ -2832,9 +3267,12 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/health" && request.method === "GET") return agHealth(env);
   if (path === "/api/auth/start" && request.method === "POST") return agAuthStart(request, env);
   if (path === "/api/auth/verify" && request.method === "POST") return agAuthVerify(request, env);
+  if (path === "/api/showings/unsubscribe" && (request.method === "GET" || request.method === "POST") && typeof agShowUnsubscribe === "function") return agShowUnsubscribe(request, env, url); /* seller report unsubscribe: GET shows a confirm page with a button (link scanners never unsubscribe anyone), POST turns that listing's report off, nothing else */
+  if (path === "/api/casl/unsubscribe" && (request.method === "GET" || request.method === "POST") && typeof agCaslUnsubscribe === "function") return agCaslUnsubscribe(request, env, url); /* part 1: public, signed link; GET = confirm page, POST = opt out */
   const user = await agSessionUser(request, env);
   if (path === "/api/sms/twilio" && request.method === "POST") return agSmsInbound(request, env, url);
   if (path === "/api/leads/in" && request.method === "POST") return agLeadInbound(request, env);
+  if (path === "/api/leads/documents" || path.indexOf("/api/leads/documents/") === 0) return agDocsBridge(request, env, url, path); /* B5 (2026-11-24): the tenant's documents for its website admin, lead-key auth */
   const cb = path.match(/^\/api\/connect\/([a-z]+)\/callback$/);
   if (cb && request.method === "GET") return agConnectCallback(env, user, url, cb[1]);
   if (path === "/api/me") return user ? agJson({ ok: true, user: agPublicUser(user, await agTenantFor(env, user)), access: agAccessPublic(await agAccessFor(env, user, url.searchParams.get("recheck") === "1")) }) : agJson({ ok: false, signed_in: false }, 401);
@@ -2853,10 +3291,13 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   if (path === "/api/brand" || path.indexOf("/api/brand/") === 0 || path === "/api/signature" || path.indexOf("/api/signature/") === 0) return agBrandApi(request, env, user, path, url);
   if (path === "/api/documents" || path.indexOf("/api/documents/") === 0) { user._access = access; return agDocsApi(request, env, user, path, url); }
+  if (path === "/api/deals" || path.indexOf("/api/deals/") === 0) return agDealsApi(request, env, user, path, url); /* deals + forms, Phase 1 (2026-11-20) */
+  if ((path === "/api/showings" || path.indexOf("/api/showings/") === 0) && typeof agShowingsApi === "function") return agShowingsApi(request, env, user, path, url); /* seller automations (b0_showings.js) */
   if (path === "/api/library" || path.indexOf("/api/library/") === 0) { try { const ms = await agConnectionGet(env, await agTenantFor(env, user), user, "microsoft"); user._drive = agDriveReady(ms); } catch (e) { user._drive = false; } return agLibraryApi(request, env, user, path, url); }
   const cs = path.match(/^\/api\/connect\/([a-z]+)$/);
   if (cs && request.method === "GET") return agConnectStart(env, user, url, cs[1]);
   if (path === "/api/mail" || path.indexOf("/api/mail/") === 0) return agMailApi(request, env, user, path);
+  if ((path === "/api/calendar/events" || path.indexOf("/api/calendar/events/") === 0) && typeof agCalendarApi === "function") return agCalendarApi(request, env, user, path); /* part 5a */
   if (path === "/api/sms" || path.indexOf("/api/sms/") === 0) return agSmsApi(request, env, user, path);
   if (path === "/api/approvals" || path.indexOf("/api/approvals/") === 0) return agApprovalsApi(request, env, user, path);
   if (path === "/api/fub/sync" && request.method === "POST") {
@@ -2869,6 +3310,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     if (AG_BRIEF_TIMES.indexOf(b.brief_time) >= 0) cur.brief_time = b.brief_time;
     if (typeof b.autopilot_after_hours === "boolean") cur.autopilot_after_hours = b.autopilot_after_hours;
     if (typeof b.evening_wrap === "boolean") cur.evening_wrap = b.evening_wrap;
+    if (b.mail_via === "gmail" || b.mail_via === "outlook") cur.mail_via = b.mail_via;
     await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
     return agJson({ ok: true, settings: cur });
   }
@@ -2881,12 +3323,16 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/cron/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") {
     let cb = {}; try { cb = await request.clone().json(); } catch (e) { cb = {}; }
     if (cb.purge === true) { await env.DB.prepare("DELETE FROM ag_jobs WHERE name = 'purge'").run(); return agJson(Object.assign({ ok: true }, await agJobPurge(env))); }
-    return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true })));
+    return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true, showings_now: typeof cb.showings_now === "string" ? cb.showings_now.slice(0, 40) : null })));
   }
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user);
   if (path === "/api/clients") return agClients(env, user, url);
+  if (path === "/api/clients/new" && request.method === "POST") return agClientCreate(request, env, user); /* Clients → New (b0_team.js) */
+  const asg = path.match(/^\/api\/clients\/(\d+)\/assign$/);
+  if (asg && request.method === "POST") { let ab = {}; try { ab = await request.json(); } catch (e) { ab = {}; } const ar = await agClientAssign(env, user, parseInt(asg[1], 10), ab.user_id); return agJson(ar.body, ar.status); }
+  const carch = await agClientArchiveApi(request, env, user, path); if (carch) return carch; /* archive / unarchive / delete (b0_team.js, 2026-11-29) */
   const cm = path.match(/^\/api\/clients\/(\d+)$/);
   if (cm) return agClientDetail(env, user, parseInt(cm[1], 10));
   const tm = path.match(/^\/api\/tasks\/(\d+)$/);
@@ -2895,6 +3341,10 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
     const newName = agClip(b.name, 120) || user.name;
     await env.DB.prepare("UPDATE ag_users SET name = ?, brokerage = ? WHERE id = ?").bind(newName, agClip(b.brokerage, 160) || null, user.id).run();
+    /* registrant + brokerage facts for forms (2026-11-20): only the keys sent change */
+    const facts = {}; ["reco_number", "brokerage_legal", "brokerage_address", "brokerage_phone"].forEach(function(k) { if (b[k] !== undefined) facts[k] = agClip(b[k], k === "brokerage_address" ? 300 : 120) || null; });
+    const fk = Object.keys(facts);
+    if (fk.length) { const st = env.DB.prepare("UPDATE ag_users SET " + fk.map(function(k) { return k + " = ?"; }).join(", ") + " WHERE id = ?"); await st.bind.apply(st, fk.map(function(k) { return facts[k]; }).concat([user.id])).run(); }
     /* a self-serve tenant is named after its owner until they give it a name of its own */
     if (newName) await env.DB.prepare("UPDATE ag_tenants SET name = ?, updated_at = ? WHERE owner_user_id = ? AND id = ? AND id <> 1 AND (name = ? OR name = ?)").bind(newName, agNow(), user.id, user.tenant_id || 0, user.email, user.name || "").run();
     return agJson({ ok: true });

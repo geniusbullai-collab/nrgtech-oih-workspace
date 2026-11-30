@@ -4,22 +4,39 @@
 // VOW auto-archive, admin + site icons, sitemap/robots/canonical, Calendly links, print short links.
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert');
 const WORKER = process.argv[2] || path.join(__dirname, '..', 'worker.js');
-const OK = path.join(__dirname, 'SMOKE_OK');
+// SMOKE_OK vouches for the real worker.js only; a run against another file (e.g. a patched copy) writes
+// SMOKE_OK.other instead, so it can never look like a pass for the file deploy.sh uploads.
+const OK = path.join(__dirname, path.resolve(WORKER) === path.resolve(__dirname, '..', 'worker.js') ? 'SMOKE_OK' : 'SMOKE_OK.other');
 try { fs.unlinkSync(OK); } catch (e) {}
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, finished = false;
+// A check that awaits a promise which never settles lets Node drain its event loop and exit 0 mid-run, with no
+// summary and no SMOKE_OK. Make that a loud failure instead of a silent exit 0.
+process.on('exit', () => { if (!finished) { console.log('\nSMOKE DID NOT FINISH: a check never settled (after ' + pass + ' passed, ' + fail + ' failed)'); process.exitCode = 1; } });
 async function check(name, fn) { try { await fn(); pass++; console.log('  PASS  ' + name); } catch (e) { fail++; console.log('  FAIL  ' + name + ' :: ' + (e && e.message)); } }
 const EXPOSE = ['simplifyListingFields', 'MY_LISTINGS', 'listingFacts', 'staticFeaturedListings', 'renderListingsPage', 'renderListingDetailPage', 'renderHomePage','renderAboutPage','renderNargesPage','renderSearchPage','renderHomeEvaluationPage','renderMortgageCalculatorPage','renderNetProceedsCalculatorPage','renderPreApprovalEstimatorPage','renderChatPage','renderServicesPage','renderConsultationPage','renderPrivacyPolicyPage','renderFAQPage','renderResourceHubPage','renderResourceDetailPage','renderCommunityDetailPage','renderTestimonialsPage','renderBlogPage','renderContactPage','renderSubscribePage','renderVowAccessPage','renderAdminLoginPage','renderAdminResetPage','renderAdminDashboardPage','getSharedChrome','FALLBACK_CHROME',
   'INQUIRY_STATUS_META','INQUIRY_STATUS_FLOWS','nextAutoInquiryStatus','inquiryStatusNeedsAction','inquiryArrivesArchived','testInquiryReasons',
   'ADMIN_APP_ICONS','adminIconResponse','adminManifestResponse','SITE_ICONS','siteIconResponse','siteManifestResponse','withoutScrapedSiteIcons',
   'sitemapResponse','robotsResponse','SUBSCRIBER_CONSENT_METHODS','handleAdminAddSubscriber','unsubscribeToken','unsubscribeLink','unsubscribeTokenValid','handleUnsubscribe','brandedEmailShell','sendBulkEmailCore','gbpBuildPost','gbpMapReview','gbpCleanComment','gbpUpdateLocation','HAIPA_TOOLS','fetchGoogleReviews','renderTestimonialsPage','RESOURCE_TOPICS','RESOURCE_DETAIL_PAGES','COMMUNITY_DETAIL_PAGES','OIH_CONSULTATION_URL','printShortLinkTarget','PRINT_SHORT_LINKS','VS_STATUS_META','VS_SCRIPT_TOOL','VS_PERSONA_DEFAULT','vsBuildSystemPrompt','vsBuildUserPrompt','vsAreaFacts','vsCleanBrief','vsCanApprove','vsStatusAfterApprovals','renderBuyersPage','renderBuyersTermsPage','handleBuyersGuideApi','IBP_SHORT_LINKS','ibpShortLinkTarget','ibpGuideDocIds','DOC_LIBRARY','DOCLIB_SEED_HASHES','renderBuyerGuidePage','BUYER_GUIDE_CONTENT','BUYER_GUIDE_PDF_PATH','handleOttawaGuideApi','OTTAWA_GUIDE_CONTENT','OTTAWA_GUIDE_DOC_ID','marketUpdateDefaultRecord','ottawaGuideContentFor','normalizeMarketUpdate','handleAdminMarketUpdate','loadMarketUpdate','RESOURCE_HUB_CONTENT','NEWCOMERS_CONTENT','COMMUNITY_HUB_CONTENT','ADMIN_INBOX_CATEGORIES','SITEMAP_STATIC_PATHS','BUYERS_GUIDE_CONTENT','FIRST_TIME_BUYERS_CONTENT','handlePlan360','renderPlan360Gate','PLAN360_HTML','renderNaigesPage','NAIGES_HUB','robotsResponse','VS_VOICE_TEST_CONFIGS','VS_VOICE_TEST_TEXT','VS_TRIGGER_HASH','vsTtsSettings','VS_HEYGEN_DEFAULTS','vsHeygenSettings','runVideoStudioTick','vsCleanBackground','vsPublishDefaults','VS_YT_SCOPES','runVideoStudioPublishTick','listingCardHtml','renderSoldListingPage','agentSoldRowToFacts','extractListingPagePhotos','normaliseMlsNumber','listingMatchesMls','looksLikeImageUrl','fmtCloseMonth','cachedContacts','fubShapePeople','CONTACT_CACHE_FRESH_MS','buildOccasionDigest','runOccasionDigestTick','getOttawaHour','ottawaDayKey',
   'buildEvaluationUserPrompt','normalizeUpgradesList','normalizeValuationPlan','applyValuationPlanToInputs','valuationPlanIsEmpty','parseJsonObjectLoose','HAIPA_TOOLS','HAIPA_TOOL_SUBREQUESTS','haipaStepLabel','runHaipaTool','VALUATION_SYSTEM_PROMPT','VALUATION_INSTRUCTIONS_SYSTEM_PROMPT','valuationInstructionsUserPrompt','handleAdminValuationRegenerate','handleAdminValuationInterpret','handleAdminValuationVersions','sanitizeHaipaAttachmentRefs','haipaLoadAttachmentBlocks','interpretValuationInstructions','repairTruncatedJson','VALUATION_PLAN_TOOL',
-  'guardKvQuota','isKvQuotaError','KV_QUOTA_FLAG_KEY','touchLiveChatPresence','handleLiveChatPresence','runHealthChecks','appStateGet','LIVE_CHAT_PRESENCE_KEY'];
+  'handleGuideUnlockApi','guideGateValid','guideGateCookieHeader','gatedDownloads','handleAssetDownload','handleBuyerGuidePdf','GUIDE_GATE_JS','GUIDE_GATE_HTML','WP_HOSTED_DOWNLOADS','guardKvQuota','isKvQuotaError','KV_QUOTA_FLAG_KEY','touchLiveChatPresence','handleLiveChatPresence','runHealthChecks','appStateGet','LIVE_CHAT_PRESENCE_KEY',
+  'ibpGoogleAdsConversion','ibpGoogleAdsHead',
+  'handleVowForgot','handleVowResetWithToken','handleVowLogin','renderVowResetPage','vowResetTokenState','vowSafeRedirect','hashPassword','FROM_NARGES','homeEvalWidgetMarkup'];
+// B5 (Documents from NRG Agent) lives in _checks/patch_b5_nrg_docs.py until it ships; these names exist only in a
+// patched copy, so they are exposed when present but never required.
+const EXPOSE_B5 = ['nrgDocsUpstreamAddress', 'handleAdminNrgAgentDocuments', 'handleAdminNrgAgentDocumentFile', 'fetchNrgAgentDocuments', 'oihContactCmaDocuments', 'nrgDocRow', 'NRG_DOCS_ADMIN_JS', 'ADMIN_DASHBOARD_JS', 'nrgDocsCache'];
+// B6 (own report PDFs attached) lives in _checks/patch_b6_cma_attach.py until it ships: exposed when present, never required.
+const EXPOSE_B6 = ['attachOwnReportPdfs', 'ownReportFilesInMessage', 'logOwnReportAttachOutcome', 'handleAdminSendInquiryReply', 'handleHaipaDraftSend', 'OUTLOOK_ATTACHMENT_LIMIT_BYTES', 'generateHomeCmaPdf', 'storeCmaAsset64', 'REPORT_ENCODE_INLINE_MAX_BYTES'];
+// CRON-CPU:BEGIN smoke-expose
+EXPOSE.push('syncMailboxToInquiries', 'loadKnownContactEmails', 'fubKnownEmails', 'MAIL_SYNC_FUB_CACHE_KEY', 'MAIL_SYNC_MAINT_KEY', 'MAIL_SYNC_FUB_CACHE_MS');
+// CRON-CPU:END smoke-expose
 let src = fs.readFileSync(WORKER, 'utf8');
 const wpHome = '<html><head><link rel="canonical" href="https://ottawaidealhomes.ca/" /><link rel="icon" href="https://ottawaidealhomes.ca/wp-content/uploads/2026/08/oih-logo.png?w=30" /><link rel="stylesheet" href="/wp.css"></head><body><footer class="wp-block-template-part"><p>Powered by</p></footer></body></html>';
 const ctx = { console, URL, URLSearchParams, TextEncoder, TextDecoder, Response, Request, Headers, fetch: async () => new Response(wpHome), crypto: require('crypto').webcrypto,
   btoa: (s) => Buffer.from(s, 'binary').toString('base64'), atob: (s) => Buffer.from(s, 'base64').toString('binary'), setTimeout, clearTimeout, setInterval, clearInterval, caches: { default: {} } };
 ctx.globalThis = ctx; vm.createContext(ctx);
-const exposeLine = '\nglobalThis.__T = {' + EXPOSE.map((n) => `${n}: typeof ${n} === "undefined" ? undefined : ${n}`).join(',') + '};\n';
+// B5b (Narges's own contact, _checks/patch_b5b_owner_docs.py): exposed when present, never required.
+const EXPOSE_B5B = ['nrgDocsForContact', 'nrgDocsIsOwnerEmail', 'OIH_OWNER_EMAILS', 'NRG_AGENT_OWNER_EMAIL'];
+const exposeLine = '\nglobalThis.__T = {' + EXPOSE.concat(EXPOSE_B5, EXPOSE_B5B, EXPOSE_B6).map((n) => `${n}: typeof ${n} === "undefined" ? undefined : ${n}`).join(',') + '};\n';
 function inlineScriptsParse(html, label) {
   // Scans like a browser: once inside a <script>, only "</script" ends it (a comment or string that
   // merely mentions "<script" must not start a new one — that false alarm hit the search page).
@@ -60,6 +77,9 @@ function inlineScriptsParse(html, label) {
     ['services', () => T.renderServicesPage(chrome)], ['consultation', () => T.renderConsultationPage(chrome)],
     ['privacy', () => T.renderPrivacyPolicyPage(chrome)], ['faq', () => T.renderFAQPage(chrome)],
     ['contact', () => T.renderContactPage(chrome)], ['subscribe', () => T.renderSubscribePage(chrome)], ['vow-access', () => T.renderVowAccessPage(chrome)],
+    ['vow-access (forgot open)', () => T.renderVowAccessPage(chrome, { forgot: '1', redirect: '/client-portal' })],
+    ['vow reset (invalid link)', () => T.renderVowResetPage(chrome, { token: 'bad', state: 'invalid' })],
+    ['vow reset (form)', () => T.renderVowResetPage(chrome, { token: 'a'.repeat(64), state: 'ok' })],
     ['blog', () => T.renderBlogPage(chrome, [])], ['testimonials', () => T.renderTestimonialsPage(chrome, { reviews: [], rating: 5, total: 5 })],
     ['hub buyers-guide', () => T.renderResourceHubPage(chrome, 'buyers-guide')],
     ['guide detail', () => { const k = Object.keys(T.RESOURCE_DETAIL_PAGES)[0].split('/'); return T.renderResourceDetailPage(chrome, k[0], k[1]); }],
@@ -146,7 +166,9 @@ function inlineScriptsParse(html, label) {
     assert.equal(T.buildOccasionDigest([occ[0]]).subject, 'Jane Doe: birthday today');
     const a = rendered['admin dashboard'];
     for (const k of ["location.hash === '#subscribers/occasions'", 'occ-digest-test', "/api/admin/occasions/digest"]) assert(a.includes(k), 'admin missing ' + k);
-    assert(src.includes('runSavedSearchTick(env), runOccasionDigestTick(env)]))'), 'cron not wired');
+    // CRON-CPU:BEGIN smoke-pin-occasions
+    { const sch = src.slice(src.indexOf('async scheduled(event, rawEnv, ctx)'), src.indexOf('async scheduled(event, rawEnv, ctx)') + 2500); assert(sch.includes('runSavedSearchTick(env)') && sch.includes('runOccasionDigestTick(env)'), 'cron not wired'); }
+    // CRON-CPU:END smoke-pin-occasions
     // tick against fakes: app_state in memory, FUB raw people in KV, Resend captured
     const state = {}; const sends = [];
     const db = { prepare(sql) { let args = []; return { bind(...a) { args = a; return this; }, async run() { if (/^INSERT INTO app_state/.test(sql)) state[args[0]] = { value: args[1], exp: args[2] }; if (/^DELETE FROM app_state/.test(sql)) delete state[args[0]]; return {}; }, async first() { const r = state[args[0]]; return r ? { value: r.value, expires_at: r.exp } : null; }, async all() { return { results: [] }; } }; } };
@@ -324,7 +346,7 @@ function inlineScriptsParse(html, label) {
     const b = rendered['buyers'], t = rendered['buyers terms'];
     for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '/buyers/terms', 'after closing', 'Buyer Representation Agreement', 'Not intended to solicit', 'v-greeting.mp4', 'v-greeting-poster.jpg', 'data-once', 'calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program', 'id="ibp-guide-form"', '/api/buyers/guide'])
       assert(b.includes(k), '/buyers missing ' + k);
-    for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '$[X]', '[Effective date]', '[Broker of Record name]', 'Twelve points', 'Not intended to solicit'])
+    for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '$500,000', 'March 31, 2027', 'Commercial property', 'outside the Ottawa area', '[Effective date]', '[Broker of Record name]', 'Twelve points', 'Not intended to solicit'])
       assert(t.includes(k), '/buyers/terms missing ' + k);
     // the page body (between header and footer) must never use the words the proposal forbids
     for (const [name, html] of [['buyers', b], ['buyers terms', t]]) {
@@ -335,6 +357,9 @@ function inlineScriptsParse(html, label) {
     for (const [name, html] of [['buyers', b], ['buyers terms', t], ['buyer guide', rendered['buyer guide']], ['hub buyers-guide', rendered['hub buyers-guide']], ['hub first-time-buyers', rendered['hub first-time-buyers']], ['home', rendered['home']]])
       assert(!html.toLowerCase().includes('closing credit'), name + ' still says "closing credit"');
     assert(b.includes('one $2,000 gift card from one retailer, or two $1,000 gift cards from two'), '/buyers missing the one-or-two-cards rule');
+    // 2026-11-11: $500,000 minimum purchase price, BRA signed by March 31, 2027, no leftover broker placeholders for the minimum / exclusions / accountant
+    for (const k of ['$500,000', 'March 31, 2027']) { assert(b.includes(k), '/buyers missing ' + k); assert(rendered['buyer guide'].includes(k), '/buyer-guide missing ' + k); }
+    for (const bad of ['$[X]', '$[Y]', 'accountant on', 'program minimum', 'Minimum commission']) { assert(!t.includes(bad), '/buyers/terms still has ' + bad); assert(!b.includes(bad), '/buyers still has ' + bad); }
     assert(t.includes('one $2,000 gift card from one retailer, or two $1,000 gift cards from two'), '/buyers/terms missing the one-or-two-cards rule');
     // the hero states the amount and the timing before the first button (above the fold on a phone)
     assert(b.includes('<section class="ibp-hero ibp-hero-film">'), '/buyers hero is not the scoped film hero');
@@ -508,7 +533,9 @@ function inlineScriptsParse(html, label) {
 
   await check('video studio (step 2b): render route, cron tick, look defaults, render card', () => {
     assert(src.includes('url.pathname === "/api/admin/video-studio/render"'), 'render route missing');
-    assert(src.includes('runVideoStudioTick(env)') && /runVideoStudioTick\(env\), runVideoStudioPublishTick\(env\)(, run\w+Tick\(env\))*\]\)\)/.test(src), 'cron tick not wired');
+    // CRON-CPU:BEGIN smoke-pin-video
+    { const sch = src.slice(src.indexOf('async scheduled(event, rawEnv, ctx)'), src.indexOf('async scheduled(event, rawEnv, ctx)') + 2500); assert(sch.includes('runVideoStudioTick(env)') && sch.includes('runVideoStudioPublishTick(env)'), 'cron tick not wired'); }
+    // CRON-CPU:END smoke-pin-video
     assert(/^[0-9a-f]{32}$/.test(T.VS_HEYGEN_DEFAULTS.looks.A.id), 'default look id');
     const h = T.vsHeygenSettings({ heygen: { looks: { B: { id: 'x', label: 'B' } } } }); assert(h.looks.A && h.looks.B && h.engine === 'avatar_v', 'settings merge');
     const a = rendered['admin dashboard'];
@@ -519,7 +546,9 @@ function inlineScriptsParse(html, label) {
   await check('video studio (step 3): publish routes, flags, disclosure-first, cron, UI', () => {
     for (const r of ['/api/admin/video-studio/publish', '/api/admin/video-studio/publish-status', '/api/admin/youtube/oauth/start', '/api/admin/youtube/oauth/callback']) assert(src.includes('url.pathname === "' + r + '"'), 'route missing: ' + r);
     assert(src.includes('containsSyntheticMedia: true') && src.includes('is_ai_generated: "true"'), 'AI disclosure flags missing');
-    assert(/runVideoStudioPublishTick\(env\)(, run\w+Tick\(env\))*\]\)\)/.test(src), 'publish tick not wired');
+    // CRON-CPU:BEGIN smoke-pin-publish
+    { const sch = src.slice(src.indexOf('async scheduled(event, rawEnv, ctx)'), src.indexOf('async scheduled(event, rawEnv, ctx)') + 2500); assert(sch.includes('runVideoStudioPublishTick(env)'), 'publish tick not wired'); }
+    // CRON-CPU:END smoke-pin-publish
     assert(T.VS_YT_SCOPES.includes('youtube.upload'), 'scopes');
     const d = T.vsPublishDefaults({ scriptIds: { en: 's1' }, title: 'T' }, [{ id: 's1', language: 'en', meta: { description: 'body text', title: 'Script title', hashtags: ['a'] } }], { disclosureEn: 'DISCLOSURE LINE', disclosureFa: 'X' }, 'en');
     assert(d.description.startsWith('DISCLOSURE LINE') && d.title === 'Script title', 'disclosure must come first');
@@ -688,7 +717,7 @@ function inlineScriptsParse(html, label) {
     assert(T.ADMIN_INBOX_CATEGORIES.some((x) => x.id === 'ottawa_guide'), 'admin inbox tab');
     assert(T.INQUIRY_STATUS_FLOWS.ottawa_guide && T.INQUIRY_STATUS_FLOWS.ottawa_guide[0] === 'new', 'status flow');
     assert.equal((src.match(/ottawa_guide: 'Ottawa Guide'/g) || []).length, 2, 'CATEGORY_LABELS in both admin scripts');
-    assert(/"ideal_buyer_program", "ottawa_guide", "vow_registration"\]/.test(src), 'HAIPA get_inquiries filter');
+    assert(/"ideal_buyer_program", "ottawa_guide", "guide_download", "vow_registration"\]/.test(src), 'HAIPA get_inquiries filter');
     assert(/movingFrom: 'Moving From', relocatingFor: 'Relocating For'/.test(src), 'detail field labels');
     assert(rendered['admin dashboard'].includes('data-category="ottawa_guide"'), 'admin dashboard tab');
     // cross-links from the Newcomers and Community hubs
@@ -743,6 +772,851 @@ function inlineScriptsParse(html, label) {
     assert(db.calls.some(([q, a]) => q.startsWith('UPDATE inquiries SET details_json') && /FAILED/.test(a[0])), 'details updated with the email outcome');
     ctx.fetch = async () => new Response(wpHome);
   });
+  await check('Ideal Buyer Program: Google Ads conversion hook on /buyers is secret-gated (2026-11-13)', () => {
+    // no secret, blank or malformed → null, and the page carries no Google tag at all
+    for (const bad of [undefined, '', 'AW-123', 'AW-123456789', 'AW-123456789/', 'AW-123456789/lab el', '123456789/abc', 'AW-123456789/abc/def/ghi', '<script>'])
+      assert.equal(T.ibpGoogleAdsConversion({ GOOGLE_ADS_CONVERSION_IBP: bad }), null, 'should reject ' + JSON.stringify(bad));
+    assert.equal(T.ibpGoogleAdsConversion({}), null); assert.equal(T.ibpGoogleAdsConversion(undefined), null);
+    const plain = rendered['buyers'];
+    assert(!plain.includes('googletagmanager.com') && !plain.includes('gtag(') , '/buyers must carry no Google tag without the secret');
+    // the firing points exist in the page JS regardless, as guarded no-ops
+    assert(plain.includes("window.oihIbpConv('guide')") && plain.includes("window.oihIbpConv('book')") && plain.includes('a[href*="calendly.com"]'), 'firing points');
+    // one label → guide only; two labels → guide + book
+    assert.deepEqual(T.ibpGoogleAdsConversion({ GOOGLE_ADS_CONVERSION_IBP: ' AW-123456789/AbC-dE_f ' }), { id: 'AW-123456789', guide: 'AbC-dE_f', book: '' });
+    const two = T.ibpGoogleAdsConversion({ GOOGLE_ADS_CONVERSION_IBP: 'AW-123456789/guideLbl/bookLbl' });
+    assert.deepEqual(two, { id: 'AW-123456789', guide: 'guideLbl', book: 'bookLbl' });
+    const tagged = T.renderBuyersPage(chrome, { utm: { source: 'google', medium: 'cpc', campaign: 'ideal-buyer-program' }, gads: two });
+    assert(tagged.includes('<script async src="https://www.googletagmanager.com/gtag/js?id=AW-123456789"></script>'), 'gtag.js loader');
+    assert(tagged.includes('gtag("config","AW-123456789")') && tagged.includes('"guide":"AW-123456789/guideLbl"') && tagged.includes('"book":"AW-123456789/bookLbl"'), 'send_to map');
+    assert(tagged.indexOf('googletagmanager.com') < tagged.indexOf('</head>'), 'tag lives in <head>');
+    assert(!/gtag\("event","conversion"[^;]*\);\s*<\/script>/.test(tagged.split('oihIbpConv')[0]), 'no conversion fires on page view');
+    assert(tagged.includes('id="ibp-utm-source" value="google"'), 'utm still carried');
+    assert(inlineScriptsParse(tagged, '/buyers with Google tag') >= 2, 'inline scripts parse with the tag');
+    const one = T.renderBuyersPage(chrome, { gads: T.ibpGoogleAdsConversion({ GOOGLE_ADS_CONVERSION_IBP: 'AW-123456789/guideLbl' }) });
+    assert(one.includes('"guide":"AW-123456789/guideLbl"') && !one.includes('"book":'), 'one label → guide only');
+    assert.equal(T.ibpGoogleAdsHead(null), ''); assert.equal(T.ibpGoogleAdsHead({ id: 'AW-1', guide: '' }), '');
+  });
+  // --- Guide download gate (2026-11-13) ---------------------------------------------------------
+  const gateDb = (opts) => { const calls = []; const stmt = (sql, a) => ({ bind: (...b) => stmt(sql, b), run: async () => { calls.push([sql, a || []]); if (opts.failInsert && sql.startsWith('INSERT INTO inquiries')) throw new Error('boom'); return { meta: { last_row_id: 77 } }; }, first: async () => null, all: async () => ({ results: [] }) }); return { calls, prepare: (sql) => stmt(sql) }; };
+  await check('Guide gate: cookie signed + verified, unlock API saves the lead first, sets the cookie, bots and failures get none', async () => {
+    const env = { UNSUBSCRIBE_SECRET: 'smoke-secret' };
+    const cookie = await T.guideGateCookieHeader(env);
+    assert(/^oih_guide=\d+\.[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=15552000$/.test(cookie), cookie);
+    const val = cookie.split(';')[0];
+    const req = (c) => new Request('https://ottawaidealhomes.ca/buyer-guide.pdf', { headers: c ? { cookie: 'other=1; ' + c } : {} });
+    assert.equal(await T.guideGateValid(req(val), env), true, 'valid cookie');
+    assert.equal(await T.guideGateValid(req(null), env), false, 'no cookie');
+    assert.equal(await T.guideGateValid(req(val.slice(0, -1) + (val.endsWith('x') ? 'y' : 'x')), env), false, 'tampered');
+    assert.equal(await T.guideGateValid(req(val), { UNSUBSCRIBE_SECRET: 'other' }), false, 'other secret');
+    assert.equal(await T.guideGateValid(req('oih_guide=1000.' + val.split('.')[1]), env), false, 'expired');
+    const mkReq = (b) => new Request('https://ottawaidealhomes.ca/api/guide-unlock', { method: 'POST', body: JSON.stringify(b), headers: { 'content-type': 'application/json' } });
+    const good = { name: 'Smoke Test', email: 'smoke@example.com', consentMarketing: true, guide: 'Moving Checklist', file: 'moving-checklist.pdf', page: '/resources/buyers-guide/moving-checklist', action: 'download' };
+    let r = await T.handleGuideUnlockApi(mkReq(good), env); let j = await r.json();
+    assert.equal(r.status, 503); assert.equal(j.ok, false); assert.equal(j.error, 'not_saved'); assert(!r.headers.get('set-cookie'), 'no DB -> no cookie');
+    r = await T.handleGuideUnlockApi(mkReq({ name: '', email: 'nope' }), env); assert.equal(r.status, 400);
+    r = await T.handleGuideUnlockApi(mkReq(Object.assign({}, good, { _honey: 'bot' })), env); j = await r.json();
+    assert.equal(j.ok, true); assert.equal(j.id, null); assert(!r.headers.get('set-cookie'), 'bot gets no cookie');
+    const bad = gateDb({ failInsert: true });
+    r = await T.handleGuideUnlockApi(mkReq(good), { UNSUBSCRIBE_SECRET: 'smoke-secret', OIH_DB: bad }); j = await r.json();
+    assert.equal(r.status, 500); assert.equal(j.ok, false); assert(!r.headers.get('set-cookie'), 'failed save -> no cookie');
+    const db = gateDb({}); ctx.fetch = async () => new Response('ok');
+    r = await T.handleGuideUnlockApi(mkReq(good), { UNSUBSCRIBE_SECRET: 'smoke-secret', OIH_DB: db }); j = await r.json();
+    assert.equal(j.ok, true); assert.equal(j.id, 77);
+    const sc = r.headers.get('set-cookie'); assert(sc && sc.startsWith('oih_guide='), 'cookie set');
+    assert.equal(await T.guideGateValid(req(sc.split(';')[0]), env), true, 'cookie from the API verifies');
+    const ins = db.calls.find(([q]) => q.startsWith('INSERT INTO inquiries')); assert(ins && ins[1][0] === 'guide_download', 'category');
+    assert(ins[1][5].includes('"file":"moving-checklist.pdf"') && ins[1][5].includes('Downloaded the PDF') && ins[1][5].includes('"guide":"Moving Checklist"'), 'details');
+    assert(db.calls.some(([q, a]) => q.startsWith('UPDATE subscribers SET consent_method') && a[0] === 'written'), 'CASL consent record');
+    ctx.fetch = async () => new Response(wpHome);
+    const h = src.indexOf('async function handleGuideUnlockApi'); const hb = src.slice(h, h + 6000);
+    assert(hb.indexOf('recordInquiry(env, {') > 0 && hb.indexOf('recordInquiry(env, {') < hb.indexOf('guideGateCookieHeader(env)'), 'lead saved before the cookie');
+  });
+  await check('Guide gate: /buyer-guide.pdf + hub checklists redirect without the cookie and serve with it; CMA PDFs + media untouched; WordPress checklists proxied', async () => {
+    const pdf = () => new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]).buffer;
+    const env = { UNSUBSCRIBE_SECRET: 'smoke-secret', BLOG_KV: { get: async (k) => (k === 'doclib:guide-ottawa-first-time-buyer' || k === 'asset:open-house-prep-checklist.pdf' || k === 'asset:cma-abc.pdf' || k === 'asset:v-greeting.mp4') ? pdf() : null } };
+    const cookie = (await T.guideGateCookieHeader(env)).split(';')[0];
+    const get = (p, c) => new Request('https://ottawaidealhomes.ca' + p, { headers: c ? { cookie: c } : {} });
+    let r = await T.handleBuyerGuidePdf(get('/buyer-guide.pdf'), env);
+    assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://ottawaidealhomes.ca/buyer-guide?unlock=buyer-guide.pdf'); assert.equal(r.headers.get('cache-control'), 'no-store');
+    r = await T.handleBuyerGuidePdf(get('/buyer-guide.pdf', cookie), env);
+    assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'application/pdf'); assert.equal(r.headers.get('cache-control'), 'private, no-store');
+    const gated = T.gatedDownloads();
+    assert.deepEqual(Object.keys(gated).sort(), ['buyer-checklist.pdf', 'change-of-address-checklist.pdf', 'moving-checklist.pdf', 'open-house-prep-checklist.pdf', 'photography-prep-checklist.pdf', 'pre-listing-checklist.pdf', 'seller-closing-checklist.pdf']);
+    assert.equal(gated['moving-checklist.pdf'].page, '/resources/buyers-guide/moving-checklist'); assert.equal(gated['buyer-checklist.pdf'].page, '/resources/buyers-guide');
+    for (const k of Object.keys(T.WP_HOSTED_DOWNLOADS)) assert(gated[k], k + ' must be gated');
+    r = await T.handleAssetDownload(get('/downloads/open-house-prep-checklist.pdf'), env);
+    assert.equal(r.status, 302); assert(r.headers.get('location').endsWith('?unlock=open-house-prep-checklist.pdf'), r.headers.get('location'));
+    r = await T.handleAssetDownload(get('/downloads/open-house-prep-checklist.pdf', cookie), env);
+    assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'private, no-store');
+    r = await T.handleAssetDownload(get('/downloads/cma-abc.pdf'), env); assert.equal(r.status, 200, 'CMA reports stay public'); assert.equal(r.headers.get('cache-control'), 'public, max-age=86400');
+    r = await T.handleAssetDownload(get('/media/v-greeting.mp4'), env); assert.equal(r.status, 200, 'media untouched');
+    r = await T.handleAssetDownload(get('/downloads/moving-checklist.pdf'), env); assert.equal(r.status, 302, 'WordPress-hosted checklist is gated');
+    r = await T.handleAssetDownload(get('/downloads/moving-checklist.pdf', cookie), env); assert.equal(r.status, 404, 'HTML from the fetch mock is not served as a PDF');
+    ctx.fetch = async (u) => String(u).includes('wordpress.com') ? new Response(new Uint8Array(200).map((_, i) => [0x25, 0x50, 0x44, 0x46][i] || 0x20), { status: 200 }) : new Response(wpHome);
+    r = await T.handleAssetDownload(get('/downloads/moving-checklist.pdf', cookie), env);
+    assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'application/pdf'); assert.equal(r.headers.get('content-length'), '200'); assert.equal(r.headers.get('cache-control'), 'private, no-store');
+    ctx.fetch = async () => new Response(wpHome);
+    r = await T.handleAssetDownload(get('/downloads/nothing.pdf', cookie), env); assert.equal(r.status, 404);
+    assert(!src.includes('fileUrl: "https://info7dc9d1b16a5'), 'no PDF is linked straight from WordPress any more');
+    const robots = await T.robotsResponse().text(); assert(robots.includes('Disallow: /downloads/') && robots.includes('Disallow: /buyer-guide.pdf'), 'robots');
+  });
+  await check('Guide gate: pages carry the form, gated buttons, print lock + unlocked state; admin + HAIPA wiring', () => {
+    const g = rendered['buyer guide'];
+    assert(g.includes('id="oig-form"') && g.includes("fetch('/api/guide-unlock'") && g.includes('<body data-guide-print-lock="1">'), 'locked /buyer-guide');
+    assert(/<a class="ibp-btn primary" href="\/buyer-guide\.pdf"[^>]*data-gate="download"[^>]*data-gate-file="buyer-guide\.pdf"/.test(g), 'download button is gated');
+    assert(/id="bg-print" data-gate="print"/.test(g) && !g.includes("if (p) p.addEventListener('click', function () { window.print(); });"), 'print button is gated');
+    assert(g.includes('class="bg-print-locked"') && g.includes('body:not([data-guide-unlocked="1"]) main { display:none !important; }'), 'print lock stylesheet');
+    const gu = T.renderBuyerGuidePage(chrome, { unlocked: true }); assert(gu.includes('<body data-guide-unlocked="1" data-guide-print-lock="1">'), 'unlocked /buyer-guide'); inlineScriptsParse(gu, 'buyer guide unlocked');
+    const hub = rendered['hub buyers-guide'];
+    assert(hub.includes('id="oig-form"') && /href="\/downloads\/buyer-checklist\.pdf"[^>]*data-gate="download"[^>]*data-gate-file="buyer-checklist\.pdf"[^>]*data-gate-kind="checklist"/.test(hub) && hub.includes('<body class="rh-body">'), 'hub gate');
+    const hubU = T.renderResourceHubPage(chrome, 'buyers-guide', { unlocked: true }); assert(hubU.includes('<body class="rh-body" data-guide-unlocked="1">'), 'hub unlocked'); inlineScriptsParse(hubU, 'hub unlocked');
+    assert(!rendered['hub first-time-buyers'].includes('id="oig-form"'), 'no gate on pages without downloads');
+    const det = T.renderResourceDetailPage(chrome, 'buyers-guide', 'moving-checklist'); inlineScriptsParse(det, 'moving checklist detail');
+    assert(det.includes('id="oig-form"') && (det.match(/<a class="rd-download-btn"[^>]*data-gate="download"/g) || []).length === 2 && det.includes('data-gate-file="change-of-address-checklist.pdf"') && det.includes('.oig-overlay'), 'detail gate');
+    const detU = T.renderResourceDetailPage(chrome, 'buyers-guide', 'moving-checklist', { unlocked: true }); assert(detU.includes('<body class="rd-body rh-body" data-guide-unlocked="1">'), 'detail unlocked');
+    assert(!T.renderResourceDetailPage(chrome, 'buyers-guide', 'closing-costs').includes('id="oig-form"'), 'detail page without downloads has no gate');
+    for (const [f, meta] of Object.entries(T.gatedDownloads())) {
+      const segs = meta.page.split('/').filter(Boolean).slice(1);
+      const html = segs.length === 2 ? T.renderResourceDetailPage(chrome, segs[0], segs[1]) : T.renderResourceHubPage(chrome, segs[0]);
+      assert(html && html.includes('data-gate-file="' + f + '"') && html.includes('id="oig-form"'), f + ': its page must carry the gated button + form');
+    }
+    assert.equal((src.match(/guideEmailed, via \}, 200, \{ "set-cookie": await guideGateCookieHeader\(env\) \}/g) || []).length, 2, 'both guide-request forms set the cookie');
+    assert(T.ADMIN_INBOX_CATEGORIES.some((c) => c.id === 'guide_download'), 'inbox tab');
+    assert(T.INQUIRY_STATUS_FLOWS.guide_download && T.INQUIRY_STATUS_FLOWS.guide_download[0] === 'new' && !T.inquiryArrivesArchived('guide_download'), 'status flow');
+    assert.equal((src.match(/guide_download: 'Guide Download'/g) || []).length, 2, 'CATEGORY_LABELS in both admin scripts');
+    assert(/"ottawa_guide", "guide_download", "vow_registration"\]/.test(src), 'HAIPA get_inquiries filter');
+    assert(!T.GUIDE_GATE_JS.includes('\\'), 'no backslashes in the gate script (template-literal rule)'); new Function(T.GUIDE_GATE_JS);
+    for (const k of ['id="oig-name"', 'id="oig-email"', 'id="oig-consent"', 'class="oig-honey"', 'id="oig-open"', 'id="oig-print"', '/privacy-policy', 'Royal LePage Team Realty, Brokerage']) assert(T.GUIDE_GATE_HTML.includes(k), k);
+    for (const w of ['cash back', 'free money', 'guaranteed']) assert(!(T.GUIDE_GATE_HTML + T.GUIDE_GATE_JS).toLowerCase().includes(w), 'banned word ' + w);
+  });
+
+
+  // --- VOW forgot-password flow (2026-11-24) ---
+  // In-memory D1 (app_state + inquiry_activity) and KV, Resend captured; nothing leaves the process.
+  const mkVowDb = (opts) => {
+    const state = {}; const acts = []; let writes = 0;
+    // latency: every D1 call yields for 1-15 ms first, like the network, so parallel requests interleave
+    const lat = () => (opts && opts.latency ? new Promise((r) => setTimeout(r, 1 + Math.random() * 14)) : Promise.resolve());
+    const db = { state, acts, get writes() { return writes; }, prepare(sql) { let a = []; const st = {
+      bind(...b) { a = b; return st; },
+      async run() {
+        await lat();
+        if (/^CREATE TABLE|^ALTER TABLE/.test(sql)) return { meta: { changes: 0 } };
+        writes++;
+        if (/^INSERT INTO app_state/.test(sql)) { state[a[0]] = { value: a[1], exp: a[2] }; return { meta: { changes: 1 } }; }
+        if (/^UPDATE app_state SET value = \?, updated_at = \? WHERE key = \? AND value = \?/.test(sql)) { const r = state[a[2]]; if (r && r.value === a[3]) { r.value = a[0]; return { meta: { changes: 1 } }; } return { meta: { changes: 0 } }; }
+        if (/^DELETE FROM app_state WHERE key = \?/.test(sql)) { delete state[a[0]]; return { meta: { changes: 1 } }; }
+        if (/^DELETE FROM app_state WHERE key LIKE 'vow:%'/.test(sql)) { for (const k of Object.keys(state)) if (k.startsWith('vow:') && state[k].exp && state[k].exp < a[0]) delete state[k]; return { meta: { changes: 0 } }; }
+        if (/^INSERT INTO inquiry_activity/.test(sql)) { acts.push({ email: a[1], type: a[2], detail: a[3], actor: a[4] }); return { meta: { changes: 1 } }; }
+        throw new Error('unexpected SQL in VOW flow: ' + sql.slice(0, 60));
+      },
+      async first() {
+        await lat();
+        if (/^INSERT INTO app_state .* ON CONFLICT\(key\) DO UPDATE SET value = CASE .* RETURNING value$/.test(sql)) {
+          // one atomic step, as in D1: [key, expiresAt, now]
+          writes++; const r = state[a[0]];
+          if (!r || !r.exp || r.exp < a[2]) state[a[0]] = { value: '1', exp: a[1] }; else r.value = String((parseInt(r.value, 10) || 0) + 1);
+          return { value: state[a[0]].value };
+        }
+        if (/FROM app_state WHERE key = \?/.test(sql)) {
+          // readBarrier: hold token reads until N are waiting, to force a real double-submit race
+          if (db.readBarrier && String(a[0]).startsWith('vow:reset:')) { const b = db.readBarrier; b.waiting.push(null); if (b.waiting.length >= b.n) { db.readBarrier = null; b.release(); } else await b.gate; }
+          const r = state[a[0]]; return r ? { value: r.value, expires_at: r.exp } : null;
+        }
+        return null;
+      },
+      async all() { return { results: [] }; },
+    }; return st; } };
+    return db;
+  };
+  const mkVowKv = () => { const store = {}; const kv = { store, puts: 0, async get(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; }, async put(k, v) { kv.puts++; store[k] = v; }, async delete(k) { delete store[k]; } }; return kv; };
+  const vowReq = (path, body, ip) => new Request('https://ottawaidealhomes.ca' + path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'CF-Connecting-IP': ip || '203.0.113.7' } });
+  const mkVowUser = async (email, pw) => { const h = await T.hashPassword(pw); return JSON.stringify({ name: 'Smoke Reset', email, phone: '', passwordHash: h.hash, passwordSalt: h.salt, passwordSetAt: Date.now() - 100 * 86400000, createdAt: Date.now() - 100 * 86400000 }); };
+
+  await check('VOW forgot: /vow-access + both Home Evaluation sign-in forms carry Forgot password + Create one', () => {
+    const v = rendered['vow-access'];
+    for (const k of ['id="forgot-toggle"', '>Forgot password?</button>', 'id="forgot-box" style="display:none"', 'id="forgot-submit"', 'If an account exists for that email, a reset link is on its way. Check your junk folder too.', 'No account yet? <button type="button" class="link-btn" id="forgot-create">Create one</button>', "fetch('/api/vow/forgot'", 'if (false) setForgotMode(true);'])
+      assert(v.includes(k), '/vow-access missing ' + k);
+    const f = rendered['vow-access (forgot open)'];
+    assert(f.includes('if (true) setForgotMode(true);') && /class="tab-btn active" type="button" data-tab="login"/.test(f) && f.includes('var resetRedirect = "/client-portal";'), 'forgot=1 opens on the Sign In tab, forgot step');
+    const page = rendered['home-evaluation'];
+    assert(page.includes('href="/vow-access?forgot=1&amp;redirect=/home-evaluation"') && page.includes('id="auth-to-register"') && page.includes("document.getElementById('auth-to-register').addEventListener"), 'Home Evaluation page form');
+    const w = T.homeEvalWidgetMarkup();
+    assert(w.includes('href="/vow-access?forgot=1&amp;redirect=/home-evaluation"') && w.includes('data-hew="auth-to-register"') && src.includes(`q('[data-hew="auth-to-register"]').addEventListener`), 'Home Evaluation widget form');
+    const fbox = v.slice(v.indexOf('id="forgot-box"'), v.indexOf('id="forgot-back"')); for (const w2 of ['appraisal', 'cash back', 'guaranteed']) assert(!fbox.toLowerCase().includes(w2), 'banned word ' + w2);
+  });
+
+  await check('VOW forgot: redirect sanitiser closes the </script> + //host holes on /vow-access', () => {
+    for (const good of ['/home-evaluation', '/client-portal?x=1', '/search?type=RES,CND', "/listings/o'connor-st", '/home-evaluation?address=12 Main St', '/home-evaluation?address=12%20Main%20St', '/search?q=a@b:c!*();$'])
+      assert.equal(T.vowSafeRedirect(good), good, 'refused ' + good);
+    for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', ' /x', '/x</script><script>alert(1)</script>', '/a"b', '/a>b', '/a\\b', '/a b', '/x?y=\u0007', '/x\n', '/x?a=`', '', null, undefined])
+      assert.equal(T.vowSafeRedirect(bad), '/client-portal', 'accepted ' + JSON.stringify(bad));
+    assert.equal(T.vowSafeRedirect('//evil', '/home-evaluation'), '/home-evaluation');
+    const okq = T.renderVowAccessPage(chrome, { redirect: "/listings/o'connor-st?address=12 Main St" }); inlineScriptsParse(okq, 'vow-access quote redirect');
+    assert(okq.includes('href="/listings/o&#39;connor-st?address=12 Main St"'), 'continue link escaped');
+    const h = T.renderVowAccessPage(chrome, { redirect: '/x</script><script>alert(1)</script>' });
+    assert(!h.includes('alert(1)') && h.includes('window.location.href = "/home-evaluation"'), 'reflected script survived');
+    inlineScriptsParse(h, 'vow-access hostile redirect');
+  });
+
+  await check('VOW forgot: reset page states (invalid/expired/used/ok), noindex + no-referrer, token only echoed when valid', () => {
+    const bad = rendered['vow reset (invalid link)'];
+    assert(bad.includes('This reset link is not valid.') && bad.includes('id="reset-form" style="display:none"') && bad.includes('id="reset-token" value=""') && bad.includes('href="/vow-access?forgot=1"'), 'invalid state');
+    assert(bad.includes('<meta name="robots" content="noindex, nofollow" />') && bad.includes('<meta name="referrer" content="no-referrer" />'), 'meta');
+    const ok = rendered['vow reset (form)'];
+    assert(ok.includes('id="reset-state" style="display:none"') && ok.includes('value="' + 'a'.repeat(64) + '"') && ok.includes('REPEAT NEW PASSWORD'), 'form state');
+    for (const [st, txt] of [['expired', 'has expired'], ['used', 'already been used'], ['nonsense', 'is not valid']]) { const h = T.renderVowResetPage(chrome, { token: 'a'.repeat(64), state: st }); assert(h.includes(txt) && h.includes('id="reset-token" value=""'), st); inlineScriptsParse(h, 'reset ' + st); }
+    assert(!T.renderVowResetPage(chrome, { token: '"><script>x</script>', state: 'ok' }).includes('<script>x'), 'token not escaped');
+    assert.equal(ok.indexOf(chrome.header) > 0 && ok.indexOf(chrome.footer) > 0, true, 'site header/footer');
+    const cssA = rendered['vow-access'].match(/<style>([\s\S]*?)<\/style>/g).pop(); const cssB = ok.match(/<style>([\s\S]*?)<\/style>/g).pop(); assert.equal(cssA, cssB, 'reset page CSS identical to /vow-access');
+  });
+
+  await check('VOW forgot: unknown email -> 200 {ok:true}, no email, no KV write; bad input -> 400', async () => {
+    const db = mkVowDb(); const kv = mkVowKv(); const sends = []; const saved = ctx.fetch;
+    ctx.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) { sends.push(JSON.parse(o.body)); return new Response('{"id":"x"}'); } return new Response('ok'); };
+    try {
+      const env = { RESEND_API_KEY: 'r', OIH_DB: db, BLOG_KV: kv };
+      const r = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'Nobody-Here@nrgtech.ca' }), env);
+      assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true });
+      assert.equal(sends.length, 0, 'email sent for an unknown address'); assert.equal(kv.puts, 0, 'KV written on the no-account path'); assert.equal(db.acts.length, 0, 'audit row for a non-account');
+      assert.equal((await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'no-at-sign' }), env)).status, 400);
+      assert.equal((await T.handleVowForgot(new Request('https://x/api/vow/forgot', { method: 'POST', body: 'not json' }), env)).status, 400);
+    } finally { ctx.fetch = saved; }
+  });
+
+  await check('VOW forgot: narges@ottawaidealhomes.ca with no account -> {ok:true}, nothing sent', async () => {
+    const db = mkVowDb(); const kv = mkVowKv(); const sends = []; const saved = ctx.fetch;
+    ctx.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) sends.push(1); return new Response('{}'); };
+    try { const r = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'narges@ottawaidealhomes.ca' }), { RESEND_API_KEY: 'r', OIH_DB: db, BLOG_KV: kv }); assert.deepEqual(await r.json(), { ok: true }); assert.equal(sends.length, 0); assert.equal(kv.puts, 0); } finally { ctx.fetch = saved; }
+  });
+
+  await check('VOW forgot: happy path (@nrgtech.ca): request -> emailed token -> reset -> old password refused, new one signs in; token single-use; older links die', async () => {
+    const email = 'smoke-happy@nrgtech.ca';
+    const db = mkVowDb(); const kv = mkVowKv(); const sends = []; const saved = ctx.fetch;
+    kv.store['vow:user:' + email] = await mkVowUser(email, 'OldPassword1');
+    ctx.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) { sends.push(JSON.parse(o.body)); return new Response('{"id":"x"}'); } return new Response('ok'); };
+    try {
+      const env = { RESEND_API_KEY: 'r', OIH_DB: db, BLOG_KV: kv };
+      let r = await T.handleVowLogin(vowReq('/api/vow/login', { email, password: 'OldPassword1' }), env); assert.equal(r.status, 200, 'old password works before the reset');
+      const putsBefore = kv.puts;
+      r = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: ' Smoke-Happy@NRGTech.ca ', redirect: '/home-evaluation' }), env);
+      assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true });
+      assert.equal(kv.puts, putsBefore, 'request path wrote KV');
+      assert.equal(sends.length, 1); const m = sends[0];
+      assert.equal(m.to[0], email); assert.equal(m.from, T.FROM_NARGES); assert.equal(m.subject, 'Reset your Ottawa Ideal Homes password');
+      for (const k of ['Choose a New Password', 'expires in 30 minutes', 'Narges Shahsavarani', 'Royal LePage Team Realty, Brokerage']) assert(m.html.includes(k), 'email missing ' + k);
+      for (const w of ['appraisal', 'cash back']) assert(!m.html.toLowerCase().includes(w), 'banned word ' + w);
+      const tok = (m.html.match(/https:\/\/ottawaidealhomes\.ca\/vow-access\/reset\?token=([0-9a-f]{64})/) || [])[1]; assert(tok, 'no reset link in the email');
+      assert(!JSON.stringify(db.state).includes(tok), 'raw token stored'); 
+      assert(db.acts.some((a) => a.type === 'vow_password_reset_requested' && a.email === email && /and emailed \(IP 203\.0\.113\.7\)/.test(a.detail)), 'request audit line');
+      assert.equal((await T.vowResetTokenState(env, tok)).state, 'ok');
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tok, newPassword: 'short' }), env); assert.equal(r.status, 400); assert.equal((await r.json()).error, 'weak_password');
+      const putsMid = kv.puts;
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tok, newPassword: 'NewPassword2' }), env); let j = await r.json();
+      assert.equal(r.status, 200, JSON.stringify(j)); assert.equal(j.ok, true); assert.equal(j.signedIn, true); assert.equal(j.redirect, '/home-evaluation');
+      assert((r.headers.get('set-cookie') || '').startsWith('vow_session='), 'not signed in');
+      assert.equal(kv.puts - putsMid, 2, 'completion should cost exactly 2 KV writes (user + session)');
+      assert(db.acts.some((a) => a.type === 'vow_password_reset' && a.email === email && a.actor === 'Website'), 'reset audit line');
+      const u = JSON.parse(kv.store['vow:user:' + email]); assert(Date.now() - u.passwordSetAt < 5000, 'passwordSetAt not refreshed'); assert.equal(u.name, 'Smoke Reset');
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tok, newPassword: 'Another333' }), env); assert.equal(r.status, 410); assert.equal((await r.json()).error, 'used');
+      assert.equal((await T.vowResetTokenState(env, tok)).state, 'used');
+      r = await T.handleVowLogin(vowReq('/api/vow/login', { email, password: 'OldPassword1' }), env); assert.equal(r.status, 401, 'old password still works');
+      r = await T.handleVowLogin(vowReq('/api/vow/login', { email, password: 'NewPassword2' }), env); assert.equal(r.status, 200, 'new password refused');
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: 'f'.repeat(64), newPassword: 'NewPassword2' }), env); assert.equal(r.status, 400); assert.equal((await r.json()).error, 'invalid');
+      // expired link
+      await T.handleVowForgot(vowReq('/api/vow/forgot', { email }), env); const tok2 = sends[1].html.match(/token=([0-9a-f]{64})/)[1];
+      const key2 = Object.keys(db.state).find((k) => k.startsWith('vow:reset:') && JSON.parse(db.state[k].value).usedAt === undefined);
+      const rec2 = JSON.parse(db.state[key2].value); rec2.exp = Date.now() - 1000; db.state[key2].value = JSON.stringify(rec2);
+      assert.equal((await T.vowResetTokenState(env, tok2)).state, 'expired');
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tok2, newPassword: 'NewPassword3' }), env); assert.equal(r.status, 410); assert.equal((await r.json()).error, 'expired');
+      r = await T.handleVowLogin(vowReq('/api/vow/login', { email, password: 'NewPassword2' }), env); assert.equal(r.status, 200, 'expired link changed the password');
+      // two links out, the first one used: the second is dead ("used"), on the API and on the page
+      delete db.state['vow:forgot:email:' + email]; // this account already used its 3 requests this hour above
+      await T.handleVowForgot(vowReq('/api/vow/forgot', { email }, '203.0.113.20'), env); const tokA = sends[sends.length - 1].html.match(/token=([0-9a-f]{64})/)[1];
+      await new Promise((res) => setTimeout(res, 3));
+      await T.handleVowForgot(vowReq('/api/vow/forgot', { email }, '203.0.113.21'), env); const tokB = sends[sends.length - 1].html.match(/token=([0-9a-f]{64})/)[1];
+      assert.notEqual(tokA, tokB);
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tokA, newPassword: 'NewPassword4' }), env); assert.equal(r.status, 200, 'link A');
+      assert.equal((await T.vowResetTokenState(env, tokB)).state, 'used', 'link B survived the reset');
+      r = await T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tokB, newPassword: 'NewPassword5' }), env); assert.equal(r.status, 410); assert.equal((await r.json()).error, 'used');
+      const pageB = await (await ctx.__wk.fetch(new Request('https://ottawaidealhomes.ca/vow-access/reset?token=' + tokB), env, { waitUntil() {} })).text();
+      assert(pageB.includes('already been used') && pageB.includes('id="reset-form" style="display:none"'), 'page for link B');
+      r = await T.handleVowLogin(vowReq('/api/vow/login', { email, password: 'NewPassword4' }), env); assert.equal(r.status, 200);
+      // two taps at once on one fresh link: exactly one wins
+      await new Promise((res) => setTimeout(res, 3)); delete db.state['vow:forgot:email:' + email];
+      await T.handleVowForgot(vowReq('/api/vow/forgot', { email }, '203.0.113.8'), env); const tok3 = sends[sends.length - 1].html.match(/token=([0-9a-f]{64})/)[1];
+      let release; db.readBarrier = { n: 2, waiting: [], gate: new Promise((res) => { release = res; }), release: () => release() };
+      await new Promise((res) => setTimeout(res, 3)); // tok3 must postdate the last password change
+      const both = await Promise.all([T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tok3, newPassword: 'RaceOne111' }), env), T.handleVowResetWithToken(vowReq('/api/vow/reset-with-token', { token: tok3, newPassword: 'RaceTwo222' }), env)]);
+      assert.deepEqual(both.map((x) => x.status).sort(), [200, 410], 'concurrent double submit: ' + both.map((x) => x.status).join(','));
+    } finally { ctx.fetch = saved; }
+  });
+
+  await check('VOW forgot: rate limits (3/email/hour, 10/IP/hour) answer {ok:true} but send nothing; Resend failure is audited, visitor still gets {ok:true}', async () => {
+    const db = mkVowDb(); const kv = mkVowKv(); const sends = []; const saved = ctx.fetch; let resendDown = false;
+    kv.store['vow:user:smoke-reset@nrgtech.ca'] = await mkVowUser('smoke-reset@nrgtech.ca', 'OldPassword1');
+    ctx.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) { if (resendDown) return new Response('down', { status: 500 }); sends.push(JSON.parse(o.body)); return new Response('{"id":"x"}'); } return new Response('ok'); };
+    try {
+      const env = { RESEND_API_KEY: 'r', OIH_DB: db, BLOG_KV: kv };
+      for (let i = 0; i < 5; i++) { const r = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-reset@nrgtech.ca' }, '198.51.100.' + i), env); assert.deepEqual(await r.json(), { ok: true }); }
+      assert.equal(sends.length, 3, 'per-email limit');
+      for (let i = 0; i < 12; i++) await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'other' + i + '@nrgtech.ca' }, '192.0.2.9'), env);
+      assert.equal(db.state['vow:forgot:ip:192.0.2.9'].value, '11', 'over-limit counter should stop being written at max+1'); assert(db.state['vow:forgot:ip:192.0.2.9'].exp > Date.now(), 'counter has an expiry');
+      db.state['vow:forgot:ip:192.0.2.9'].exp = Date.now() - 1; await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'reset-window@nrgtech.ca' }, '192.0.2.9'), env); assert.equal(db.state['vow:forgot:ip:192.0.2.9'].value, '1', 'expired window restarts at 1');
+      db.state['vow:forgot:ip:192.0.2.9'] = { value: '11', exp: Date.now() + 3600000 }; // back over the limit for the next step
+      kv.store['vow:user:smoke-reset2@nrgtech.ca'] = await mkVowUser('smoke-reset2@nrgtech.ca', 'OldPassword1');
+      const before = sends.length;
+      const ipLimited = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-reset2@nrgtech.ca' }, '192.0.2.9'), env); assert.deepEqual(await ipLimited.json(), { ok: true }); assert.equal(sends.length, before, 'per-IP limit');
+      resendDown = true;
+      const r = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-reset2@nrgtech.ca' }, '192.0.2.50'), env);
+      assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true });
+      assert(db.acts.some((a) => a.email === 'smoke-reset2@nrgtech.ca' && a.type === 'vow_password_reset_requested' && /NOT sent \(Resend 500: down\)/.test(a.detail)), 'failed send not audited: ' + JSON.stringify(db.acts.slice(-1)));
+      // no storage -> truthful 503, same for every address
+      assert.equal((await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'x@nrgtech.ca' }), { BLOG_KV: kv })).status, 503);
+    } finally { ctx.fetch = saved; }
+  });
+
+  await check('VOW forgot: 10 parallel requests to one account with D1 latency send at most 3 emails (atomic counter)', async () => {
+    const db = mkVowDb({ latency: true }); const kv = mkVowKv(); const sends = []; const saved = ctx.fetch;
+    kv.store['vow:user:smoke-race@nrgtech.ca'] = await mkVowUser('smoke-race@nrgtech.ca', 'OldPassword1');
+    const kvGet = kv.get; kv.get = async (k) => { await new Promise((r) => setTimeout(r, 1 + Math.random() * 14)); return kvGet(k); };
+    ctx.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) { sends.push(JSON.parse(o.body)); return new Response('{"id":"x"}'); } return new Response('ok'); };
+    try {
+      const env = { RESEND_API_KEY: 'r', OIH_DB: db, BLOG_KV: kv };
+      const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-race@nrgtech.ca' }, '203.0.113.' + (100 + i)), env)));
+      for (const r of rs) assert.deepEqual(await r.json(), { ok: true });
+      assert(sends.length <= 3, 'parallel burst sent ' + sends.length + ' emails'); assert.equal(sends.length, 3);
+      const ipRs = await Promise.all(Array.from({ length: 14 }, (_, i) => T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'nobody' + i + '@nrgtech.ca' }, '198.51.100.77'), env)));
+      assert.equal(ipRs.length, 14); assert(parseInt(db.state['vow:forgot:ip:198.51.100.77'].value, 10) <= 14);
+      const before = sends.length; kv.store['vow:user:smoke-race2@nrgtech.ca'] = kv.store['vow:user:smoke-race@nrgtech.ca'];
+      await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-race2@nrgtech.ca' }, '198.51.100.77'), env); assert.equal(sends.length, before, 'per-IP limit under parallel load');
+    } finally { ctx.fetch = saved; }
+  });
+
+  await check('VOW forgot: counter fails closed when D1 cannot count; token written after the reply (waitUntil); tap targets 44 px; token leaves the address bar', async () => {
+    const kv = mkVowKv(); kv.store['vow:user:smoke-fc@nrgtech.ca'] = await mkVowUser('smoke-fc@nrgtech.ca', 'OldPassword1'); const sends = []; const saved = ctx.fetch;
+    ctx.fetch = async (u, o) => { if (String(u).includes('api.resend.com')) sends.push(1); return new Response('{}'); };
+    try {
+      const broken = { prepare() { const st = { bind() { return st; }, async run() { throw new Error('D1 down'); }, async first() { throw new Error('D1 down'); }, async all() { throw new Error('D1 down'); } }; return st; } };
+      const r = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-fc@nrgtech.ca' }), { RESEND_API_KEY: 'r', OIH_DB: broken, BLOG_KV: kv }); assert.deepEqual(await r.json(), { ok: true }); assert.equal(sends.length, 0, 'sent without a working counter');
+      const db = mkVowDb(); const waits = [];
+      const r2 = await T.handleVowForgot(vowReq('/api/vow/forgot', { email: 'smoke-fc@nrgtech.ca' }, '203.0.113.60'), { RESEND_API_KEY: 'r', OIH_DB: db, BLOG_KV: kv }, { waitUntil: (p) => waits.push(p) });
+      assert.deepEqual(await r2.json(), { ok: true }); assert.equal(waits.length, 1);
+      assert(!Object.keys(db.state).some((k) => k.startsWith('vow:reset:')), 'token written before the reply');
+      await Promise.all(waits); assert(Object.keys(db.state).some((k) => k.startsWith('vow:reset:')), 'token never written'); assert.equal(sends.length, 1);
+    } finally { ctx.fetch = saved; }
+    const v = rendered['vow-access']; const css = v.match(/\.link-btn \{[^}]*\}/)[0]; assert(css.includes('min-height:44px') && css.includes('display:inline-flex'), '.link-btn tap target');
+    const reset = rendered['vow reset (invalid link)']; assert(/\.reset-state \.back-link a \{[^}]*min-height:44px/.test(reset), 'reset page Back to sign in');
+    for (const h of [rendered['home-evaluation'], T.homeEvalWidgetMarkup()]) { assert(/style="display:inline-flex;align-items:center;min-height:44px;vertical-align:middle;color:#1d1d1f;">Forgot password\?</.test(h), 'Forgot link 44 px'); assert(/min-height:44px;[^"]*">Create one<\/button>/.test(h), 'Create one 44 px'); }
+    const form = rendered['vow reset (form)'];
+    assert.equal((form.match(/history\.replaceState\(null, '', '\/vow-access\/reset'\)/g) || []).length, 2, 'replaceState in <head> and in the page script');
+    assert(form.indexOf("history.replaceState(null, '', '/vow-access/reset')") < form.indexOf('</head>'), 'head copy runs before analytics');
+  });
+
+  await check('VOW forgot: routes wired; /vow-access/reset?token=bad renders the invalid state through the Worker', async () => {
+    for (const k of ['url.pathname === "/api/vow/forgot" && request.method === "POST"', 'return handleVowForgot(request, env, ctx);', 'url.pathname === "/api/vow/reset-with-token" && request.method === "POST"', 'url.pathname === "/vow-access/reset"', 'forgot: url.searchParams.get("forgot")'])
+      assert(src.includes(k), 'route missing ' + k);
+    const db = mkVowDb(); const env = { OIH_DB: db, BLOG_KV: mkVowKv() };
+    const r = await ctx.__wk.fetch(new Request('https://ottawaidealhomes.ca/vow-access/reset?token=bad'), env, { waitUntil() {}, passThroughOnException() {} });
+    const h = await r.text();
+    assert.equal(r.status, 200); assert(h.includes('This reset link is not valid.') && h.includes('id="reset-form" style="display:none"'), 'route did not render the invalid state');
+    assert.equal(r.headers.get('cache-control'), 'no-store'); assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
+  });
+
+  await check('VOW forgot: client scripts run against a fake DOM (forgot step, send, Create one, reset form)', async () => {
+    const fakeDom = (html) => {
+      const els = {}; const tags = html.match(/<[a-z0-9]+[^>]*\sid="[^"]+"[^>]*>/gi) || [];
+      for (const t of tags) {
+        const id = t.match(/\sid="([^"]+)"/)[1]; const st = (t.match(/\sstyle="([^"]*)"/) || [])[1] || ''; const val = (t.match(/\svalue="([^"]*)"/) || [])[1] || '';
+        const handlers = {}; const cls = new Set(((t.match(/\sclass="([^"]*)"/) || [])[1] || '').split(' ').filter(Boolean));
+        els[id] = { id, style: { display: /display:none/.test(st) ? 'none' : '' }, value: val, textContent: '', disabled: false, checked: false, attrs: {}, handlers,
+          classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), toggle: (c, on) => { (on === undefined ? !cls.has(c) : on) ? cls.add(c) : cls.delete(c); }, contains: (c) => cls.has(c) },
+          addEventListener(type, f) { (handlers[type] = handlers[type] || []).push(f); }, click() { (handlers.click || []).forEach((f) => f({})); }, focus() { dom.focused = id; },
+          getAttribute(k) { return this.attrs[k] === undefined ? null : this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = String(v); } };
+      }
+      const tabs = (html.match(/<button class="tab-btn[^"]*" type="button" data-tab="[a-z]+">/g) || []).map((t) => { const e = { handlers: {}, attrs: { 'data-tab': t.match(/data-tab="([a-z]+)"/)[1] }, cls: new Set(), addEventListener(ty, f) { (this.handlers[ty] = this.handlers[ty] || []).push(f); }, click() { (this.handlers.click || []).forEach((f) => f({})); }, getAttribute(k) { return this.attrs[k]; } }; e.classList = { add: (c) => e.cls.add(c), remove: (c) => e.cls.delete(c), toggle: (c, on) => { on ? e.cls.add(c) : e.cls.delete(c); } }; return e; });
+      const dom = { els, tabs, focused: null, document: { getElementById: (id) => els[id] || null, querySelectorAll: (sel) => (sel === '.tab-btn' ? tabs : []) } };
+      return dom;
+    };
+    const scriptWith = (html, marker) => { const re = /<script>([\s\S]*?)<\/script>/g; let m; while ((m = re.exec(html))) if (m[1].includes(marker)) return m[1]; throw new Error('script not found: ' + marker); };
+    const tick = () => new Promise((r) => setImmediate(r));
+    // /vow-access forgot step
+    const html = T.renderVowAccessPage(chrome, { redirect: '/client-portal' }); const d = fakeDom(html); const calls = [];
+    const fetchOk = (body) => async (u, o) => { calls.push([u, JSON.parse(o.body)]); return { ok: true, json: async () => body }; };
+    const win = { location: { href: '' } };
+    new Function('document', 'fetch', 'window', 'setTimeout', scriptWith(html, 'forgot-toggle'))(d.document, fetchOk({ ok: true }), win, (f) => f());
+    assert.equal(d.els['forgot-box'].style.display, 'none'); d.els['forgot-toggle'].click();
+    assert.equal(d.els['login-password-row'].style.display, 'none'); assert.equal(d.els['login-submit'].style.display, 'none'); assert.equal(d.els['forgot-box'].style.display, ''); assert.equal(d.focused, 'login-email');
+    d.els['forgot-submit'].click(); assert.equal(calls.length, 0, 'sent with no email'); assert.equal(d.els['forgot-err'].style.display, 'block');
+    d.els['login-email'].value = 'smoke-reset@nrgtech.ca'; d.els['forgot-submit'].click(); await tick(); await tick();
+    assert.deepEqual(calls[0], ['/api/vow/forgot', { email: 'smoke-reset@nrgtech.ca', redirect: '/client-portal' }]); assert.equal(d.els['forgot-ok'].style.display, 'block'); assert.equal(d.els['forgot-submit'].textContent, 'Send reset link');
+    d.els['forgot-create'].click();
+    assert.equal(d.els['panel-register'].classList.contains('active'), true, 'Create one did not open the register form'); assert.equal(d.els['reg-email'].value, 'smoke-reset@nrgtech.ca'); assert.equal(d.els['forgot-box'].style.display, 'none'); assert.equal(d.els['login-password-row'].style.display, '');
+    d.tabs[1].click(); d.els['forgot-toggle'].click(); d.els['forgot-back'].click(); assert.equal(d.els['login-submit'].style.display, ''); assert.equal(d.els['forgot-box'].style.display, 'none');
+    // ?forgot=1 opens straight on the step
+    const h2 = T.renderVowAccessPage(chrome, { forgot: '1' }); const d2 = fakeDom(h2);
+    new Function('document', 'fetch', 'window', 'setTimeout', scriptWith(h2, 'forgot-toggle'))(d2.document, fetchOk({ ok: true }), win, (f) => f());
+    assert.equal(d2.els['forgot-box'].style.display, ''); assert.equal(d2.els['panel-login'].classList.contains('active'), true);
+    // reset page
+    const rh = T.renderVowResetPage(chrome, { token: 'b'.repeat(64), state: 'ok' }); const rd = fakeDom(rh); const rcalls = []; const win2 = { location: { href: '' } };
+    let reply = { status: 200, body: { ok: true, signedIn: true, redirect: '/home-evaluation' } };
+    const rfetch = async (u, o) => { rcalls.push([u, JSON.parse(o.body)]); return { ok: reply.status === 200, json: async () => reply.body }; };
+    const hist = []; win2.history = { replaceState: (a, b, c) => hist.push(c) };
+    new Function('document', 'fetch', 'window', 'setTimeout', 'history', scriptWith(rh, 'reset-with-token'))(rd.document, rfetch, win2, (f) => f(), win2.history);
+    assert.deepEqual(hist, ['/vow-access/reset'], 'token not removed from the address bar');
+    rd.els['reset-password'].value = 'NewPassword2'; rd.els['reset-password2'].value = 'Different22'; rd.els['reset-submit'].click();
+    assert.equal(rcalls.length, 0); assert.equal(rd.els['reset-err'].textContent, 'The two passwords do not match.');
+    rd.els['reset-password2'].value = 'NewPassword2'; rd.els['reset-submit'].click(); await tick(); await tick();
+    assert.deepEqual(rcalls[0], ['/api/vow/reset-with-token', { token: 'b'.repeat(64), newPassword: 'NewPassword2' }]);
+    assert.equal(rd.els['reset-done'].style.display, ''); assert.equal(rd.els['reset-form'].style.display, 'none'); assert.equal(win2.location.href, '/home-evaluation');
+    const rd2 = fakeDom(rh); reply = { status: 410, body: { error: 'used' } };
+    new Function('document', 'fetch', 'window', 'setTimeout', scriptWith(rh, 'reset-with-token'))(rd2.document, rfetch, { location: { href: '' } }, (f) => f());
+    rd2.els['reset-password'].value = 'NewPassword2'; rd2.els['reset-password2'].value = 'NewPassword2'; rd2.els['reset-submit'].click(); await tick(); await tick();
+    assert.equal(rd2.els['reset-state'].style.display, ''); assert(rd2.els['reset-state-text'].textContent.includes('already been used'));
+    for (const h of [html, h2, rh]) { const sc = scriptWith(h, h === rh ? 'reset-with-token' : 'forgot-toggle'); assert(!sc.includes('`') && !sc.includes('\\'), 'backtick/backslash in an inline script'); }
+  });
+
+  // --- B5: Documents from NRG Agent (only when _checks/patch_b5_nrg_docs.py has been applied) ---
+  if (typeof T.handleAdminNrgAgentDocuments !== 'function') {
+    console.log('  SKIP  B5 Documents from NRG Agent: not applied to this worker.js (see _checks/patch_b5_nrg_docs.py)');
+  } else {
+    const T0 = Date.UTC(2026, 10, 20);
+    const b5Kv = (signedIn) => ({ async get(k) { if (!signedIn) return null; if (k === 'admin:session:tok') return 'narges@ottawaidealhomes.ca'; if (k === 'admin:user:narges@ottawaidealhomes.ca') return JSON.stringify({ name: 'Narges', email: 'narges@ottawaidealhomes.ca' }); return null; }, async put() {}, async delete() {} });
+    const b5Db = (opts) => ({ prepare(sql) { let a = []; const st = { bind(...b) { a = b; return st; }, async run() { return { meta: {} }; }, async first() { return null; },
+      async all() {
+        if (/FROM valuations/.test(sql)) { if (opts && opts.noValuations) throw new Error('no such table: valuations'); return { results: [{ id: 3, inquiry_id: 9, version: 2, address: '251 Tofino Private', report_url: '/downloads/cma-abc.pdf', created_at: T0 + 3000 }, { id: 4, inquiry_id: 9, version: 1, address: '251 Tofino Private', report_url: 'https://evil.example/x.pdf', created_at: T0 + 2500 }] }; }
+        if (/FROM inquiries/.test(sql)) return { results: [{ id: 9, category: 'home_evaluation', details_json: JSON.stringify({ address: '251 Tofino Private', reportUrl: '/downloads/cma-abc.pdf' }), created_at: T0 + 2000 }, { id: 10, category: 'home_valuation_compare', details_json: JSON.stringify({ address: '1 Main St', finalReportUrl: 'https://ottawaidealhomes.ca/downloads/cmp-1.pdf' }), created_at: T0 }] };
+        return { results: [] };
+      } }; return st; } });
+    const b5Env = (extra) => Object.assign({ BLOG_KV: b5Kv(true), OIH_DB: b5Db(), NRG_AGENT_LEAD_KEY: 'lead-key' }, extra || {});
+    const b5Req = (path, signedIn) => new Request('https://ottawaidealhomes.ca' + path, { headers: signedIn === false ? {} : { cookie: 'admin_session=tok' } });
+    const NRG_LIST = { ok: true, documents: [
+      { id: 2, title: 'CMA – 251 Tofino Private, Ottawa, ON', kind: 'cma', clientEmail: null, clientName: null, address: '251 Tofino Private', oihInquiryId: null, createdAt: T0 + 5000, contentType: 'application/pdf', bytes: 120000 },
+      { id: 7, title: 'Seller letter <b>', kind: 'brochure', clientEmail: 'jane@nrgtech.ca', clientName: 'Jane', address: null, oihInquiryId: null, createdAt: T0 + 1000, contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', bytes: 9000 },
+      { id: '../etc', title: 'bad id', kind: 'cma', createdAt: T0 + 9000 } ] };
+
+    await check('B5 Documents: routes return 401 signed out (list JSON, file text); routes wired', async () => {
+      const env = b5Env({ BLOG_KV: b5Kv(false) });
+      let r = await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=a@nrgtech.ca', false), env); assert.equal(r.status, 401); assert.equal((await r.json()).error, 'unauthorized');
+      r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=d1', false), env); assert.equal(r.status, 401);
+      r = await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=a@nrgtech.ca'), b5Env({ NRG_AGENT_LEAD_KEY: undefined })); assert.equal(r.status, 200, 'signed-in admin refused');
+      for (const k of ['url.pathname === "/api/admin/nrg-agent-documents" && request.method === "GET") return handleAdminNrgAgentDocuments(request, env);', 'url.pathname === "/api/admin/nrg-agent-documents/file" && request.method === "GET") return handleAdminNrgAgentDocumentFile(request, env);']) assert(src.includes(k), 'route ' + k);
+      assert(!src.match(/BLOG_KV\.put\([^)]*nrg/i), 'NRG docs must never write KV');
+    });
+
+    await check('B5 Documents: merged list = OIH CMAs + NRG Agent docs, newest first, key server-side, unknown kind -> other, bad ids dropped, 60 s cache', async () => {
+      const calls = []; const saved = ctx.fetch;
+      ctx.fetch = async (u, o) => { calls.push([String(u), o && o.headers]); return new Response(JSON.stringify(NRG_LIST), { headers: { 'content-type': 'application/json' } }); };
+      try {
+        const env = b5Env();
+        const r = await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=Narges@OttawaIdealHomes.ca&address=' + encodeURIComponent('251 Tofino Private')), env);
+        const j = await r.json();
+        assert.equal(r.status, 200); assert.equal(j.nrgAgent, 'ok');
+        assert.deepEqual(j.documents.map((d) => d.source + ':' + d.id), ['nrg-agent:2', 'oih:oih-v3', 'nrg-agent:7', 'oih:oih-i10'], 'merge/order/dedupe: ' + j.documents.map((d) => d.id).join(','));
+        assert.equal(j.documents[2].kind, 'other'); assert.equal(j.documents[1].url, '/downloads/cma-abc.pdf'); assert.equal(j.documents[3].url, '/downloads/cmp-1.pdf'); assert.equal(j.documents[3].kind, 'report');
+        assert(!JSON.stringify(j).includes('evil.example'), 'foreign report URL surfaced'); assert(!JSON.stringify(j).includes('lead-key'), 'key leaked to the browser');
+        assert.equal(calls.length, 1); const u = new URL(calls[0][0]);
+        assert.equal(u.origin + u.pathname, 'https://app.nrgtech.ca/api/leads/documents'); assert.equal(u.searchParams.get('email'), 'narges@ottawaidealhomes.ca'); assert.equal(u.searchParams.get('address'), '251 Tofino Private'); assert.equal(u.searchParams.get('limit'), '50');
+        assert.equal(calls[0][1].Authorization, 'Bearer lead-key');
+        await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=narges@ottawaidealhomes.ca&address=' + encodeURIComponent('251 Tofino Private')), env);
+        assert.equal(calls.length, 1, 'second open within 60 s must come from the cache');
+        const empty = await (await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents'), env)).json(); assert.deepEqual(empty, { documents: [], nrgAgent: 'skipped' }); assert.equal(calls.length, 1);
+      } finally { ctx.fetch = saved; }
+    });
+
+    await check('B5 Documents: NRG Agent 404/401/500/throw/timeout/no key -> OIH rows + nrgAgent "unavailable", never an error', async () => {
+      const saved = ctx.fetch;
+      try {
+        const cases = [['404', async () => new Response('Not found', { status: 404 })], ['401', async () => new Response('{"ok":false,"error":"unauthorized"}', { status: 401 })], ['400', async () => new Response('{"ok":false,"error":"email or address required"}', { status: 400 })], ['okfalse', async () => new Response('{"ok":false,"documents":[]}')], ['500', async () => new Response('boom', { status: 500 })], ['throw', async () => { throw new Error('network'); }], ['badjson', async () => new Response('{"nope":1}')], ['timeout', () => new Promise(() => {})]];
+        for (const [name, f] of cases) {
+          ctx.fetch = f; const t0 = Date.now();
+          const r = await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=' + name + '@nrgtech.ca'), b5Env(), { timeoutMs: 40 });
+          const j = await r.json();
+          assert.equal(r.status, 200, name); assert.equal(j.nrgAgent, 'unavailable', name); assert(j.documents.length >= 2 && j.documents.every((d) => d.source === 'oih'), name + ': OIH rows missing');
+          assert(Date.now() - t0 < 2000, name + ' took too long');
+        }
+        const nk = await (await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=nokey@nrgtech.ca'), b5Env({ NRG_AGENT_LEAD_KEY: undefined }))).json();
+        assert.equal(nk.nrgAgent, 'unavailable'); assert.equal(nk.nrgAgentReason, 'not_configured');
+        const nv = await (await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=novals@nrgtech.ca'), b5Env({ OIH_DB: b5Db({ noValuations: true }), NRG_AGENT_LEAD_KEY: undefined }))).json();
+        assert.deepEqual(nv.documents.map((d) => d.id), ['oih-i9', 'oih-i10'], 'missing valuations table must not hide inquiry reports');
+        assert(src.includes('const NRG_DOCS_CACHE_MS = 60 * 1000;') && src.includes('{ timeoutMs = 5000 }'), '60 s cache / 5 s timeout defaults');
+        // 429 (60 list calls / 10 min): honour retry-after, so the next 10 minutes of opens do not call NRG Agent
+        let n429 = 0; ctx.fetch = async () => { n429++; return new Response('{"ok":false,"error":"rate_limited"}', { status: 429, headers: { 'retry-after': '600' } }); };
+        const r429 = await (await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=busy@nrgtech.ca'), b5Env())).json();
+        assert.equal(r429.nrgAgent, 'unavailable'); assert.equal(r429.nrgAgentReason, 'http_429'); assert(r429.documents.length >= 2, '429 hid the OIH rows');
+        const ent = T.nrgDocsCache.get('busy@nrgtech.ca|'); assert(ent && ent.until - Date.now() > 590000, '429 not cached for retry-after');
+        await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?email=busy@nrgtech.ca'), b5Env()); assert.equal(n429, 1, 'called NRG Agent again during retry-after');
+        const okEnt = T.nrgDocsCache.get('404@nrgtech.ca|'); assert(okEnt && okEnt.until - Date.now() <= 60000, 'ordinary failures cache 60 s');
+      } finally { ctx.fetch = saved; }
+    });
+
+    await check('B5 Documents: "813, Maplecrest Avenue, ..." (comma after the number) is joined before NRG Agent, so its agStreetKey matches; Google-format addresses unchanged', async () => {
+      const cases = [
+        ['251, Tofino Private, Kanata, Ottawa, Eastern Ontario, Ontario, K2W 0B1, Canada', '251 Tofino Private, Kanata, Ottawa, Eastern Ontario, Ontario, K2W 0B1, Canada', '251 tofino pvt'],
+        ['813, Maplecrest Avenue, Glabar Park, Bay, Ottawa, Eastern Ontario, Ontario, K2C 0W7, Canada', '813 Maplecrest Avenue, Glabar Park, Bay, Ottawa, Eastern Ontario, Ontario, K2C 0W7, Canada', '813 maplecrest ave'],
+        ['  12B,   Main Street, Ottawa', '12B Main Street, Ottawa', '12b main st'],
+        ['251 Tofino Private', '251 Tofino Private', '251 tofino pvt'],
+        ['251 Tofino Private, Kanata, Ottawa, ON K2W 0B1, Canada', '251 Tofino Private, Kanata, Ottawa, ON K2W 0B1, Canada', '251 tofino pvt'],
+        ['251 Tofino Pvt, Ottawa', '251 Tofino Pvt, Ottawa', '251 tofino pvt'],
+        ['Unit 5, 251 Tofino Private', 'Unit 5, 251 Tofino Private', '251 tofino pvt'],
+        ['251 TOFINO PRIVATE', '251 TOFINO PRIVATE', '251 tofino pvt'],
+        ['16-164 Barrow Crescent, Ottawa', '16-164 Barrow Crescent, Ottawa', '164 barrow cres'],
+      ];
+      // NRG Agent's real address key, read (never written) from nrg-ai/src/b0_agent_app.js
+      let agStreetKey = null;
+      try {
+        const agSrc = fs.readFileSync(path.join(__dirname, '..', 'nrg-ai', 'src', 'b0_agent_app.js'), 'utf8');
+        const a = agSrc.indexOf('const AG_STREET_SUFFIX = '); const z = agSrc.indexOf('\nfunction agSameStreet(', a);
+        if (a !== -1 && z !== -1) { const box = {}; vm.createContext(box); new vm.Script(agSrc.slice(a, z) + '\nglobalThis.__k = agStreetKey;').runInContext(box); agStreetKey = box.__k; }
+      } catch (e) { agStreetKey = null; }
+      const saved = ctx.fetch; const sent = [];
+      ctx.fetch = async (u) => { sent.push(new URL(String(u)).searchParams.get('address')); return new Response(JSON.stringify({ ok: true, documents: [] })); };
+      try {
+        for (const [input, upstream, key] of cases) {
+          assert.equal(T.nrgDocsUpstreamAddress(input), upstream, 'normalised: ' + input);
+          const r = await T.handleAdminNrgAgentDocuments(b5Req('/api/admin/nrg-agent-documents?address=' + encodeURIComponent(input)), b5Env());
+          assert.equal(r.status, 200);
+          assert.equal(sent[sent.length - 1], upstream, 'upstream URL got: ' + sent[sent.length - 1]);
+          if (agStreetKey) assert.equal(agStreetKey(upstream).key, key, 'agStreetKey(' + upstream + ')');
+        }
+        if (agStreetKey) { assert.equal(agStreetKey(cases[1][0]).key, null, 'QA premise: the raw comma form does not key'); assert.equal(agStreetKey('251 Tofino Private, Ottawa, ON').key, '251 tofino pvt'); }
+        else console.log('        (nrg-ai/src/b0_agent_app.js agStreetKey not found: key comparison skipped, URL checks ran)');
+      } finally { ctx.fetch = saved; }
+    });
+
+    await check('B5 Documents: file proxy streams the body, passes type + disposition, forces attachment on download=1, sandboxes non-PDF, 404 passthrough', async () => {
+      const saved = ctx.fetch; const calls = []; let upstream;
+      ctx.fetch = async (u, o) => { calls.push([String(u), o && o.headers]); return upstream(); };
+      try {
+        const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]);
+        upstream = () => new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="251-tofino-cma.pdf"' } });
+        let r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=2&download=1'), b5Env());
+        assert.equal(r.status, 200); assert.equal(r.headers.get('content-disposition'), 'attachment; filename="251-tofino-cma.pdf"'); assert.equal(r.headers.get('content-type'), 'application/pdf');
+        assert.deepEqual(new Uint8Array(await r.arrayBuffer()), pdf); assert.equal(r.headers.get('content-security-policy'), null, 'PDFs must not be sandboxed (Chrome refuses to render them)');
+        assert.equal(calls[0][0], 'https://app.nrgtech.ca/api/leads/documents/2/file?download=1'); assert.equal(calls[0][1].Authorization, 'Bearer lead-key');
+        upstream = () => new Response(pdf, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="x.pdf"' } });
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=d1&download=1'), b5Env()); assert.equal(r.headers.get('content-disposition'), 'attachment; filename="x.pdf"');
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=d1'), b5Env()); assert.equal(r.headers.get('content-disposition'), 'inline; filename="x.pdf"'); assert.equal(calls[calls.length - 1][0], 'https://app.nrgtech.ca/api/leads/documents/d1/file');
+        upstream = () => new Response('<script>alert(1)</script>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=d9'), b5Env()); assert.equal(r.headers.get('content-security-policy'), "sandbox; default-src 'none'; img-src https: data:; style-src 'unsafe-inline'"); assert.equal(r.headers.get('content-disposition'), 'inline');
+        upstream = () => new Response('{"ok":false,"error":"rate_limited"}', { status: 429, headers: { 'retry-after': '600' } });
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=2'), b5Env()); assert.equal(r.status, 429); assert.equal(r.headers.get('retry-after'), '600');
+        upstream = () => new Response('Not found', { status: 404 });
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=other-tenant'), b5Env()); assert.equal(r.status, 404);
+        const before = calls.length;
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=' + encodeURIComponent('../../x')), b5Env()); assert.equal(r.status, 404); assert.equal(calls.length, before, 'bad id must not reach NRG Agent');
+        ctx.fetch = async () => { throw new Error('down'); };
+        r = await T.handleAdminNrgAgentDocumentFile(b5Req('/api/admin/nrg-agent-documents/file?id=d1'), b5Env()); assert.equal(r.status, 502);
+      } finally { ctx.fetch = saved; }
+    });
+
+    await check('B5 Documents: admin page carries the card above Activity / above History, injected script parses', () => {
+      const a = rendered['admin dashboard']; assert(a, 'admin dashboard not rendered');
+      inlineScriptsParse(a, 'admin dashboard (B5)');
+      assert(a.includes('function contactDocumentsHtml(data)') && a.includes('function loadContactDocuments(el, email, address)'), 'card functions not injected');
+      const fi = a.indexOf('function openInquiryDetail(it)'); const body = a.slice(fi, fi + 20000);
+      assert(body.indexOf('id="inquiry-detail-documents"') > 0 && body.indexOf('id="inquiry-detail-documents"') < body.indexOf('>Activity</h4>'), 'Documents not just above Activity');
+      assert(body.includes("loadContactDocuments(document.getElementById('inquiry-detail-documents'), it.email || '', (details && details.address) || '');"), 'inquiry address not passed');
+      assert(a.indexOf('id="sub-detail-documents"') > 0 && a.indexOf('id="sub-detail-documents"') < a.indexOf('id="sub-detail-history"'), 'Documents not above History');
+      assert(a.includes("loadContactDocuments(document.getElementById('sub-detail-documents'), record.email || '', '');"), 'subscriber loader');
+      assert(!T.NRG_DOCS_ADMIN_JS.includes('\\') && !T.NRG_DOCS_ADMIN_JS.includes('`') && !T.NRG_DOCS_ADMIN_JS.includes('$' + '{'), 'template-literal rule');
+      assert(src.indexOf('const NRG_DOCS_ADMIN_JS') < src.indexOf('const ADMIN_DASHBOARD_JS'), 'NRG_DOCS_ADMIN_JS must be defined above ADMIN_DASHBOARD_JS');
+    });
+
+    await check('B5 Documents: card renderer + loader run with mock data (both sources, escaping, unavailable line, stale-response guard)', async () => {
+      let pending = [];
+      const fakeFetch = (url) => new Promise((res) => pending.push({ url, res }));
+      const api = new Function('fetch', T.NRG_DOCS_ADMIN_JS + '; return { contactDocumentsHtml: contactDocumentsHtml, loadContactDocuments: loadContactDocuments };')(fakeFetch);
+      const data = { nrgAgent: 'ok', documents: [{ source: 'nrg-agent', id: 'd1', title: '251 Tofino <b>CMA</b>', kind: 'cma', createdAt: T0 + 5000 }, { source: 'oih', id: 'oih-v3', title: 'Home Evaluation CMA', kind: 'cma', createdAt: T0, url: '/downloads/cma-abc.pdf' }, { source: 'nrg-agent', id: 'd2', title: 'Letter', kind: 'mystery', createdAt: null }] };
+      const h = api.contactDocumentsHtml(data);
+      assert(h.includes('251 Tofino &lt;b&gt;CMA&lt;/b&gt;') && !h.includes('<b>CMA'), 'title not escaped');
+      assert(h.includes('href="/api/admin/nrg-agent-documents/file?id=d1" target="_blank"') && h.includes('href="/api/admin/nrg-agent-documents/file?id=d1&amp;download=1">Download'), 'NRG Agent open/download');
+      assert(h.includes('href="/downloads/cma-abc.pdf" download>Download') && h.includes('>Website</span>') && h.includes('>NRG Agent</span>'), 'OIH row / badges');
+      assert(h.includes('>Document</p>') || h.includes('Document'), 'unknown kind label'); assert(h.includes('Nov') && h.includes('2026'), 'date');
+      assert(!h.includes('not connected yet'), 'unavailable line shown while connected');
+      const u = api.contactDocumentsHtml({ nrgAgent: 'unavailable', documents: [data.documents[1]] }); assert(u.includes('NRG Agent documents not connected yet.') && u.includes('Home Evaluation CMA'), 'unavailable state');
+      const why = (reason) => api.contactDocumentsHtml({ nrgAgent: 'unavailable', nrgAgentReason: reason, documents: [] });
+      assert(why('http_429').includes('NRG Agent is busy — try again in a few minutes.'), '429 text');
+      for (const r of ['timeout', 'http_500', 'http_503', 'network']) assert(why(r).includes('NRG Agent did not answer just now.'), r + ' text');
+      for (const r of ['http_401', 'http_404', 'not_configured', 'bad_response', null]) assert(why(r).includes('NRG Agent documents not connected yet.'), r + ' text');
+      assert(api.contactDocumentsHtml({ documents: [], nrgAgent: 'ok' }).includes('No documents for this contact yet.'));
+      assert(api.contactDocumentsHtml({ error: 'unauthorized' }).includes('Could not load documents.'));
+      const el = { innerHTML: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } };
+      api.loadContactDocuments(el, '', ''); assert(el.innerHTML.includes('No email or address on file.')); assert.equal(pending.length, 0);
+      const pA = api.loadContactDocuments(el, 'a@nrgtech.ca', '251 Tofino Private'); assert(el.innerHTML.includes('Loading'));
+      assert.equal(pending[0].url, '/api/admin/nrg-agent-documents?email=a%40nrgtech.ca&address=251%20Tofino%20Private');
+      const pB = api.loadContactDocuments(el, 'narges@ottawaidealhomes.ca', '');
+      pending[1].res({ json: async () => ({ nrgAgent: 'ok', documents: [data.documents[0]] }) }); await pB;
+      pending[0].res({ json: async () => ({ nrgAgent: 'unavailable', documents: [] }) }); await pA;
+      assert(el.innerHTML.includes('251 Tofino') && !el.innerHTML.includes('not connected'), 'a stale response overwrote the newer contact');
+      api.loadContactDocuments(el, 'x@nrgtech.ca', ''); pending[2].res({ json: async () => { throw new Error('bad'); } }); await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+      assert(el.innerHTML.includes('Could not load documents.'));
+    });
+  }
+
+  // --- Blog pages (only when _checks/patch_blog_pages.py has been applied; checks live in smoke_blog.cjs) ---
+  await require('./smoke_blog.cjs')({ check, ctx, vm, assert, inlineScriptsParse });
+  // --- Visibility A+B (only when _checks/patch_vis_ab.py has been applied; checks live in smoke_vis.cjs) ---
+  await require('./smoke_vis.cjs')({ check, ctx, vm, assert, src, realFile: path.resolve(WORKER) === path.resolve(__dirname, '..', 'worker.js') });
+  // --- Claims hygiene (only when _checks/patch_claims_hygiene.py has been applied; checks live in smoke_hygiene.cjs) ---
+  await require('./smoke_hygiene.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse, realFile: path.resolve(WORKER) === path.resolve(__dirname, '..', 'worker.js') });
+  // --- Robots training opt-out (only when _checks/patch_robots_training.py has been applied; checks live in smoke_robots.cjs) ---
+  await require('./smoke_robots.cjs')({ check, ctx, assert });
+  // --- workers.dev redirect (only when _checks/patch_workers_dev_redirect.py has been applied; checks live in smoke_workers_dev.cjs) ---
+  await require('./smoke_workers_dev.cjs')({ check, ctx, assert, src });
+  // --- Visibility add-on (only when _checks/patch_vis_addon.py has been applied; checks live in smoke_vis_addon.cjs) ---
+  await require('./smoke_vis_addon.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse });
+  // --- Visibility add-on 2 (only when _checks/patch_vis_addon2.py has been applied; checks live in smoke_vis_addon2.cjs) ---
+  await require('./smoke_vis_addon2.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse });
+  // --- B5b owner documents (only when _checks/patch_b5b_owner_docs.py has been applied; checks live in smoke_b5b.cjs) ---
+  await require('./smoke_b5b.cjs')({ check, ctx, assert, src });
+  // --- VOW listing gate (only when _checks/patch_vow_listing_api_gate.py has been applied; checks live in smoke_vow_gate.cjs) ---
+  await require('./smoke_vow_gate.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase A, CMA comparable links (only when _checks/patch_admin_redesign_a_cma_links.py has been applied; checks live in smoke_cma_links.cjs) ---
+  await require('./smoke_cma_links.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- VOW contract-date add-on (only when _checks/patch_vow_contract_date.py has been applied; checks live in smoke_vow_contract_date.cjs) ---
+  await require('./smoke_vow_contract_date.cjs')({ check, vm, assert, src });
+  // --- VOW hygiene (only when _checks/patch_vow_hygiene.py has been applied; checks live in smoke_vow_hygiene.cjs) ---
+  await require('./smoke_vow_hygiene.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- VOW Q1 "any email counts" (only when _checks/patch_vow_q1_inbound.py has been applied; checks live in smoke_vow_q1_inbound.cjs) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_vow_q1_inbound.cjs'))) await require('./smoke_vow_q1_inbound.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  else console.log('  SKIP  VOW Q1 any-email-counts: smoke_vow_q1_inbound.cjs not present');
+  // --- OIH clean-up 2026-11-28 (only when _checks/patch_oih_cleanup_2026_11_28.py has been applied; checks live in smoke_cleanup_1128.cjs) ---
+  await require('./smoke_cleanup_1128.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse });
+  // --- OIH /fa Persian page + Persian FAQ (only when _checks/patch_oih_fa_page.py has been applied; checks live in smoke_fa.cjs) ---
+  await require('./smoke_fa.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase K, NRG Agent tab (only when _checks/patch_admin_redesign_k_nrg_tab.py has been applied; checks live in smoke_phase_k.cjs) ---
+  await require('./smoke_phase_k.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- HAI sold search by street (only when _checks/patch_hai_sold_street.py has been applied; checks live in smoke_hai_sold_street.cjs) ---
+  await require('./smoke_hai_sold_street.cjs')({ check, vm, assert, src });
+  // --- VOW terms + privacy (only when _checks/patch_vow_terms_privacy.py has been applied; checks live in smoke_vow_terms_privacy.cjs) ---
+  await require('./smoke_vow_terms_privacy.cjs')({ check, vm, assert, src, inlineScriptsParse });
+
+  // --- B6: own report PDFs attached to admin emails (only when _checks/patch_b6_cma_attach.py has been applied) ---
+  if (typeof T.attachOwnReportPdfs !== 'function') {
+    console.log('  SKIP  B6 report PDFs attached: not applied to this worker.js (see _checks/patch_b6_cma_attach.py)');
+  } else {
+    const CMA = 'cma-30ddd23a-1588-4ec1-9b35-dd3bc794d6cc.pdf';
+    const pdfBytes = (n) => { const u = new Uint8Array(n); u.set([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]); for (let i = 8; i < n; i++) u[i] = (i * 31) & 0xff; return u; };
+    const B6_ADDRESS = '813, Maplecrest Avenue, Glabar Park, Bay, Ottawa, Eastern Ontario, Ontario, K2C 0W7, Canada';
+    const b6Setup = (opts) => {
+      opts = opts || {};
+      const kvStore = Object.assign({}, opts.kv || {}); const kvReads = [];
+      const kv = { async get(k, type) { kvReads.push(k); if (k === 'admin:session:tok') return 'narges@ottawaidealhomes.ca'; if (k === 'admin:user:narges@ottawaidealhomes.ca') return JSON.stringify({ name: 'Narges', email: 'narges@ottawaidealhomes.ca' }); if (k === 'msgraph:token') return 'graph-token';
+        const v = kvStore[k]; if (v == null) return null; if (type === 'arrayBuffer') return v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength); return v; }, async put() {}, async delete() {} };
+      const acts = []; const draftUpdates = [];
+      const db = { prepare(sql) { let a = []; const st = { bind(...b) { a = b; return st; },
+        async run() { if (/^INSERT INTO inquiry_activity/.test(sql)) acts.push({ email: a[1], type: a[2], detail: a[3] }); if (/^UPDATE haipa_drafts SET status = 'sent'/.test(sql)) draftUpdates.push(a); return { meta: { changes: 1, last_row_id: 1 } }; },
+        async first() { if (/FROM valuations WHERE report_url = \?/.test(sql)) return a[0] === '/downloads/' + CMA ? { address: B6_ADDRESS, email: opts.owner === undefined ? 'smoke-b6@nrgtech.ca' : opts.owner } : null;
+          if (/FROM comparisons WHERE report_url = \?/.test(sql)) return { email: opts.cmpOwner === undefined ? 'smoke-b6@nrgtech.ca' : opts.cmpOwner }; if (/FROM haipa_drafts WHERE id = \?/.test(sql)) return opts.draft || null; if (/FROM mailbox_messages WHERE direction = 'inbound' AND counterpart_email = \?/.test(sql)) return opts.inbound ? { graph_id: opts.inbound } : null; return null; },
+        async all() { return { results: [] }; } }; return st; } };
+      const env = { BLOG_KV: kv, OIH_DB: db, RESEND_API_KEY: 'r' };
+      if (opts.graph !== false) Object.assign(env, { MS_GRAPH_TENANT_ID: 't', MS_GRAPH_CLIENT_ID: 'c', MS_GRAPH_CLIENT_SECRET: 's', MS_GRAPH_MAILBOX: 'narges@ottawaidealhomes.ca' });
+      const graph = []; const resend = [];
+      const fetchMock = async (u, o) => { const url = String(u);
+        if (url.includes('api.resend.com')) { resend.push(JSON.parse(o.body)); return new Response('{"id":"r1"}'); }
+        if (url.startsWith('https://graph.microsoft.com/')) { graph.push({ url, method: o.method, body: o.body ? JSON.parse(o.body) : null }); if (url.endsWith('/createReply')) return new Response('{"id":"draft-1"}'); return new Response(o.method === 'POST' && url.endsWith('/sendMail') ? '' : '{}', { status: url.endsWith('/sendMail') ? 202 : 200 }); }
+        return new Response('{}'); };
+      return { env, kvReads, acts, draftUpdates, graph, resend, fetchMock };
+    };
+    const replyReq = (body) => new Request('https://ottawaidealhomes.ca/api/admin/inquiries/reply', { method: 'POST', headers: { cookie: 'admin_session=tok', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const draftReq = (id) => new Request('https://ottawaidealhomes.ca/api/admin/haipa/drafts/send', { method: 'POST', headers: { cookie: 'admin_session=tok', 'content-type': 'application/json' }, body: JSON.stringify({ id }) });
+    const withFetch = async (f, fn) => { const saved = ctx.fetch; ctx.fetch = f; try { return await fn(); } finally { ctx.fetch = saved; } };
+    const reportMsg = 'Hi Bill,\n\nYour updated report is here: https://ottawaidealhomes.ca/downloads/' + CMA + '\n\nWarm regards,\nNarges';
+
+    await check('B6 report PDFs: link finder (own cma/cmp PDFs only, absolute or relative, deduped, max 3)', () => {
+      assert.deepEqual(T.ownReportFilesInMessage('a https://ottawaidealhomes.ca/downloads/' + CMA + ' b /downloads/' + CMA + ' c /downloads/cmp-0b1c2d3e-aaaa.pdf'), [CMA, 'cmp-0b1c2d3e-aaaa.pdf']);
+      for (const good of ['https://ottawaidealhomes.ca/downloads/' + CMA, 'http://ottawaidealhomes.ca/downloads/' + CMA, 'ottawaidealhomes.ca/downloads/' + CMA, 'www.ottawaidealhomes.ca/downloads/' + CMA,
+        'HTTPS://WWW.OttawaIdealHomes.CA/downloads/' + CMA, 'https://ottawaidealhomes.ca/downloads/' + CMA.toUpperCase(), '(see /downloads/' + CMA + ')', '<https://ottawaidealhomes.ca/downloads/' + CMA + '>', 'Here it is: /downloads/' + CMA + '.', '/downloads/' + CMA + ', thanks'])
+        assert.deepEqual(T.ownReportFilesInMessage('x ' + good + ' y'), [CMA], 'refused: ' + good);
+      const hostile = ['https://evil.example/downloads/' + CMA, 'https://ottawaidealhomes.ca.evil.com/downloads/' + CMA, 'https://evilottawaidealhomes.ca/downloads/' + CMA, 'evilottawaidealhomes.ca/downloads/' + CMA,
+        'https://ottawaidealhomes.ca@evil.com/downloads/' + CMA, 'https://evil.com/?u=https://ottawaidealhomes.ca/downloads/' + CMA, 'https://evil.com/r/https://ottawaidealhomes.ca/downloads/' + CMA, 'https://evil.com/%2Fottawaidealhomes.ca/downloads/' + CMA,
+        'www.other.ca/downloads/' + CMA, 'javascript:/downloads/' + CMA, 'data:text/html,/downloads/' + CMA, '//evil.com/downloads/' + CMA, 'https://ottawaidealhomes.ca/x/../downloads/' + CMA, 'ottawaidealhomes.ca:8080/downloads/' + CMA,
+        '/downloads/' + CMA + '.exe', '/downloads/' + CMA.replace('.pdf', '.pdfx'), '/downloads/' + CMA + '/x', '/downloads/buyer-checklist.pdf', '/downloads/cma-x.pdf', '/downloads/cma-' + 'a'.repeat(81) + '.pdf', 'user@ottawaidealhomes.ca/downloads/' + CMA];
+      for (const bad of hostile) assert.deepEqual(T.ownReportFilesInMessage('x ' + bad + ' y'), [], 'accepted hostile: ' + bad);
+      assert.equal(T.ownReportFilesInMessage(['1', '2', '3', '4'].map((i) => '/downloads/cma-0000000' + i + '.pdf').join(' ')).length, 3);
+      assert.deepEqual(T.ownReportFilesInMessage(''), []);
+    });
+
+    await check('B6 report PDFs: reply composer / "Send to client" via Outlook (Graph) attaches the CMA (name, type, base64), link stays in the body', async () => {
+      const pdf = pdfBytes(412345); const t = b6Setup({ kv: { ['asset:' + CMA]: pdf } });
+      const r = await withFetch(t.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Your updated home evaluation', message: reportMsg, noThread: true }), t.env));
+      const j = await r.json(); assert.equal(r.status, 200, JSON.stringify(j)); assert.equal(j.via, 'outlook');
+      const send = t.graph.find((g) => g.url.endsWith('/sendMail')); assert(send, 'no Graph sendMail');
+      const att = send.body.message.attachments; assert(att && att.length === 1, 'attachment missing');
+      assert.equal(att[0]['@odata.type'], '#microsoft.graph.fileAttachment'); assert.equal(att[0].name, 'OIH Home Evaluation - 813 Maplecrest Avenue.pdf'); assert.equal(att[0].contentType, 'application/pdf');
+      assert.equal(att[0].contentBytes, Buffer.from(pdf).toString('base64'), 'base64 content differs from the stored PDF');
+      assert(send.body.message.body.content.includes('/downloads/' + CMA), 'link removed from the body');
+      const sent = t.acts.find((a) => a.type === 'draft_sent'); assert(sent && sent.detail.includes('Attachments: OIH Home Evaluation - 813 Maplecrest Avenue.pdf'), 'activity line lacks the attachment');
+      assert(!t.acts.some((a) => a.type === 'report_not_attached'));
+      assert(t.resend.length === 0);
+    });
+
+    await check('B6 report PDFs: threaded reply (createReply) posts the attachment to the reply draft; asset64 copy preferred', async () => {
+      const pdf = pdfBytes(5000); const t = b6Setup({ kv: { ['asset64:' + CMA]: Buffer.from(pdf).toString('base64'), ['asset:' + CMA]: pdfBytes(10) }, inbound: 'AAMk-inbound-1' });
+      const r = await withFetch(t.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Re: your home', message: reportMsg }), t.env));
+      assert.equal(r.status, 200);
+      const post = t.graph.find((g) => g.url.endsWith('/messages/draft-1/attachments')); assert(post, 'attachment not posted to the reply draft');
+      assert.equal(post.body.contentBytes, Buffer.from(pdf).toString('base64')); assert(!t.kvReads.includes('asset:' + CMA), 'read the raw PDF although the base64 copy exists');
+      assert(t.graph.some((g) => g.url.endsWith('/messages/draft-1/send')));
+    });
+
+    await check('B6 report PDFs: Resend fallback (no Outlook connection) carries the PDF as {filename, content}', async () => {
+      const pdf = pdfBytes(20000); const t = b6Setup({ graph: false, kv: { ['asset:' + CMA]: pdf } });
+      const r = await withFetch(t.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Your report', message: reportMsg }), t.env));
+      assert.equal((await r.json()).via, 'resend'); assert.equal(t.resend.length, 1);
+      assert.deepEqual(t.resend[0].attachments, [{ filename: 'OIH Home Evaluation - 813 Maplecrest Avenue.pdf', content: Buffer.from(pdf).toString('base64') }]);
+    });
+
+    await check('B6 report PDFs: over 2.7 MB or missing from storage -> sent with the link only, Activity says why', async () => {
+      const big = b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(T.OUTLOOK_ATTACHMENT_LIMIT_BYTES + 1) } });
+      let r = await withFetch(big.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Your report', message: reportMsg, noThread: true }), big.env));
+      assert.equal(r.status, 200); let send = big.graph.find((g) => g.url.endsWith('/sendMail'));
+      assert(send && !send.body.message.attachments, 'oversize PDF attached'); assert(send.body.message.body.content.includes('/downloads/' + CMA));
+      let note = big.acts.find((a) => a.type === 'report_not_attached'); assert(note && /the PDF is 2\.7 MB, over the 2\.7 MB mailbox limit/.test(note.detail) && note.detail.includes('link only'), 'oversize note: ' + (note && note.detail));
+      const gone = b6Setup({ kv: {} });
+      r = await withFetch(gone.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Your report', message: reportMsg, noThread: true }), gone.env));
+      assert.equal(r.status, 200); send = gone.graph.find((g) => g.url.endsWith('/sendMail')); assert(send && !send.body.message.attachments);
+      note = gone.acts.find((a) => a.type === 'report_not_attached'); assert(note && note.detail.includes('no longer in storage'), 'missing note');
+      // the document library's own selection counts toward the same limit
+      const mix = await T.attachOwnReportPdfs({ BLOG_KV: { async get(k, type) { return k === 'asset:' + CMA ? pdfBytes(300000).buffer : null; } } }, { message: reportMsg, attachments: [{ id: 'form-x', bytes: T.OUTLOOK_ATTACHMENT_LIMIT_BYTES - 1000, base64: 'x' }] });
+      assert.equal(mix.attachments.length, 1); assert.equal(mix.skipped[0].reason, 'over_budget');
+      const budgetT = b6Setup({ kv: {} }); await T.logOwnReportAttachOutcome(budgetT.env, { email: 'smoke-b6@nrgtech.ca', outcome: mix, actor: 'a' });
+      assert(/adding the 0\.3 MB PDF would push this email over the 2\.7 MB mailbox limit/.test(budgetT.acts[0].detail), 'budget wording: ' + budgetT.acts[0].detail);
+    });
+
+    await check('B6 report PDFs: an ordinary reply with no report link is unchanged (no attachments, no extra Activity, no KV asset reads)', async () => {
+      const t = b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(1000) } });
+      const r = await withFetch(t.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Quick question', message: 'Hi Bill,\n\nAre you free Tuesday?\n\nNarges', noThread: true }), t.env));
+      assert.equal(r.status, 200); const send = t.graph.find((g) => g.url.endsWith('/sendMail'));
+      assert(send && send.body.message.attachments === undefined, 'attachments key appeared'); assert.equal(t.acts.length, 1); assert(!/Attachments:/.test(t.acts[0].detail));
+      assert(!t.kvReads.some((k) => k.startsWith('asset')), 'read KV assets for a plain reply');
+    });
+
+    await check('B6 report PDFs: every new CMA also stores asset64:cma-<uuid>.pdf; a refused write never fails the CMA (guardKvQuota flags it)', async () => {
+      const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 2, 3, 4, 5]);
+      const genFetch = async (u) => (String(u).includes('browser-rendering') || String(u).includes('/pdf') ? new Response(pdf, { headers: { 'content-type': 'application/pdf' } }) : new Response('', { status: 404 }));
+      const input = { inputs: { address: '1 Test St', propertyType: 'detached', beds: 3, baths: 2, upgrades: [] }, estimate: { mostLikely: 500000, low: 450000, high: 550000, confidence: 'medium' }, competition: [], soldComps: [], soldCompsMonthsBack: 6, engineResult: null, marketBenchmark: null, preparedFor: 'Smoke', point: { lat: 45.4, lng: -75.7 } };
+      const puts = []; const kv = { async get() { return null; }, async put(k, v) { puts.push([k, v]); }, async delete() {} };
+      const url = await withFetch(genFetch, () => T.generateHomeCmaPdf({ CF_BROWSER_RENDERING_TOKEN: 't', CF_ACCOUNT_ID: 'a', BLOG_KV: kv }, input));
+      const file = (url || '').replace('/downloads/', ''); assert(/^cma-[0-9a-f-]{36}\.pdf$/.test(file), 'no CMA url: ' + url);
+      assert.deepEqual(puts.map((p) => p[0]), ['asset:' + file, 'asset64:' + file], 'KV writes per CMA');
+      assert.equal(puts[1][1], Buffer.from(pdf).toString('base64'), 'asset64 copy is not the PDF');
+      // refused write (quota) through the real guardKvQuota wrapper: CMA still returned, flag recorded in app_state
+      const flags = []; const raw = { async get() { return null; }, async put(k) { if (k.startsWith('asset64:')) throw new Error('KV put() limit exceeded for the day.'); }, async delete() {} };
+      const db = { prepare(sql) { let a = []; const st = { bind(...b) { a = b; return st; }, async run() { if (/^INSERT INTO app_state/.test(sql)) flags.push(a[0]); return {}; }, async first() { return null; }, async all() { return { results: [] }; } }; return st; } };
+      const genv = T.guardKvQuota({ CF_BROWSER_RENDERING_TOKEN: 't', CF_ACCOUNT_ID: 'a', BLOG_KV: raw, OIH_DB: db });
+      const errs = []; const savedErr = console.error; console.error = (...m) => errs.push(m.join(' '));
+      let url2; try { url2 = await withFetch(genFetch, () => T.generateHomeCmaPdf(genv, input)); } finally { console.error = savedErr; }
+      assert(url2 && url2.startsWith('/downloads/cma-'), 'refused asset64 write failed the CMA');
+      // guardKvQuota turned the refusal into its friendly quota error (the app_state flag itself is throttled to once per 10 min per isolate)
+      assert(errs.some((e) => e.startsWith('[cma asset64] not stored: Cloudflare KV daily write limit reached')), 'quota refusal did not pass through guardKvQuota: ' + errs.join(' | '));
+      assert.equal(await T.storeCmaAsset64({ BLOG_KV: { async put() { throw new Error('boom'); } } }, 'x', pdf), false);
+      // the visitor's first Home Evaluation write gets the same copy
+      assert(/await env\.BLOG_KV\.put\(`asset:cma-\$\{token\}\.pdf`, pdfBytes, \{ expirationTtl: 31536000 \}\);\n        \/\/ B6-CMA-ATTACH:BEGIN cma-asset64-eval\n        await storeCmaAsset64\(env, token, pdfBytes\);/.test(src), 'first-time evaluation does not store asset64');
+    });
+
+    await check('B6 report PDFs: send-time encode cap = Outlook budget (Workers Paid): 2 MB raw is attached, just over 2.7 MB stays a link', async () => {
+      assert.equal(T.REPORT_ENCODE_INLINE_MAX_BYTES, T.OUTLOOK_ATTACHMENT_LIMIT_BYTES);
+      const two = pdfBytes(2000000); const t = b6Setup({ kv: { ['asset:' + CMA]: two } });
+      await withFetch(t.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Report', message: reportMsg, noThread: true }), t.env));
+      const s1 = t.graph.find((g) => g.url.endsWith('/sendMail')); assert(s1 && s1.body.message.attachments && s1.body.message.attachments[0].contentBytes === Buffer.from(two).toString('base64'), '2 MB raw not attached');
+      const over = b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(T.OUTLOOK_ATTACHMENT_LIMIT_BYTES + 1) } });
+      await withFetch(over.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Report', message: reportMsg, noThread: true }), over.env));
+      const s2 = over.graph.find((g) => g.url.endsWith('/sendMail')); assert(s2 && !s2.body.message.attachments, 'over-budget raw attached'); assert(over.acts.some((a) => a.type === 'report_not_attached'));
+      const r = await T.attachOwnReportPdfs({ BLOG_KV: { async get(k) { return null; } } }, { message: reportMsg, attachments: [], to: 'x@nrgtech.ca' }); assert.equal(r.skipped[0].reason, 'missing');
+    });
+
+    await check('B6 report PDFs: a report made for another contact is never attached (no other email in Activity); a CC owner is fine', async () => {
+      const t = b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(5000) }, owner: 'someone-else@nrgtech.ca' });
+      const r = await withFetch(t.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', subject: 'Report', message: reportMsg, noThread: true }), t.env)); assert.equal(r.status, 200);
+      const s = t.graph.find((g) => g.url.endsWith('/sendMail')); assert(s && !s.body.message.attachments, 'another contact\u2019s report attached');
+      const note = t.acts.find((a) => a.type === 'report_not_attached'); assert(note && note.detail.startsWith('Report NOT attached: it belongs to another contact (link left in the email).'), 'note: ' + (note && note.detail));
+      assert(!t.acts.some((a) => a.detail.includes('someone-else')), 'other contact\u2019s email written to Activity'); assert(!t.kvReads.some((k) => k.startsWith('asset')), 'read the other contact\u2019s PDF');
+      const cc = b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(5000) }, owner: 'Someone-Else@nrgtech.ca' });
+      await withFetch(cc.fetchMock, () => T.handleAdminSendInquiryReply(replyReq({ email: 'smoke-b6@nrgtech.ca', cc: ['someone-else@nrgtech.ca'], subject: 'Report', message: reportMsg, noThread: true }), cc.env));
+      assert(cc.graph.find((g) => g.url.endsWith('/sendMail')).body.message.attachments, 'CC owner not attached');
+      const CMP = 'cmp-11111111-2222-3333-4444-555555555555.pdf';
+      const cmp = b6Setup({ kv: { ['asset64:' + CMP]: 'JVBERi0=' }, cmpOwner: 'other@nrgtech.ca' });
+      const out = await T.attachOwnReportPdfs(cmp.env, { message: 'see /downloads/' + CMP, attachments: [], to: 'smoke-b6@nrgtech.ca', cc: [] }); assert.equal(out.skipped[0].reason, 'other_contact');
+      const unknown = await T.attachOwnReportPdfs(b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(100) }, owner: null }).env, { message: reportMsg, attachments: [], to: 'smoke-b6@nrgtech.ca' }); assert.equal(unknown.added.length, 1, 'no owner on file should still attach');
+    });
+
+    await check('B6 report PDFs: Edit & Regenerate "Draft Email" -> Approve & Send (the Meyer path) attaches the CMA; final comparison not attached twice', async () => {
+      const pdf = pdfBytes(250000);
+      const draft = { id: 34, type: 'follow_up_email', status: 'pending', target_email: 'smoke-b6@nrgtech.ca', subject: 'Your updated home evaluation — 813, Maplecrest Avenue', body: reportMsg.split('https://ottawaidealhomes.ca').join('https://ottawaidealhomes.ca'), meta_json: JSON.stringify({ kind: 'valuation_revision', inquiryId: 175, version: 2, reportUrl: '/downloads/' + CMA, cc: [] }) };
+      const t = b6Setup({ kv: { ['asset:' + CMA]: pdf }, draft });
+      const r = await withFetch(t.fetchMock, () => T.handleHaipaDraftSend(draftReq(34), t.env)); const j = await r.json();
+      assert.equal(r.status, 200, JSON.stringify(j));
+      const send = t.graph.find((g) => g.url.endsWith('/sendMail')); assert(send && send.body.message.attachments && send.body.message.attachments.length === 1, 'draft send without attachment');
+      assert.equal(send.body.message.attachments[0].contentBytes, Buffer.from(pdf).toString('base64'));
+      const sent = t.acts.find((a) => a.type === 'draft_sent'); assert(sent && sent.detail.includes('Attachments: OIH Home Evaluation - 813 Maplecrest Avenue.pdf'), 'draft_sent lacks Attachments line');
+      const CMP = 'cmp-11111111-2222-3333-4444-555555555555.pdf';
+      const cmpDraft = { id: 40, type: 'follow_up_email', status: 'pending', target_email: 'smoke-b6@nrgtech.ca', subject: 'Your comparison', body: 'Here it is: https://ottawaidealhomes.ca/downloads/' + CMP, meta_json: JSON.stringify({ kind: 'comparison_final', inquiryId: 9, reportUrl: '/downloads/' + CMP, cc: [], assetAttachments: [{ key: 'asset64:' + CMP, name: 'OIH Home Comparison - A vs B.pdf', bytes: 3 }] }) };
+      const t2 = b6Setup({ kv: { ['asset64:' + CMP]: 'JVBE' }, draft: cmpDraft });
+      const r2 = await withFetch(t2.fetchMock, () => T.handleHaipaDraftSend(draftReq(40), t2.env)); assert.equal(r2.status, 200);
+      const s2 = t2.graph.find((g) => g.url.endsWith('/sendMail')); assert.deepEqual(s2.body.message.attachments.map((a) => a.name), ['OIH Home Comparison - A vs B.pdf'], 'comparison attached twice');
+      const big = b6Setup({ kv: { ['asset:' + CMA]: pdfBytes(T.OUTLOOK_ATTACHMENT_LIMIT_BYTES + 5) }, draft });
+      const r3 = await withFetch(big.fetchMock, () => T.handleHaipaDraftSend(draftReq(34), big.env)); assert.equal(r3.status, 200);
+      assert(big.acts.some((a) => a.type === 'report_not_attached'), 'oversize not logged on the draft path');
+    });
+  }
+
+  // CRON-CPU:BEGIN smoke-check
+  await check('Cron CPU (2026-11-24): FUB contacts cached 30 min, repair/rematch hourly on cron, per-job log line', async () => {
+    const state = new Map(); const sqls = [];
+    const stmt = (sql, args) => ({
+      bind: (...a) => stmt(sql, a),
+      first: async () => { sqls.push(sql); if (/FROM app_state/.test(sql)) { const r = state.get(args[0]); return r ? { value: r, expires_at: null } : null; } return null; },
+      all: async () => { sqls.push(sql); return { results: [] }; },
+      run: async () => { sqls.push(sql); if (/^INSERT INTO app_state/.test(sql)) state.set(args[0], args[1]); return { meta: {} }; },
+    });
+    const db = { prepare: (sql) => stmt(sql, []), batch: async () => [] };
+    const calls = [];
+    const realFetch = ctx.fetch, realConsole = ctx.console; const logs = [];
+    ctx.fetch = async (u) => {
+      const url = String(u && u.url || u); calls.push(url);
+      if (url.includes('followupboss.com/v1/events')) return new Response(JSON.stringify({ events: [{ id: 1, personId: 7, source: 'Zillow', person: { name: 'A B', emails: [{ value: 'Fub.Only@Example.com' }] } }] }));
+      if (url.includes('graph.microsoft.com')) return new Response(JSON.stringify({ value: [], '@odata.deltaLink': 'https://graph.microsoft.com/v1.0/delta?t=1' }));
+      return new Response('{}');
+    };
+    try {
+      const env = { OIH_DB: db, FUB_API_KEY: 'k', MS_GRAPH_TENANT_ID: 't', MS_GRAPH_CLIENT_ID: 'c', MS_GRAPH_CLIENT_SECRET: 's', MS_GRAPH_MAILBOX: 'narges@ottawaidealhomes.ca', BLOG_KV: { get: async (k) => (k === 'msgraph:token' ? 'tok' : null), put: async () => {}, delete: async () => {} } };
+      const fubCalls = () => calls.filter((u) => u.includes('followupboss.com')).length;
+      const rematchQueries = () => sqls.filter((s) => /matched = 0 AND direction = 'inbound'/.test(s)).length;
+      const s1 = await T.syncMailboxToInquiries(env, { reason: 'cron' });
+      assert(s1.ok && s1.maintenance === true, 'first cron run must do the hourly housekeeping: ' + JSON.stringify(s1));
+      assert.equal(fubCalls(), 1, 'first cron run pulls FUB once');
+      assert.equal(rematchQueries(), 1, 'first cron run rematches');
+      assert.deepEqual(JSON.parse(state.get(T.MAIL_SYNC_FUB_CACHE_KEY)).emails, ['fub.only@example.com'], 'FUB emails cached in app_state');
+      assert(state.get(T.MAIL_SYNC_MAINT_KEY), 'maintenance time stamped');
+      const s2 = await T.syncMailboxToInquiries(env, { reason: 'cron' });
+      assert(s2.ok && s2.maintenance === false, 'second cron run inside the hour skips housekeeping');
+      assert.equal(fubCalls(), 1, 'second cron run must reuse the cached FUB emails (no FUB call)');
+      assert.equal(rematchQueries(), 1, 'second cron run must not rematch');
+      assert((await T.loadKnownContactEmails(env, { fubMaxAgeMs: T.MAIL_SYNC_FUB_CACHE_MS })).has('fub.only@example.com'), 'cached FUB contact still known');
+      const s3 = await T.syncMailboxToInquiries(env, { reason: 'manual:info@nrgtech.ca' });
+      assert(s3.ok && s3.maintenance === true && fubCalls() === 2 && rematchQueries() === 2, 'Sync now must pull FUB live and run housekeeping');
+      state.set(T.MAIL_SYNC_FUB_CACHE_KEY, JSON.stringify({ at: Date.now() - T.MAIL_SYNC_FUB_CACHE_MS - 1000, emails: ['old@example.com'] }));
+      await T.loadKnownContactEmails(env, { fubMaxAgeMs: T.MAIL_SYNC_FUB_CACHE_MS });
+      assert.equal(fubCalls(), 3, 'a cache older than 30 min must be refreshed');
+      ctx.fetch = async () => new Response('down', { status: 503 });
+      state.set(T.MAIL_SYNC_FUB_CACHE_KEY, JSON.stringify({ at: 1, emails: ['kept@example.com'] }));
+      assert((await T.loadKnownContactEmails(env, { fubMaxAgeMs: T.MAIL_SYNC_FUB_CACHE_MS })).has('kept@example.com'), 'a FUB outage must keep the last good list');
+      assert.equal(JSON.parse(state.get(T.MAIL_SYNC_FUB_CACHE_KEY)).emails[0], 'kept@example.com', 'an outage must not overwrite the cache');
+      // scheduled(): all eight jobs still run, one log line with every job's time, a throwing job does not reject the tick
+      const sch = src.slice(src.indexOf('async scheduled(event, rawEnv, ctx)'), src.indexOf('async scheduled(event, rawEnv, ctx)') + 2500);
+      for (const fn of ['handleScheduledHealthCheck(env)', 'syncMailboxToInquiries(env, { reason: "cron" })', 'runEngineLearningTick(env)', 'runListingTrackerTick(env)', 'runVideoStudioTick(env)', 'runVideoStudioPublishTick(env)', 'runSavedSearchTick(env)', 'runOccasionDigestTick(env)'])
+        assert(sch.includes(fn), 'scheduled() lost ' + fn);
+      ctx.console = Object.assign({}, realConsole, { log: (...a) => logs.push(a.join(' ')), error: () => {} });
+      let tick; await ctx.__wk.scheduled({}, {}, { waitUntil: (p) => { tick = p; } }); await tick;
+      const line = logs.find((l) => l.startsWith('[cron] '));
+      assert(line && ['health=', 'mail=', 'learn=', 'tracker=', 'video=', 'publish=', 'search=', 'occasions=', 'total='].every((k) => line.includes(k)), 'per-job log line missing: ' + line);
+    } finally { ctx.fetch = realFetch; ctx.console = realConsole; }
+  });
+
+  // CRON-CPU:END smoke-check
+  finished = true;
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (!fail) fs.writeFileSync(OK, new Date().toISOString());
   process.exit(fail ? 1 : 0);

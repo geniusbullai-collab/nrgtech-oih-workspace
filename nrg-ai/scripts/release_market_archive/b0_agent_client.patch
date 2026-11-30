@@ -1,0 +1,124 @@
+--- live/b0_agent_client.js
++++ mine/b0_agent_client.js
+@@ -123,6 +123,11 @@
+ .linkbtn { background: none; border: 0; color: var(--teal); font-weight: 650; font-size: 13.5px; min-height: 44px; padding: 0 6px; font-family: var(--font); letter-spacing: 0; text-transform: none; }
+ .updated { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); margin: 2px 0 4px; }
+ .hintbox { background: var(--indigo-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
++.btn.danger { border-color: var(--red); color: var(--red); }
++.card table.market td { vertical-align: top; padding: 6px 0; }
++.card table.market td.n { font-size: 16px; font-weight: 700; white-space: nowrap; padding-left: 10px; }
++.arch-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
++.arch-actions .btn { min-height: 44px; }
+ .viewer { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--surface-2); }
+ .vbar { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px; background: var(--surface); border-bottom: 1px solid var(--line); }
+ .vbtn { width: 44px; height: 44px; border: 0; background: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--teal); padding: 0; }
+@@ -365,7 +370,7 @@
+         [h("span", { html: ICONS[t] }), { chat: "Chat", today: "Today", clients: "Clients", more: "More" }[t]]);
+     })));
+   }
+-  function go(t) { state.tab = t; state.clientId = null; state.dealId = null; state.dealFrom = null; inbox.select = false; inbox.picked = {}; if (sheetOpen) dismissSheet(); render(); }
++  function go(t) { state.tab = t; state.clientId = null; state.dealId = null; state.clientArch = false; state.dealFrom = null; inbox.select = false; inbox.picked = {}; if (sheetOpen) dismissSheet(); render(); }
+   function loadSetup(cb) { api("/api/setup").then(function(d) { if (d.ok) state.setup = d; if (cb) cb(d); }); }
+   function openSetup(kind) { state.setupOpen = kind || null; state.tab = "setup"; state.clientId = null; render(); }
+   function setupBanner() {
+@@ -596,6 +601,24 @@
+     }
+     if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+     if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
++    if (c.type === "market") { /* Narges 2026-11-29 item 18: market numbers as one table, no property cards */
++      return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), c.window ? h("div", { class: "sub" }, c.window) : null,
++        h("table", { class: "facts market" }, (c.rows || []).map(function(r) { return h("tr", {}, [h("td", {}, [h("div", { style: "font-weight:650" }, r[0]), r[2] ? h("div", { class: "sub" }, r[2]) : null]), h("td", { class: "n" }, r[1])]); })),
++        c.foot ? h("div", { class: "sub" }, c.foot) : null]);
++    }
++    if (c.type === "client_archived") { /* item 10: archived by chat, with Undo */
++      var an = h("div", { class: "sub" }, "Off your Clients list, Today and listing alerts. Notes, to-dos and documents are kept.");
++      var ub = h("button", { class: "btn", onclick: function() { ub.disabled = true; api("/api/clients/" + c.client.id + "/unarchive", {}).then(function(r) { if (r.ok) { an.textContent = c.client.name + " is back in your clients."; ub.remove(); fresh.clients.json = null; } else { ub.disabled = false; an.textContent = r.error || "Couldn't undo."; } }); } }, "Undo");
++      return h("div", { class: "card" }, [h("span", { class: "k" }, "Client archived"), h("div", { class: "t" }, c.client.name), an, h("div", { class: "row-btns" }, [ub, h("button", { class: "btn", onclick: function() { state.tab = "clients"; state.clientId = c.client.id; render(); } }, "Open")])]);
++    }
++    if (c.type === "client_delete") { /* item 10: permanent delete only on the agent's own tap */
++      var dn = h("div", { class: "sub" }, "Deletes " + c.client.name + ", their notes and listing alerts. To-dos and documents stay, without the link. This can't be undone. Archiving instead keeps everything.");
++      var db = h("button", { class: "btn danger", onclick: function() {
++        if (!window.confirm("Delete " + c.client.name + " permanently? This can't be undone.")) return;
++        db.disabled = true; api("/api/clients/" + c.client.id + "/delete", { confirm: true }).then(function(r) { if (r.ok) { dn.textContent = r.text || "Deleted."; db.remove(); fresh.clients.json = null; } else { db.disabled = false; dn.textContent = r.error || "Couldn't delete."; } });
++      } }, "Delete permanently");
++      return h("div", { class: "card" }, [h("span", { class: "k" }, "Delete client?"), h("div", { class: "t" }, c.client.name), dn, h("div", { class: "row-btns" }, [db])]);
++    }
+     if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
+     return c && c.doc ? docCard(c.doc, c.stats) : c && (c.title || c.url) ? h("div", { class: "card" }, [h("span", { class: "k" }, String(c.title || "Card")), c.url ? h("div", { class: "row-btns" }, [isOwnUrl(c.url) ? docLink("btn pri", { url: c.url, title: c.title || "Document" }, "Open") : h("a", { class: "btn pri", href: c.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open")]) : null]) : h("div", { class: "card" }, [h("div", { class: "sub" }, "This card needs the newest app version. Close the app and open it again.")]); /* B4b (2026-11-24): never raw JSON */
+   }
+@@ -697,13 +720,13 @@
+     if (state.clientId) { renderClientDetail(view, state.clientId); return; }
+     if (state.seg === "deals" && state.dealId) { renderDealDetail(view, state.dealId); return; }
+     var cached = fresh.clients.json ? JSON.parse(fresh.clients.json) : null;
+-    if (state.seg !== "deals" && cached && cached.scope === clientScope()) { drawClients(view, cached); attachPull(view); setTimeout(function() { quietRefresh({ force: true }); }, 0); return; }
++    if (state.seg !== "deals" && cached && cached.scope === clientScope() && !!cached.archived === !!state.clientArch) { drawClients(view, cached); attachPull(view); setTimeout(function() { quietRefresh({ force: true }); }, 0); return; }
+     if (state.seg === "deals") { drawClients(view, null); return; }
+     view.appendChild(h("div", { class: "empty" }, "Loading…"));
+     api(clientsUrl()).then(function(d) { if (screenKey() !== "clients") return; view.innerHTML = ""; if (d.ok) fresh.clients = { at: Date.now(), json: JSON.stringify(d) }; drawClients(view, d); attachPull(view); });
+   }
+   function clientScope() { var sc = "mine"; try { sc = window.localStorage.getItem("agClientScope") || "mine"; } catch (e) { sc = "mine"; } return sc === "team" && state.clientsOwner ? "team" : "mine"; }
+-  function clientsUrl() { return "/api/clients?scope=" + clientScope() + (state.clientQ ? "&q=" + encodeURIComponent(state.clientQ) : ""); }
++  function clientsUrl() { return "/api/clients?scope=" + clientScope() + (state.clientArch ? "&archived=1" : "") + (state.clientQ ? "&q=" + encodeURIComponent(state.clientQ) : ""); }
+   /* Clients · Deals segment, search, Updated line, Mine / Team (owners with teammates), the list. d = /api/clients reply (null on the Deals segment). */
+   function drawClients(view, d) {
+     /* segment: Clients · n / Deals · n (UX spec §1) */
+@@ -724,10 +747,15 @@
+       })));
+       var rows = x.clients || [];
+       if (!state.clientQ) cBtn.textContent = "Clients · " + (x.counts ? x.counts.mine : rows.length);
+-      if (!rows.length) { list.appendChild(h("div", { class: "empty" }, state.clientQ ? "No matches." : sc === "team" ? "Nobody on your team has clients yet." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); return; }
+-      list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
+-        return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, [c.kind, c.stage, c.areas].filter(Boolean).join(" · "))]), c.holder ? h("span", { class: "due" }, c.holder.first) : c.source === "fub" ? h("span", { class: "due" }, "FUB") : null]);
++      /* item 10 (2026-11-29): archived clients have their own list, reached from the link under the list */
++      var archLink = function() { var n = (x.counts && x.counts.archived) || 0; return state.clientArch ? h("button", { class: "linkbtn", style: "margin-top:6px", onclick: function() { state.clientArch = false; api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); } }, "‹ Back to clients")
++        : n ? h("button", { class: "linkbtn", style: "margin-top:6px", onclick: function() { state.clientArch = true; api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); } }, "Archived · " + n) : null; };
++      if (state.clientArch) list.appendChild(h("div", { class: "hintbox" }, "Archived clients. Open one to restore it."));
++      if (!rows.length) { list.appendChild(h("div", { class: "empty" }, state.clientQ ? "No matches." : state.clientArch ? "Nobody is archived." : sc === "team" ? "Nobody on your team has clients yet." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); var al0 = archLink(); if (al0) list.appendChild(al0); return; }
++      list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
++        return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (state.clientArch && c.archived_at ? ["archived " + String(c.archived_at).slice(0, 10)] : []).concat([c.kind, c.stage, c.areas]).filter(Boolean).join(" · "))]), c.holder ? h("span", { class: "due" }, c.holder.first) : c.source === "fub" ? h("span", { class: "due" }, "FUB") : null]);
+       })));
++      var al = archLink(); if (al) list.appendChild(al);
+     };
+     var timer; q.addEventListener("input", function() { clearTimeout(timer); timer = setTimeout(function() { state.clientQ = q.value.trim(); api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); }, 250); });
+     view.appendChild(q); view.appendChild(updatedLine("clients")); view.appendChild(scopeRow); view.appendChild(list); drawList(d);
+@@ -740,6 +768,7 @@
+       box.innerHTML = "";
+       if (!d.ok) { box.appendChild(h("div", { class: "msg err" }, d.error || "Not found.")); return; }
+       var c = d.client;
++      if (c.archived_at) box.appendChild(h("div", { class: "hintbox" }, "Archived " + String(c.archived_at).slice(0, 10) + ". Not on your Clients list, Today or listing alerts."));
+       box.appendChild(h("div", { class: "hello" }, c.name));
+       box.appendChild(h("div", {}, [c.kind ? h("span", { class: "pill" }, c.kind) : null, c.stage ? h("span", { class: "pill" }, c.stage) : null, c.areas ? h("span", { class: "pill" }, c.areas) : null, c.budget ? h("span", { class: "pill" }, c.budget) : null,
+         h("span", { class: "pill " + (c.consent_type === "express" ? "ok" : "warn") }, "CASL: " + (c.consent_type || "unknown"))]));
+@@ -763,7 +792,32 @@
+       box.appendChild(h("h2", { class: "sec" }, "Notes"));
+       box.appendChild(d.notes.length ? h("div", { class: "list" }, d.notes.map(function(n) { return h("div", { class: "item" }, h("div", { class: "grow" }, [h("div", { class: "body", style: "white-space:pre-wrap" }, n.text), h("div", { class: "sub" }, String(n.created_at).slice(0, 10))])); })) : h("div", { class: "empty" }, "None yet."));
+       box.appendChild(h("button", { class: "btn block", style: "margin-top:16px", onclick: function() { state.tab = "chat"; render(); var ta = document.getElementById("chatInput"); if (ta) { ta.value = "About " + c.name + ": "; ta.focus(); } } }, "Ask NRG Agent about " + c.name.split(" ")[0]));
++      box.appendChild(clientArchiveRow(c));
+     });
++  }
++  /* item 10 (2026-11-29): Archive (default, Undo in the toast) / Restore / Delete permanently (archived only, with a confirm) */
++  function clientArchiveRow(c) {
++    var note = h("div", { class: "sub", role: "status" });
++    var post = function(what, body) { return api("/api/clients/" + c.id + "/" + what, body || {}); };
++    var after = function() { fresh.clients.json = null; };
++    var kids = [];
++    if (!c.archived_at) kids.push(h("button", { class: "btn", onclick: function(ev) {
++      var b = ev.currentTarget; b.disabled = true;
++      post("archive").then(function(r) {
++        if (!r.ok) { b.disabled = false; note.textContent = r.error || "Couldn't archive."; return; }
++        after(); state.clientId = null; render();
++        toast(c.name + " archived.", function() { post("unarchive").then(function() { after(); state.clientId = c.id; render(); }); });
++      });
++    } }, "Archive client"));
++    else {
++      kids.push(h("button", { class: "btn pri", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; post("unarchive").then(function(r) { if (!r.ok) { b.disabled = false; note.textContent = r.error || "Couldn't restore."; return; } after(); toast(c.name + " is back in your clients."); render(); }); } }, "Restore"));
++      kids.push(h("button", { class: "btn danger", onclick: function(ev) {
++        if (!window.confirm("Delete " + c.name + " permanently? Their notes and listing alerts go too; to-dos and documents stay. This can't be undone.")) return;
++        var b = ev.currentTarget; b.disabled = true;
++        post("delete", { confirm: true }).then(function(r) { if (!r.ok) { b.disabled = false; note.textContent = r.error || "Couldn't delete."; return; } after(); state.clientId = null; render(); toast(r.text || "Deleted."); });
++      } }, "Delete permanently"));
++    }
++    return h("div", {}, [h("div", { class: "arch-actions" }, kids), note]);
+   }
+ 
+   /* ---------- more ---------- */

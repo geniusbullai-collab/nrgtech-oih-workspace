@@ -25,7 +25,7 @@ This distinction matters because the two disciplines reward different things. Cl
 
 What NRGTech does for GEO, concretely:
 - Every page and post is written with a clear, direct-answer opening paragraph before any supporting detail, since that's the structure AI answer engines extract from most reliably.
-- Descriptive H2/H3 subheadings written as real questions where natural (for example, "Do I need my own DDF authorization?") rather than generic section labels.
+- Descriptive H2/H3 subheadings written as real questions where natural (for example, "Do I need my own board IDX approval?") rather than generic section labels.
 - Internal linking between services, packages, and relevant blog content to reinforce topical authority around real-estate-specific search terms.
 - Schema markup (see above), since a slow or poorly-marked-up site is penalized by AI crawlers the same way it's penalized by human visitors and traditional search engines.
 

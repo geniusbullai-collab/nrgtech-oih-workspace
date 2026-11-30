@@ -1,0 +1,106 @@
+{
+ "id": "AAMkFIX06",
+ "from": {
+  "name": "ShowingTime",
+  "address": "noreply@showingtime.com"
+ },
+ "subject": "Feedback Received: 77 Testing Road",
+ "receivedDateTime": "2026-11-30T16:00:00Z",
+ "html": "06-feedback-received.html",
+ "gate": true,
+ "flags": {},
+ "model_output": {
+  "event_type": "feedback_received",
+  "role": "listing_agent",
+  "listing": {
+   "address": "77 Testing Road",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X9000005"
+  },
+  "showing": {
+   "start_local": "2026-11-30T10:00",
+   "end_local": "2026-11-30T10:30",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Riley Fixture",
+   "brokerage": "Fixture Group Realty",
+   "email": "riley.fixture@nrgtech.ca",
+   "phone": "6135550105"
+  },
+  "appointment_ref": "667662005",
+  "feedback": {
+   "answers": [
+    {
+     "question": "Overall impression",
+     "answer": "Bright kitchen, the basement felt dated."
+    },
+    {
+     "question": "Price opinion",
+     "answer": "A little high for the street."
+    },
+    {
+     "question": "Interest level",
+     "answer": "Medium"
+    }
+   ],
+   "free_text": null,
+   "interest": "medium"
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en"
+ },
+ "expected": {
+  "event_type": "feedback_received",
+  "role": "listing_agent",
+  "listing": {
+   "address": "77 Testing Road",
+   "unit": null,
+   "city": "Ottawa",
+   "mls": "X9000005"
+  },
+  "showing": {
+   "start_local": "2026-11-30T10:00",
+   "end_local": "2026-11-30T10:30",
+   "previous_start_local": null
+  },
+  "showing_agent": {
+   "name": "Riley Fixture",
+   "brokerage": "Fixture Group Realty",
+   "email": "riley.fixture@nrgtech.ca",
+   "phone": "6135550105"
+  },
+  "appointment_ref": "667662005",
+  "feedback": {
+   "answers": [
+    {
+     "question": "Overall impression",
+     "answer": "Bright kitchen, the basement felt dated."
+    },
+    {
+     "question": "Price opinion",
+     "answer": "A little high for the street."
+    },
+    {
+     "question": "Interest level",
+     "answer": "Medium"
+    }
+   ],
+   "free_text": null,
+   "interest": "medium"
+  },
+  "confidence": {
+   "address": 0.95,
+   "time": 0.95,
+   "agent": 0.9
+  },
+  "language": "en",
+  "needs_review": false
+ },
+ "notes": "Feedback arrives before the 2 h mark: F1 skipped, never asked. Eval 2026-11-25: the email prints 'Interest level: Medium' in its Feedback block, so it is a third answer (and also the interest field)."
+}

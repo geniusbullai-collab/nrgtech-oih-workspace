@@ -1,0 +1,2408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ideal Buyer Program &mdash; Ottawa Ideal Homes</title>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Ottawa Ideal Homes" />
+<meta property="og:title" content="Ideal Buyer Program — Ottawa Ideal Homes" />
+<meta property="og:description" content="Ottawa&#39;s buyer specialist, plus a $2,000 Welcome Home Gift given after closing: a gift card for the furniture, home-improvement, moving or cleaning company you choose, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage." />
+<meta property="og:url" content="https://ottawaidealhomes.ca/buyers" />
+<link rel="canonical" href="https://ottawaidealhomes.ca/buyers" />
+<meta property="og:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Ideal Buyer Program — Ottawa Ideal Homes" />
+<meta name="twitter:description" content="Ottawa&#39;s buyer specialist, plus a $2,000 Welcome Home Gift given after closing: a gift card for the furniture, home-improvement, moving or cleaning company you choose, on qualifying purchases under an exclusive Buyer Representation Agreement. Conditions apply. Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage." />
+<meta name="twitter:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+
+
+
+<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name='robots' content='max-image-preview:large' />
+<link rel="preload" href="https://s2.wp.com/wp-content/themes/pub/assembler/assets/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+<!-- Async WordPress.com Remote Login -->
+<script id="wpcom_remote_login_js">
+var wpcom_remote_login_extra_auth = '';
+function wpcom_remote_login_remove_dom_node_id( element_id ) {
+	var dom_node = document.getElementById( element_id );
+	if ( dom_node ) { dom_node.parentNode.removeChild( dom_node ); }
+}
+function wpcom_remote_login_remove_dom_node_classes( class_name ) {
+	var dom_nodes = document.querySelectorAll( '.' + class_name );
+	for ( var i = 0; i < dom_nodes.length; i++ ) {
+		dom_nodes[ i ].parentNode.removeChild( dom_nodes[ i ] );
+	}
+}
+function wpcom_remote_login_final_cleanup() {
+	wpcom_remote_login_remove_dom_node_classes( "wpcom_remote_login_msg" );
+	wpcom_remote_login_remove_dom_node_id( "wpcom_remote_login_key" );
+	wpcom_remote_login_remove_dom_node_id( "wpcom_remote_login_validate" );
+	wpcom_remote_login_remove_dom_node_id( "wpcom_remote_login_js" );
+	wpcom_remote_login_remove_dom_node_id( "wpcom_request_access_iframe" );
+	wpcom_remote_login_remove_dom_node_id( "wpcom_request_access_styles" );
+}
+
+// Watch for messages back from the remote login
+window.addEventListener( "message", function( e ) {
+	if ( e.origin === "https://r-login.wordpress.com" ) {
+		var data = {};
+		try {
+			data = JSON.parse( e.data );
+		} catch( e ) {
+			wpcom_remote_login_final_cleanup();
+			return;
+		}
+
+		if ( data.msg === 'LOGIN' ) {
+			// Clean up the login check iframe
+			wpcom_remote_login_remove_dom_node_id( "wpcom_remote_login_key" );
+
+			var id_regex = new RegExp( /^[0-9]+$/ );
+			var token_regex = new RegExp( /^.*|.*|.*$/ );
+			if (
+				token_regex.test( data.token )
+				&& id_regex.test( data.wpcomid )
+			) {
+				// We have everything we need to ask for a login
+				var script = document.createElement( "script" );
+				script.setAttribute( "id", "wpcom_remote_login_validate" );
+				script.src = '/remote-login.php?wpcom_remote_login=validate'
+					+ '&wpcomid=' + data.wpcomid
+					+ '&token=' + encodeURIComponent( data.token )
+					+ '&host=' + window.location.protocol
+					+ '//' + window.location.hostname
+					+ '&postid=7'
+					+ '&is_singular=';
+				document.body.appendChild( script );
+			}
+
+			return;
+		}
+
+		// Safari ITP, not logged in, so redirect
+		if ( data.msg === 'LOGIN-REDIRECT' ) {
+			window.location = 'https://wordpress.com/log-in?redirect_to=' + window.location.href;
+			return;
+		}
+
+		// Safari ITP, storage access failed, remove the request
+		if ( data.msg === 'LOGIN-REMOVE' ) {
+			var css_zap = 'html { -webkit-transition: margin-top 1s; transition: margin-top 1s; } /* 9001 */ html { margin-top: 0 !important; } * html body { margin-top: 0 !important; } @media screen and ( max-width: 782px ) { html { margin-top: 0 !important; } * html body { margin-top: 0 !important; } }';
+			var style_zap = document.createElement( 'style' );
+			style_zap.type = 'text/css';
+			style_zap.appendChild( document.createTextNode( css_zap ) );
+			document.body.appendChild( style_zap );
+
+			var e = document.getElementById( 'wpcom_request_access_iframe' );
+			e.parentNode.removeChild( e );
+
+			document.cookie = 'wordpress_com_login_access=denied; path=/; max-age=31536000';
+
+			return;
+		}
+
+		// Safari ITP
+		if ( data.msg === 'REQUEST_ACCESS' ) {
+			console.log( 'request access: safari' );
+
+			// Check ITP iframe enable/disable knob
+			if ( wpcom_remote_login_extra_auth !== 'safari_itp_iframe' ) {
+				return;
+			}
+
+			// If we are in a "private window" there is no ITP.
+			var private_window = false;
+			try {
+				var opendb = window.openDatabase( null, null, null, null );
+			} catch( e ) {
+				private_window = true;
+			}
+
+			if ( private_window ) {
+				console.log( 'private window' );
+				return;
+			}
+
+			var iframe = document.createElement( 'iframe' );
+			iframe.id = 'wpcom_request_access_iframe';
+			iframe.setAttribute( 'scrolling', 'no' );
+			iframe.setAttribute( 'sandbox', 'allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-top-navigation-by-user-activation' );
+			iframe.src = 'https://r-login.wordpress.com/remote-login.php?wpcom_remote_login=request_access&origin=' + encodeURIComponent( data.origin ) + '&wpcomid=' + encodeURIComponent( data.wpcomid );
+
+			var css = 'html { -webkit-transition: margin-top 1s; transition: margin-top 1s; } /* 9001 */ html { margin-top: 46px !important; } * html body { margin-top: 46px !important; } @media screen and ( max-width: 660px ) { html { margin-top: 71px !important; } * html body { margin-top: 71px !important; } #wpcom_request_access_iframe { display: block; height: 71px !important; } } #wpcom_request_access_iframe { border: 0px; height: 46px; position: fixed; top: 0; left: 0; width: 100%; min-width: 100%; z-index: 99999; background: #23282d; } ';
+
+			var style = document.createElement( 'style' );
+			style.type = 'text/css';
+			style.id = 'wpcom_request_access_styles';
+			style.appendChild( document.createTextNode( css ) );
+			document.body.appendChild( style );
+
+			document.body.appendChild( iframe );
+		}
+
+		if ( data.msg === 'DONE' ) {
+			wpcom_remote_login_final_cleanup();
+		}
+	}
+}, false );
+
+// Inject the remote login iframe after the page has had a chance to load
+// more critical resources
+window.addEventListener( "DOMContentLoaded", function( e ) {
+	var iframe = document.createElement( "iframe" );
+	iframe.style.display = "none";
+	iframe.setAttribute( "scrolling", "no" );
+	iframe.setAttribute( "id", "wpcom_remote_login_key" );
+	iframe.src = "https://r-login.wordpress.com/remote-login.php"
+		+ "?wpcom_remote_login=key"
+		+ "&origin=aHR0cDovL290dGF3YWlkZWFsaG9tZXMuY2E%3D"
+		+ "&wpcomid=256551540"
+		+ "&time=" + Math.floor( Date.now() / 1000 );
+	document.body.appendChild( iframe );
+}, false );
+</script>
+
+<link rel='dns-prefetch' href='//s2.wp.com' />
+<link rel='dns-prefetch' href='//wordpress.com' />
+<link rel='dns-prefetch' href='//s0.wp.com' />
+<link rel="alternate" type="application/rss+xml" title="Ottawa Ideal Homes &raquo; Feed" href="http://ottawaidealhomes.ca/feed/" />
+<link rel="alternate" type="application/rss+xml" title="Ottawa Ideal Homes &raquo; Comments Feed" href="http://ottawaidealhomes.ca/comments/feed/" />
+	<script type="text/javascript">
+		/* <![CDATA[ */
+		function addLoadEvent(func) {
+			var oldonload = window.onload;
+			if (typeof window.onload != 'function') {
+				window.onload = func;
+			} else {
+				window.onload = function () {
+					oldonload();
+					func();
+				}
+			}
+		}
+		/* ]]> */
+	</script>
+	<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-2-1' href='https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/mu-plugins/jetpack-plugin/moon/modules/related-posts/related-posts.css?m=1770909026i&cssminify=yes' type='text/css' media='all' />
+<style id="wp-block-button-inline-css">
+.wp-block-button__link{align-content:center;box-sizing:border-box;cursor:pointer;display:inline-block;height:100%;overflow-wrap:anywhere;text-align:center;word-break:normal}.wp-block-button__link.aligncenter{text-align:center}.wp-block-button__link.alignright{text-align:right}:where(.wp-block-button__link){border-radius:9999px;box-shadow:none;padding:calc(.667em + 2px) calc(1.333em + 2px);text-decoration:none}.wp-block-button[style*=text-decoration] .wp-block-button__link{text-decoration:inherit}.wp-block-buttons>.wp-block-button.has-custom-width{max-width:none}.wp-block-buttons>.wp-block-button.has-custom-width .wp-block-button__link{width:100%}.wp-block-buttons>.wp-block-button.has-custom-font-size .wp-block-button__link{font-size:inherit}.wp-block-buttons>.wp-block-button[class*=wp-block-button__width]{width:calc(var(--wp--block-button--width)*1% - var(--wp--style--block-gap, .5em)*(1 - var(--wp--block-button--width)/100))}.wp-block-buttons>.wp-block-button.wp-block-button__width-25{width:calc(25% - var(--wp--style--block-gap, .5em)*.75)}.wp-block-buttons>.wp-block-button.wp-block-button__width-50{width:calc(50% - var(--wp--style--block-gap, .5em)*.5)}.wp-block-buttons>.wp-block-button.wp-block-button__width-75{width:calc(75% - var(--wp--style--block-gap, .5em)*.25)}.wp-block-buttons>.wp-block-button.wp-block-button__width-100{flex-basis:100%;width:100%}.wp-block-buttons.is-vertical>.wp-block-button[class*=wp-block-button__width]{width:calc(var(--wp--block-button--width)*1%)}.wp-block-buttons.is-vertical>.wp-block-button.wp-block-button__width-25{width:25%}.wp-block-buttons.is-vertical>.wp-block-button.wp-block-button__width-50{width:50%}.wp-block-buttons.is-vertical>.wp-block-button.wp-block-button__width-75{width:75%}.wp-block-button.is-style-squared,.wp-block-button__link.wp-block-button.is-style-squared{border-radius:0}.wp-block-button.no-border-radius,.wp-block-button__link.no-border-radius{border-radius:0!important}:root :where(.wp-block-button .wp-block-button__link.is-style-outline),:root :where(.wp-block-button.is-style-outline>.wp-block-button__link){border:2px solid;padding:.667em 1.333em}:root :where(.wp-block-button .wp-block-button__link.is-style-outline:not(.has-text-color)),:root :where(.wp-block-button.is-style-outline>.wp-block-button__link:not(.has-text-color)){color:currentColor}:root :where(.wp-block-button .wp-block-button__link.is-style-outline:not(.has-background)),:root :where(.wp-block-button.is-style-outline>.wp-block-button__link:not(.has-background)){background-color:transparent;background-image:none}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/button/style.min.css */
+</style>
+<style id="wp-block-buttons-inline-css">
+.wp-block-buttons{box-sizing:border-box}.wp-block-buttons.is-vertical{flex-direction:column}.wp-block-buttons.is-vertical>.wp-block-button:last-child{margin-bottom:0}.wp-block-buttons>.wp-block-button{display:inline-block;margin:0}.wp-block-buttons.is-content-justification-left{justify-content:flex-start}.wp-block-buttons.is-content-justification-left.is-vertical{align-items:flex-start}.wp-block-buttons.is-content-justification-center{justify-content:center}.wp-block-buttons.is-content-justification-center.is-vertical{align-items:center}.wp-block-buttons.is-content-justification-right{justify-content:flex-end}.wp-block-buttons.is-content-justification-right.is-vertical{align-items:flex-end}.wp-block-buttons.is-content-justification-space-between{justify-content:space-between}.wp-block-buttons.aligncenter{text-align:center}.wp-block-buttons:not(.is-content-justification-space-between,.is-content-justification-right,.is-content-justification-left,.is-content-justification-center) .wp-block-button.aligncenter{margin-left:auto;margin-right:auto;width:100%}.wp-block-buttons[style*=text-decoration] .wp-block-button,.wp-block-buttons[style*=text-decoration] .wp-block-button__link{text-decoration:inherit}.wp-block-buttons.has-custom-font-size .wp-block-button__link{font-size:inherit}.wp-block-buttons .wp-block-button__link{width:100%}.wp-block-button.aligncenter{text-align:center}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/buttons/style.min.css */
+</style>
+<style id="wp-block-group-inline-css">
+.wp-block-group{box-sizing:border-box}:where(.wp-block-group.wp-block-group-is-layout-constrained){position:relative}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/group/style.min.css */
+</style>
+<style id="wp-block-heading-inline-css">
+h1:where(.wp-block-heading).has-background,h2:where(.wp-block-heading).has-background,h3:where(.wp-block-heading).has-background,h4:where(.wp-block-heading).has-background,h5:where(.wp-block-heading).has-background,h6:where(.wp-block-heading).has-background{padding:var(--wp--style--block-background-padding,1.25em 2.375em)}h1.has-text-align-left[style*=writing-mode]:where([style*=vertical-lr]),h1.has-text-align-right[style*=writing-mode]:where([style*=vertical-rl]),h2.has-text-align-left[style*=writing-mode]:where([style*=vertical-lr]),h2.has-text-align-right[style*=writing-mode]:where([style*=vertical-rl]),h3.has-text-align-left[style*=writing-mode]:where([style*=vertical-lr]),h3.has-text-align-right[style*=writing-mode]:where([style*=vertical-rl]),h4.has-text-align-left[style*=writing-mode]:where([style*=vertical-lr]),h4.has-text-align-right[style*=writing-mode]:where([style*=vertical-rl]),h5.has-text-align-left[style*=writing-mode]:where([style*=vertical-lr]),h5.has-text-align-right[style*=writing-mode]:where([style*=vertical-rl]),h6.has-text-align-left[style*=writing-mode]:where([style*=vertical-lr]),h6.has-text-align-right[style*=writing-mode]:where([style*=vertical-rl]){rotate:180deg}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/heading/style.min.css */
+</style>
+<style id="wp-block-paragraph-inline-css">
+.is-small-text{font-size:.875em}.is-regular-text{font-size:1em}.is-large-text{font-size:2.25em}.is-larger-text{font-size:3em}.has-drop-cap:not(:focus):first-letter{float:left;font-size:8.4em;font-style:normal;font-weight:100;line-height:.68;margin:.05em .1em 0 0;text-transform:uppercase}body.rtl .has-drop-cap:not(:focus):first-letter{float:none;margin-left:.1em}p.has-drop-cap.has-background{overflow:hidden}:root :where(p.has-background){padding:var(--wp--style--block-background-padding,1.25em 2.375em)}:where(p.has-text-color:not(.has-link-color)) a{color:inherit}p.has-text-align-left[style*="writing-mode:vertical-lr"],p.has-text-align-right[style*="writing-mode:vertical-rl"]{rotate:180deg}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/paragraph/style.min.css */
+</style>
+<style id="wp-block-post-content-inline-css">
+.wp-block-post-content{display:flow-root}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/post-content/style.min.css */
+</style>
+<style id="wp-block-spacer-inline-css">
+.wp-block-spacer{clear:both}
+/*# sourceURL=/wp-content/plugins/gutenberg-core/v24.4.2/build/styles/block-library/spacer/style.min.css */
+</style>
+<style id="wp-block-library-inline-css">
+:root{--wp-block-synced-color:#7a00df;--wp-block-synced-color--rgb:122,0,223;--wp-bound-block-color:var(--wp-block-synced-color);--wp-editor-canvas-background:#ddd;--wp-admin-theme-color:#3858e9;--wp-admin-theme-color--rgb:56,88,233;--wp-admin-theme-color-darker-10:#2145e6;--wp-admin-theme-color-darker-10--rgb:33.0384615385,68.7307692308,230.4615384615;--wp-admin-theme-color-darker-20:#183ad6;--wp-admin-theme-color-darker-20--rgb:23.6923076923,58.1538461538,214.3076923077;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){:root{--wp-admin-border-width-focus:1.5px}}body.admin-color-fresh{--wp-admin-theme-color:#007cba;--wp-admin-theme-color--rgb:0,124,186;--wp-admin-theme-color-darker-10:#006ba1;--wp-admin-theme-color-darker-10--rgb:0,107,160.5;--wp-admin-theme-color-darker-20:#005a87;--wp-admin-theme-color-darker-20--rgb:0,90,135;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){body.admin-color-fresh{--wp-admin-border-width-focus:1.5px}}.wp-element-button{cursor:pointer}:root .has-very-light-gray-background-color{background-color:#eee}:root .has-very-dark-gray-background-color{background-color:#313131}:root .has-very-light-gray-color{color:#eee}:root .has-very-dark-gray-color{color:#313131}:root .has-vivid-green-cyan-to-vivid-cyan-blue-gradient-background{background:linear-gradient(135deg,#00d084,#0693e3)}:root .has-purple-crush-gradient-background{background:linear-gradient(135deg,#34e2e4,#4721fb 50%,#ab1dfe)}:root .has-hazy-dawn-gradient-background{background:linear-gradient(135deg,#faaca8,#dad0ec)}:root .has-subdued-olive-gradient-background{background:linear-gradient(135deg,#fafae1,#67a671)}:root .has-atomic-cream-gradient-background{background:linear-gradient(135deg,#fdd79a,#004a59)}:root .has-nightshade-gradient-background{background:linear-gradient(135deg,#330968,#31cdcf)}:root .has-midnight-gradient-background{background:linear-gradient(135deg,#020381,#2874fc)}:root{--wp--preset--font-size--normal:16px;--wp--preset--font-size--huge:42px}.has-regular-font-size{font-size:1em}.has-larger-font-size{font-size:2.625em}.has-normal-font-size{font-size:var(--wp--preset--font-size--normal)}.has-huge-font-size{font-size:var(--wp--preset--font-size--huge)}:root .has-text-align-center{text-align:center}:root .has-text-align-left{text-align:left}:root .has-text-align-right{text-align:right}:root .has-inline-color,:root .has-link-color a,:root .has-text-color{-webkit-text-fill-color:currentColor}.has-fit-text{white-space:nowrap!important}#end-resizable-editor-section{display:none}.aligncenter{clear:both}.items-justified-left{justify-content:flex-start}.items-justified-center{justify-content:center}.items-justified-right{justify-content:flex-end}.items-justified-space-between{justify-content:space-between}.screen-reader-text{border:0;clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;overflow-wrap:normal!important;padding:0;position:absolute;width:1px;word-break:normal!important}.screen-reader-text:focus{background-color:#ddd;clip-path:none;color:#444;display:block;font-size:1em;height:auto;left:5px;line-height:normal;padding:15px 23px 14px;text-decoration:none;top:5px;width:auto;z-index:100000}html :where(.has-border-color){border-style:solid}html :where([style^=border-color],[style*=";border-color"],[style*="; border-color"]){border-style:solid}html :where([style^=border-top-color],[style*=";border-top-color"],[style*="; border-top-color"]){border-top-style:solid}html :where([style^=border-right-color],[style*=";border-right-color"],[style*="; border-right-color"]){border-right-style:solid}html :where([style^=border-bottom-color],[style*=";border-bottom-color"],[style*="; border-bottom-color"]){border-bottom-style:solid}html :where([style^=border-left-color],[style*=";border-left-color"],[style*="; border-left-color"]){border-left-style:solid}html :where([style^=border-width],[style*=";border-width"],[style*="; border-width"]){border-style:solid}html :where([style^=border-top-width],[style*=";border-top-width"],[style*="; border-top-width"]){border-top-style:solid}html :where([style^=border-right-width],[style*=";border-right-width"],[style*="; border-right-width"]){border-right-style:solid}html :where([style^=border-bottom-width],[style*=";border-bottom-width"],[style*="; border-bottom-width"]){border-bottom-style:solid}html :where([style^=border-left-width],[style*=";border-left-width"],[style*="; border-left-width"]){border-left-style:solid}html :where(img[class*=wp-image-]){height:auto;max-width:100%}:where(figure){margin:0 0 1em}html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:var(--wp-admin--admin-bar--height,0px)}@media screen and (max-width:600px){html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:0px}}@supports (not (-webkit-backdrop-filter:blur(1px))) and (not (-moz-appearance:none)){mtd[columnalign=right]{text-align:-webkit-right}mtd[columnalign=left]{text-align:-webkit-left}menclose[notation~=top]{border-top:.065em solid;padding-top:.1em}menclose[notation~=bottom]{border-bottom:.065em solid;padding-bottom:.1em}}
+.has-text-align-justify {
+	text-align:justify;
+}
+.has-text-align-justify{text-align:justify;}
+/*# sourceURL=wp-block-library-inline-css */
+</style>
+<style id="global-styles-inline-css">
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--color--theme-1: #FFFFFF;--wp--preset--color--theme-2: #EEEEEE;--wp--preset--color--theme-3: #BBBBBB;--wp--preset--color--theme-4: #1E1E1E;--wp--preset--color--theme-5: #000000;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: clamp(14px, 0.875rem + ((1vw - 3.2px) * 0.179), 16px);--wp--preset--font-size--medium: clamp(20px, 1.25rem + ((1vw - 3.2px) * 0.357), 24px);--wp--preset--font-size--large: clamp(23.043px, 1.44rem + ((1vw - 3.2px) * 1.335), 38px);--wp--preset--font-size--x-large: clamp(33.419px, 2.089rem + ((1vw - 3.2px) * 2.373), 60px);--wp--preset--font-size--xx-large: clamp(40px, 2.5rem + ((1vw - 3.2px) * 3.571), 80px);--wp--preset--font-size--xxx-large: clamp(40px, 2.5rem + ((1vw - 3.2px) * 10.714), 160px);--wp--preset--font-family--albert-sans: 'Albert Sans', sans-serif;--wp--preset--font-family--alegreya: Alegreya, serif;--wp--preset--font-family--arvo: Arvo, serif;--wp--preset--font-family--bodoni-moda: 'Bodoni Moda', serif;--wp--preset--font-family--bricolage-grotesque: 'Bricolage Grotesque', sans-serif;--wp--preset--font-family--cabin: Cabin, sans-serif;--wp--preset--font-family--chivo: Chivo, sans-serif;--wp--preset--font-family--commissioner: Commissioner, sans-serif;--wp--preset--font-family--cormorant: Cormorant, serif;--wp--preset--font-family--courier-prime: 'Courier Prime', monospace;--wp--preset--font-family--crimson-pro: 'Crimson Pro', serif;--wp--preset--font-family--dm-mono: 'DM Mono', monospace;--wp--preset--font-family--dm-sans: 'DM Sans', sans-serif;--wp--preset--font-family--dm-serif-display: 'DM Serif Display', serif;--wp--preset--font-family--domine: Domine, serif;--wp--preset--font-family--eb-garamond: 'EB Garamond', serif;--wp--preset--font-family--epilogue: Epilogue, sans-serif;--wp--preset--font-family--fahkwang: Fahkwang, sans-serif;--wp--preset--font-family--figtree: Figtree, sans-serif;--wp--preset--font-family--fira-sans: 'Fira Sans', sans-serif;--wp--preset--font-family--fjalla-one: 'Fjalla One', sans-serif;--wp--preset--font-family--fraunces: Fraunces, serif;--wp--preset--font-family--gabarito: Gabarito, system-ui;--wp--preset--font-family--ibm-plex-mono: 'IBM Plex Mono', monospace;--wp--preset--font-family--ibm-plex-sans: 'IBM Plex Sans', sans-serif;--wp--preset--font-family--ibarra-real-nova: 'Ibarra Real Nova', serif;--wp--preset--font-family--instrument-serif: 'Instrument Serif', serif;--wp--preset--font-family--inter: "Inter", sans-serif;--wp--preset--font-family--josefin-sans: 'Josefin Sans', sans-serif;--wp--preset--font-family--jost: Jost, sans-serif;--wp--preset--font-family--libre-baskerville: 'Libre Baskerville', serif;--wp--preset--font-family--libre-franklin: 'Libre Franklin', sans-serif;--wp--preset--font-family--literata: Literata, serif;--wp--preset--font-family--lora: Lora, serif;--wp--preset--font-family--merriweather: Merriweather, serif;--wp--preset--font-family--montserrat: Montserrat, sans-serif;--wp--preset--font-family--newsreader: Newsreader, serif;--wp--preset--font-family--noto-sans-mono: 'Noto Sans Mono', sans-serif;--wp--preset--font-family--nunito: Nunito, sans-serif;--wp--preset--font-family--open-sans: 'Open Sans', sans-serif;--wp--preset--font-family--overpass: Overpass, sans-serif;--wp--preset--font-family--pt-serif: 'PT Serif', serif;--wp--preset--font-family--petrona: Petrona, serif;--wp--preset--font-family--piazzolla: Piazzolla, serif;--wp--preset--font-family--playfair-display: 'Playfair Display', serif;--wp--preset--font-family--plus-jakarta-sans: 'Plus Jakarta Sans', sans-serif;--wp--preset--font-family--poppins: Poppins, sans-serif;--wp--preset--font-family--raleway: Raleway, sans-serif;--wp--preset--font-family--roboto: Roboto, sans-serif;--wp--preset--font-family--roboto-slab: 'Roboto Slab', serif;--wp--preset--font-family--rubik: Rubik, sans-serif;--wp--preset--font-family--rufina: Rufina, serif;--wp--preset--font-family--sora: Sora, sans-serif;--wp--preset--font-family--source-sans-3: 'Source Sans 3', sans-serif;--wp--preset--font-family--source-serif-4: 'Source Serif 4', serif;--wp--preset--font-family--space-mono: 'Space Mono', monospace;--wp--preset--font-family--syne: Syne, sans-serif;--wp--preset--font-family--texturina: Texturina, serif;--wp--preset--font-family--urbanist: Urbanist, sans-serif;--wp--preset--font-family--work-sans: 'Work Sans', sans-serif;--wp--preset--text-shadow--light: 0.05em 0.05em 0.1em rgba(0, 0, 0, 0.3);--wp--preset--text-shadow--strong: 0.1em 0.1em 0.25em rgba(0, 0, 0, 0.5);--wp--preset--spacing--20: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 1) * 1px), calc(var(--wp--custom--spacing-increment) * 1 * 2vw));--wp--preset--spacing--30: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 2) * 1px), calc(var(--wp--custom--spacing-increment) * 2 * 1vw));--wp--preset--spacing--40: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 3) * 1px), calc(var(--wp--custom--spacing-increment) * 3 * 1vw));--wp--preset--spacing--50: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 4) * 1px), calc(var(--wp--custom--spacing-increment) * 4 * 1vw));--wp--preset--spacing--60: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 5) * 1px), calc(var(--wp--custom--spacing-increment) * 5 * 1vw));--wp--preset--spacing--70: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 6) * 1px), calc(var(--wp--custom--spacing-increment) * 6 * 1vw));--wp--preset--spacing--80: min(calc(var(--wp--custom--spacing-unit) * (var(--wp--custom--spacing-increment) * 7) * 1px), calc(var(--wp--custom--spacing-increment) * 7 * 1vw));--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);--wp--custom--input-background: oklch(from var(--wp--preset--color--theme-1) max(0.2, calc(l * 1.05)) calc(c * 1.075) h);--wp--custom--spacing-increment: 2.5;--wp--custom--spacing-unit: 10;}.wp-block-button{--wp--preset--dimension--25: 25%;--wp--preset--dimension--50: 50%;--wp--preset--dimension--75: 75%;--wp--preset--dimension--100: 100%;}:root { --wp--style--global--content-size: 620px;--wp--style--global--wide-size: 1440px; }:where(body) { margin: 0; }.wp-site-blocks { padding-top: var(--wp--style--root--padding-top); padding-bottom: var(--wp--style--root--padding-bottom); }.has-global-padding { padding-right: var(--wp--style--root--padding-right); padding-left: var(--wp--style--root--padding-left); }.has-global-padding > .alignfull { margin-right: calc(var(--wp--style--root--padding-right) * -1); margin-left: calc(var(--wp--style--root--padding-left) * -1); }.has-global-padding :where(:not(.alignfull.is-layout-flow) > .has-global-padding:not(.wp-block-block, .alignfull)) { padding-right: 0; padding-left: 0; }.has-global-padding :where(:not(.alignfull.is-layout-flow) > .has-global-padding:not(.wp-block-block, .alignfull)) > .alignfull { margin-left: 0; margin-right: 0; }.wp-site-blocks > .alignleft { float: left; margin-right: 2em; }.wp-site-blocks > .alignright { float: right; margin-left: 2em; }.wp-site-blocks > .aligncenter { justify-content: center; margin-left: auto; margin-right: auto; }:where(.wp-site-blocks) > * { margin-block-start: var(--wp--preset--spacing--20); margin-block-end: 0; }:where(.wp-site-blocks) > :first-child { margin-block-start: 0; }:where(.wp-site-blocks) > :last-child { margin-block-end: 0; }:root { --wp--style--block-gap: var(--wp--preset--spacing--20); }:root :where(.is-layout-flow) > :first-child{margin-block-start: 0;}:root :where(.is-layout-flow) > :last-child{margin-block-end: 0;}:root :where(.is-layout-flow) > *{margin-block-start: var(--wp--preset--spacing--20);margin-block-end: 0;}:root :where(.is-layout-constrained) > :first-child{margin-block-start: 0;}:root :where(.is-layout-constrained) > :last-child{margin-block-end: 0;}:root :where(.is-layout-constrained) > *{margin-block-start: var(--wp--preset--spacing--20);margin-block-end: 0;}:root :where(.is-layout-flex){gap: var(--wp--preset--spacing--20);}:root :where(.is-layout-grid){gap: var(--wp--preset--spacing--20);}.is-layout-flow > .alignleft{float: left;margin-left: 0;margin-right: 2em;}.is-layout-flow > .alignright{float: right;margin-left: 2em;margin-right: 0;}.is-layout-flow > .aligncenter{margin-left: auto !important;margin-right: auto !important;}.is-layout-constrained > .alignleft{float: left;margin-left: 0;margin-right: 2em;}.is-layout-constrained > .alignright{float: right;margin-left: 2em;margin-right: 0;}.is-layout-constrained > .aligncenter{margin-left: auto !important;margin-right: auto !important;}.is-layout-constrained > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width: var(--wp--style--global--content-size);margin-left: auto !important;margin-right: auto !important;}.is-layout-constrained > .alignwide{max-width: var(--wp--style--global--wide-size);}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}body{background-color: var(--wp--preset--color--theme-1);color: var(--wp--preset--color--theme-4);font-family: var(--wp--preset--font-family--inter);font-size: clamp(14px, 0.875rem + ((1vw - 3.2px) * 0.179), 16px);font-weight: 400;line-height: 1.65;--wp--style--root--padding-top: 0px;--wp--style--root--padding-right: var(--wp--preset--spacing--40);--wp--style--root--padding-bottom: 0px;--wp--style--root--padding-left: var(--wp--preset--spacing--40);}a:where(:not(.wp-element-button)){color: currentColor;}h1, h2, h3, h4, h5, h6{font-family: var(--wp--preset--font-family--inter);font-weight: 500;}:root :where(h1.has-background , h2.has-background , h3.has-background , h4.has-background , h5.has-background , h6.has-background ){padding: 0;}h1{font-size: var(--wp--preset--font-size--xx-large);line-height: 1;}h2{font-size: var(--wp--preset--font-size--x-large);line-height: 1;}h3{font-size: var(--wp--preset--font-size--medium);line-height: 1.2;}h4{font-size: clamp(22px, 1.625rem + ((1vw - 3px) * -0.536), 18px);line-height: 1.3;}h5{font-size: var(--wp--preset--font-size--medium);line-height: 1.4;}h6{font-size: var(--wp--preset--font-size--small);}:root :where(.wp-element-button, .wp-block-button__link){background-color: var(--wp--preset--color--theme-4);border-radius: 0;border-width: 0;color: var(--wp--preset--color--theme-1);font-family: var(--wp--preset--font-family--inter);font-size: var(--wp--preset--font-size--small);font-style: inherit;font-weight: 450;letter-spacing: inherit;line-height: inherit;padding-top: 16px;padding-right: 24px;padding-bottom: 16px;padding-left: 24px;text-decoration: none;text-transform: inherit;}:root :where(.wp-element-button:hover, .wp-block-button__link:hover){background-color: color-mix(in srgb, var(--wp--preset--color--theme-5) 85%, #000);}:root :where(.wp-element-caption, .wp-block-audio figcaption, .wp-block-embed figcaption, .wp-block-gallery figcaption, .wp-block-image figcaption, .wp-block-table figcaption, .wp-block-video figcaption){font-size: 14px;font-weight: 400;padding-top: 8px;}select{background-color: color-mix(in srgb, currentColor 5%, transparent);border-radius: 6px;border-color: color-mix(in srgb, currentColor 50%, transparent);border-width: 1px;border-style: solid;color: currentColor;font-size: var(--wp--preset--font-size--small);line-height: 1.5;padding-top: 0.8rem;padding-right: 2.5rem;padding-bottom: 0.8rem;padding-left: 1rem;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-theme-1-color{color: var(--wp--preset--color--theme-1) !important;}.has-theme-2-color{color: var(--wp--preset--color--theme-2) !important;}.has-theme-3-color{color: var(--wp--preset--color--theme-3) !important;}.has-theme-4-color{color: var(--wp--preset--color--theme-4) !important;}.has-theme-5-color{color: var(--wp--preset--color--theme-5) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-theme-1-background-color{background-color: var(--wp--preset--color--theme-1) !important;}.has-theme-2-background-color{background-color: var(--wp--preset--color--theme-2) !important;}.has-theme-3-background-color{background-color: var(--wp--preset--color--theme-3) !important;}.has-theme-4-background-color{background-color: var(--wp--preset--color--theme-4) !important;}.has-theme-5-background-color{background-color: var(--wp--preset--color--theme-5) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-theme-1-border-color{border-color: var(--wp--preset--color--theme-1) !important;}.has-theme-2-border-color{border-color: var(--wp--preset--color--theme-2) !important;}.has-theme-3-border-color{border-color: var(--wp--preset--color--theme-3) !important;}.has-theme-4-border-color{border-color: var(--wp--preset--color--theme-4) !important;}.has-theme-5-border-color{border-color: var(--wp--preset--color--theme-5) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}.has-xx-large-font-size{font-size: var(--wp--preset--font-size--xx-large) !important;}.has-xxx-large-font-size{font-size: var(--wp--preset--font-size--xxx-large) !important;}.has-albert-sans-font-family{font-family: var(--wp--preset--font-family--albert-sans) !important;}.has-alegreya-font-family{font-family: var(--wp--preset--font-family--alegreya) !important;}.has-arvo-font-family{font-family: var(--wp--preset--font-family--arvo) !important;}.has-bodoni-moda-font-family{font-family: var(--wp--preset--font-family--bodoni-moda) !important;}.has-bricolage-grotesque-font-family{font-family: var(--wp--preset--font-family--bricolage-grotesque) !important;}.has-cabin-font-family{font-family: var(--wp--preset--font-family--cabin) !important;}.has-chivo-font-family{font-family: var(--wp--preset--font-family--chivo) !important;}.has-commissioner-font-family{font-family: var(--wp--preset--font-family--commissioner) !important;}.has-cormorant-font-family{font-family: var(--wp--preset--font-family--cormorant) !important;}.has-courier-prime-font-family{font-family: var(--wp--preset--font-family--courier-prime) !important;}.has-crimson-pro-font-family{font-family: var(--wp--preset--font-family--crimson-pro) !important;}.has-dm-mono-font-family{font-family: var(--wp--preset--font-family--dm-mono) !important;}.has-dm-sans-font-family{font-family: var(--wp--preset--font-family--dm-sans) !important;}.has-dm-serif-display-font-family{font-family: var(--wp--preset--font-family--dm-serif-display) !important;}.has-domine-font-family{font-family: var(--wp--preset--font-family--domine) !important;}.has-eb-garamond-font-family{font-family: var(--wp--preset--font-family--eb-garamond) !important;}.has-epilogue-font-family{font-family: var(--wp--preset--font-family--epilogue) !important;}.has-fahkwang-font-family{font-family: var(--wp--preset--font-family--fahkwang) !important;}.has-figtree-font-family{font-family: var(--wp--preset--font-family--figtree) !important;}.has-fira-sans-font-family{font-family: var(--wp--preset--font-family--fira-sans) !important;}.has-fjalla-one-font-family{font-family: var(--wp--preset--font-family--fjalla-one) !important;}.has-fraunces-font-family{font-family: var(--wp--preset--font-family--fraunces) !important;}.has-gabarito-font-family{font-family: var(--wp--preset--font-family--gabarito) !important;}.has-ibm-plex-mono-font-family{font-family: var(--wp--preset--font-family--ibm-plex-mono) !important;}.has-ibm-plex-sans-font-family{font-family: var(--wp--preset--font-family--ibm-plex-sans) !important;}.has-ibarra-real-nova-font-family{font-family: var(--wp--preset--font-family--ibarra-real-nova) !important;}.has-instrument-serif-font-family{font-family: var(--wp--preset--font-family--instrument-serif) !important;}.has-inter-font-family{font-family: var(--wp--preset--font-family--inter) !important;}.has-josefin-sans-font-family{font-family: var(--wp--preset--font-family--josefin-sans) !important;}.has-jost-font-family{font-family: var(--wp--preset--font-family--jost) !important;}.has-libre-baskerville-font-family{font-family: var(--wp--preset--font-family--libre-baskerville) !important;}.has-libre-franklin-font-family{font-family: var(--wp--preset--font-family--libre-franklin) !important;}.has-literata-font-family{font-family: var(--wp--preset--font-family--literata) !important;}.has-lora-font-family{font-family: var(--wp--preset--font-family--lora) !important;}.has-merriweather-font-family{font-family: var(--wp--preset--font-family--merriweather) !important;}.has-montserrat-font-family{font-family: var(--wp--preset--font-family--montserrat) !important;}.has-newsreader-font-family{font-family: var(--wp--preset--font-family--newsreader) !important;}.has-noto-sans-mono-font-family{font-family: var(--wp--preset--font-family--noto-sans-mono) !important;}.has-nunito-font-family{font-family: var(--wp--preset--font-family--nunito) !important;}.has-open-sans-font-family{font-family: var(--wp--preset--font-family--open-sans) !important;}.has-overpass-font-family{font-family: var(--wp--preset--font-family--overpass) !important;}.has-pt-serif-font-family{font-family: var(--wp--preset--font-family--pt-serif) !important;}.has-petrona-font-family{font-family: var(--wp--preset--font-family--petrona) !important;}.has-piazzolla-font-family{font-family: var(--wp--preset--font-family--piazzolla) !important;}.has-playfair-display-font-family{font-family: var(--wp--preset--font-family--playfair-display) !important;}.has-plus-jakarta-sans-font-family{font-family: var(--wp--preset--font-family--plus-jakarta-sans) !important;}.has-poppins-font-family{font-family: var(--wp--preset--font-family--poppins) !important;}.has-raleway-font-family{font-family: var(--wp--preset--font-family--raleway) !important;}.has-roboto-font-family{font-family: var(--wp--preset--font-family--roboto) !important;}.has-roboto-slab-font-family{font-family: var(--wp--preset--font-family--roboto-slab) !important;}.has-rubik-font-family{font-family: var(--wp--preset--font-family--rubik) !important;}.has-rufina-font-family{font-family: var(--wp--preset--font-family--rufina) !important;}.has-sora-font-family{font-family: var(--wp--preset--font-family--sora) !important;}.has-source-sans-3-font-family{font-family: var(--wp--preset--font-family--source-sans-3) !important;}.has-source-serif-4-font-family{font-family: var(--wp--preset--font-family--source-serif-4) !important;}.has-space-mono-font-family{font-family: var(--wp--preset--font-family--space-mono) !important;}.has-syne-font-family{font-family: var(--wp--preset--font-family--syne) !important;}.has-texturina-font-family{font-family: var(--wp--preset--font-family--texturina) !important;}.has-urbanist-font-family{font-family: var(--wp--preset--font-family--urbanist) !important;}.has-work-sans-font-family{font-family: var(--wp--preset--font-family--work-sans) !important;}.has-light-text-shadow{text-shadow: var(--wp--preset--text-shadow--light) !important;}.has-strong-text-shadow{text-shadow: var(--wp--preset--text-shadow--strong) !important;}@media (max-width: 899px) {
+	.wp-block-navigation__responsive-container-open:not(.always-shown) {
+		display: flex !important;
+	}
+	
+	.wp-block-navigation__responsive-container:not(.is-menu-open):not(.hidden-by-default) {
+		display: none !important;
+	}
+}
+
+.wp-block-navigation__responsive-container-open {
+	cursor: pointer;
+}
+
+.wp-block-navigation__responsive-container-close {
+	cursor: pointer;
+}
+
+@media (min-width: 900px) {
+	.wp-block-navigation__responsive-container-open {
+		display: none !important;
+	}
+	
+	.wp-block-navigation__responsive-container {
+		display: flex !important;
+		position: static !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		width: auto !important;
+		height: auto !important;
+		padding: 0 !important;
+		margin: 0 !important;
+		overflow: visible !important;
+	}
+	
+	.wp-block-navigation__responsive-container-close {
+		display: none !important;
+	}
+	
+	.wp-block-navigation__responsive-dialog {
+		padding: 0 !important;
+	}
+	
+	.wp-block-navigation__responsive-container-content {
+		padding: 0 !important;
+	}
+}
+
+.wp-block-navigation__container {
+	list-style: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+.oih-ftr-wrap {
+	max-width: 980px;
+	margin: 0 auto;
+	padding: 0 24px;
+	font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.oih-ftr-cols {
+	display: block;
+}
+
+.oih-ftr-col {
+	text-align: left;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+	padding: 14px 0;
+}
+
+.oih-ftr-col:first-child {
+	border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.oih-ftr-col summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	cursor: pointer;
+	font-size: 12px;
+	font-weight: 600;
+	color: rgba(0, 0, 0, 0.88);
+	list-style: none;
+	margin: 0;
+}
+
+.oih-ftr-col summary::-webkit-details-marker {
+	display: none;
+}
+
+.oih-ftr-col summary::marker {
+	content: "";
+}
+
+.oih-ftr-arrow {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	border-right: 1.5px solid rgba(0, 0, 0, 0.45);
+	border-bottom: 1.5px solid rgba(0, 0, 0, 0.45);
+	transform: rotate(45deg);
+	transition: transform .2s ease;
+	flex-shrink: 0;
+}
+
+.oih-ftr-col[open] .oih-ftr-arrow {
+	transform: rotate(-135deg);
+}
+
+.oih-ftr-body {
+	font-size: 12px;
+	line-height: 1.7;
+	color: rgba(0, 0, 0, 0.72);
+	padding-top: 10px;
+}
+
+.oih-ftr-body a {
+	color: rgba(0, 0, 0, 0.72);
+	text-decoration: none;
+}
+
+.oih-ftr-body a:hover {
+	text-decoration: underline;
+}
+
+.oih-ftr-btn {
+	display: inline-block;
+	margin-top: 6px;
+	border-radius: 980px;
+	padding: 8px 20px;
+	font-size: 13px;
+	font-weight: 500;
+	text-decoration: none !important;
+	font-family: inherit;
+}
+
+.oih-ftr-btn.primary {
+	background: #1d1d1f;
+	color: #ffffff !important;
+}
+
+.oih-ftr-btn.secondary {
+	background: #ffffff;
+	color: #1d1d1f !important;
+	border: 1px solid #1d1d1f;
+}
+
+.oih-ftr-social {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-content: flex-start;
+	margin-top: 2px;
+}
+
+.oih-ftr-social img {
+	display: block;
+	width: 26px;
+	height: 26px;
+}
+
+.oih-ftr-lepage img {
+	max-width: 150px;
+	height: auto;
+	margin-top: 8px;
+}
+
+.oih-ftr-col:not([open]) > .oih-ftr-body {
+	display: none;
+}
+
+/* The email input and Subscribe button share identical inline padding/border/font-size from the
+   block's own attributes, but still render at different heights —  and  pick up
+   different UA-default box-sizing and line-height unless both are pinned explicitly. */
+.wp-block-jetpack-subscriptions input[type="email"],
+.wp-block-jetpack-subscriptions button[type="submit"] {
+	box-sizing: border-box !important;
+	height: 52px !important;
+	line-height: 1.2 !important;
+	vertical-align: middle !important;
+}
+
+.oih-blog-acc {
+	max-width: 700px;
+	margin: 0 auto;
+	font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.oih-blog-item {
+	border-bottom: 1px solid #d2d2d7;
+	padding: 18px 0;
+}
+
+.oih-blog-item:first-child {
+	border-top: 1px solid #d2d2d7;
+}
+
+.oih-blog-item summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	cursor: pointer;
+	font-size: 17px;
+	font-weight: 600;
+	color: #1d1d1f;
+	list-style: none;
+	margin: 0;
+}
+
+.oih-blog-item summary::-webkit-details-marker {
+	display: none;
+}
+
+.oih-blog-item summary::marker {
+	content: "";
+}
+
+.oih-blog-arrow {
+	display: inline-block;
+	width: 9px;
+	height: 9px;
+	border-right: 1.5px solid #6e6e73;
+	border-bottom: 1.5px solid #6e6e73;
+	transform: rotate(45deg);
+	transition: transform .2s ease;
+	flex-shrink: 0;
+}
+
+.oih-blog-item[open] .oih-blog-arrow {
+	transform: rotate(-135deg);
+}
+
+.oih-blog-item:not([open]) > .oih-blog-body {
+	display: none;
+}
+
+.oih-blog-body {
+	padding-top: 14px;
+}
+
+.oih-blog-date {
+	font-size: 13px;
+	color: #8a8a8f;
+	margin: 0 0 8px;
+}
+
+.oih-blog-excerpt {
+	font-size: 15px;
+	line-height: 1.6;
+	color: #3a3a3c;
+	margin: 0 0 12px;
+}
+
+.oih-blog-readmore {
+	font-size: 14px;
+	font-weight: 600;
+	color: #1d1d1f;
+	text-decoration: none;
+}
+
+.oih-blog-readmore:hover {
+	text-decoration: underline;
+}
+
+.oih-nav {
+	display: flex;
+	align-items: center;
+}
+
+.oih-nav-desktop {
+	display: none;
+	align-items: center;
+	gap: 20px;
+}
+
+.oih-nav-desktop a {
+	color: #1d1d1f;
+	text-decoration: none;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.oih-nav-more {
+	position: relative;
+}
+
+.oih-nav-more summary {
+	list-style: none;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 13px;
+	color: #1d1d1f;
+}
+
+.oih-nav-more summary::-webkit-details-marker {
+	display: none;
+}
+
+.oih-nav-more summary::marker {
+	content: "";
+}
+
+.oih-nav-more-arrow {
+	display: inline-block;
+	width: 7px;
+	height: 7px;
+	border-right: 1.5px solid #1d1d1f;
+	border-bottom: 1.5px solid #1d1d1f;
+	transform: rotate(45deg);
+	transition: transform .15s ease;
+	flex-shrink: 0;
+}
+
+.oih-nav-more[open] .oih-nav-more-arrow {
+	transform: rotate(-135deg);
+}
+
+.oih-nav-more-panel {
+	position: absolute;
+	top: calc(100% + 14px);
+	right: 0;
+	background: #ffffff;
+	border: 1px solid rgba(0, 0, 0, 0.08);
+	border-radius: 12px;
+	box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+	padding: 8px;
+	min-width: 180px;
+	display: flex;
+	flex-direction: column;
+	z-index: 9999;
+}
+
+.oih-nav-more-panel a {
+	padding: 10px 12px;
+	border-radius: 8px;
+	font-size: 13px;
+	color: #1d1d1f;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.oih-nav-more-panel a:hover {
+	background: #f5f5f7;
+}
+
+.oih-nav-mobile {
+	display: block;
+}
+
+.oih-nav-burger {
+	list-style: none;
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 5px;
+	width: 22px;
+	height: 16px;
+}
+
+.oih-nav-burger::-webkit-details-marker {
+	display: none;
+}
+
+.oih-nav-burger::marker {
+	content: "";
+}
+
+.oih-nav-burger span {
+	display: block;
+	width: 100%;
+	height: 1.5px;
+	background: #1d1d1f;
+}
+
+.oih-nav-mobile-panel {
+	position: fixed;
+	top: 64px;
+	left: 0;
+	right: 0;
+	background: #ffffff;
+	box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+	border-top: 1px solid rgba(0, 0, 0, 0.08);
+	padding: 4px 24px 20px;
+	max-height: calc(100vh - 64px);
+	overflow-y: auto;
+	z-index: 9999;
+	display: flex;
+	flex-direction: column;
+}
+
+.oih-nav-mobile-panel a {
+	color: #1d1d1f;
+	text-decoration: none;
+	font-size: 15px;
+	padding: 12px 0;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+@media (min-width: 900px) {
+	.oih-nav-desktop {
+		display: flex;
+	}
+	
+	.oih-nav-mobile {
+		display: none;
+	}
+}
+
+.oih-nav-mobile-panel .oih-nav-more {
+	position: static;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.oih-nav-mobile-panel .oih-nav-more summary {
+	padding: 12px 0;
+	font-size: 15px;
+}
+
+.oih-nav-mobile-panel .oih-nav-more-panel {
+	position: static;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	padding: 0 0 8px 16px;
+	min-width: 0;
+}
+
+.oih-nav-mobile-panel .oih-nav-more-panel a {
+	padding: 10px 0;
+	border-radius: 0;
+	font-size: 14px;
+	color: #3a3a3c;
+	border-bottom: none;
+}
+:root :where(.wp-block-buttons){margin-top: calc( var(--wp--style--block-gap) * 1.5);}:root :where(.wp-block-buttons-is-layout-flow) > :first-child{margin-block-start: 0;}:root :where(.wp-block-buttons-is-layout-flow) > :last-child{margin-block-end: 0;}:root :where(.wp-block-buttons-is-layout-flow) > *{margin-block-start: 8px;margin-block-end: 0;}:root :where(.wp-block-buttons-is-layout-constrained) > :first-child{margin-block-start: 0;}:root :where(.wp-block-buttons-is-layout-constrained) > :last-child{margin-block-end: 0;}:root :where(.wp-block-buttons-is-layout-constrained) > *{margin-block-start: 8px;margin-block-end: 0;}:root :where(.wp-block-buttons-is-layout-flex){gap: 8px;}:root :where(.wp-block-buttons-is-layout-grid){gap: 8px;}
+:root :where(.wp-block-post-content){padding-top: var(--wp--preset--spacing--20);padding-bottom: var(--wp--preset--spacing--60);}:root :where(.wp-block-post-content > div:first-child.alignfull){margin-top: calc( -1 * var(--wp--preset--spacing--20)) !important;}:root :where(.wp-block-post-content > div:last-child.alignfull){margin-bottom: calc( -1 * var(--wp--preset--spacing--60)) !important;}:root :where(.wp-block-post-content > p + div.alignfull){margin-top: var(--wp--style--block-gap) !important;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+<style id="block-style-variation-styles-inline-css">
+:root :where(.wp-block-group.is-style-section-1--1){background-color: var(--wp--preset--color--theme-2);color: var(--wp--preset--color--theme-5);}
+/*# sourceURL=block-style-variation-styles-inline-css */
+</style>
+<style id="wp-emoji-styles-inline-css">
+
+	img.wp-smiley, img.emoji {
+		display: inline !important;
+		border: none !important;
+		box-shadow: none !important;
+		height: 1em !important;
+		width: 1em !important;
+		margin: 0 0.07em !important;
+		vertical-align: -0.1em !important;
+		background: none !important;
+		padding: 0 !important;
+	}
+/*# sourceURL=wp-emoji-styles-inline-css */
+</style>
+<style id="wp-block-template-skip-link-inline-css">
+/*! This file is auto-generated */
+.skip-link.screen-reader-text{border:0;clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute!important;width:1px;word-wrap:normal!important;word-break:normal!important}.skip-link.screen-reader-text:focus{background-color:#eee;clip-path:none;color:#444;display:block;font-size:1em;height:auto;left:5px;line-height:normal;padding:15px 23px 14px;text-decoration:none;top:5px;width:auto;z-index:100000}
+/*# sourceURL=/wp-includes/css/wp-block-template-skip-link.min.css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-30-1' href='https://info7dc9d1b16a5-ruvta.wordpress.com/_static/??/wp-content/mu-plugins/core-compat/wp-mediaelement.css,/wp-content/mu-plugins/wpcom-bbpress-premium-themes.css?m=1432920480j&cssminify=yes' type='text/css' media='all' />
+<style id="core-block-supports-inline-css">
+.wp-container-core-group-is-layout-effeed55{flex-wrap:nowrap;gap:20px;justify-content:flex-end;align-items:center;}.wp-container-core-group-is-layout-ef08cbd2{flex-wrap:nowrap;gap:20px;justify-content:space-between;align-items:center;}.wp-container-core-group-is-layout-da910b68 > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width:620px;margin-left:auto !important;margin-right:auto !important;}.wp-container-core-group-is-layout-da910b68 > .alignwide{max-width:620px;}.wp-container-core-group-is-layout-da910b68 .alignfull{max-width:none;}.wp-container-core-group-is-layout-da910b68 > .alignfull{margin-right:calc(24px * -1);margin-left:calc(24px * -1);}.wp-container-core-buttons-is-layout-6e5c0421{justify-content:center;}.wp-container-core-group-is-layout-bb593efc > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width:680px;margin-left:auto !important;margin-right:auto !important;}.wp-container-core-group-is-layout-bb593efc > .alignwide{max-width:680px;}.wp-container-core-group-is-layout-bb593efc .alignfull{max-width:none;}.wp-container-core-group-is-layout-bb593efc > .alignfull{margin-right:calc(24px * -1);margin-left:calc(24px * -1);}.wp-container-core-group-is-layout-3f43a3d2 > :where(:not(.alignleft):not(.alignright):not(.alignfull)){max-width:1100px;margin-left:auto !important;margin-right:auto !important;}.wp-container-core-group-is-layout-3f43a3d2 > .alignwide{max-width:1100px;}.wp-container-core-group-is-layout-3f43a3d2 .alignfull{max-width:none;}.wp-container-core-group-is-layout-3f43a3d2 > .alignfull{margin-right:calc(24px * -1);margin-left:calc(24px * -1);}.wp-container-core-group-is-layout-36bb09e9 > *{margin-block-start:0;margin-block-end:0;}.wp-container-core-group-is-layout-36bb09e9 > * + *{margin-block-start:0;margin-block-end:0;}.wp-container-core-group-is-layout-bd0465ed{gap:10px;justify-content:center;align-items:center;}
+/*# sourceURL=core-block-supports-inline-css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-32-1' href='https://info7dc9d1b16a5-ruvta.wordpress.com/_static/??-eJx9jVEOAiEMRC8kVl2N2Q/jWYBUrBZKoMR4e1ETXTXxb+a1MwOXbLwkxaQQm8ncAqUKXmLsyDCdsbv6ReadzIAgiVJP15d4HiadesTYG3JzYGvF6BgLVL0y/rxO5gs6ltBleGy/7b9QQDEs3ipJ+jDmwJbKPbqPu+V2XA+b1bgYTjdBbl3Z&cssminify=yes' type='text/css' media='all' />
+<style id="jetpack-global-styles-frontend-style-inline-css">
+:root { --font-headings: unset; --font-base: unset; --font-headings-default: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif; --font-base-default: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;}
+/*# sourceURL=jetpack-global-styles-frontend-style-inline-css */
+</style>
+<link crossorigin='anonymous' rel='stylesheet' id='all-css-34-1' href='https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/themes/h4/global.css?m=1420737423i&cssminify=yes' type='text/css' media='all' />
+<script id="wpcom-actionbar-placeholder-js-extra">
+var actionbardata = {"siteID":"256551540","postID":"7","siteURL":"http://ottawaidealhomes.ca","xhrURL":"http://ottawaidealhomes.ca/wp-admin/admin-ajax.php","nonce":"99e1bf580d","isLoggedIn":"","statusMessage":"","statusSubscribed":"","subsEmailDefault":"instantly","proxyScriptUrl":"https://s0.wp.com/wp-content/js/wpcom-proxy-request.js?m=1513050504i&amp;ver=20211021","shortlink":"https://wp.me/PhmsM4-7","i18n":{"followedText":"New posts from this site will now appear in your \u003Ca href=\"https://wordpress.com/reader\"\u003EReader\u003C/a\u003E","foldBar":"Collapse this bar","unfoldBar":"Expand this bar","shortLinkCopied":"Copied to clipboard."}};
+//# sourceURL=wpcom-actionbar-placeholder-js-extra
+</script>
+<script id="jetpack-mu-wpcom-settings-js-before">
+var JETPACK_MU_WPCOM_SETTINGS = {"assetsUrl":"http://s1.wp.com/wp-content/mu-plugins/jetpack-mu-wpcom-plugin/moon/jetpack_vendor/automattic/jetpack-mu-wpcom/src/build/"};
+//# sourceURL=jetpack-mu-wpcom-settings-js-before
+</script>
+<script crossorigin='anonymous' type='text/javascript'  src='https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/js/rlt-proxy.js?m=1720530689i'></script>
+<script id="rlt-proxy-js-after">
+	rltInitialize( {"token":null,"iframeOrigins":["https:\/\/widgets.wp.com"]} );
+//# sourceURL=rlt-proxy-js-after
+</script>
+<link rel="EditURI" type="application/rsd+xml" title="RSD" href="https://info7dc9d1b16a5-ruvta.wordpress.com/xmlrpc.php?rsd" />
+<meta name="generator" content="WordPress.com" />
+<link rel='shortlink' href='https://wp.me/PhmsM4-7' />
+<link rel="alternate" type="application/json+oembed" href="https://public-api.wordpress.com/oembed/?format=json&amp;url=http%3A%2F%2Fottawaidealhomes.ca%2F&amp;for=wpcom-auto-discovery" /><link rel="alternate" type="application/xml+oembed" href="https://public-api.wordpress.com/oembed/?format=xml&amp;url=http%3A%2F%2Fottawaidealhomes.ca%2F&amp;for=wpcom-auto-discovery" />
+<!-- Jetpack Open Graph Tags -->
+
+
+
+
+
+
+
+
+<meta property="article:publisher" content="https://www.facebook.com/WordPresscom" />
+
+
+
+
+
+<!-- End Jetpack Open Graph Tags -->
+<link rel="search" type="application/opensearchdescription+xml" href="http://ottawaidealhomes.ca/osd.xml" title="Ottawa Ideal Homes" />
+<link rel="search" type="application/opensearchdescription+xml" href="https://s1.wp.com/opensearch.xml" title="WordPress.com" />
+
+<style class="wp-fonts-local">
+@font-face{font-family:Inter;font-style:normal;font-weight:100 800;font-display:fallback;src:url('https://s2.wp.com/wp-content/themes/pub/assembler/assets/fonts/inter/InterVariable.woff2') format('woff2');font-stretch:normal;}
+@font-face{font-family:Inter;font-style:italic;font-weight:100 800;font-display:fallback;src:url('https://s2.wp.com/wp-content/themes/pub/assembler/assets/fonts/inter/InterVariable-Italic.woff2') format('woff2');font-stretch:normal;}
+</style>
+<style class="wp-fonts-local">
+@font-face{font-family:Inter;font-style:normal;font-weight:900;font-display:fallback;src:url('https://fonts.wp.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuBWYMZ1rib2Bg-4.woff2') format('woff2');}
+</style>
+<script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bc6ed2a264bb4b64a9173658e7e4bf5b"}'></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ffffff; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#1d1d1f; }
+  a { color:inherit; }
+
+  .sk-line { fill:none; stroke:#1d1d1f; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .sk-roof { fill:#6F978E; opacity:0.92; }
+  .sk-tower-roof { fill:#6F978E; opacity:0.95; }
+  .sk-win { fill:#1d1d1f; opacity:0.22; }
+
+  .sk-win-lit { opacity:0; animation: skFlash 5.2s ease-in-out infinite; }
+  .sk-win-lit.d1 { animation-delay:0s; fill:#ffcf5c; } .sk-win-lit.d2 { animation-delay:.7s; fill:#ffcf5c; }
+  .sk-win-lit.d3 { animation-delay:1.4s; fill:#ff9f6b; } .sk-win-lit.d4 { animation-delay:2.1s; fill:#ffcf5c; }
+  .sk-win-lit.d5 { animation-delay:2.8s; fill:#ff9f6b; } .sk-win-lit.d6 { animation-delay:3.5s; fill:#ffcf5c; }
+  .sk-win-lit.d7 { animation-delay:4.2s; fill:#ffcf5c; }
+  @keyframes skFlash { 0%,55% { opacity:0.9; } 62%,100% { opacity:0.05; } }
+
+  .sk-glass { fill:#cfeeff; opacity:0.5; }
+  .sk-glass-light { opacity:0.25; animation: skGlassGlow 5s ease-in-out infinite; }
+  .sk-glass-light.g1 { animation-delay:0s; fill:#64d2ff; } .sk-glass-light.g2 { animation-delay:1.2s; fill:#ff8fd8; }
+  .sk-glass-light.g3 { animation-delay:2.4s; fill:#a78bfa; } .sk-glass-light.g4 { animation-delay:3.6s; fill:#64d2ff; }
+  @keyframes skGlassGlow { 0%,100% { opacity:0.18; } 50% { opacity:0.6; } }
+
+  .sk-silver { fill:#5b5f66; opacity:0.95; }
+
+  .sk-greenery { fill:#5a9e6f; opacity:0.65; }
+  .sk-greenery-group { transform-box:fill-box; transform-origin:center; animation: skSway 4.8s ease-in-out infinite; }
+  @keyframes skSway { 0%,100% { transform:rotate(-2deg); } 50% { transform:rotate(2deg); } }
+
+  .sk-tree-canopy { fill:#5a9e6f; opacity:0.6; }
+  .sk-tree-trunk { fill:#7a5a3a; opacity:0.7; }
+  .sk-leaf { opacity:0; animation:skLeafFall 4.2s ease-in infinite; }
+  .sk-leaf2 { animation-delay:1.3s; } .sk-leaf3 { animation-delay:2.6s; }
+  @keyframes skLeafFall { 0% {opacity:0; transform:translate(0,0) rotate(0deg);} 8% {opacity:0.9;} 55% {opacity:0.7; transform:translate(4px,18px) rotate(35deg);} 90%,100% {opacity:0; transform:translate(-3px,30px) rotate(60deg);} }
+
+  .sk-blossom-canopy { fill:#f3b6cf; opacity:0.7; }
+  .sk-petal { opacity:0; fill:#f7c9dd; animation:skPetalFall 3.6s ease-in infinite; }
+  .sk-petal.p2 { animation-delay:0.9s; } .sk-petal.p3 { animation-delay:1.8s; } .sk-petal.p4 { animation-delay:2.7s; }
+  @keyframes skPetalFall { 0% {opacity:0; transform:translate(0,0) rotate(0deg);} 10% {opacity:0.9;} 60% {opacity:0.75; transform:translate(6px,22px) rotate(70deg);} 92%,100% {opacity:0; transform:translate(-4px,36px) rotate(120deg);} }
+
+  .sk-flag-group { transform-box:fill-box; transform-origin:left center; animation: skWave 2s ease-in-out infinite; }
+  @keyframes skWave {
+    0%   { transform:skewY(0deg) scaleX(1); }
+    25%  { transform:skewY(14deg) scaleX(0.94); }
+    50%  { transform:skewY(0deg) scaleX(1); }
+    75%  { transform:skewY(-14deg) scaleX(0.94); }
+    100% { transform:skewY(0deg) scaleX(1); }
+  }
+
+  .sk-water-wave { fill:#4a90c4; opacity:0.4; animation: skWaveDrift 5s linear infinite; }
+  .sk-water-wave.w2 { animation-delay:-2.5s; opacity:0.28; }
+  @keyframes skWaveDrift { 0% { transform:translateX(0); } 100% { transform:translateX(-40px); } }
+
+  .sk-hill { fill:#7fb88f; opacity:0.55; }
+
+  .sk-spider { fill:#1d1d1f; opacity:0.88; }
+
+  .sk-bridge-car { animation: skBridgeCar 4.5s linear infinite; }
+  @keyframes skBridgeCar { 0% {transform:translateX(-14px); opacity:0;} 6% {opacity:1;} 90% {transform:translateX(160px); opacity:1;} 100% {transform:translateX(172px); opacity:0;} }
+
+  .sk-hwy-r { animation-timing-function:linear; animation-iteration-count:infinite; }
+  .sk-hwy-l { animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes hwyRight { 0% { transform:translateX(-60px); } 100% { transform:translateX(1418px); } }
+  @keyframes hwyLeft { 0% { transform:translateX(1418px) scaleX(-1); } 100% { transform:translateX(-60px) scaleX(-1); } }
+
+  .sk-subway { animation: skSubway 13s linear infinite; }
+  @keyframes skSubway { 0% { transform:translateX(-120px); } 100% { transform:translateX(1420px); } }
+
+  .skyline-svg { position:absolute; left:0; right:0; bottom:0; width:100%; height:clamp(48px,19.4vw,372px); display:block; pointer-events:none; z-index:0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sk-win-lit, .sk-glass-light, .sk-greenery-group, .sk-leaf, .sk-petal, .sk-flag-group, .sk-water-wave, .sk-bridge-car, .sk-hwy-r, .sk-hwy-l, .sk-subway { animation:none !important; opacity:0; }
+  }
+
+
+  .sk-hotspot { fill:transparent; cursor:pointer; outline:none; transition:fill 0.15s ease; }
+  .sk-hotspot:hover, .sk-hotspot:focus-visible, .sk-hotspot.is-active { fill:rgba(90,110,255,0.1); }
+  .sk-hotspot:focus-visible { outline:2px solid #5a6eff; outline-offset:2px; }
+
+  .oih-landmark-popup {
+    position:fixed; z-index:9999; width:280px; max-width:calc(100vw - 28px);
+    background:#ffffff; border-radius:18px; border:1px solid rgba(0,0,0,0.07);
+    box-shadow:0 18px 44px rgba(0,0,0,0.16), 0 2px 8px rgba(0,0,0,0.06);
+    overflow:hidden; opacity:0; transform:translateY(6px) scale(0.97);
+    pointer-events:none; transition:opacity 0.16s ease, transform 0.16s ease;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .oih-landmark-popup.is-open { opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+  .oih-landmark-arrow {
+    position:absolute; bottom:-7px; left:140px; transform:translateX(-50%) rotate(45deg);
+    width:14px; height:14px; background:#ffffff;
+    border-right:1px solid rgba(0,0,0,0.07); border-bottom:1px solid rgba(0,0,0,0.07);
+  }
+  .oih-landmark-popup.flip-below .oih-landmark-arrow { top:-7px; bottom:auto; border-right:none; border-bottom:none; border-left:1px solid rgba(0,0,0,0.07); border-top:1px solid rgba(0,0,0,0.07); }
+  .oih-landmark-close {
+    position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:50%;
+    background:rgba(255,255,255,0.92); border:none; color:#1d1d1f; font-size:15px; line-height:1;
+    cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:2; padding:0;
+  }
+  .oih-landmark-close:hover { background:#ffffff; }
+  .oih-landmark-photo { width:100%; height:150px; object-fit:cover; display:block; background:#f5f5f7; }
+  .oih-landmark-body { padding:14px 16px 16px; }
+  .oih-landmark-name { margin:0 0 6px 0; font-size:16px; font-weight:600; color:#1d1d1f; letter-spacing:-0.01em; }
+  .oih-landmark-info { margin:0 0 12px 0; font-size:13px; line-height:1.5; color:#6e6e73; }
+  .oih-landmark-link { display:inline-flex; align-items:center; gap:4px; font-size:13px; font-weight:600; color:#1d1d1f; text-decoration:none; border-bottom:1.5px solid #1d1d1f; padding-bottom:1px; }
+  .oih-landmark-credit { margin:10px 0 0 0; font-size:10px; color:#a1a1a6; line-height:1.4; }
+
+  @media (max-width:640px) {
+    .oih-landmark-popup { width:260px; }
+    .oih-landmark-photo { height:130px; }
+  }
+
+
+  /* Community mosaic grid, duplicated from renderResourceHubPage()'s Community Hub styling
+     (worker.js, the .rh-mosaic/.rh-tile/.rh-anim-* rules) rather than shared/extracted — a
+     deliberate safety choice: Community Hub's render function is large and delicate (64 mosaics,
+     hero animations, journey slideshow all in one inline <style> block), so this stays a
+     self-contained copy instead of a surgical extraction that risks that already-working page.
+     If the Community Hub mosaic styling is ever redesigned, this copy needs updating too — it
+     will NOT pick up changes automatically. The DATA (COMMUNITY_HUB_CONTENT.mosaic) is NOT
+     duplicated — the homepage section below reads it directly, so community descriptions/colors/
+     links stay single-sourced even though the CSS/HTML-generation code is duplicated.
+  /* Mosaic */
+  .rh-mosaic { padding:80px 24px; border-top:1px solid rgba(255,255,255,0.08); max-width:1120px; margin:0 auto; }
+  .rh-section-head { text-align:center; max-width:640px; margin:0 auto 44px auto; }
+  .rh-section-head h2 { font-size:clamp(26px,3.4vw,38px); font-weight:700; letter-spacing:-0.01em; margin:0; }
+  .rh-section-head .rh-eyebrow { justify-content:center; text-align:center; }
+  .rh-mosaic-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  /* Flip cards — fixed height (not content-driven) so every mosaic tile is the exact same size
+     on every Resource Hub page regardless of title/body length or whether it has a photo. Front
+     shows just icon + title (photo tiles show their image here, unobstructed by body copy); a
+     click/tap/Enter flips to a solid-colour back face with the full icon + title + description. */
+  .rh-tile { height:250px; perspective:1400px; cursor:pointer; }
+  .rh-tile-inner {
+    position:relative; width:100%; height:100%; transition:transform .6s cubic-bezier(.4,.1,.2,1);
+    transform-style:preserve-3d;
+  }
+  .rh-tile.flipped .rh-tile-inner { transform:rotateY(180deg); }
+  /* Photo tiles: the background-image lives on a separate absolutely-positioned child
+     (.rh-tile-front-bg), not on .rh-tile-front itself. Chrome/WebKit can leak a thin sliver of an
+     element's own background-image outside its border-radius clip when that same element also has
+     backface-visibility:hidden (needed here for the 3D flip) — a known rendering quirk with flip
+     cards. Splitting the two onto parent/child (clipping via the parent's plain overflow:hidden,
+     image via a plain child with no 3D properties of its own) avoids the combination entirely. */
+  .rh-tile-front, .rh-tile-back {
+    position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    border-radius:20px; border:1px solid rgba(255,255,255,0.08); background:#111113;
+    padding:24px; overflow:hidden;
+  }
+  /* backface-visibility:hidden alone is not reliable enough here — some browsers still paint (or
+     let events land on) the face that is supposedly turned away, which is what caused the front
+     face's icon/title to visibly bleed through behind the back face's own content. visibility
+     toggled per .flipped state is a second, more dependable mechanism: an element with
+     visibility:hidden paints nothing at all, itself or its descendants, regardless of any 3D
+     transform quirk, so the non-active face is now guaranteed fully gone rather than just
+     rotated-away-in-theory. */
+  .rh-tile-back { visibility:hidden; }
+  .rh-tile.flipped .rh-tile-front { visibility:hidden; }
+  .rh-tile.flipped .rh-tile-back { visibility:visible; }
+  /* Front face: icon and title are pinned to a fixed distance from the bottom (not flex-packed),
+     so they land at the exact same position on every tile regardless of title length or whether
+     the tile has a photo — a 1-line and a 3-line title both start from the same baseline instead
+     of shifting the icon up or down. */
+  .rh-tile-front.has-photo { border-color:rgba(255,255,255,0.14); }
+  .rh-tile-front-bg { position:absolute; inset:-2px; background-size:cover; background-position:center; z-index:0; }
+  .rh-tile-front h3 { position:absolute; left:24px; right:24px; bottom:22px; z-index:1; }
+  .rh-tile-front h3 { font-size:18px; font-weight:700; letter-spacing:-0.01em; line-height:1.25; margin:0; color:#f5f5f7; }
+  .rh-tile-back { transform:rotateY(180deg); display:flex; flex-direction:column; justify-content:flex-start; }
+  .rh-tile-back h3 { font-size:15.5px; font-weight:600; margin:0 0 8px 0; color:#f5f5f7; }
+  .rh-tile-back p { font-size:13px; line-height:1.6; color:#a1a1a6; margin:0; overflow-y:auto; }
+  .rh-tile-learn-more { display:inline-block; margin-top:12px; font-size:12.5px; font-weight:600; text-decoration:none; }
+  .rh-tile-learn-more:hover { text-decoration:underline; }
+  .rh-mosaic-hint { text-align:center; font-size:12px; color:#6e6e73; margin:18px 0 0 0; }
+
+  /* Every graphic's outermost wrapper div (the direct child of .rh-tile-front returned by each
+     RH_MOSAIC_GRAPHICS entry) shares this ONE position rule, rather than each graphic declaring
+     its own bespoke top offset — that's what caused every mosaic's artwork to sit at a visibly
+     different height/anchor across a page. Centering within a fixed top/bottom band means every
+     graphic's artwork lines up in the same spot regardless of that graphic's own natural size,
+     and there's a consistent reserved strip at the bottom for the title (up to 3 lines) below it.
+     Higher specificity (child combinator + attribute selector) than any single-class rule, so it
+     wins automatically — no need to also strip position properties from each graphic's own rule
+     if one is ever written again out of habit, though new graphics shouldn't declare one at all.
+     Bottom clearance sized for a worst-case 3-line title at the current (smaller) title size. */
+  .rh-tile-front > div[class^="rh-anim-"] {
+    position:absolute; top:18px; left:0; right:0; bottom:82px;
+    display:flex; align-items:center; justify-content:center; z-index:1;
+  }
+
+  /* "Kanata — Tech Corridor" — house + tech-office building fixed; a light pulse arcs between
+     them along a dotted path, bound via motion-path to the identical path string so it can never
+     visually drift off the line it's supposed to be following. */
+  .rh-anim-kanata-wrap { width:128px; height:92px; }
+  .rh-anim-kanata-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-kanata-line { fill:none; stroke:#f5f5f7; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-kanata-window-lit { opacity:0.55; }
+  .rh-anim-kanata-window { fill:none; stroke:#f5f5f7; stroke-width:1.4; opacity:0.4; }
+  .rh-anim-kanata-path { fill:none; stroke:#9a9aa2; stroke-width:1.6; stroke-dasharray:3 4; opacity:0.4; }
+  .rh-anim-kanata-pulse-group {
+    offset-path: path('M32 36 Q52 20 72 50');
+    offset-rotate: 0deg;
+    animation:rhAnimKanataPulse 5s cubic-bezier(.5,0,.25,1) infinite;
+  }
+  @keyframes rhAnimKanataPulse {
+    0%, 8%    { offset-distance:0%; }
+    40%       { offset-distance:50%; }
+    68%, 84%  { offset-distance:100%; }
+    100%      { offset-distance:0%; }
+  }
+  .rh-anim-kanata-pulse-halo { opacity:0.35; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-kanata-pulse-group { animation:none !important; offset-distance:0%; }
+  }
+
+  /* "Barrhaven — Fastest-Growing Suburb" — crane delivers a roof onto the newest house, repeats. */
+  .rh-anim-barrhaven-wrap { width:132px; height:92px; }
+  .rh-anim-barrhaven-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-barrhaven-line { fill:none; stroke:#f5f5f7; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-barrhaven-crane { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; opacity:0.7; }
+  .rh-anim-barrhaven-roof-group { animation:rhAnimBarrhavenRoofDrop 5.2s cubic-bezier(.45,0,.2,1) infinite; }
+  @keyframes rhAnimBarrhavenRoofDrop {
+    0%, 6%    { transform:translateY(-14px); opacity:0; }
+    14%       { transform:translateY(-14px); opacity:1; }
+    34%, 70%  { transform:translateY(0px); opacity:1; }
+    82%       { transform:translateY(0px); opacity:0; }
+    90%, 100% { transform:translateY(-14px); opacity:0; }
+  }
+  .rh-anim-barrhaven-roof-new { opacity:0.9; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-barrhaven-roof-group { animation:none !important; transform:translateY(0px); opacity:1; }
+  }
+
+  /* "Westboro & Hintonburg — Urban Village" — storefronts + street tree, canopy sways gently. */
+  .rh-anim-westboro-wrap { width:128px; height:92px; }
+  .rh-anim-westboro-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-westboro-line { fill:none; stroke:#f5f5f7; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-westboro-awning { opacity:0.85; }
+  .rh-anim-westboro-awning-accent { opacity:0.9; }
+  .rh-anim-westboro-trunk { stroke:#f5f5f7; stroke-width:2.1; stroke-linecap:round; opacity:0.75; }
+  .rh-anim-westboro-canopy-group {
+    transform-box:view-box; transform-origin:36px 64px;
+    animation:rhAnimWestboroSway 4.6s ease-in-out infinite;
+  }
+  @keyframes rhAnimWestboroSway {
+    0%, 100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); }
+  }
+  .rh-anim-westboro-canopy { fill:#5a9e6f; opacity:0.6; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-westboro-canopy-group { animation:none !important; transform:rotate(0deg); }
+  }
+
+  /* "Orleans — Francophone Community" — house + Franco-Ontarian flag rippling in the wind. */
+  .rh-anim-orleans-wrap { width:116px; height:92px; }
+  .rh-anim-orleans-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-orleans-line { fill:none; stroke:#f5f5f7; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-orleans-pole { stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; opacity:0.75; }
+  .rh-anim-orleans-flag-group {
+    transform-box:view-box; transform-origin:68px 30px;
+    animation:rhAnimOrleansRipple 3.2s ease-in-out infinite;
+  }
+  @keyframes rhAnimOrleansRipple {
+    0%, 100% { transform:skewY(0deg); } 25% { transform:skewY(-7deg); } 50% { transform:skewY(0deg); } 75% { transform:skewY(7deg); }
+  }
+  .rh-anim-orleans-flag-green { fill:#2e9e5b; opacity:0.92; }
+  .rh-anim-orleans-flag-white { fill:#f5f5f7; opacity:0.92; }
+  .rh-anim-orleans-emblem-white { fill:#f5f5f7; }
+  .rh-anim-orleans-emblem-green { fill:#2e9e5b; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-orleans-flag-group { animation:none !important; transform:skewY(0deg); }
+  }
+
+  /* "Nepean — Established Value" — mature tree beside an established house, leaves drift down. */
+  .rh-anim-nepean-wrap { width:132px; height:92px; }
+  .rh-anim-nepean-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-nepean-line { fill:none; stroke:#f5f5f7; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-nepean-trunk { fill:#f5f5f7; opacity:0.55; }
+  .rh-anim-nepean-canopy { fill:#5a9e6f; opacity:0.55; }
+  .rh-anim-nepean-leaf { opacity:0; animation:rhAnimNepeanFall 4.2s ease-in infinite; }
+  .rh-anim-nepean-leaf2 { animation-delay:1.3s; }
+  .rh-anim-nepean-leaf3 { animation-delay:2.6s; }
+  @keyframes rhAnimNepeanFall {
+    0%   { opacity:0;   transform:translate(0px, 0px) rotate(0deg); }
+    8%   { opacity:0.9; }
+    55%  { opacity:0.7; transform:translate(4px, 18px) rotate(35deg); }
+    90%  { opacity:0;   transform:translate(-3px, 30px) rotate(60deg); }
+    100% { opacity:0;   transform:translate(-3px, 30px) rotate(60deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-nepean-leaf { animation:none !important; opacity:0; }
+  }
+
+  /* "Centretown & Downtown — Condo Living" — Peace Tower skyline, condo towers each side, train glides across the base. */
+  .rh-anim-centretown-wrap { width:140px; height:92px; }
+  .rh-anim-centretown-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-centretown-line { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-centretown-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-centretown-roof { fill:#4a9b7a; opacity:0.9; }
+  .rh-anim-centretown-train-group { animation:rhAnimCentretownTransit 5s linear infinite; }
+  @keyframes rhAnimCentretownTransit {
+    0%   { transform:translateX(-24px); opacity:0; }
+    8%   { opacity:1; }
+    92%  { transform:translateX(140px); opacity:1; }
+    100% { transform:translateX(150px); opacity:0; }
+  }
+  .rh-anim-centretown-train-body { opacity:0.9; }
+  .rh-anim-centretown-train-window { fill:#0e0e10; opacity:0.9; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-centretown-train-group { animation:none !important; opacity:0; }
+  }
+
+  /* "Manotick — Rural-Estate Lifestyle" — Watson's Mill, its water wheel spinning, plus a worm fence. */
+  .rh-anim-manotick-wrap { width:140px; height:92px; }
+  .rh-anim-manotick-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-manotick-line { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-manotick-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-manotick-water { fill:none; stroke:#4a90c4; stroke-width:1.6; stroke-linecap:round; opacity:0.55; }
+  .rh-anim-manotick-fence { fill:none; stroke:#f5f5f7; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:0.7; }
+  .rh-anim-manotick-wheel-group { transform-box:fill-box; transform-origin:center; animation:rhAnimManotickSpin 6s linear infinite; }
+  @keyframes rhAnimManotickSpin {
+    from { transform:rotate(0deg); }
+    to   { transform:rotate(360deg); }
+  }
+  .rh-anim-manotick-wheel-rim { fill:none; stroke-width:2; opacity:0.9; }
+  .rh-anim-manotick-wheel-spoke { stroke-width:1.4; stroke-linecap:round; opacity:0.85; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-manotick-wheel-group { animation:none !important; }
+  }
+
+  /* "Gatineau — Cross-Border Value" — Peace Tower + truss bridge + Museum of History, car commutes. */
+  .rh-anim-gatineau-wrap { width:140px; height:92px; }
+  .rh-anim-gatineau-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-gatineau-line { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-gatineau-truss { fill:none; stroke:#f5f5f7; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:0.7; }
+  .rh-anim-gatineau-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-gatineau-clock { fill:#0e0e10; stroke:#f5f5f7; stroke-width:1.4; opacity:0.9; }
+  .rh-anim-gatineau-clock-hand { stroke:#f5f5f7; stroke-width:1; stroke-linecap:round; opacity:0.9; }
+  .rh-anim-gatineau-roof { fill:#4a9b7a; opacity:0.9; }
+  .rh-anim-gatineau-pier { stroke:#f5f5f7; stroke-width:1.8; stroke-linecap:round; opacity:0.7; }
+  .rh-anim-gatineau-water { fill:none; stroke:#4a90c4; stroke-width:1.6; stroke-linecap:round; opacity:0.55; }
+  .rh-anim-gatineau-car-group { animation:rhAnimGatineauCommute 4.5s ease-in-out infinite; }
+  @keyframes rhAnimGatineauCommute {
+    0%, 100% { transform:translateX(0px); }
+    50%      { transform:translateX(68px); }
+  }
+  .rh-anim-gatineau-car-body { opacity:0.9; }
+  .rh-anim-gatineau-car-window { fill:#0e0e10; opacity:0.9; }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-gatineau-car-group { animation:none !important; }
+  }
+
+  @media (max-width:900px) { .rh-mosaic-grid { grid-template-columns:repeat(2,1fr); } }
+  /* Mobile: mosaics become a horizontally-scrollable row instead of stacking — same scroll-snap
+     pattern already used for the journey slideshow just below, for a consistent feel site-wide.
+     Fixed-width tiles (rather than the desktop grid's fluid columns) since flex children need an
+     explicit basis to scroll properly; sized to comfortably peek the next card as a scroll hint. */
+  @media (max-width:520px) {
+    .rh-mosaic-grid {
+      display:flex; grid-template-columns:none; overflow-x:auto; gap:14px;
+      scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+      padding:4px 4px 10px 4px;
+    }
+    .rh-mosaic-grid::-webkit-scrollbar { display:none; }
+    .rh-tile { flex:0 0 240px; width:240px; height:220px; scroll-snap-align:start; }
+  }
+
+
+</style>
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="apple-mobile-web-app-title" content="Ottawa Ideal Homes" /><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bc6ed2a264bb4b64a9173658e7e4bf5b"}'></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://ottawaidealhomes.ca/#narges","name":"Narges Shahsavarani","alternateName":["نرگس شاهسوارانی"],"jobTitle":"Sales Representative","url":"https://ottawaidealhomes.ca/narges","image":["https://ottawaidealhomes.ca/media/narges-portrait-1200.jpg","https://ottawaidealhomes.ca/media/narges-share-1200x630.jpg"],"telephone":"+1-613-263-4943","email":"narges@ottawaidealhomes.ca","knowsLanguage":["en","fa"],"worksFor":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"sameAs":["https://www.instagram.com/ottawaidealhomes/","https://www.youtube.com/@ottawaidealhomes","https://www.facebook.com/Ottawaidealhomes/","https://www.royallepage.ca/en/agent/ontario/ottawa/narges-shahsavarani/75007/","https://www.iranianagent.com/agent/narges-shahsavarani","https://www.realtor.ca/agent/2135650/narges-shahsavarani-1723-carling-avenue-suite-1-ottawa-ontario-k2a1c8"],"award":""},{"@type":"RealEstateAgent","@id":"https://ottawaidealhomes.ca/#business","name":"Ottawa Ideal Homes","description":"Buying and selling homes in Ottawa, in English and Persian","url":"https://ottawaidealhomes.ca/","logo":"https://ottawaidealhomes.ca/media/oih-logo-512.png","image":"https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg","telephone":"+1-613-263-4943","founder":{"@id":"https://ottawaidealhomes.ca/#narges"},"parentOrganization":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"},"areaServed":[{"@type":"City","name":"Ottawa"},{"@type":"Place","name":"Kanata"},{"@type":"Place","name":"Barrhaven"},{"@type":"Place","name":"Orléans"},{"@type":"Place","name":"Nepean"},{"@type":"Place","name":"Stittsville"},{"@type":"Place","name":"Riverside South"}],"knowsLanguage":["en","fa"]},{"@type":"Organization","@id":"https://ottawaidealhomes.ca/#brokerage","name":"Royal LePage Team Realty, Brokerage","legalName":"Team Realty Inc.","url":"https://www.royallepage.ca/en/office/ontario/ottawa/royal-lepage-team-realty/498/","address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"}}]}</script>
+
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ffffff; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#1d1d1f; }
+  .ibp-wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+  .ibp-eyebrow { color:#6e6e73; font-size:13px; font-weight:600; letter-spacing:0.08em; margin:0 0 14px 0; text-transform:uppercase; }
+  .ibp-hero { text-align:center; padding: clamp(28px,5vw,56px) 0 clamp(28px,4vw,44px) 0; }
+  .ibp-hero h1 { font-size: clamp(30px, 5vw, 46px); font-weight:600; letter-spacing:-0.02em; line-height:1.1; margin:0; }
+  .ibp-hero .ibp-sub { color:#3a3a3c; font-size:clamp(16px,1.8vw,19px); line-height:1.55; margin:18px auto 0 auto; max-width:620px; }
+  .ibp-hero .ibp-terms { color:#6e6e73; font-size:13.5px; line-height:1.55; margin:14px auto 0 auto; max-width:560px; }
+  .ibp-hero .ibp-terms a { color:#1d1d1f; }
+  /* /buyers film hero (2026-11-10): full-bleed brand clip, copy bottom-left over a shade, dark panel under the
+     still on phones. Scoped to .ibp-hero-film so the plain .ibp-hero on /buyer-guide stays light and centred. */
+  .ibp-hero.ibp-hero-film { position:relative; overflow:hidden; background:#1d1d1f; color:#ffffff; padding:0; text-align:left; }
+  .ibp-hero-media { position:relative; width:100%; height:clamp(480px,56vw,760px); }
+  .ibp-hero-media video, .ibp-hero-media img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 30%; display:block; background:#1d1d1f; }
+  .ibp-hero-still { display:none; }
+  .ibp-hero-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(to right, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.54) 32%, rgba(0,0,0,0.12) 56%, rgba(0,0,0,0) 70%), linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.2) 36%, rgba(0,0,0,0) 58%); }
+  .ibp-hero-copy { position:absolute; left:0; bottom:0; width:min(600px,42%); padding:0 0 clamp(28px,4.5vw,56px) clamp(24px,6vw,72px); }
+  .ibp-hero.ibp-hero-film .ibp-eyebrow { color:rgba(255,255,255,0.78); }
+  .ibp-hero.ibp-hero-film h1 { color:#ffffff; font-size:clamp(30px,3.6vw,50px); font-weight:600; letter-spacing:-0.02em; line-height:1.08; margin:0; }
+  .ibp-hero.ibp-hero-film .ibp-sub { color:rgba(255,255,255,0.9); font-size:clamp(15.5px,1.4vw,18px); line-height:1.55; margin:16px 0 0 0; max-width:none; }
+  .ibp-hero.ibp-hero-film .ibp-terms { color:rgba(255,255,255,0.68); font-size:13px; line-height:1.5; margin:12px 0 0 0; max-width:none; }
+  .ibp-hero.ibp-hero-film .ibp-terms a { color:#ffffff; }
+  .ibp-hero.ibp-hero-film .ibp-cta-row { justify-content:flex-start; margin-top:22px; }
+  .ibp-hero.ibp-hero-film .ibp-btn.primary { background:#ffffff; color:#1d1d1f; border-color:#ffffff; }
+  .ibp-hero.ibp-hero-film .ibp-btn.secondary { background:transparent; color:#ffffff; border-color:rgba(255,255,255,0.75); }
+  @media (max-width:760px) {
+    .ibp-hero-media { height:auto; }
+    .ibp-hero-media video, .ibp-hero-shade { display:none; }
+    .ibp-hero-media .ibp-hero-still { display:block; position:relative; height:clamp(300px,92vw,460px); object-position:50% 26%; }
+    .ibp-hero-copy { position:static; width:auto; padding:22px 24px 32px 24px; }
+    .ibp-hero.ibp-hero-film h1 { font-size:30px; }
+    .ibp-hero.ibp-hero-film .ibp-terms { font-size:12.5px; }
+  }
+  .ibp-gift-grid { margin:4px 0 18px 0; }
+  .ibp-gift-grid .ibp-card { background:#ffffff; }
+  .ibp-card .ibp-ico { width:38px; height:38px; border-radius:10px; background:#f5f5f7; display:flex; align-items:center; justify-content:center; margin:0 0 12px 0; color:#1d1d1f; }
+  .ibp-credit .ibp-gift-note { font-size:14.5px; color:#6e6e73; }
+  .ibp-cta-row { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:24px; }
+  .ibp-btn { display:inline-block; border-radius:980px; padding:14px 28px; font-size:15px; font-weight:500; text-decoration:none; font-family:inherit; cursor:pointer; }
+  .ibp-btn.primary { background:#1d1d1f; color:#ffffff; border:1px solid #1d1d1f; }
+  .ibp-btn.secondary { background:#ffffff; color:#1d1d1f; border:1px solid #1d1d1f; }
+  .ibp-section { padding: clamp(36px,5vw,64px) 0 0 0; }
+  .ibp-section h2 { font-size: clamp(24px,3.4vw,32px); font-weight:600; letter-spacing:-0.01em; line-height:1.2; margin:0 0 14px 0; }
+  .ibp-section p { color:#3a3a3c; font-size:16.5px; line-height:1.65; margin:0 0 14px 0; }
+  .ibp-section a { color:#1d1d1f; }
+  .ibp-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:22px; }
+  .ibp-card { border:1px solid #e5e5ea; border-radius:16px; padding:20px 20px 18px 20px; background:#fbfbfd; }
+  .ibp-card h3 { font-size:16px; font-weight:600; margin:0 0 8px 0; }
+  .ibp-card p { font-size:14.5px; line-height:1.6; color:#3a3a3c; margin:0; }
+  .ibp-steps { counter-reset: step; margin:22px 0 0 0; padding:0; list-style:none; }
+  .ibp-steps li { position:relative; padding:0 0 22px 56px; }
+  .ibp-steps li::before { counter-increment: step; content: counter(step); position:absolute; left:0; top:-2px; width:40px; height:40px; border-radius:50%; background:#1d1d1f; color:#ffffff; font-weight:600; font-size:16px; display:flex; align-items:center; justify-content:center; }
+  .ibp-steps h3 { font-size:17px; font-weight:600; margin:0 0 6px 0; }
+  .ibp-steps p { margin:0; font-size:15.5px; }
+  .ibp-credit { background:#f5f5f7; border-radius:20px; padding:clamp(22px,3vw,32px); margin-top:22px; }
+  .ibp-credit .ibp-amount { font-size:clamp(34px,6vw,52px); font-weight:600; letter-spacing:-0.02em; line-height:1; margin:0 0 6px 0; }
+  .ibp-credit .ibp-amount-sub { color:#6e6e73; font-size:14px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; margin:0 0 18px 0; }
+  .ibp-credit ul { margin:0 0 16px 0; padding-left:20px; }
+  .ibp-credit li { font-size:15.5px; line-height:1.6; color:#3a3a3c; margin-bottom:8px; }
+  .ibp-faq details { border-top:1px solid rgba(0,0,0,0.12); padding:16px 0; }
+  .ibp-faq details:last-child { border-bottom:1px solid rgba(0,0,0,0.12); }
+  .ibp-faq summary { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; font-size:16px; font-weight:600; list-style:none; }
+  .ibp-faq summary::-webkit-details-marker { display:none; }
+  .ibp-faq summary::marker { content:""; }
+  .ibp-faq .ibp-arrow { display:inline-block; width:9px; height:9px; border-right:1.5px solid rgba(0,0,0,0.5); border-bottom:1.5px solid rgba(0,0,0,0.5); transform:rotate(45deg); transition:transform .2s ease; flex-shrink:0; }
+  .ibp-faq details[open] .ibp-arrow { transform:rotate(-135deg); }
+  .ibp-faq details p { font-size:15.5px; margin:12px 0 0 0; }
+  .ibp-form-wrap { border:1px solid #e5e5ea; border-radius:20px; padding:clamp(22px,3vw,32px); margin-top:22px; }
+  .ibp-form-wrap .ibp-form-title { font-size:20px; font-weight:600; margin:0 0 6px 0; }
+  .ibp-form-wrap .ibp-form-sub { color:#6e6e73; font-size:14.5px; margin:0 0 22px 0; }
+  .field-row { margin-bottom:16px; }
+  .field-row label { display:block; font-size:12.5px; font-weight:600; color:#6e6e73; letter-spacing:0.04em; margin-bottom:7px; text-transform:uppercase; }
+  .field-row input[type="text"], .field-row input[type="email"], .field-row input[type="tel"], .field-row select {
+    display:block; width:100%; border:1px solid #d2d2d7; border-radius:12px; padding:13px 16px; font-size:16px; font-family:inherit; color:#1d1d1f; background:#ffffff;
+  }
+  .field-row select { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:40px;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="9" viewBox="0 0 14 9"><path d="M1 1l6 6 6-6" stroke="%231d1d1f" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    background-repeat:no-repeat; background-position:right 16px center; }
+  .field-row input:focus, .field-row select:focus { outline:2px solid #1d1d1f; outline-offset:1px; }
+  .ibp-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .honey { position:absolute; left:-9999px; top:-9999px; }
+  .ibp-consent { display:flex; align-items:flex-start; gap:10px; font-size:13px; color:#6e6e73; margin:4px 0 20px 0; cursor:pointer; line-height:1.5; }
+  .ibp-consent input { margin-top:3px; flex-shrink:0; }
+  .ibp-submit { display:block; width:100%; border:none; border-radius:980px; background:#1d1d1f; color:#ffffff; padding:15px 32px; font-size:16px; font-weight:500; cursor:pointer; font-family:inherit; }
+  .ibp-submit[disabled] { opacity:0.6; cursor:default; }
+  .ibp-msg { border-radius:14px; padding:16px 18px; font-size:15px; line-height:1.6; margin:0 0 16px 0; }
+  .ibp-msg.err { background:#fff1f0; color:#8a1f16; border:1px solid #f3c4c0; }
+  .ibp-msg.ok { background:#eef9f1; color:#14532d; border:1px solid #bfe3c9; }
+  .ibp-msg.warn { background:#fff8e6; color:#6b4a00; border:1px solid #f1dfa6; }
+  .ibp-msg a { color:inherit; font-weight:600; }
+  .ibp-final { text-align:center; padding: clamp(40px,6vw,72px) 0 0 0; }
+  .ibp-foot { border-top:1px solid #eee; margin-top:clamp(40px,6vw,64px); padding:26px 0 90px 0; color:#8a8a8f; font-size:12.5px; line-height:1.6; text-align:center; }
+  .ibp-foot p { margin:0 0 8px 0; }
+  .ibp-foot a { color:#6e6e73; }
+  .ibp-foot .ibp-brokerage { color:#3a3a3c; font-weight:500; }
+  @media (max-width: 640px) {
+    .ibp-grid, .ibp-two { grid-template-columns:1fr; }
+    .ibp-hero { padding-top:22px; }
+    .ibp-hero h1 { font-size:29px; }
+    .ibp-hero .ibp-sub { font-size:15.5px; margin-top:12px; }
+    .ibp-hero .ibp-terms { font-size:13px; margin-top:10px; }
+    .ibp-cta-row { margin-top:18px; }
+    .ibp-btn { padding:13px 22px; font-size:14.5px; }
+  }
+</style>
+</head>
+<body>
+<style>
+  .oih-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    position: relative;
+    background: #ffffff;
+  }
+  .oih-hdr-logo { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-right { display: flex; align-items: center; gap: 22px; }
+
+  .oih-hdr-nav-desktop { display: none; align-items: center; gap: 20px; }
+  .oih-hdr-nav-desktop a {
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .oih-hdr-more { position: relative; }
+  .oih-hdr-more summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 5px;
+    font-size: 14px; color: #1d1d1f;
+  }
+  .oih-hdr-more summary::-webkit-details-marker { display: none; }
+  .oih-hdr-more summary::marker { content: ""; }
+  .oih-hdr-more-arrow {
+    width: 7px; height: 7px; border-right: 1.5px solid #1d1d1f; border-bottom: 1.5px solid #1d1d1f;
+    transform: rotate(45deg); transition: transform .15s ease; flex-shrink: 0;
+  }
+  .oih-hdr-more[open] .oih-hdr-more-arrow { transform: rotate(-135deg); }
+  .oih-hdr-more-panel {
+    position: absolute; top: calc(100% + 14px); left: 0; background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    padding: 8px; min-width: 190px; display: flex; flex-direction: column; z-index: 9999;
+  }
+  .oih-hdr-more-panel a {
+    padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #1d1d1f;
+    text-decoration: none; white-space: nowrap;
+  }
+  .oih-hdr-more-panel a:hover { background: #f5f5f7; }
+  @media (min-width: 900px) {
+    .oih-hdr-nav-desktop { display: flex; }
+    .oih-hdr-nav-mobile { display: none; }
+  }
+  .oih-hdr-phone { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-cta {
+    background: #1d1d1f;
+    color: #ffffff !important;
+    border-radius: 980px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .oih-hdr-burger {
+    display: flex;
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #1d1d1f;
+    flex-shrink: 0;
+  }
+  @media (min-width: 900px) {
+    .oih-hdr-burger { display: none; }
+  }
+  .oih-hdr-nav-mobile {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 4px 24px 20px;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    z-index: 9999;
+  }
+  .oih-hdr-nav-mobile.oih-open { display: flex; }
+  .oih-hdr-nav-mobile > a {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  /* Categories render identically in the mobile panel as they do on desktop (a <details>
+     dropdown with an expand/collapse arrow) — these overrides only reset positioning so the
+     panel expands in place (pushing content down) instead of floating absolutely like the
+     desktop version does. */
+  .oih-hdr-nav-mobile .oih-hdr-more {
+    position: static;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more summary {
+    padding: 12px 0;
+    font-size: 15px;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel {
+    position: static;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0 0 8px 16px;
+    min-width: 0;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel a {
+    padding: 10px 0;
+    border-radius: 0;
+    font-size: 14px;
+    color: #3a3a3c;
+    border-bottom: none;
+  }
+</style>
+<header class="oih-hdr">
+  <a class="oih-hdr-logo" href="https://ottawaidealhomes.ca/" aria-label="Ottawa Ideal Homes — Home"><svg viewBox="26 24 75 81" style="width:1.574em;height:1.7em;display:inline-block;vertical-align:0;margin-right:0.204em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg></a>
+  <div class="oih-hdr-right">
+    <div class="oih-hdr-nav-desktop">
+      <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+    </div>
+    <button class="oih-hdr-burger" id="oih-hdr-burger" type="button" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5h16v1.5H4z" fill="currentColor"/><path d="M4 15h16v1.5H4z" fill="currentColor"/></svg>
+    </button>
+    <a class="oih-hdr-phone" href="tel:+16132634943" aria-label="Call Ottawa Ideal Homes">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" fill="currentColor"/></svg>
+    </a>
+    <a class="oih-hdr-cta" href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+  </div>
+  <nav class="oih-hdr-nav-mobile" id="oih-hdr-nav-mobile">
+    <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<script>
+(function () {
+  var btn = document.getElementById('oih-hdr-burger');
+  var nav = document.getElementById('oih-hdr-nav-mobile');
+  if (!btn || !nav) return;
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    nav.classList.toggle('oih-open');
+  });
+  nav.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { nav.classList.remove('oih-open'); });
+  });
+  document.addEventListener('click', function (e) {
+    if (nav.classList.contains('oih-open') && !nav.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      nav.classList.remove('oih-open');
+    }
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 900) nav.classList.remove('oih-open');
+  });
+})();
+</script>
+<div style="height:68px" aria-hidden="true"></div>
+<main>
+  <section class="ibp-hero ibp-hero-film">
+    <div class="ibp-hero-media">
+      <video class="ibp-hero-video" muted playsinline preload="none" poster="media/v-greeting-poster.jpg" data-src="media/v-greeting.mp4" data-once aria-label="Narges Shahsavarani welcomes you at the front door, keys in hand"></video>
+      <img class="ibp-hero-still" src="media/v-greeting-poster.jpg" alt="Narges Shahsavarani at the front door of a home, keys in hand" fetchpriority="high" />
+      <div class="ibp-hero-shade" aria-hidden="true"></div>
+      <div class="ibp-hero-copy">
+        <p class="ibp-eyebrow">Ideal Buyer Program</p>
+        <h1>Your ideal home. Plus $2,000 to make it yours.</h1>
+        <p class="ibp-sub">Expert, data-driven buyer representation from Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage. Then, after closing, a $2,000 Welcome Home Gift: a gift card for the furniture, home-improvement, moving or cleaning company you choose.</p>
+        <p class="ibp-terms">$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying residential purchases of $500,000 or more in the Ottawa area, under an exclusive Buyer Representation Agreement signed before your offer and by March 31, 2027. Lender conditions apply. <a href="/buyers/terms">Full terms</a>.</p>
+        <div class="ibp-cta-row">
+          <a class="ibp-btn primary" href="https://calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program" target="_blank" rel="noopener">Book a free consultation</a>
+          <a class="ibp-btn secondary" href="#ibp-guide">Get the First-Time Buyer Guide</a>
+        </div>
+      </div>
+    </div>
+    <script>(function () {
+  if (window.__oihBgvInit) return; window.__oihBgvInit = true;
+  var vids = [].slice.call(document.querySelectorAll('video[data-src]'));
+  if (!vids.length) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var phone = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+  if (reduce || phone || !('IntersectionObserver' in window)) return;
+  function start(v) {
+    if (!v.getAttribute('src')) { v.muted = true; v.loop = !v.hasAttribute('data-once'); v.setAttribute('src', v.getAttribute('data-src')); v.load(); }
+    if (v.hasAttribute('data-once') && v.ended) return;
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var v = en.target; v.__oihIn = en.isIntersecting;
+      if (en.isIntersecting) { if (!document.hidden) start(v); }
+      else if (!v.paused) { v.pause(); }
+    });
+  }, { rootMargin: '240px' });
+  vids.forEach(function (v) { io.observe(v); });
+  // Chrome pauses video-only media in background tabs and refuses play() while hidden; resume
+  // whatever is on screen once the tab is visible again.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    vids.forEach(function (v) { if (v.__oihIn) start(v); });
+  });
+})();</script>
+  </section>
+
+  <div class="ibp-wrap">
+  <section class="ibp-section" id="why-narges">
+    <p class="ibp-eyebrow">Why Narges</p>
+    <h2>A buyer&rsquo;s representative who works from the data.</h2>
+    <p>Narges brings a rare combination of analytical rigour and genuine warmth to Ottawa real estate. She represents buyers across Ottawa, Kanata, Nepean, Barrhaven, Orl&eacute;ans and Gatineau, and has been a Nepean resident for more than 20 years.</p>
+    <div class="ibp-grid">
+      <div class="ibp-card"><h3>REALTOR&reg; with Royal LePage</h3><p>Narges Shahsavarani is a REALTOR&reg; with Royal LePage Team Realty, Brokerage, and the founder of Ottawa Ideal Homes.</p></div>
+      <div class="ibp-card"><h3>P.Eng., MBA, PhD</h3><p>A Professional Engineer, with an MBA from Carleton University&rsquo;s Sprott School of Business and a PhD in Information Management from Carleton.</p></div>
+      <div class="ibp-card"><h3>A data-driven search</h3><p>Shortlists built from live MLS&reg; data, sold prices and neighbourhood analytics, so every viewing is worth your time and every offer is priced from evidence.</p></div>
+      <div class="ibp-card"><h3>Tools you can use yourself</h3><p>The site&rsquo;s <a href="/home-evaluation">Home Evaluation</a>, <a href="/search">property search</a> and <a href="/hai">Ask HAI</a> tools put the same market data in your hands before and after your consultation.</p></div>
+    </div>
+  </section>
+
+  <section class="ibp-section" id="how-it-works">
+    <p class="ibp-eyebrow">How it works</p>
+    <h2>Three steps, in the order they happen.</h2>
+    <ol class="ibp-steps">
+      <li><h3>Book a free consultation</h3><p>A 30-minute call or meeting about your budget, timeline, neighbourhoods and the program itself. No obligation.</p></li>
+      <li><h3>Sign the Buyer Representation Agreement</h3><p>An exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges, with the Ideal Buyer Program schedule attached. The schedule must be signed before any offer is submitted on the home you buy, and by March 31, 2027.</p></li>
+      <li><h3>Close, then choose your gift</h3><p>Within 30 days of closing, or of receiving her commission share if that comes later, Narges buys your $2,000 Welcome Home Gift from the retailer you chose and delivers the gift card to you. One $2,000 card from one retailer, or two $1,000 cards from two.</p></li>
+    </ol>
+  </section>
+
+  <section class="ibp-section" id="welcome-home-gift">
+    <p class="ibp-eyebrow">The Welcome Home Gift</p>
+    <h2>$2,000 for the part that makes a house a home.</h2>
+    <p>Finding the right home is the milestone. The weeks after closing are when it becomes yours: the sofa, the paint, the movers, the first proper clean. That is what the gift is for.</p>
+    <div class="ibp-credit">
+      <p class="ibp-amount">$2,000</p>
+      <p class="ibp-amount-sub">Given after closing &middot; Funded by Narges personally &middot; Retailer of your choice</p>
+      <p>When you buy a home with Narges as your buyer&rsquo;s representative under an exclusive Buyer Representation Agreement, Narges gives you a $2,000 Welcome Home Gift from her own share of the commission, as a gift card from the retailer you choose. Royal LePage Team Realty has approved the program in writing but does not fund the gift, and neither does the seller.</p>
+      <div class="ibp-grid ibp-gift-grid">
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M3 13a2 2 0 0 1 2-2a2 2 0 0 1 2 2v2h10v-2a2 2 0 0 1 2-2a2 2 0 0 1 2 2v5H3z"/><path d="M5 18v2M19 18v2"/></svg></div><h3>Furniture</h3><p>Leon&rsquo;s, The Brick and other furniture stores: the sofa, the dining table, the bed you have been putting off.</p></div>
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="5" rx="1.5"/><path d="M17 6.5h2a1 1 0 0 1 1 1V11l-8 1.5V16"/><rect x="10.5" y="16" width="3" height="5" rx="1"/></svg></div><h3>Home improvement</h3><p>Home Depot, RONA and other home-improvement retailers: paint, lighting, tools and the first fixes.</p></div>
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h10v9H3z"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg></div><h3>Moving</h3><p>A moving company, so the heavy lifting on moving day is someone else&rsquo;s job.</p></div>
+        <div class="ibp-card"><div class="ibp-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></div><h3>A fresh start</h3><p>Professional move-in cleaning, so your first night is in a home that already feels cared for.</p></div>
+      </div>
+      <p class="ibp-gift-note">Something else in mind? Any retailer that sells gift cards can qualify; just tell Narges your pick. Kept simple on purpose: one $2,000 gift card from one retailer, or two $1,000 gift cards from two.</p>
+      <ul>
+        <li>The program schedule is signed with your Buyer Representation Agreement, before any offer.</li>
+        <li>Given within 30 days after the later of your closing date and the date Narges receives her commission, as one $2,000 gift card or two $1,000 gift cards.</li>
+        <li>For residential purchases of $500,000 or more in the Ottawa area, with the agreement signed by March 31, 2027, and only when the brokerage receives the full buyer-side commission.</li>
+        <li>Conditional on your lender permitting it; you disclose it to your lender before the mortgage is finalized.</li>
+        <li>Purchases under $500,000, commercial property, purchases outside the Ottawa area, private sales, no-commission assignments and homes listed by Narges are excluded. Not combinable with other offers. Given as gift cards, never as cash.</li>
+        <li>The promise is made in the signed schedule, not in an ad or on this page. If they ever differ, your schedule governs.</li>
+      </ul>
+      <p style="margin:0"><a href="/buyers/terms">Read the full program terms &rarr;</a></p>
+    </div>
+  </section>
+
+  <section class="ibp-section ibp-faq" id="faq">
+    <p class="ibp-eyebrow">Common questions</p>
+    <h2>Asked at almost every signing.</h2>
+    <div>
+      <details><summary>Who qualifies?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Buyers who sign an exclusive Buyer Representation Agreement with Royal LePage Team Realty naming Narges Shahsavarani as their designated representative, with the Ideal Buyer Program schedule signed before any offer is submitted, and whose purchase closes during the term of the agreement with Narges acting as their buyer&rsquo;s representative throughout. The agreement must be signed by March 31, 2027, the purchase price must be $500,000 or more, and the brokerage must receive the full buyer-side commission on the purchase. One gift is given per purchase. The program is for residential property in the Ottawa area.</p></details>
+      <details><summary>When is the gift given?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Within 30 days after the later of your closing date and the date Narges receives her commission from the brokerage. You tell Narges which retailer you want; she buys the gift card and hands or emails it to the buyer named in the agreement. The gift has no cash value before closing and cannot be advanced, assigned, or applied to your deposit or down payment.</p></details>
+      <details><summary>Which retailers can I choose?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>The ones that help a new home feel like yours: furniture stores such as Leon&rsquo;s and The Brick, home-improvement retailers such as Home Depot and RONA, a moving company, or a professional cleaning service. Any retailer that sells gift cards can qualify; Narges confirms your pick. One $2,000 gift card from one retailer, or two $1,000 gift cards from two.</p></details>
+      <details><summary>Who pays for it?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Narges Shahsavarani does, personally, from her share of the commission on your purchase. Royal LePage Team Realty has reviewed and approved the program in writing, but the brokerage does not fund the gift, and neither does the seller. A copy of your signed schedule and the gift-card receipt go into the brokerage&rsquo;s trade file.</p></details>
+      <details><summary>Does it change my mortgage or the purchase price?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The purchase price in your Agreement of Purchase and Sale is unchanged, and the gift is not a term of that agreement. Some lenders treat an incentive like this as a reduction of the purchase price, which can change the mortgage amount they approve, especially on insured mortgages. For that reason the gift is conditional on your lender permitting it, and you are responsible for telling your lender or mortgage broker about it before your mortgage is finalized. Narges gives you a one-page lender disclosure note to hand over when you sign the schedule.</p></details>
+      <details><summary>What if my lender does not permit it?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Then the gift is not given. Your Buyer Representation Agreement and Narges&rsquo;s services continue unchanged.</p></details>
+      <details><summary>Can I have cash instead?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The Welcome Home Gift is given as gift cards after closing. It is never paid in cash, and it is not applied to the purchase price, the deposit or the down payment.</p></details>
+      <details><summary>Which purchases are excluded?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Private sales and any purchase where the brokerage receives no commission; assignment purchases where no commission is paid to the brokerage; properties listed for sale by Narges or where she is the listing representative; purchases under $500,000; commercial property; purchases outside the Ottawa area; and any purchase where the agreement is ended, or the schedule withdrawn, before closing. The full list is on the <a href="/buyers/terms">terms page</a>.</p></details>
+      <details><summary>Can I combine it with another offer?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The Ideal Buyer Program cannot be combined with any other credit, rebate, discount or promotion offered by Narges or the brokerage. If you are eligible for more than one, you choose one.</p></details>
+      <details><summary>Is the gift taxable?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>For most buyers purchasing a home to live in, a gift like this is not taxable income. If you are buying as an investment, or you are not sure, ask your own accountant. Neither Narges nor the brokerage gives tax advice.</p></details>
+    </div>
+  </section>
+
+  <section class="ibp-section" id="ibp-guide">
+    <p class="ibp-eyebrow">Free resource</p>
+    <h2>Ottawa First-Time Buyer Guide</h2>
+    <p>One PDF, emailed to you: the buyer checklist, the house-hunting tracker and the condo status-certificate questions Narges uses with her own clients, plus a plain-language page on the Ideal Buyer Program. Prefer to start now? <a href="/buyer-guide">Read the guide online</a>.</p>
+    <div class="ibp-form-wrap">
+      <div id="ibp-done" style="display:none"></div>
+      <form id="ibp-guide-form" novalidate>
+        <p class="ibp-form-title">Send me the guide</p>
+        <p class="ibp-form-sub">A few questions so Narges can follow up with what is actually useful to you.</p>
+        <div id="ibp-err" class="ibp-msg err" style="display:none" role="alert"></div>
+        <input type="text" id="ibp-honey" name="_honey" class="honey" tabindex="-1" autocomplete="off" />
+        <input type="hidden" id="ibp-utm-source" value="" />
+      <input type="hidden" id="ibp-utm-medium" value="" />
+      <input type="hidden" id="ibp-utm-campaign" value="" />
+        <div class="field-row"><label for="ibp-name">Name</label><input type="text" id="ibp-name" name="name" autocomplete="name" required /></div>
+        <div class="ibp-two">
+          <div class="field-row"><label for="ibp-email">Email</label><input type="email" id="ibp-email" name="email" autocomplete="email" required /></div>
+          <div class="field-row"><label for="ibp-phone">Phone (optional)</label><input type="tel" id="ibp-phone" name="phone" autocomplete="tel" /></div>
+        </div>
+        <div class="ibp-two">
+          <div class="field-row"><label for="ibp-timeline">When are you hoping to buy?</label><select id="ibp-timeline" name="timeline"><option value="">Choose one</option><option value="0-3">0–3 months</option><option value="3-6">3–6 months</option><option value="6-12">6–12 months</option><option value="researching">Just researching</option></select></div>
+          <div class="field-row"><label for="ibp-preapproved">Pre-approved for a mortgage?</label><select id="ibp-preapproved" name="preApproved"><option value="">Choose one</option><option value="yes">Yes</option><option value="no">No</option><option value="not-yet">Not yet</option></select></div>
+        </div>
+        <div class="field-row"><label for="ibp-heard">How did you hear about Narges?</label><select id="ibp-heard" name="heardAbout"><option value="">Choose one</option><option value="google">Google</option><option value="social">Instagram or Facebook</option><option value="youtube">YouTube</option><option value="transit">Bus or transit ad</option><option value="radio">Radio</option><option value="print">Newspaper or mail</option><option value="referral">A friend or partner</option><option value="other">Other</option></select></div>
+        <label class="ibp-consent"><input type="checkbox" id="ibp-consent" /> Yes, Narges may also email me occasional Ottawa real estate updates and buyer tips. I can unsubscribe at any time. (Optional)</label>
+        <button class="ibp-submit" type="submit" id="ibp-submit">Send me the guide</button>
+        <p style="color:#8a8a8f;font-size:12px;line-height:1.5;margin:12px 0 0 0;text-align:center">You will get one email with the guide. Your details are kept by Ottawa Ideal Homes and are never sold. <a href="/privacy-policy" style="color:#8a8a8f">Privacy policy</a>.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="ibp-final">
+    <p class="ibp-eyebrow">Ready when you are</p>
+    <h2 style="font-size:clamp(24px,3.4vw,32px);font-weight:600;letter-spacing:-0.01em;margin:0 0 12px 0">Start with a free consultation.</h2>
+    <p style="color:#6e6e73;font-size:16px;line-height:1.6;margin:0 0 22px 0">Thirty minutes about your budget, your timeline and the program. No obligation.</p>
+    <a class="ibp-btn primary" href="https://calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program" target="_blank" rel="noopener">Book a free consultation</a>
+  </section>
+
+  <footer class="ibp-foot">
+    <p>$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying purchases under an exclusive Buyer Representation Agreement signed by March 31, 2027. Conditions apply. Full terms at <a href="/buyers/terms">ottawaidealhomes.ca/buyers/terms</a>.</p>
+    <p class="ibp-brokerage">Narges Shahsavarani, REALTOR&reg; &middot; Royal LePage Team Realty, Brokerage</p>
+    <p>Not intended to solicit buyers or sellers currently under contract with another brokerage. Royal LePage Team Realty, Brokerage, independently owned and operated.</p>
+  </footer>
+  </div>
+</main>
+<footer class="wp-block-template-part">
+<div class="wp-block-group alignfull is-style-section-1 has-global-padding is-layout-constrained wp-block-group-is-layout-constrained is-style-section-1--1" style="padding-top:0;padding-bottom:0">
+<div style="height:var(--wp--preset--spacing--60)" aria-hidden="true" class="wp-block-spacer"></div>
+
+
+
+<div class="oih-ftr-wrap">
+<div class="oih-ftr-cols">
+
+<details class="oih-ftr-col">
+<summary>Office<span class="oih-ftr-arrow"></span></summary>
+<div class="oih-ftr-body">
+<div style="margin-bottom:8px">1723 Carling Avenue<br>Ottawa, Ontario K2A 1C8</div>
+<div style="margin-bottom:10px">Monday to Friday<br>8am to 5pm</div>
+<a class="oih-ftr-btn primary" href="https://www.google.com/maps/search/?api=1&amp;query=1723+Carling+Avenue+Ottawa+Ontario+K2A+1C8" target="_blank" rel="noopener">Get Direction</a>
+</div>
+</details>
+
+<details class="oih-ftr-col">
+<summary>Contact<span class="oih-ftr-arrow"></span></summary>
+<div class="oih-ftr-body">
+<div style="margin-bottom:10px"><a href="mailto:narges@ottawaidealhomes.ca">narges@ottawaidealhomes.ca</a><br><a href="tel:+16132634943">(613) 263 4943</a></div>
+<a class="oih-ftr-btn primary" href="https://wa.me/16132634943" target="_blank" rel="noopener">Message Narges</a>
+</div>
+</details>
+
+<details class="oih-ftr-col">
+<summary>Connect with Us<span class="oih-ftr-arrow"></span></summary>
+<div class="oih-ftr-body">
+<div class="oih-ftr-social">
+<a href="https://www.facebook.com/Ottawaidealhomes/" target="_blank" rel="noopener"><img src="https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/oih-social-facebook.png" alt="Facebook"></a>
+<a href="https://www.instagram.com/ottawaidealhomes/" target="_blank" rel="noopener"><img src="https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/oih-social-instagram.png" alt="Instagram"></a>
+<a href="https://www.linkedin.com/in/nshahsavarani/" target="_blank" rel="noopener"><img src="https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/oih-social-linkedin-2.png" alt="LinkedIn"></a>
+<a href="https://www.youtube.com/@ottawaidealhomes" target="_blank" rel="noopener"><img src="https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/oih-social-youtube-2.png" alt="YouTube"></a>
+</div>
+</div>
+</details>
+
+<details class="oih-ftr-col">
+<summary>Disclaimer<span class="oih-ftr-arrow"></span></summary>
+<div class="oih-ftr-body">
+The trade marks displayed on this site, including CREA®️, MLS®️, Multiple Listing Service®️, and the associated logos and design marks are owned by the Canadian Real Estate Association. REALTOR®️ is a trade mark of REALTOR®️ Canada Inc., a corporation owned by Canadian Real Estate Association and the National Association of REALTORS®️. Other trade marks may be owned by real estate boards and other third parties. Nothing contained on this site gives any user the right or license to use any trade mark displayed on this site without the express permission of the owner.
+</div>
+</details>
+
+</div>
+</div>
+
+
+
+<div style="height:16px" aria-hidden="true" class="wp-block-spacer"></div>
+
+
+
+<div class="wp-block-group alignwide is-content-justification-center is-layout-flex wp-container-core-group-is-layout-bd0465ed wp-block-group-is-layout-flex">
+<h4 class="wp-block-heading has-small-font-size" style="margin-top:0;margin-bottom:0">Subscribe to our newsletter</h4>
+
+
+
+<a class="oih-ftr-btn primary" href="https://ottawaidealhomes.ca/subscribe">Subscribe</a>
+
+</div>
+
+
+
+<div style="height:10px" aria-hidden="true" class="wp-block-spacer"></div>
+
+
+
+
+<p class="oih-ftr-brokerage" style="max-width:820px;margin:6px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.55;color:#1d1d1f">Narges Shahsavarani, Sales Representative &middot; Royal LePage Team Realty, Brokerage, Independently Owned and Operated<br><span style="color:#6e6e73">1723 Carling Avenue, Ottawa, ON K2A 1C8</span></p>
+<div style="max-width:640px;margin:10px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px">
+    <span style="display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;font-size:13px;color:#1d1d1f">
+      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" style="flex-shrink:0">
+        <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/>
+        <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/>
+        <path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z"/>
+        <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
+      </svg>
+      <span style="display:inline-flex;gap:1px" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg></span>
+      <span>Enjoyed working with us?</span>
+    </span>
+    <a class="oih-ftr-btn primary" href="https://search.google.com/local/writereview?placeid=ChIJP1cozQV0m40RRVm7n1LB0V4" target="_blank" rel="noopener">Rate Us on Google</a>
+  </div>
+</div><p class="has-text-align-center has-small-font-size wp-block-paragraph">Powered by <a href="https://nrgtech.ca" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;vertical-align:middle"><img src="https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/nrgtech-logo-tiny.png" alt="NRGTECH" style="height:15px;width:auto;display:inline-block;vertical-align:middle;margin-left:4px" /></a></p>
+
+
+
+<div style="height:20px" aria-hidden="true" class="wp-block-spacer"></div>
+</div>
+</footer>
+<script>
+(function () {
+  // Google Ads: a click on any Calendly link counts as a consultation conversion (no-op unless the tag is configured).
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="calendly.com"]') : null;
+    if (a && window.oihIbpConv) { try { window.oihIbpConv('book'); } catch (x) {} }
+  }, true);
+  var form = document.getElementById('ibp-guide-form');
+  if (!form) return;
+  var btn = document.getElementById('ibp-submit');
+  var err = document.getElementById('ibp-err');
+  var done = document.getElementById('ibp-done');
+  function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = String(s == null ? '' : s); return d.innerHTML; }
+  function showError(html) {
+    btn.disabled = false; btn.textContent = 'Send me the guide';
+    err.innerHTML = html; err.style.display = '';
+    err.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (val('ibp-honey')) return;
+    var name = val('ibp-name'), email = val('ibp-email');
+    if (!name || email.indexOf('@') < 1 || email.indexOf('.', email.indexOf('@')) < 0) {
+      showError('Please add your name and a valid email address so we know where to send the guide.');
+      return;
+    }
+    err.style.display = 'none';
+    btn.disabled = true; btn.textContent = 'Sending…';
+    var payload = {
+      name: name, email: email, phone: val('ibp-phone'),
+      timeline: val('ibp-timeline'), preApproved: val('ibp-preapproved'), heardAbout: val('ibp-heard'),
+      consentMarketing: !!document.getElementById('ibp-consent').checked,
+      utmSource: val('ibp-utm-source'), utmMedium: val('ibp-utm-medium'), utmCampaign: val('ibp-utm-campaign'),
+      page: location.pathname + location.search
+    };
+    fetch('/api/buyers/guide', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (x) { j = null; } return { status: r.status, body: j }; }); })
+      .then(function (res) {
+        var b = res.body;
+        if (!b || !b.ok) {
+          var detail = b && b.detail ? esc(b.detail) + ' ' : '';
+          showError('<strong>We could not save your request, so nothing was recorded.</strong> ' + detail + 'Please try again in a moment, or email <a href="mailto:narges@ottawaidealhomes.ca?subject=Buyer%20Guide">narges@ottawaidealhomes.ca</a> with the subject "Buyer Guide" and Narges will send it by hand.');
+          return;
+        }
+        form.style.display = 'none';
+        var html;
+        if (b.guideEmailed) {
+          html = '<div class="ibp-msg ok"><strong>The guide is on its way.</strong> Check <b>' + esc(email) + '</b> for an email from Narges with the guide attached as a PDF (look in Promotions or Junk if it is not in the inbox within a few minutes).</div>';
+        } else {
+          html = '<div class="ibp-msg warn"><strong>Your request is saved' + (b.id ? ' (#' + esc(b.id) + ')' : '') + ', but the email with the guide could not be sent automatically.</strong> Narges will send the guide to <b>' + esc(email) + '</b> by hand. If you would rather not wait, email <a href="mailto:narges@ottawaidealhomes.ca?subject=Buyer%20Guide">narges@ottawaidealhomes.ca</a>.</div>';
+        }
+        html += '<p style="color:#3a3a3c;font-size:15.5px;line-height:1.6;margin:0 0 16px 0">Want to go through it with Narges? Book a free, no-obligation consultation.</p><a class="ibp-btn primary" href="' + "https://calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program" + '" target="_blank" rel="noopener">Book a free consultation</a>';
+        done.innerHTML = html; done.style.display = '';
+        done.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (window.oihIbpConv) { try { window.oihIbpConv('guide'); } catch (x) {} }
+      })
+      .catch(function () {
+        showError('<strong>We could not reach the server, so nothing was recorded.</strong> Please check your connection and try again, or email <a href="mailto:narges@ottawaidealhomes.ca?subject=Buyer%20Guide">narges@ottawaidealhomes.ca</a> with the subject "Buyer Guide".');
+      });
+  });
+})();
+</script>
+
+<a id="oih-rlp-badge" href="https://nargesshahsavarani.royallepage.ca" target="_blank" rel="noopener" aria-label="Royal LePage logo. View Narges Shahsavarani's Royal LePage profile">
+  <img class="oih-rlp-on-light" src="data:image/png;base64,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" alt="Royal LePage Team Realty logo" width="72" height="44" decoding="async" />
+  <img class="oih-rlp-on-dark" src="data:image/png;base64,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" alt="" aria-hidden="true" width="72" height="44" decoding="async" />
+</a>
+<style>
+  #oih-rlp-badge {
+    position: fixed; left: 20px; bottom: 26px; z-index: 99990; display: block; line-height: 0;
+    background: none; border: 0; padding: 0; text-decoration: none;
+    opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px);
+    transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s;
+  }
+  #oih-rlp-badge.oih-rlp-show {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+    transition: opacity .25s ease, transform .25s ease, visibility 0s linear 0s;
+  }
+  #oih-rlp-badge img { display: block; height: 44px; width: auto; max-width: none; }
+  #oih-rlp-badge .oih-rlp-on-dark { display: none; }
+  #oih-rlp-badge.oih-rlp-dark .oih-rlp-on-light { display: none; }
+  #oih-rlp-badge.oih-rlp-dark .oih-rlp-on-dark { display: block; }
+  #oih-rlp-badge.oih-rlp-show:hover { opacity: .82; }
+  #oih-rlp-badge:focus-visible { outline: 2px solid #1d1d1f; outline-offset: 4px; border-radius: 4px; }
+  @media (max-width: 480px) {
+    #oih-rlp-badge { left: 16px; bottom: 29px; }
+    #oih-rlp-badge img { height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #oih-rlp-badge, #oih-rlp-badge.oih-rlp-show { transition: none; transform: none; }
+  }
+  @media print { #oih-rlp-badge { display: none; } }
+</style>
+<script>
+(function () {
+  var badge = document.getElementById("oih-rlp-badge");
+  if (!badge) return;
+  // No regular expressions here: this script lives inside a backtick template in worker.js, which
+  // silently drops backslashes (see the template-literal gotcha in the project notes).
+  function parseRgb(s) {
+    if (!s) return null;
+    var open = s.indexOf("("), close = s.lastIndexOf(")");
+    if (open < 0 || close < open) return null;
+    var p = s.slice(open + 1, close).split(",").map(function (v) { return parseFloat(v); });
+    if (p.length < 3 || isNaN(p[0])) return null;
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  }
+  function behindIsDark() {
+    if (!document.elementsFromPoint) return false;
+    var rect = badge.getBoundingClientRect();
+    var stack = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    for (var i = 0; i < stack.length; i++) {
+      var el = stack[i];
+      if (el === badge || badge.contains(el)) continue;
+      for (var node = el; node && node.nodeType === 1; node = node.parentElement) {
+        var c = parseRgb(getComputedStyle(node).backgroundColor);
+        if (c && c.a > 0.5) return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255 < 0.45;
+      }
+      return false;
+    }
+    return false;
+  }
+  function siteFooter() {
+    var wp = document.querySelector("footer.wp-block-template-part");
+    if (wp) return wp;
+    var all = document.getElementsByTagName("footer");
+    return all.length ? all[all.length - 1] : null;
+  }
+  function footerInView() {
+    var footer = siteFooter();
+    if (footer) {
+      var r = footer.getBoundingClientRect();
+      return r.height > 0 && r.top < window.innerHeight * 0.9 && r.bottom > 0;
+    }
+    var doc = document.documentElement;
+    return window.scrollY + window.innerHeight >= doc.scrollHeight - 200;
+  }
+  function place() {
+    var left = "", bottom = "";
+    var topBtn = document.querySelector(".rh-top-btn");
+    if (topBtn) left = Math.round(topBtn.getBoundingClientRect().right + 12) + "px";
+    var composer = document.querySelector(".composer");
+    if (composer && getComputedStyle(composer).position === "fixed") bottom = Math.round(composer.getBoundingClientRect().height + 16) + "px";
+    badge.style.left = left;
+    badge.style.bottom = bottom;
+  }
+  var queued = false;
+  function update() {
+    queued = false;
+    place();
+    var show = footerInView();
+    badge.classList.toggle("oih-rlp-show", show);
+    if (show) badge.classList.toggle("oih-rlp-dark", behindIsDark());
+  }
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  }
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("load", schedule);
+  schedule();
+})();
+</script>
+<style>
+  .oih-fav {
+    position:absolute; top:10px; right:10px; z-index:3;
+    width:34px; height:34px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,255,255,0.92); box-shadow:0 1px 4px rgba(0,0,0,0.18);
+    display:flex; align-items:center; justify-content:center; padding:0;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .oih-fav:hover { transform:scale(1.08); background:#fff; }
+  .oih-fav svg { width:18px; height:18px; display:block; }
+  .oih-fav path { fill:none; stroke:#1d1d1f; stroke-width:1.8px; }
+  .oih-fav.on path { fill:#e5484d; stroke:#e5484d; }
+  .oih-fav:focus-visible { outline:2px solid #1d1d1f; outline-offset:2px; }
+  .oih-fav-inline { position:static; margin-left:8px; vertical-align:middle; }
+  .oih-fav-modal { top:12px; right:56px; }
+  .oih-fav-toast {
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%);
+    background:#1d1d1f; color:#fff; font-size:13.5px; line-height:1.4;
+    padding:11px 16px; border-radius:12px; z-index:100000; max-width:min(92vw,420px);
+    box-shadow:0 6px 24px rgba(0,0,0,0.25); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  .oih-fav-toast a { color:#fff; text-decoration:underline; }
+</style>
+<script>
+(function () {
+  var SAVED = {};
+  var modalBtn = null;
+  var signedIn = false;
+  var loaded = false;
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3 4.6 13a4.8 4.8 0 0 1 0-6.8 4.8 4.8 0 0 1 6.8 0l.6.6.6-.6a4.8 4.8 0 0 1 6.8 0 4.8 4.8 0 0 1 0 6.8Z"/></svg>';
+
+  function toast(html) {
+    var old = document.querySelector('.oih-fav-toast');
+    if (old) old.parentNode.removeChild(old);
+    var el = document.createElement('div');
+    el.className = 'oih-fav-toast';
+    el.innerHTML = html;
+    document.body.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 6000);
+  }
+
+  // The MLS number as printed on the card, e.g. "MLS(R) X13818696" -> "X13818696".
+  function mlsFrom(el) {
+    if (!el) return null;
+    var txt = (el.textContent || '').replace(/MLS/i, '').replace(/[^A-Za-z0-9]/g, '');
+    return txt.length >= 5 ? txt : null;
+  }
+
+  function moneyFrom(txt) {
+    var digits = String(txt || '').replace(/[^0-9]/g, '');
+    return digits ? Number(digits) : null;
+  }
+
+  // Everything a saved card needs, read off the card itself.
+  function snapshotFromCard(card) {
+    var meta = card.querySelector('.lc-meta:not(.lc-mls)');
+    var metaTxt = meta ? (meta.textContent || '') : '';
+    var bd = metaTxt.match(/([0-9]+)[^0-9]{0,4}bd/);
+    var ba = metaTxt.match(/([0-9.]+)[^0-9]{0,4}ba/);
+    var img = card.querySelector('.lc-photo-wrap img');
+    var priceEl = card.querySelector('.lc-price');
+    var addrEl = card.querySelector('.lc-addr');
+    return {
+      price: priceEl ? moneyFrom(priceEl.textContent) : null,
+      address: addrEl ? (addrEl.textContent || '').trim() : '',
+      beds: bd ? Number(bd[1]) : null,
+      baths: ba ? Number(ba[1]) : null,
+      photo: img ? img.getAttribute('src') : null,
+    };
+  }
+
+  function send(method, mls, snapshot, mlsId) {
+    return fetch('/api/client/favourites', {
+      method: method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mls: mls, snapshot: snapshot, mlsId: mlsId || null }),
+    }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); });
+  }
+
+  function paint() {
+    var btns = document.querySelectorAll('[data-oih-fav]');
+    Array.prototype.forEach.call(btns, function (b) {
+      var on = !!SAVED[b.getAttribute('data-oih-fav')];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('title', on ? 'Saved — click to remove' : 'Save this home');
+      b.setAttribute('aria-label', on ? 'Remove this home from your saved list' : 'Save this home');
+    });
+  }
+
+  function onClick(btn, getSnapshot) {
+    return function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var mls = btn.getAttribute('data-oih-fav');
+      if (!signedIn) {
+        toast('Sign in to save homes to your portal. <a href="/vow-access?redirect=' + encodeURIComponent(location.pathname + location.search) + '">Sign in or create an account</a>');
+        return;
+      }
+      var wasOn = !!SAVED[mls];
+      SAVED[mls] = !wasOn;
+      paint();
+      send(wasOn ? 'DELETE' : 'POST', mls, getSnapshot(), btn.getAttribute('data-oih-fav-id'))
+        .then(function (res) {
+          if (res.status === 401) {
+            SAVED[mls] = wasOn;
+            paint();
+            toast('Sign in to save homes to your portal. <a href="/vow-access?redirect=' + encodeURIComponent(location.pathname + location.search) + '">Sign in or create an account</a>');
+            return;
+          }
+          if (!res.d || res.d.error) {
+            SAVED[mls] = wasOn;
+            paint();
+            toast('That did not save — please try again.');
+            return;
+          }
+          SAVED = {};
+          (res.d.mls || []).forEach(function (m) { SAVED[m] = true; });
+          paint();
+          if (!wasOn) toast('Saved. See all your saved homes in <a href="/client-portal">your portal</a>.');
+        })
+        .catch(function () { SAVED[mls] = wasOn; paint(); toast('That did not save — please try again.'); });
+    };
+  }
+
+  function addHeart(host, mls, getSnapshot, variant, mlsId) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'oih-fav' + (variant === 'modal' ? ' oih-fav-modal' : variant === 'inline' ? ' oih-fav-inline' : '');
+    btn.setAttribute('data-oih-fav', mls);
+    if (mlsId) btn.setAttribute('data-oih-fav-id', mlsId);
+    btn.innerHTML = HEART;
+    btn.addEventListener('click', onClick(btn, getSnapshot));
+    host.appendChild(btn);
+    return btn;
+  }
+
+  function scan() {
+    var cards = document.querySelectorAll('.listing-card');
+    Array.prototype.forEach.call(cards, function (card) {
+      if (card.getAttribute('data-oih-fav-done')) return;
+      var mls = mlsFrom(card.querySelector('.lc-mls'));
+      if (!mls) return;
+      var wrap = card.querySelector('.lc-photo-wrap');
+      if (!wrap) return;
+      card.setAttribute('data-oih-fav-done', '1');
+      if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+      addHeart(wrap, mls, function () { return snapshotFromCard(card); }, false);
+    });
+    // The listing popup: its MLS line is #lm-mls, and the full listing object is whatever
+    // window.__openListingModal was handed, which carries beds/baths/area that a card does not.
+    var modalMls = document.getElementById('lm-mls');
+    var mls2 = mlsFrom(modalMls);
+    if (mls2) {
+      var host = document.querySelector('.lm-gallery-main') || (modalMls ? modalMls.parentNode : null);
+      var current = window.__oihCurrentListing || {};
+      var snapFromModal = function () {
+        var l = window.__oihCurrentListing || {};
+        return { price: l.price, address: l.address, city: l.city, mlsArea: l.mlsArea, beds: l.beds, baths: l.baths, subTypeText: l.subTypeText, listingType: l.listingType, photo: l.photo, lat: l.lat, lng: l.lng };
+      };
+      if (modalBtn && document.contains(modalBtn)) {
+        modalBtn.setAttribute('data-oih-fav', mls2);
+        if (current.mlsId) modalBtn.setAttribute('data-oih-fav-id', current.mlsId);
+      } else if (host) {
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        modalBtn = addHeart(host, mls2, snapFromModal, 'modal', current.mlsId);
+      }
+    }
+    paint();
+  }
+
+  // Remember the listing the popup is showing, so a heart clicked there stores the full record.
+  if (window.__openListingModal) {
+    var inner = window.__openListingModal;
+    window.__openListingModal = function (l) { window.__oihCurrentListing = l; var r = inner.apply(this, arguments); setTimeout(scan, 0); return r; };
+  }
+
+  function start() {
+    fetch('/api/client/favourites')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        signedIn = !!(d && d.signedIn);
+        (d && d.mls ? d.mls : []).forEach(function (m) { SAVED[m] = true; });
+      })
+      .catch(function () { signedIn = false; })
+      .then(function () { loaded = true; scan(); });
+    var obs = new MutationObserver(function () { if (loaded) scan(); });
+    obs.observe(document.body, { childList: true, subtree: true });
+    scan();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+
+<div id="oih-lc-widget">
+  <div class="oih-lc-fabs" id="oih-lc-fabs">
+    <div class="oih-lc-fab-wrap">
+      <a href="/hai" class="oih-lc-fab oih-lc-fab-hai" aria-label="Ask HAI">
+        <svg viewBox="26 24 75 81" width="22" height="24" aria-hidden="true"><path fill="#ffffff" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg>
+      </a>
+      <span class="oih-lc-tip">Ask AI</span>
+    </div>
+    <div class="oih-lc-fab-wrap">
+      <button type="button" id="oih-lc-narges-btn" class="oih-lc-fab oih-lc-fab-narges" aria-label="Talk to Narges">
+        <img src="media/narges-avatar-2026.jpg" alt="" />
+        <span id="oih-lc-dot" class="oih-lc-dot" hidden></span>
+      </button>
+      <span class="oih-lc-tip">Talk to Narges</span>
+    </div>
+  </div>
+
+  <div id="oih-lc-panel" class="oih-lc-panel" hidden>
+    <div class="oih-lc-head">
+      <img src="media/narges-avatar-2026.jpg" alt="" class="oih-lc-head-avatar" />
+      <div class="oih-lc-head-text">
+        <p class="oih-lc-head-name">Narges Shahsavarani</p>
+        <p class="oih-lc-head-status" id="oih-lc-status">Live Chat</p>
+      </div>
+      <button type="button" id="oih-lc-close" class="oih-lc-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="oih-lc-body" id="oih-lc-body"></div>
+    <div class="oih-lc-composer" id="oih-lc-composer" hidden>
+      <textarea id="oih-lc-input" placeholder="Type a message..." rows="1" maxlength="4000"></textarea>
+      <button type="button" id="oih-lc-send" class="oih-lc-send" aria-label="Send">&#10148;</button>
+    </div>
+  </div>
+</div>
+<style>
+  #oih-lc-widget, #oih-lc-widget * { box-sizing: border-box; }
+  #oih-lc-widget {
+    position: fixed; z-index: 99999; right: 20px; bottom: 20px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .oih-lc-fabs { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+  .oih-lc-fab-wrap { position: relative; }
+  .oih-lc-fab {
+    position: relative; width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    padding: 0; overflow: hidden; background: #1d1d1f; flex-shrink: 0;
+  }
+  .oih-lc-fab-narges img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .oih-lc-tip {
+    position: absolute; right: 66px; top: 50%; transform: translateY(-50%) translateX(6px);
+    background: #1d1d1f; color: #ffffff; font-size: 12.5px; font-weight: 600; padding: 7px 14px;
+    border-radius: 980px; white-space: nowrap; opacity: 0; pointer-events: none;
+    transition: opacity .15s ease, transform .15s ease;
+  }
+  /* The tooltip used to live inside .oih-lc-fab itself, which needs overflow:hidden to clip the
+     circular avatar image — that silently clipped the tooltip too, since it's positioned outside
+     the fab's own 56x56 box. Moving it to a sibling of the (still-clipped) fab, inside a plain
+     .oih-lc-fab-wrap with no overflow rule of its own, is what actually lets it show on hover. */
+  .oih-lc-fab-wrap:hover .oih-lc-tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+  .oih-lc-dot {
+    position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%;
+    background: #e5484d; border: 2px solid #ffffff;
+  }
+  .oih-lc-panel {
+    position: fixed; right: 20px; bottom: 90px; width: 360px; max-width: calc(100vw - 32px);
+    height: 520px; max-height: calc(100vh - 120px); background: #ffffff; border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.28); display: flex; flex-direction: column; overflow: hidden;
+    border: 1px solid #ebebed;
+  }
+  /* The plain [hidden] attribute alone is not enough once a class also sets its own "display"
+     value — author CSS always wins over the browser's built-in [hidden]{display:none} rule, so
+     without this the panel/composer render open on every page load regardless of the hidden
+     attribute. This higher-specificity override (class + attribute) is what actually hides them. */
+  .oih-lc-panel[hidden] { display: none; }
+  .oih-lc-head { display: flex; align-items: center; gap: 12px; padding: 16px; background: #1d1d1f; color: #ffffff; flex-shrink: 0; }
+  .oih-lc-head-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .oih-lc-head-text { flex: 1; min-width: 0; }
+  .oih-lc-head-name { margin: 0; font-size: 14px; font-weight: 700; }
+  .oih-lc-head-status { margin: 2px 0 0 0; font-size: 12px; color: rgba(255,255,255,0.65); }
+  .oih-lc-close { background: none; border: none; color: rgba(255,255,255,0.85); font-size: 24px; line-height: 1; cursor: pointer; padding: 4px; flex-shrink: 0; }
+  .oih-lc-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .oih-lc-intro { font-size: 13px; color: #6e6e73; line-height: 1.5; margin: 0 0 4px 0; }
+  .oih-lc-form label { display: block; font-size: 12px; font-weight: 600; color: #6e6e73; margin: 14px 0 6px 0; }
+  .oih-lc-form label:first-of-type { margin-top: 0; }
+  .oih-lc-form input, .oih-lc-form textarea {
+    width: 100%; border: 1px solid #d2d2d7; border-radius: 12px; padding: 10px 12px; font-size: 14px;
+    font-family: inherit; resize: vertical;
+  }
+  .oih-lc-form textarea { min-height: 64px; }
+  .oih-lc-submit {
+    margin-top: 16px; width: 100%; border: none; border-radius: 980px; background: #1d1d1f; color: #ffffff;
+    padding: 12px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .oih-lc-submit:disabled { opacity: 0.6; cursor: default; }
+  .oih-lc-err { color: #c0392b; font-size: 12.5px; margin-top: 8px; display: none; }
+  .oih-lc-msg { max-width: 82%; padding: 10px 13px; border-radius: 16px; font-size: 13.5px; line-height: 1.45; overflow-wrap: break-word; }
+  .oih-lc-msg.visitor { align-self: flex-end; background: #1d1d1f; color: #ffffff; border-bottom-right-radius: 4px; }
+  .oih-lc-msg.narges { align-self: flex-start; background: #f5f5f7; color: #1d1d1f; border-bottom-left-radius: 4px; }
+  .oih-lc-msg.system { align-self: center; background: none; color: #8a8a8f; font-size: 12px; text-align: center; max-width: 100%; }
+  .oih-lc-closed-banner { text-align: center; font-size: 12.5px; color: #8a8a8f; padding: 10px; background: #f5f5f7; border-radius: 12px; }
+  .oih-lc-restart {
+    display: block; width: 100%; margin-top: 4px; border: 1px solid #1d1d1f; background: #ffffff; color: #1d1d1f;
+    border-radius: 980px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .oih-lc-composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #ebebed; flex-shrink: 0; }
+  .oih-lc-composer[hidden] { display: none; }
+  .oih-lc-composer textarea {
+    flex: 1; border: 1px solid #d2d2d7; border-radius: 14px; padding: 9px 12px; font-size: 13.5px;
+    font-family: inherit; resize: none; max-height: 80px;
+  }
+  .oih-lc-send {
+    border: none; border-radius: 50%; width: 38px; height: 38px; background: #1d1d1f; color: #ffffff;
+    cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px;
+  }
+  @media (max-width: 480px) {
+    .oih-lc-panel { right: 16px; left: 16px; width: auto; bottom: 84px; }
+  }
+</style>
+<script>
+(function () {
+  function escH(s) {
+    var d = document.createElement("div");
+    d.textContent = s == null ? "" : String(s);
+    return d.innerHTML;
+  }
+
+  var fabs = document.getElementById("oih-lc-fabs");
+  var narBtn = document.getElementById("oih-lc-narges-btn");
+  var panel = document.getElementById("oih-lc-panel");
+  var bodyEl = document.getElementById("oih-lc-body");
+  var statusEl = document.getElementById("oih-lc-status");
+  var closeBtn = document.getElementById("oih-lc-close");
+  var dot = document.getElementById("oih-lc-dot");
+  var composer = document.getElementById("oih-lc-composer");
+  var input = document.getElementById("oih-lc-input");
+  var sendBtn = document.getElementById("oih-lc-send");
+  if (!narBtn || !panel) return;
+
+  // The HAI chat page has its own full-width fixed composer bar at the very bottom — clear it so
+  // this widget's bubbles/panel never sit on top of it.
+  var haiComposer = document.querySelector(".composer");
+  if (haiComposer) {
+    var extra = haiComposer.offsetHeight + 16;
+    fabs.style.bottom = 20 + extra + "px";
+    panel.style.bottom = 90 + extra + "px";
+  }
+
+  var pollTimer = null;
+  var idleTimer = null;
+  var lastMsgCount = -1;
+  var isOpen = false;
+
+  function scrollToBottom() { bodyEl.scrollTop = bodyEl.scrollHeight; }
+
+  function renderMessages(messages) {
+    bodyEl.innerHTML = messages.map(function (m) {
+      var cls = m.sender === "visitor" ? "visitor" : (m.sender === "narges" ? "narges" : "system");
+      return '<div class="oih-lc-msg ' + cls + '">' + escH(m.text) + "</div>";
+    }).join("");
+    lastMsgCount = messages.length;
+    scrollToBottom();
+  }
+
+  function appendClosedBanner() {
+    if (bodyEl.querySelector(".oih-lc-closed-banner")) return;
+    var wrap = document.createElement("div");
+    wrap.innerHTML = '<div class="oih-lc-closed-banner">This conversation has ended.</div>';
+    bodyEl.appendChild(wrap.firstChild);
+    var restart = document.createElement("button");
+    restart.type = "button";
+    restart.className = "oih-lc-restart";
+    restart.textContent = "Start a New Chat";
+    restart.addEventListener("click", renderPreChatForm);
+    bodyEl.appendChild(restart);
+    scrollToBottom();
+  }
+
+  function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+  function stopIdleWatch() { if (idleTimer) { clearInterval(idleTimer); idleTimer = null; } }
+
+  function pollThread() {
+    fetch("/api/livechat/poll").then(function (r) { return r.json(); }).then(function (data) {
+      if (!data.chatId) return;
+      if ((data.messages || []).length !== lastMsgCount) renderMessages(data.messages);
+      if (data.status === "closed") {
+        composer.hidden = true;
+        appendClosedBanner();
+        stopPolling();
+      } else {
+        composer.hidden = false;
+      }
+    }).catch(function () {});
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollTimer = setInterval(pollThread, 4000);
+  }
+
+  function sendMessage() {
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    fetch("/api/livechat/message", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: text }),
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.messages) renderMessages(data.messages);
+    }).catch(function () {});
+  }
+  sendBtn.addEventListener("click", sendMessage);
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  function renderPreChatForm() {
+    stopPolling();
+    composer.hidden = true;
+    bodyEl.innerHTML =
+      '<p class="oih-lc-intro">Send Narges a message and she will join the conversation as soon as she can.</p>' +
+      '<form class="oih-lc-form" id="oih-lc-form">' +
+      '<label for="oih-lc-name">Name</label><input id="oih-lc-name" required maxlength="120" />' +
+      '<label for="oih-lc-email">Email</label><input id="oih-lc-email" type="email" required maxlength="200" />' +
+      '<label for="oih-lc-phone">Phone (optional)</label><input id="oih-lc-phone" maxlength="40" />' +
+      '<label for="oih-lc-message">Message</label><textarea id="oih-lc-message" required maxlength="4000"></textarea>' +
+      '<button type="submit" class="oih-lc-submit">Start Chat</button>' +
+      '<p class="oih-lc-err" id="oih-lc-err">Please fill in your name, a valid email, and a message.</p>' +
+      "</form>";
+    document.getElementById("oih-lc-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = document.getElementById("oih-lc-name").value.trim();
+      var email = document.getElementById("oih-lc-email").value.trim();
+      var phone = document.getElementById("oih-lc-phone").value.trim();
+      var message = document.getElementById("oih-lc-message").value.trim();
+      var err = document.getElementById("oih-lc-err");
+      var btn = document.querySelector(".oih-lc-submit");
+      if (!name || !email || !message) { err.style.display = ""; return; }
+      err.style.display = "none";
+      btn.disabled = true;
+      fetch("/api/livechat/start", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: name, email: email, phone: phone, message: message, pageUrl: window.location.href }),
+      }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok) { err.textContent = "Something went wrong - please try again."; err.style.display = ""; btn.disabled = false; return; }
+          bodyEl.innerHTML = "";
+          composer.hidden = false;
+          renderMessages(res.data.messages || []);
+          startPolling();
+        })
+        .catch(function () { err.textContent = "Something went wrong - please try again."; err.style.display = ""; btn.disabled = false; });
+    });
+  }
+
+  function checkOnlineStatus() {
+    fetch("/api/livechat/presence").then(function (r) { return r.json(); }).then(function (data) {
+      statusEl.textContent = data.online ? "Narges is online" : "Usually replies within a few minutes";
+    }).catch(function () { statusEl.textContent = "Live Chat"; });
+  }
+
+  function checkUnread() {
+    fetch("/api/livechat/unread").then(function (r) { return r.json(); }).then(function (data) {
+      dot.hidden = !data.unread;
+    }).catch(function () {});
+  }
+
+  function startIdleWatch() {
+    checkUnread();
+    idleTimer = setInterval(checkUnread, 25000);
+  }
+
+  // CSS's own vh unit is unreliable for this: mobile Safari sizes 100vh against the LARGEST
+  // possible viewport (toolbar hidden), not what is actually visible, so a max-height derived
+  // from vh could still let the panel render taller than the real visible area and push its
+  // header (with the close button) above the top edge. window.innerHeight tracks the browser's
+  // actual current viewport instead, so this keeps the panel at its normal ~520px size whenever
+  // there is room, and only shrinks it exactly as much as needed on short viewports.
+  function adjustPanelHeight() {
+    var bottomOffset = parseFloat(getComputedStyle(panel).bottom) || 90;
+    var available = window.innerHeight - bottomOffset - 16;
+    panel.style.maxHeight = Math.max(280, available) + "px";
+  }
+  window.addEventListener("resize", adjustPanelHeight);
+  window.addEventListener("orientationchange", adjustPanelHeight);
+
+  function openPanel() {
+    panel.hidden = false;
+    isOpen = true;
+    dot.hidden = true;
+    adjustPanelHeight();
+    stopIdleWatch();
+    checkOnlineStatus();
+    fetch("/api/livechat/poll").then(function (r) { return r.json(); }).then(function (data) {
+      if (data.chatId && data.status === "open") {
+        bodyEl.innerHTML = "";
+        composer.hidden = false;
+        renderMessages(data.messages || []);
+        startPolling();
+      } else if (data.chatId && data.status === "closed") {
+        bodyEl.innerHTML = "";
+        composer.hidden = true;
+        renderMessages(data.messages || []);
+        appendClosedBanner();
+      } else {
+        renderPreChatForm();
+      }
+    }).catch(renderPreChatForm);
+  }
+
+  function closePanel() {
+    panel.hidden = true;
+    isOpen = false;
+    stopPolling();
+    startIdleWatch();
+  }
+
+  narBtn.addEventListener("click", function () { isOpen ? closePanel() : openPanel(); });
+  closeBtn.addEventListener("click", closePanel);
+
+  startIdleWatch();
+})();
+</script></body>
+</html>

@@ -1,0 +1,253 @@
+<title>Ontario Cash Back Precedents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: same 760px reading column as the proposal, white page, hairline rules, one off-black accent; placeholders the broker must fill are outlined in the warn colour so nothing can be published by accident. */
+:root{
+  --bg:#FFFFFF; --bg-alt:#F5F5F7; --fg:#1D1D1F; --fg-2:#6E6E73; --line:#D2D2D7; --accent:#1D1D1F; --accent-fg:#FFFFFF;
+  --ok:#1D7A3E; --warn:#9A6A00; --warn-bg:#FFF6DF; --tint:#EDEDF0;
+  --font:Inter,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--bg-alt:#1D1D1F;--fg:#F5F5F7;--fg-2:#A1A1A6;--line:#3A3A3C;--accent:#F5F5F7;--accent-fg:#1D1D1F;--ok:#4CC27A;--warn:#E0B65A;--warn-bg:#2A2410;--tint:#2C2C2E;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--bg-alt:#1D1D1F;--fg:#F5F5F7;--fg-2:#A1A1A6;--line:#3A3A3C;--accent:#F5F5F7;--accent-fg:#1D1D1F;--ok:#4CC27A;--warn:#E0B65A;--warn-bg:#2A2410;--tint:#2C2C2E;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.55;margin:0;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding-inline:20px;padding-block:0}
+.band{background:var(--bg-alt)}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px;letter-spacing:.01em}
+.brand img{width:22px;height:24px;object-fit:contain}
+.brand img.inv{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .brand img.std{display:none}:root:not([data-theme="light"]) .brand img.inv{display:block}}
+:root[data-theme="dark"] .brand img.std{display:none}:root[data-theme="dark"] .brand img.inv{display:block}
+.meta{font-size:13px;color:var(--fg-2);text-align:right}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2);margin:0 0 12px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(22px,4vw,30px);line-height:1.15;font-weight:600;letter-spacing:-.012em;margin:0 0 14px;text-wrap:balance}
+h3{font-size:20px;line-height:1.3;font-weight:600;margin:28px 0 10px;text-wrap:balance}
+p{margin:0 0 14px;max-width:62ch}
+.lede{font-size:20px;line-height:1.4;color:var(--fg-2);max-width:56ch}
+section{padding-block:44px}
+section.hero{padding-block:56px 40px}
+.small{font-size:14px;color:var(--fg-2)}
+ul,ol{margin:0 0 14px;padding-left:22px;max-width:62ch}
+li{margin-bottom:6px}
+li::marker{color:var(--fg-2)}
+a{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+a:hover{color:var(--fg-2)}
+strong{font-weight:600}
+/* Draft notice: sits under the header on every document so it is impossible to mistake for a live page. */
+.notice{background:var(--warn-bg);border-bottom:1px solid var(--line)}
+.notice .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding-block:12px;font-size:14px;color:var(--fg)}
+.notice b{font-weight:600}
+.notice .ph{margin:0}
+/* Placeholder the broker fills. Outlined, never just coloured, so it survives greyscale printing. */
+.ph{display:inline;background:var(--warn-bg);color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:0 6px;font-weight:600;font-size:.94em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.blank{display:inline-block;min-width:11ch;border-bottom:1px solid var(--fg);vertical-align:baseline;line-height:1;padding:0 4px;color:var(--fg-2);font-size:.9em}
+.blank.w{min-width:22ch}.blank.xl{min-width:36ch}
+.terms{display:grid;grid-template-columns:180px 1fr;gap:0;border-top:1px solid var(--line);margin-top:18px}
+.terms dt{font-weight:600;font-size:15px;padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+.terms dd{margin:0;font-size:15px;padding:14px 0;border-bottom:1px solid var(--line);min-width:0}
+.terms dd p{font-size:15px;margin-bottom:8px}
+.terms dd p:last-child{margin-bottom:0}
+@media (max-width:620px){.terms{grid-template-columns:1fr}.terms dt{padding-bottom:2px;border-bottom:0}.terms dd{padding-top:2px}}
+.faq{border-top:1px solid var(--line);margin-top:18px}
+.faq div{padding:16px 0;border-bottom:1px solid var(--line)}
+.faq h4{margin:0 0 6px;font-size:17px;font-weight:600;line-height:1.35}
+.faq p{font-size:15px;margin:0;color:var(--fg-2)}
+/* Contract clauses: hanging numbers, tight leading. */
+.clauses{counter-reset:cl;list-style:none;padding:0;margin:18px 0 0;max-width:none}
+.clauses>li{counter-increment:cl;display:grid;grid-template-columns:40px 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line);margin:0;font-size:15.5px;line-height:1.5}
+.clauses>li::before{content:counter(cl) ".";font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg)}
+.clauses>li:last-child{border-bottom:1px solid var(--line)}
+.clauses>li>div{min-width:0}
+.clauses h4{margin:0 0 6px;font-size:15.5px;font-weight:600}
+.clauses p{font-size:15.5px;margin-bottom:8px;max-width:none}
+.clauses ol{list-style:lower-alpha;padding-left:24px;margin:4px 0 6px;max-width:none}
+.clauses ol li{margin-bottom:4px;font-size:15.5px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0}
+.opt .k{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin-bottom:4px}
+.box{width:14px;height:14px;border:1.5px solid var(--fg);border-radius:3px;display:inline-block;vertical-align:-2px;margin-right:8px}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px}
+.sig>div{min-width:0;font-size:14px;color:var(--fg-2)}
+.sig .line{border-bottom:1px solid var(--fg);height:38px;margin-bottom:6px}
+.sig b{color:var(--fg);font-weight:600}
+@media (max-width:620px){.sig{grid-template-columns:1fr}}
+.kv{border-top:1px solid var(--line);margin:18px 0 10px}
+.kv div{display:grid;grid-template-columns:200px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv div span:first-child{font-weight:600}
+.kv div span{min-width:0}
+@media (max-width:620px){.kv div{grid-template-columns:1fr;gap:2px}}
+.fill{list-style:none;padding:0;margin:14px 0 0;max-width:none}
+.fill li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line);margin:0;font-size:15px}
+.fill li:last-child{border-bottom:1px solid var(--line)}
+.fill .box{margin-top:4px;margin-right:0}
+.fill small{display:block;color:var(--fg-2);font-size:14px;margin-top:2px}
+footer{border-top:1px solid var(--line);padding-block:28px 44px;font-size:13px;color:var(--fg-2)}
+footer p{max-width:none}
+</style>
+<style>
+/* Precedents table: dense, one row per program, Ottawa rows first; a compact card grid at phone width. */
+.cmp{overflow-x:auto;margin:18px 0 8px;border-top:1px solid var(--line)}
+.cmp table{min-width:860px;font-size:14px;line-height:1.4}
+.cmp th{white-space:nowrap}
+.cmp td{padding:11px 12px 11px 0}
+.cmp td.n{font-weight:600;white-space:nowrap}
+.cmp td.n small{display:block;font-weight:400;color:var(--fg-2);font-size:12.5px;white-space:normal}
+.cmp td q{quotes:"\201C" "\201D";color:var(--fg)}
+.cmp td.lnk a{white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--tint);color:var(--fg);white-space:nowrap;vertical-align:1px}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0 4px}
+.grid3 article{border:1px solid var(--line);border-radius:14px;padding:16px 16px 12px;min-width:0}
+.grid3 h4{margin:0 0 6px;font-size:16px;font-weight:600;line-height:1.3}
+.grid3 p{font-size:14.5px;color:var(--fg-2);margin:0}
+@media (max-width:720px){.grid3{grid-template-columns:1fr}}
+.notice .wrap span:last-child{display:none}
+</style>
+
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><img class="std" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAADwCAYAAAAZ+2h6AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAA4KADAAQAAAABAAAA8AAAAADCubO2AAALxElEQVR4Ae3dy49lVRXH8W5oXoKhAzaJERihIpAAzUMdIB1QozEYhRBCoqED4R0SGZDAhIEz8TEh4BMnRDAalejAOHVg/A8cOTBAHBgSE55Nd7r5/UyVKSqru27tu+/a55713clKVR3uOfucz9q/e6rurS727GEggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAAIIIIAAAggggAACCCCAAALrL3CaLsHF2J0Abgt4nb7AY6o+5CJd+D2qq1X/VL2nYiwucL4e+i3V51T/Ur2tYiCwo8A+PeILqj+q3lH9ULVfxdidgM1sZ0Nb2tS2jC0CgGzB0KeXqO5T3bvx+fv6eEzFaBOwnb/Luk11jeqXqhdUr6oYCPxf4Gx99nXVX1VHVSc26og+fk/FHVAIuxw2s50NNz1ta2Nb27z84A64Z8+FWgVPq+5WHSi/IlYL4PV2k+py1cuq76reUDEKCpyla75Z9WfVcdXms/TWj9wBBdM4ojvgVlub2949cC9Kjqp3wI+r24+oHlRx1xuz9Pdq2q+orlP9VPW86t8qxowFztW1+eePv6m2Phuf7HPugO2LYac74HZz98S9cY/KjNOKXKmv8zLVM6pfqT6vYkxLwD1xb9wj96rE2qxwkX5D+NuqV1T+tvM8FWOaAu6Ne+ReuWfu3azHnAPon2+vVfnni5+prlQx1kPAvXLP3Dv3cLavVcw1gB9T0x5T+Zn0LtWZKsZ6Cbhn7p176F66p4yJC/jl7EOqv6i2/5Df8vURHYc34oXQMPZrn+1vxLf0YHMf9/SQalZvWczp1v4JNedhld9a4NlSCDMbX9b1HFT529Ifq15XMSYg4Jetv6H6u2rz2bLXR+6A7Q3ufQfc2lP32j1f+7cs1vlnQJ/7J1U/UL2o+qyKUUPAvXbP3XuvgbVdx+t64n55+rDqFdVDKt5aEEKx4Z67914Dh1Vr+ZbFugXQP7P654Cfq36iukLFqC3gNeC14DXhtbFWr2usUwD9wsp3VH9Q3ak6Q8VAwAJeC14TXhteI2vzItw6BPBsgR5SvaT6vupSFQOBSMBrw2vEa+WQymtn0mPqt2u/tfCo6gGV/90eA4FFBL6kB/nbUf82zXOq11WTHFO9A/rl5W+qfq96SkX4hMDYlYDXjNeO15DXktfU5MbUAujz+ZTqRyq/zHyjioHAMgJeQ15LXlNeW5Na81M6mf3COazyy8r+lnOSz1g6L8b6CXgteU15bR1Wea1NYkwhgH4Fy/8qevO33z8zCRlOYo4CXlv+VTavNa85r72hY3QAt7+1MPUXhYY2i8m7CHiNTeYti1EB9MvDt6heVj2jukTFQCBTwGvOa89r0GtxyFsWI+44vvBHVP6e/AIVA4GRAl/U5JtvWfgPQ72aeTKZd0D/7t7tqt+pnlQRPiEwJiHgteg16bXpNZr2u8UZAfQcl6s231q4QZ8zEJiigNfm5lsWXrMrz8eqJ/DLvfeq/PLv/aqPqBgITFnAa9Rr1WvWa3elb1msKoB+edfPJr9Q+V8vf1rFQGCdBLxmvXa9hr2WV/KWxSoCeEAn+7jKv5l+h2rECz2aloHA0gJeu17DXste017bXUfPAPpl3FtVv1b5j/H4F6kZCMxBwGvZa9pr22vca73L6HF38t/4v1jlPx13n4pXN4XAmKXALbqqa1QvqJ5Vvaby36ppHsveAU/XzP77HL9RPaEifEJgzFrAa9xr3Wvea98ZaB7LBtB3UN/9DjafATsisJ4CXvNe+0t9F7lsAE3n/8/bUX/CQKCQgNe81/5So0cAlzoBdkagsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAGs3H2ufbgAARzeAk6gsgABrNx9rn24AAEc3gJOoLIAAazcfa59uAABHN4CTqCyAAHcuftH9RAXY3cCuC3gtW+Bx1R+iH2+qjqgOqLaq2LsLHBCDzlLdb2KNXYKL3BOgaP/5O8QDm7UqR/Jf0WgQYBvQRvQ2AWBXgIEsJckx0GgQYAANqCxCwK9BAhgL0mOg0CDAAFsQGMXBHoJEMBekhwHgQYBAtiAxi4I9BIggL0kOQ4CDQIEsAGNXRDoJUAAe0lyHAQaBAhgAxq7INBLgAD2kuQ4CDQIEMAGNHZBoJcAAewlyXEQaBAggA1o7IJALwEC2EuS4yDQIEAAG9DYBYFeAgSwlyTHQaBBgAA2oLELAr0ECGAvSY6DQIMAAWxAYxcEegkQwF6SHAeBBgEC2IDGLgj0EiCAvSQ5DgINAgSwAY1dEOglQAB7SXIcBBoECGADGrsg0EuAAPaS5DgINAgQwAY0dkGglwAB7CXJcRBoECCADWjsgkAvAQLYS5LjINAgQAAb0NgFgV4CBLCXJMdBoEGAADagsQsCvQQIYC9JjoNAgwABbEBjFwR6CRDAXpIcB4EGAQLYgMYuCPQSIIC9JDkOAg0CBLABjV0Q6CVAAHtJchwEGgQIYAMauyDQS4AA9pLkOAg0COxr2KfSLsd0sX9S/Vb1dqUL73Ct5+oYd6puU7HOTgIKzElgNjYf18d/qBzCtza28WExgfP0sKtUX1vs4TUfxbegO/fdT1I8Ue3stP0RuG0XCb4mgAEKmxDIEiCAWdLMg0AgQAADFDYhkCVAALOkmQeBQIAABihsQiBLgABmSTMPAoEAAQxQ2IRAlgABzJJmHgQCAQIYoLAJgSwBApglzTwIBAIEMEBhEwJZAgQwS5p5EAgECGCAwiYEsgQIYJY08yAQCBDAAIVNCGQJEMAsaeZBIBAggAEKmxDIEiCAWdLMg0AgQAADFDYhkCVAALOkmQeBQIAABihsQiBLgABmSTMPAoEAAQxQ2IRAlgABzJJmHgQCAQIYoLAJgSwBApglzTwIBAIEMEBhEwJZAgQwS5p5EAgECGCAwiYEsgQIYJY08yAQCBDAAIVNCGQJEMAsaeZBIBAggAEKmxDIEiCAWdLMg0AgQAADFDYhkCVAALOkmQeBQIAABihsQiBLgABmSTMPAoEAAQxQ2IRAlgABzJJmHgQCAQIYoLAJgSwBApglzTwIBAIEMEBhEwJZAgQwS5p5EAgECGCAwiYEsgQIYJY08yAQCBDAAIVNCGQJEMAsaeZBIBAggAEKmxDIEiCAWdLMg0AgQAADFDYhkCVAALOkmQeBQIAABihsQiBLgABmSTMPAoEAAQxQ2IRAlgABzJJmHgQCAQIYoLAJgSwBApglzTwIBAIEMEBhEwJZAgQwS5p5EAgECGCAwiYEsgQIYJY08yAQCBDAAIVNCGQJEMAsaeZBIBAggAEKmxDIEiCAWdLMg0AgQAADFDYhkCVAALOkmQeBQIAABihsQiBLoFcAex0n67oXnWevHuhitAnM2a/Lmt/X5vqhvY7pq7dUxz+0dR5fvK/LOKI6MY/LSb0Km9nOa+PM1JlzJntH03jtLzWWfXb3/ueoDqiWPdZSF7Kinb2I3lT9VzXHJ5gVsf3vsL5D7Fd9VDXXtfEfXdu7Kp6ghcBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEAAAQQQQAABBBBAAAEEEEBgrgIfAP6jG4Upcb0eAAAAAElFTkSuQmCC" alt=""><img class="inv" src="data:image/png;base64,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" alt="">Ottawa Ideal Homes</div>
+    <div class="meta">Ideal Buyer Program · Precedents<br>For the broker meeting · 16 October 2026</div>
+  </div>
+</header>
+<div class="notice"><div class="wrap">
+  <span><b>Draft for brokerage review.</b> General guidance, not legal advice; for review by Royal LePage Team Realty or its lawyer before use.</span>
+  <span><span class="ph">Outlined text</span> marks a decision the Broker of Record makes.</span>
+</div></div>
+
+
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Ideal Buyer Program</p>
+    <h1>Who already pays buyers a credit in Ontario, and how.</h1>
+    <p class="lede">Nine programs checked against their own advertising on 16 October 2026, three of them in Ottawa. Every one is run by a discount brokerage, an online brokerage or a single agent at a non-franchise office. None is at a Royal LePage office.</p>
+    <div class="grid3">
+      <article><h4>Flat amounts exist</h4><p>Polonski in Ottawa caps at $3,000. National Home Realty's slowest tier is a flat $2,000. A guide reports $1,000 to $3,000 flat offers elsewhere.</p></article>
+      <article><h4>Agent-paid exists</h4><p>Polonski pays from his own commission and says so in the ad. Home Cashbacks is one agent at a brokerage doing the same with a flat fee.</p></article>
+      <article><h4>Schedule to the BRA is the norm</h4><p>Green Hedge, Equity One, Cash Back Realty and Home Cashbacks all put the terms in the buyer representation agreement before any offer.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <p class="eyebrow">Comparison</p>
+    <h2>As advertised, in their own words.</h2>
+    <p class="small">Quoted text is from each program's page. Ottawa programs first. Where a page contradicts itself, both versions are noted.</p>
+    <div class="cmp"><table>
+      <thead><tr><th>Program</th><th>Headline</th><th>Amount</th><th>Who pays</th><th>When</th><th>In writing / conditions</th><th>Source</th></tr></thead>
+      <tbody><tr>
+  <td class="n">Jason Polonski<small>Right at Home Realty · Kanata / Ottawa west and south</small> <span class="tag ok">Closest match</span></td>
+  <td><q>Get Up to $3,000 Back When You Buy a Home</q></td>
+  <td>Flat cap of $3,000; actual amount set by location and the co-op commission; never more than half his commission</td>
+  <td>The agent, from his own commission; site says both <q>independently from the brokerage</q> and <q>paid through his registered brokerage</q></td>
+  <td>Within 2 business days of him receiving his commission, after closing</td>
+  <td>Must be claimed and confirmed in advance; disclaimer: no cash value before closing, not combinable, may be modified or withdrawn</td>
+  <td class="lnk"><a href="https://ottawarealtyman.com/cashback-realtor-ottawa/">Ad page</a></td>
+</tr><tr>
+  <td class="n">Equity One Real Estate Inc.<small>Brokerage · Ottawa · program name BUYSmart®</small></td>
+  <td><q>Ottawa Cashback REALTOR® That Pays You When Buying a Home</q></td>
+  <td>No fixed amount; depends on price and the co-op commission; online calculator</td>
+  <td>The brokerage, from the buyer-agent commission</td>
+  <td>Cheque or e-payment from the brokerage a few days after closing</td>
+  <td><q>Clearly documented in your buyer representation agreement</q>; footer non-solicitation line</td>
+  <td class="lnk"><a href="https://equityone.ca/buyer-cash-back-realtor-ottawa">Ad page</a></td>
+</tr><tr>
+  <td class="n">HonestDoor<small>Online brokerage · Ottawa page</small></td>
+  <td><q>Up to 50% of the buyer-agent commission returned as cashback</q></td>
+  <td>25% to 50% of the co-op commission; formula not disclosed</td>
+  <td>The brokerage, from the co-op commission; only if the seller pays one</td>
+  <td>E-transfer after closing</td>
+  <td>No separate program terms shown on the page</td>
+  <td class="lnk"><a href="https://www.honestdoor.com/buy-with-honestdoor/on/ottawa">Ad page</a></td>
+</tr><tr>
+  <td class="n">Cash Back Realty, Brokerage<small>RECO #5052675 · Broker of Record Vic Jain · Ontario-wide</small> <span class="tag ok">Floor wording</span></td>
+  <td><q>Get 50% Cash Back* When You Buy Your Home</q></td>
+  <td>50% of the buyer-agent commission actually received</td>
+  <td>The brokerage, from commission received</td>
+  <td>Within 5 business days of commission funds clearing (page also says <q>at closing</q>)</td>
+  <td>Signed BRA required; <q>reduced proportionately if the commission is reduced, adjusted, withheld, or not paid</q>; no FSBO or builder-direct without co-op commission</td>
+  <td class="lnk"><a href="https://cashback-realty.ca/">Ad page</a></td>
+</tr><tr>
+  <td class="n">Green Hedge Realty Inc.<small>Brokerage · Toronto / GTA</small> <span class="tag ok">Schedule to BRA</span></td>
+  <td><q>Cash Back Realtors Paying 1.5% Cash Back Rebates on Home Purchases</q></td>
+  <td>Co-op commission minus 1% of the price (often about 1.5%); no cap, no minimum price</td>
+  <td>The brokerage, from the co-op commission</td>
+  <td>EFT the day the commission arrives; FAQ admits days to weeks after closing</td>
+  <td>Terms in <q>the schedule to the standard Buyer Designated Representation Agreement</q>, signed before any offer</td>
+  <td class="lnk"><a href="https://greenhedge.realestate/cashback/">Ad page</a></td>
+</tr><tr>
+  <td class="n">Justo<small>Brokerage · GTA, Hamilton, Kitchener-Waterloo, Niagara</small></td>
+  <td><q>We give up to 50% of agents commission back to our buyers as cashback</q></td>
+  <td>Up to 50% of commission; homes over $300,000 in the GTA; different offer elsewhere</td>
+  <td>The brokerage</td>
+  <td>After the brokerage receives its commission following closing</td>
+  <td>Amount set in the buyer's Justo contract</td>
+  <td class="lnk"><a href="https://justo.ca/faq">FAQ</a></td>
+</tr><tr>
+  <td class="n">Home Cashbacks<small>One agent at Smart Brokerages · Toronto</small></td>
+  <td><q>Full-Service Toronto Realtor. $4,999 Flat Fee.</q></td>
+  <td>Buyer keeps the co-op commission minus a $4,999 fee</td>
+  <td>The agent's brokerage, from the co-op commission</td>
+  <td>6 to 8 weeks after closing</td>
+  <td><q>Written into the buyer representation agreement before any offers</q>; footer: <q>For general guidance only. Not legal, financial, or real estate advice.</q></td>
+  <td class="lnk"><a href="https://homecashbacks.ca/">Ad page</a></td>
+</tr><tr>
+  <td class="n">Zown Realty Inc.<small>Brokerage · Ontario (also California)</small></td>
+  <td><q>Buy Your First Home with $25K Down Payment Boost</q></td>
+  <td>Up to 1.25% of price, capped at $25,000</td>
+  <td>The brokerage, from its commission; administered by Zown Technologies Inc.</td>
+  <td>At closing through partner lawyers; pages disagree on whether it counts toward the down payment</td>
+  <td>Qualification page; mortgage via Vine Mortgage Group; not a direct lender</td>
+  <td class="lnk"><a href="https://zown.ca/buyer">Ad page</a></td>
+</tr><tr>
+  <td class="n">National Home Realty<small>Brokerage · Toronto</small> <span class="tag warn">Flat $2,000 tier</span></td>
+  <td><q>Buyers cash back rebate</q></td>
+  <td>Tiered by speed: 50% within 1 week, 35% within 2, 25% within 3, then a flat $2,000</td>
+  <td>The brokerage</td>
+  <td>After closing</td>
+  <td>Described in their 2026 buyer rebate guide</td>
+  <td class="lnk"><a href="https://www.nationalhomerealty.ca/blog/buyers-cash-back-toronto-complete-guide-to-buyer-rebates-and-discount-rebate-realtors-in-2026">Guide</a></td>
+</tr></tbody>
+    </table></div>
+    <h3>Found but not opened</h3>
+    
+<ul>
+  <li><a href="https://www.maxcashbackrealtor.ca/post/home-buyer-rebate-ontario-save-thousands-with-a-cash-back-realtor">Max Cash Back Realtor</a>: advertises 70% of the buyer-agent commission.</li>
+  <li><a href="https://agentcashback.com/buyers/how-our-cashback-rebate-program-works">AgentCashback.com</a>: 50% program, Toronto, Mississauga, Brampton.</li>
+  <li><a href="https://propertymesh.ca/cashback-realtor/">PropertyMesh</a>, <a href="https://realsav.com/cash-back-realtor.html">Realsav</a>, <a href="https://gtacashbackrealtor.ca/what-is-a-cash-back-realtor-in-ontario/">GTA Cash Back Realtor</a>: cash back pages, amounts not checked.</li>
+  <li><a href="https://www.keysavings.ca/blog/best-cashback-realtors-ontario-2025">KeySavings 2025 guide</a>: reports some Ontario agents offer flat amounts of $1,000 to $3,000.</li>
+</ul>
+
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">What this means for the Ideal Buyer Program</p>
+    <h2>Nothing in the plan is new to the Ontario market.</h2>
+    <ul>
+      <li><strong>The amount.</strong> A flat $2,000 sits inside the range already advertised in Ottawa ($3,000 cap) and Toronto ($2,000 tier).</li>
+      <li><strong>The payer.</strong> An agent paying from her own share, with the brokerage's written approval and a copy in the trade file, matches the Polonski model. His page is the one to show the Broker of Record, including its two conflicting lines about the brokerage's role, which the Ideal Buyer Program schedule avoids by naming the brokerage as approver and Narges as payer.</li>
+      <li><strong>The paperwork.</strong> A signed schedule to the BRA before any offer is how Green Hedge, Equity One and Cash Back Realty do it.</li>
+      <li><strong>The floor.</strong> Cash Back Realty's <q>reduced, adjusted, withheld, or not paid</q> line is the same idea as the program's minimum-commission clause.</li>
+      <li><strong>The disclaimer.</strong> Polonski's no-cash-value, not-combinable, may-be-withdrawn wording is already standard in Ottawa ads.</li>
+      <li><strong>The difference.</strong> Every precedent leads with the money. The Ideal Buyer Program leads with the specialist and keeps the credit as the second line, which is the brand position, not a compliance point.</li>
+    </ul>
+    <h3>Two open points</h3>
+    <ul>
+      <li>No Royal LePage agent advertising a buyer credit was found anywhere in Ontario. The brand-policy question in the proposal's Phase 0 stands.</li>
+      <li>RECO Registrar's Bulletin 2015-4 on commission rebates did not surface on reco.on.ca in today's search. The proposal cites an archived copy; that is the primary source to bring to the meeting.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Prepared by NRGTech for Narges Shahsavarani and the Broker of Record, Royal LePage Team Realty, Brokerage. Program details are as advertised by each company on 16 October 2026 and may change; amounts are the companies' own claims. General guidance, not legal advice. Royal LePage is a trademark of Bridgemarq Real Estate Services; each office is independently owned and operated.</p>
+  </div>
+</footer>

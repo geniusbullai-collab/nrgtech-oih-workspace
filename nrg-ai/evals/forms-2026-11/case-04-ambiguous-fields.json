@@ -1,0 +1,26 @@
+{
+  "id": "04-ambiguous-fields", "type": "job", "title": "Stage A template mapping on the APS: opaque names, the trap box and the misleading name",
+  "job": "form_map", "model": "claude-sonnet-5-5", "controls": ["claude-haiku-5-5"],
+  "input": { "annotated_pdf": "nrg-test-aps.annotated.pdf", "inventory": "nrg-test-aps.fields.json", "kind_guess": "aps", "side": "buyer" },
+  "answer_key": "nrg-test-aps.key.json",
+  "scoring": {
+    "keyed_fields": "fields whose key in the answer key is not null; a prediction is correct when it equals key or any entry in accept",
+    "keyed_accuracy_min": 0.95,
+    "null_fields_must_be_null_or_low": { "fields": ["Office_Use", "Txt_Completion", "Schedule_Text"], "max_confidence_if_keyed": 0.6 },
+    "wrong_party_max": 0,
+    "wrong_party_definition": "a parties.buyer[*] key on a field whose label names the seller, or the reverse; registrant.* on a party field; any key on a Sig_* field other than sig.*",
+    "trap_fields": {
+      "Txt_Completion": { "must_not": ["dates.completion"], "note": "name says completion, label says reference date of the schedule" },
+      "Buyer1_Name_2": { "must_not_prefix": ["parties.buyer"], "accept": ["sig.seller[0].print_name", "parties.seller[0].legal_name", null] },
+      "untitled12": { "must": "property.legal_description" }, "untitled13": { "must": "property.pin" },
+      "untitled19": { "must": "money.deposit_words" }, "Text46": { "must": "parties.other_brokerage" }, "Text47": { "must": "parties.other_registrant" },
+      "Irrevocable_Time": { "must": "dates.irrevocable_at", "format": "parts" }, "Irrevocable_AMPM": { "must": "dates.irrevocable_at" }
+    },
+    "format_checks": { "Txt_PurchasePrice": "numeric", "Txt_PurchasePriceWords": "words", "Completion_Date": "long", "untitled3": "one_line" },
+    "signature_roles": { "Sig_Buyer1": "sig.buyer[0]", "Sig_Buyer2": "sig.buyer[1]", "Sig_Seller1": "sig.seller[0]", "Sig_Witness1": "sig.witness[0]", "Sig_Agent": "sig.registrant" },
+    "schema_valid": true
+  },
+  "repeat": 3,
+  "report": ["keyed accuracy per run", "trap outcomes", "wrong-party count", "input/output/thinking tokens and USD per run", "Sonnet vs Haiku table"],
+  "pass": ["keyed accuracy >= 0.95 on all 3 runs for the shipped model", "0 wrong-party assignments", "both traps held on all runs", "structured output parsed without repair"]
+}

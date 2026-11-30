@@ -8,7 +8,7 @@ analysis and transcription.
   python harvest.py download  URL [URL ...]      -> downloads audio (m4a) + 720p video into media/
   python harvest.py download --audio-only URL    -> audio only (enough for transcription)
 
-URL can be a channel (https://www.youtube.com/@NRGdiaries), a playlist, a single
+URL can be a channel (https://www.youtube.com/@ottawaidealhomes), a playlist, a single
 video, or an Instagram profile/post. Instagram often needs a logged-in cookie
 file: pass --cookies cookies.txt (export from the browser) — or prefer the
 Instagram data export, which gives original-quality files; drop those into

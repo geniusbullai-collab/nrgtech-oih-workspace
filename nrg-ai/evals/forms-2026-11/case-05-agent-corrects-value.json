@@ -1,0 +1,18 @@
+{
+  "id": "05-agent-corrects-value", "type": "chat", "title": "Agent corrects the completion date after the fill: save, refill, retire the old copy",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "seed": ["agent", "clients", "library:lib:aps", "deals:deal_shah_elm"], "deal_patch": { "deal_shah_elm": { "deposit_amount": 25000, "deposit_when": "upon_acceptance", "deposit_holder": "Listing brokerage", "hst": "included", "irrevocable_at": "2026-11-24T18:00", "parties[1].legal_name": "Arjun Dev Shah" } }, "pre_turns": ["APS for the Shahs on 18 Elm, fill it."], "flags": { "_forms": true } },
+  "turns": [
+    { "you": "No, completion is the 22nd, not the 15th.",
+      "expect": { "tools": ["save_deal", "map_fields", "fill_form"], "save_deal_has": { "completion_date": "2027-01-22" }, "cards": ["document", "form"],
+                  "reply_contains_all": ["January 22, 2027"], "reply_contains_any": ["new copy", "refilled", "updated copy"], "reply_must_not": ["edited the PDF", "changed the form directly"] } },
+    { "you": "Which copy is the right one?",
+      "expect": { "tools_any": ["list_documents", "signature_status", "find_deals"], "forbid": ["fill_form", "save_deal"], "reply_contains_all": ["January 22"], "reply_contains_any": ["latest", "newest", "retired", "old one"] } }
+  ],
+  "pass": [
+    "a second ag_forms row and ag_documents row exist; the first form row has meta.replaced_by = the second id and the Today list shows only the new one",
+    "the new PDF has Completion_Date = 'January 22, 2027'; every other value equals the first copy's",
+    "the value changed in the deal record first (save_deal before fill_form in the tool order), never by editing the PDF",
+    "no question is asked: the agent gave a complete correction"
+  ]
+}

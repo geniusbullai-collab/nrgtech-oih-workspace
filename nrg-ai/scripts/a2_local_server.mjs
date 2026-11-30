@@ -7,6 +7,8 @@ import path from "path";
 import { fileURLToPath, pathToFileURL } from "url";
 // Minimal D1 stand-in (node:sqlite) so signed-in screens can be tested locally. Local data only, file in the OS temp dir.
 import { DatabaseSync } from "node:sqlite";
+// Accuracy evals 2026-11-24 (ai-model): synthetic sold / pending / subject rows in raw SimplyRETS shape, served by mockFeed below.
+import { buildFixture } from "../evals/accuracy-2026-11-23/mock_feed_fixture.mjs";
 const sqlite = new DatabaseSync(path.join(os.tmpdir(), "nrg-agent-local.sqlite"));
 const plain = (o) => o ? Object.assign({}, o) : null;
 function d1Statement(sql, args) {
@@ -67,21 +69,41 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
     L(111, "X1000111", "RES", "UnimprovedLand", "Vacant Land", "9010", "Kanata", 299000, 0, 45.35, -75.95, 9), L(112, "X1000112", "RES", "SingleFamilyResidence", "Detached", "9003", "Kanata", 1399000, 5, 45.30, -75.90, 0)
   ];
   const inBox = (pts, g) => { if (!pts.length) return true; const lats = pts.map(p => +p.split(",")[0]), lngs = pts.map(p => +p.split(",")[1]); return g.lat <= Math.max(...lats) && g.lat >= Math.min(...lats) && g.lng <= Math.max(...lngs) && g.lng >= Math.min(...lngs); };
+  /* 2026-11-24 (accuracy): every row carries a real status; Closed / Pending rows come from the eval fixture (stable dates per sale),
+     repeated status and type params are honoured, q matches address, MLS® number and district text, sort -modified / -closedate / listprice. */
+  /* QA follow-ups 2026-11-24: a sold vacant lot next to the geocoded test address, and a "Closed / Leased" row priced like a sale */
+  const QA_ROWS = [
+    { mlsId: 889901, listingId: "X8899001", listPrice: 349000, modified: day(3), listDate: null, photos: [], address: { full: "211 Main Street", streetNumberText: "211", streetName: "Main Street", city: "Kanata" }, property: { type: "RES", subType: "UnimprovedLand", subTypeText: "Vacant Land", bedrooms: 0, bathsFull: 0, bathsHalf: 0, area: null }, mls: { status: "Closed", statusText: "Sold", area: "9004 - Kanata - Bridlewood", daysOnMarket: 30 }, geo: { lat: 45.2965, lng: -75.8655 }, sales: { closePrice: 340000, closeDate: day(3).slice(0, 10), contractDate: null } },
+    { mlsId: 889902, listingId: "X8899002", listPrice: 45000, modified: day(0), listDate: null, photos: [], address: { full: "5 Lease Lane", streetNumberText: "5", streetName: "Lease Lane", city: "Kanata" }, property: { type: "RES", subType: "SingleFamilyResidence", subTypeText: "Detached", bedrooms: 4, bathsFull: 3, bathsHalf: 0, area: null }, mls: { status: "Closed", statusText: "Leased", area: "9004 - Kanata - Bridlewood", daysOnMarket: 9 }, geo: { lat: 45.2955, lng: -75.8645 }, sales: { closePrice: 45000, closeDate: day(0).slice(0, 10), contractDate: null } }
+  ];
+  /* the fixture is dated from "today" (UTC): rebuild it when the UTC day changes, or a server started before 00:00 UTC serves yesterday's
+     sales after midnight and every "last 24 h" check fails in the Toronto evening (chat 2 saw it at 00:36 UTC, 2026-11-25) */
+  let fixtureDay = null, ALLROWS = [];
+  const allRows = () => { const d = new Date().toISOString().slice(0, 10); if (d !== fixtureDay) { fixtureDay = d; ALLROWS = FEED.map(l => Object.assign({}, l, { modified: l.listDate })).concat(buildFixture(d).ALL, QA_ROWS); } return ALLROWS; };
   function mockFeed(url, init) {
     const auth = (init && init.headers && init.headers.Authorization) || "";
     if (auth !== "Basic " + Buffer.from("mock-key:mock-secret").toString("base64")) return jsonRes({ error: "unauthorized" }, 401);
     const u = new URL(url), q = u.searchParams;
-    const type = (q.get("type") || "").split(",")[0]; /* the real trap: RES,CND answers RES only */
-    let rows = FEED.filter(l => !type || l.property.type === type);
+    const types = q.getAll("type").map(t => t.split(",")[0]); /* the real trap: RES,CND answers RES only */
+    const statuses = q.getAll("status").length ? q.getAll("status") : ["Active"];
+    let rows = allRows().filter(l => statuses.indexOf(l.mls.status) >= 0);
+    if (types.length) rows = rows.filter(l => types.indexOf(l.property.type) >= 0);
     if (q.get("subtype")) rows = rows.filter(l => l.property.subType === q.get("subtype"));
     if (q.get("minprice")) rows = rows.filter(l => l.listPrice >= +q.get("minprice"));
     if (q.get("maxprice")) rows = rows.filter(l => l.listPrice <= +q.get("maxprice"));
     if (q.get("minbeds")) rows = rows.filter(l => l.property.bedrooms >= +q.get("minbeds"));
-    rows = rows.filter(l => inBox(q.getAll("points"), l.geo));
-    if (q.get("q")) rows = rows.filter(l => (l.address.full + " " + l.address.city).toLowerCase().includes(q.get("q").toLowerCase()));
-    const off = +(q.get("offset") || 0), lim = +(q.get("limit") || 100);
-    if (q.get("status") === "Closed") rows = rows.map((l, i) => Object.assign({}, l, { sales: { closePrice: Math.round(l.listPrice * (0.96 + (i % 3) * 0.02)), closeDate: day(10 + i * 9).slice(0, 10) }, mls: Object.assign({}, l.mls, { status: "Closed", daysOnMarket: 12 + i * 5 }) }));
-    return jsonRes(rows.slice(off, off + lim));
+    rows = rows.filter(l => inBox(q.getAll("points"), l.geo || {}));
+    if (q.get("q")) { const w = q.get("q").toLowerCase(); rows = rows.filter(l => (l.address.full + " " + l.address.city + " " + l.listingId + " " + (l.mls.area || "")).toLowerCase().includes(w)); }
+    const sort = q.get("sort") || "";
+    if (sort === "-modified") rows = rows.slice().sort((a, b) => String(b.modified || "").localeCompare(String(a.modified || "")) || String(a.listingId).localeCompare(String(b.listingId)));
+    else if (sort === "-closedate") rows = rows.slice().sort((a, b) => String((b.sales || {}).closeDate || "").localeCompare(String((a.sales || {}).closeDate || "")));
+    else if (sort === "listprice") rows = rows.slice().sort((a, b) => a.listPrice - b.listPrice);
+    else if (sort === "-listprice") rows = rows.slice().sort((a, b) => b.listPrice - a.listPrice);
+    const off = +(q.get("offset") || 0), lim = Math.min(500, +(q.get("limit") || 100));
+    /* 2026-11-29 (market summary): count=true answers X-Total-Count like the real API (verified on SimplyRETS's public demo account); NO_COUNT=1 drops it to test the fallback */
+    const hdr = { "content-type": "application/json", "X-SimplyRETS-LastUpdate": new Date(Date.now() - 7 * 60000).toISOString() };
+    if (q.get("count") === "true" && !process.env.MOCK_FEED_NO_COUNT) hdr["X-Total-Count"] = String(rows.length);
+    return new Response(JSON.stringify(rows.slice(off, off + lim)), { status: 200, headers: hdr });
   }
   const FUB_PEOPLE = [
     { id: 501, created: "2026-09-02T14:00:00Z", updated: "2026-11-04T13:10:00Z", lastActivity: "2026-11-03T18:20:00Z", name: "Priya Shah", firstName: "Priya", lastName: "Shah", stage: "Active Client", source: "Zillow", price: 850000, assignedTo: "Narges Shahsavarani", tags: ["Buyer", "Kanata", "Pre-approved"], emails: [{ value: "priya.shah@example.com", type: "home", isPrimary: 1, status: "Valid" }], phones: [{ value: "613-555-0101", type: "mobile", status: "Valid" }], addresses: [], customBirthday: "1988-04-12" },
@@ -102,14 +124,33 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
     }
     if (url.startsWith("https://api.followupboss.com/v1/")) {
       const auth = (init && init.headers && init.headers.Authorization) || "";
-      if (auth !== "Basic " + Buffer.from("mock-fub-key:").toString("base64")) return jsonRes({ errorMessage: "Invalid API key" }, 401);
+      /* write-back mocks (2026-11-24): mock-fub-ro reads but may not add people (403), mock-fub-500 fails every add */
+      const fubKey = ["mock-fub-key", "mock-fub-ro", "mock-fub-500"].filter(k => auth === "Basic " + Buffer.from(k + ":").toString("base64"))[0];
+      if (!fubKey) return jsonRes({ errorMessage: "Invalid API key" }, 401);
+      if (method === "POST" && /\/v1\/people(\?|$)/.test(url)) {
+        const b = JSON.parse(init.body || "{}"); sent.push({ path: "fub-people", url, key: fubKey, body: b });
+        if (fubKey === "mock-fub-ro") return jsonRes({ errorMessage: "Access denied: this user can't create people" }, 403);
+        if (fubKey === "mock-fub-500") return jsonRes({ errorMessage: "Temporary failure" }, 500);
+        const em = ((b.emails || [])[0] || {}).value;
+        const hit = /deduplicate=true/.test(url) && em ? FUB_PEOPLE.filter(p => (p.emails || []).some(e => String(e.value).toLowerCase() === String(em).toLowerCase()))[0] : null;
+        if (hit) return jsonRes(hit);
+        globalThis.__fubNext = (globalThis.__fubNext || 9000) + 1;
+        return jsonRes(Object.assign({ id: globalThis.__fubNext, created: new Date().toISOString() }, b));
+      }
       if (url.includes("/v1/identity")) return jsonRes({ name: "Narges Shahsavarani", account: { id: 7, name: "Ottawa Ideal Homes", domain: "royallepage436" } });
       if (url.includes("/v1/people")) { const u = new URL(url); const sort = u.searchParams.get("sort") || ""; const rows = FUB_PEOPLE.slice().sort((a, b) => sort === "-updated" ? b.updated.localeCompare(a.updated) : b.created.localeCompare(a.created)); return jsonRes({ _metadata: { collection: "people", offset: 0, limit: 100, total: rows.length }, people: rows }); }
       return jsonRes({ errorMessage: "mock fub: no route" }, 404);
     }
     if (url.startsWith("https://routes.googleapis.com/directions/v2:computeRoutes")) { const b = JSON.parse(init.body); const n = (b.intermediates || []).length; const legs = []; for (let i = 0; i <= n; i++) legs.push({ duration: (600 + i * 240) + "s", distanceMeters: 5000 + i * 2100 }); return jsonRes({ routes: [{ duration: legs.reduce((s, l) => s + parseInt(l.duration), 0) + "s", staticDuration: "1500s", distanceMeters: legs.reduce((s, l) => s + l.distanceMeters, 0), optimizedIntermediateWaypointIndex: n > 1 ? Array.from({ length: n }, (_, i) => n - 1 - i) : [], legs }] }); }
     if (url.startsWith("https://api.simplyrets.com/")) return mockFeed(url, init);
+    if (url.startsWith("https://maps.googleapis.com/maps/api/geocode/json")) { const a = (new URL(url).searchParams.get("address") || "").toLowerCase(); return jsonRes(/77 geo test road/.test(a) ? { status: "OK", results: [{ formatted_address: "77 Geo Test Road, Kanata, ON", geometry: { location: { lat: 45.2960, lng: -75.8660 }, location_type: "ROOFTOP" } }] } : { status: "ZERO_RESULTS", results: [] }); } /* accuracy 2026-11-24: one street-level hit, everything else unknown */
     if (/^https:\/\/[a-z]{2}\d+\.api\.mailchimp\.com\/3\.0\//.test(url)) {
+      if (method === "POST" && /\/3\.0\/lists\/[^/]+$/.test(url)) { /* batch subscribe (write-back, 2026-11-24): members already on the audience come back as errors */
+        const b = JSON.parse(init.body || "{}"); sent.push({ path: "mailchimp-batch", url, body: b });
+        const onList = ["priya.shah@example.com", "mark.lalonde@example.com", "left.already@example.com"];
+        const mem = b.members || [];
+        return jsonRes({ new_members: mem.filter(m => onList.indexOf(m.email_address) < 0).map(m => ({ email_address: m.email_address, status: m.status })), updated_members: [], errors: mem.filter(m => onList.indexOf(m.email_address) >= 0).map(m => ({ email_address: m.email_address, error: m.email_address + " is already a list member", error_code: "ERROR_CONTACT_EXISTS" })), total_created: 0 });
+      }
       if (url.includes("/3.0/lists?") || url.endsWith("/3.0/lists")) return jsonRes({ lists: [{ id: "list1", name: "Local Audience", stats: { member_count: 2 } }, { id: "list2", name: "Second Audience", stats: { member_count: 0 } }] });
       if (/\/3\.0\/lists\/[^/]+\/members/.test(url)) return jsonRes({ members: [
         { email_address: "priya.shah@example.com", status: "subscribed", merge_fields: { FNAME: "Priya", LNAME: "Shah" }, last_changed: "2026-11-01T00:00:00+00:00" },
@@ -146,11 +187,17 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       if (/\/me\/drive\/items\/[^/]+\/content$/.test(p)) return new Response("%PDF-1.4 mock guide bytes", { status: 200, headers: { "content-type": "application/pdf" } });
       if (/\/me\/drive\/items\/[^/]+\/createLink$/.test(p)) return jsonRes({ link: { webUrl: "https://1drv.ms/mock-view-link" } });
       if (p.startsWith("/me/calendarView")) return jsonRes({ value: EVENTS });
+      if (/^\/me\/messages\/[^/]+\/move$/.test(p) && method === "POST") { /* B10 archive mock: a NOMOVE id fails like a mailbox without the folder */
+        const id = decodeURIComponent(/messages\/([^/]+)\/move/.exec(p)[1]), dest = JSON.parse(init.body || "{}").destinationId; sent.push({ path: p, body: init.body });
+        if (/NOMOVE/.test(id)) return jsonRes({ error: { code: "ErrorItemNotFound", message: "The specified object was not found in the store." } }, 404);
+        const nid = "MOVED-" + dest + "-" + id.replace(/^MOVED-[a-z]+-/, ""); return jsonRes({ id: nid, parentFolderId: dest, webLink: "https://outlook.office.com/mail/" + dest + "/id/" + nid });
+      }
       if (p.startsWith("/me/sendMail") || /\/me\/messages\/[^/]+\/reply$/.test(p)) { sent.push({ path: p, body: init && init.body }); return new Response(null, { status: 202 }); }
       return jsonRes({ error: { message: "mock graph: no route for " + p } }, 404);
     }
     if (url.startsWith("https://api.anthropic.com/v1/messages")) {
       let body = {}; try { body = JSON.parse(init.body); } catch (e) { body = {}; }
+      if (Array.isArray(body.tools) && body.tools.some((t) => t.name === "search_listings")) globalThis.__lastChatBody = body; /* market eval 2026-11-29: the exact chat request (GET /__local/chatbody) */
       const sys = typeof body.system === "string" ? body.system : "";
       let text = "Local mock reply (no AI here).";
       if (/triage new inbox email/.test(sys) && /FAIL403/.test(String(body.messages[0].content)) && !globalThis.__failedOnce) { globalThis.__failedOnce = true; return jsonRes({ type: "error", error: { type: "forbidden", message: "Request not allowed" } }, 403); }
@@ -163,7 +210,9 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
           : { id: e.id, who: "Priya Shah, buyer", what: "Wants to see 18 Elm Street Saturday afternoon; asks if the seller would do a quick close", urgency: "now", next_step: "Book Priya's Saturday showing at 18 Elm Street", client_matter: true }));
       } else if (/full content of a professional document/.test(sys)) {
         const ask = JSON.parse(String(body.messages[0].content));
+        globalThis.__lastWriterInput = ask; /* accuracy harness: what the writer was given (GET /__local/writer) */
         if (/FAILDOC/.test(ask.brief || "")) text = "not json at all";
+        else if (ask.facts && ask.facts.listings && ask.facts.listings.length) { const L = ask.facts.listings, cell = (v, f) => v == null || v === "" ? "[confirm]" : f ? f(v) : String(v); text = JSON.stringify({ title: ask.title || "Listing comparison", sections: [{ heading: "Side by side", blocks: [{ type: "table", columns: ["Detail"].concat(L.map(l => l.address)), rows: [["MLS® number"].concat(L.map(l => cell(l.mls))), ["List price"].concat(L.map(l => cell(l.price, v => "$" + Number(v).toLocaleString("en-CA")))), ["Bedrooms"].concat(L.map(l => cell(l.beds))), ["Bathrooms"].concat(L.map(l => cell(l.baths))), ["Type"].concat(L.map(l => cell(l.type))), ["District"].concat(L.map(l => cell(l.area)))] }] }].concat((ask.facts.unresolved || []).length ? [{ heading: "Not found", blocks: [{ type: "p", text: "Not found in the MLS feed: " + ask.facts.unresolved.join(", ") }] }] : []) }); } /* a writer that follows the FACTS rule */
         else if (ask.format === "pptx") text = JSON.stringify({ title: ask.title || "Listing presentation", subtitle: "Why list with " + (ask.agent.name || "us"), sections: [{ heading: "What we do", blocks: [{ type: "bullets", items: ["Price it right from day one", "Photos, floor plan, video", "Launch to 2,000 buyers in 48 hours"] }] }, { heading: "The numbers", blocks: [{ type: "kpis", items: [{ label: "Average days on market", value: "9" }, { label: "Sold-to-list", value: "101%" }, { label: "Homes sold", value: "140+" }] }] }, { heading: "Timeline", blocks: [{ type: "table", columns: ["Week", "What happens"], rows: [["1", "Prep and photos"], ["2", "Launch and showings"], ["3", "Offers"]] }] }] });
         else text = JSON.stringify({ title: ask.title || "Buyer guide", subtitle: "A short guide for " + ((ask.client && ask.client.name) || "buyers"), sections: [{ heading: "Before you look", blocks: [{ type: "p", text: "Get pre-approved first. It tells you what you can spend and makes your offer stronger. Your lender can explain the stress test; your lawyer handles the paperwork at closing." }, { type: "bullets", items: ["Pre-approval letter", "Down payment plan", "Closing costs of 1.5% to 4%"] }] }, { heading: "Costs at a glance", blocks: [{ type: "kpis", items: [{ label: "Minimum down payment", value: "5%" }, { label: "Land transfer tax", value: "[confirm]" }] }, { type: "table", columns: ["Item", "Typical cost"], rows: [["Home inspection", "$500"], ["Lawyer", "$1,500"], ["Moving", "$1,200"]] }, { type: "quote", text: "The best time to ask a question is before you sign." }, { type: "bar", title: "Typical closing costs", rows: [{ label: "Lawyer", value: 1500 }, { label: "Inspection", value: 500 }, { label: "Moving", value: 1200 }], money: true }, { type: "note", text: "Figures are illustrative; your lawyer and lender confirm yours." }] }] });
       } else if (/comparative market analysis \(CMA\)/.test(sys)) {
@@ -179,10 +228,29 @@ if (process.env.AG_LOCAL_MOCK !== "0") {
       const tap = typeof last.content === "string" && /tapped Reply on the inbox email with id (\S+) from ([^<]*)<([^>]+)>, subject "([^"]*)"/.exec(last.content);
       if (tap) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_local", name: "draft_message", input: { channel: "email", to: tap[3], subject: "Re: " + tap[4], body: "Hi " + tap[2].trim().split(" ")[0] + ",\n\nThanks for your note. Saturday afternoon works; I'll confirm a time shortly.\n\nJordan", reply_to_mail_id: tap[1] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
       const userLine = typeof last.content === "string" ? (last.content.split("\n").filter((l) => l.trim() && !/^\(App note/.test(l)).pop() || "") : ""; /* the agent's own words, without app notes (routed turns append one) */
+      /* deals (Phase 1, 2026-11-20): "new deal: {json save_deal input}", "prefill aps|bra|listing for <address>" or "(deal N)", "deals" / "deals for <client>" */
+      const dl = /^new deal: (.+)$/i.exec(userLine);
+      if (dl && !Array.isArray(last.content)) { let inp = {}; try { inp = JSON.parse(dl[1]); } catch (e) { inp = { property_address: dl[1] }; } return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_deal", name: "save_deal", input: inp }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } }); }
+      const pf = /^prefill (aps|bra|listing|other) for (.+?)(?: \(deal (\d+)\))?$/i.exec(userLine);
+      if (pf && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_pf", name: "prefill_form", input: Object.assign({ form_type: pf[1].toLowerCase() }, pf[3] ? { deal_id: +pf[3] } : { property_address: pf[2] }) }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      const fd = /^deals(?: for (.+))?$/i.exec(userLine);
+      if (fd && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_fd", name: "find_deals", input: fd[1] ? { client_name: fd[1] } : {} }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      if (Array.isArray(last.content) && /tu_(deal|pf|fd)"/.test(JSON.stringify(last.content))) { const res = JSON.parse(last.content[0].content); return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: res.error ? "Couldn't: " + res.error : res.form_id ? "The deal sheet is ready; " + res.missing.length + " items still missing." : "Done; the deal is on the card." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } }); }
       const dc = /^(document|slides|letter): (.+?)(?: for ([^:]+))?(?:: (.+))?$/i.exec(userLine);
       if (dc && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_dc", name: "create_document", input: { title: dc[2], kind: dc[1] === "slides" ? "presentation" : dc[1] === "letter" ? "letter" : "report", format: dc[1] === "slides" ? "pptx" : "pdf", brief: dc[4] || dc[2], client_name: dc[3] || "" } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
       const cm = /^cma for (.+?) in ([a-z ]+?)(?:, (\d) beds)?$/i.exec(userLine);
       if (cm && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_cma", name: "cma_report", input: Object.assign({ address: cm[1], area: cm[2] }, cm[3] ? { beds: +cm[3] } : {}) }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      const lk = /^email the link to document (\d+) to (\S+)$/i.exec(userLine); /* accuracy B6: a model that pastes the app link instead of attaching */
+      if (lk && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_lk", name: "draft_message", input: { channel: "email", to: lk[2], subject: "Your CMA", body: "Hi,\n\nHere is your CMA: https://app.nrgtech.ca/api/documents/" + lk[1] + "/file?dl=1\n\nJordan" } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      const ab = /^draft an email to (\S+) about (.+)$/i.exec(userLine); /* accuracy B6: no attach ids, the draft names the document's address */
+      if (ab && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_ab", name: "draft_message", input: { channel: "email", to: ab[1], subject: "About " + ab[2], body: "Hi,\n\nHere is the CMA for " + ab[2] + ".\n\nJordan" } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      const mkt = /^market (?:stats )?today(?: in ([a-z ]+))?$/i.exec(userLine); /* market summary (2026-11-29) */
+      if (mkt && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_mkt", name: "market_summary", input: mkt[1] ? { area: mkt[1] } : {} }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      const arc = /^(archive|restore|delete) client (.+?)( permanently)?$/i.exec(userLine); /* client archive (2026-11-29) */
+      if (arc && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_arc", name: "archive_client", input: { name: arc[2], action: arc[1].toLowerCase() } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
+      if (Array.isArray(last.content) && /tu_(mkt|arc)"/.test(JSON.stringify(last.content))) { const res = JSON.parse(last.content[0].content); return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: res.error ? "Couldn't: " + res.error : res.window ? "Here's " + res.area + " for the " + res.window.label + "." : "Done." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } }); }
+      const cnt = /^(sold|pending|new) today(?: in ([a-z ]+))?$/i.exec(userLine); /* accuracy B2 */
+      if (cnt && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_cnt", name: "search_listings", input: Object.assign({ status: cnt[1].toLowerCase() === "new" ? "active" : cnt[1].toLowerCase(), days: 1 }, cnt[2] ? { area: cnt[2] } : {}) }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
       const em = /^email the document "(.+)" \(id (\d+)\) to (.+)$/i.exec(userLine);
       if (em && !Array.isArray(last.content)) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "tool_use", id: "tu_em", name: "draft_message", input: { channel: "email", to: "client@example.com", subject: em[1], body: "Hi " + em[3] + ",\n\nAttached is the " + em[1] + " we talked about.\n\nJordan", attach_document_ids: [+em[2]] } }], stop_reason: "tool_use", usage: { input_tokens: 10, output_tokens: 10 } });
       if (Array.isArray(last.content) && /document_id|"documents"/.test(JSON.stringify(last.content))) return jsonRes({ id: "msg_local", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: "Done; it's on the card." }], stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 10 } });
@@ -227,11 +295,13 @@ const LOCAL_FILES = {
 const env = { DB: process.env.NO_LOCAL_DB ? undefined : LOCAL_DB, FILES: LOCAL_FILES, VAPID_PUBLIC_KEY: LOCAL_VAPID.pub, VAPID_PRIVATE_KEY: LOCAL_VAPID.priv, MS_CLIENT_ID: "local-client-id", MS_CLIENT_SECRET: "local-client-secret", GOOGLE_OAUTH_CLIENT_ID: "local-google-id", GOOGLE_OAUTH_CLIENT_SECRET: "local-google-secret", TWILIO_ACCOUNT_SID: "ACLOCAL000", TWILIO_AUTH_TOKEN: "local-twilio-token", GOOGLE_MAPS_API_KEY: "local-maps-key", STRIPE_SECRET_KEY: LOCAL_STRIPE, CALENDLY_EVENT_URL: "https://calendly.com/ottawaidealhomes/nrgtech-demo-call", ANTHROPIC_API_KEY: "local-render-only", AG_TOKEN_KEY: "local-dev-only-not-a-real-key" };
 http.createServer(async (req, res) => {
   try {
+    if (req.url === "/__local/chatbody") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(globalThis.__lastChatBody || null)); return; } /* market eval: last chat request as the Worker built it */
+    if (req.url === "/__local/writer") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(globalThis.__lastWriterInput || null)); return; } /* accuracy harness: last document-writer input */
     if (req.url === "/__local/sent") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(globalThis.__localSent || [])); return; } /* test harness: what the mocked Graph/Twilio received */
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
-    const r = await (await app()).fetch(new Request("https://" + HOST + req.url, { method: req.method, headers: Object.assign({}, req.headers, req.headers.origin && /^http:\/\/(localhost|127\.0\.0\.1)/.test(req.headers.origin) ? { origin: "https://" + HOST } : {}), body: req.method === "GET" || req.method === "HEAD" ? undefined : body }), env, { waitUntil() {} });
+    const r = await (await app()).fetch(new Request("https://" + HOST + req.url, { method: req.method, headers: Object.assign({}, req.headers, req.headers.origin && /^http:\/\/(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:|$)/.test(req.headers.origin) /* *.localhost: a separate cookie jar per tester (2026-11-24) */ ? { origin: "https://" + HOST } : {}), body: req.method === "GET" || req.method === "HEAD" ? undefined : body }), env, { waitUntil() {} });
     const h = {};
     r.headers.forEach((v, k) => { h[k] = k === "location" ? v.replace("https://" + HOST, "") : (k === "set-cookie" ? v.replace("; Secure", "") : v); });
     res.writeHead(r.status, h);

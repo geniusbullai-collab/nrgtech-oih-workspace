@@ -1,0 +1,20 @@
+live_app.js parses, 130424 chars
+live_sw.js parses, 2168 chars
+JSON.stringify(c) in app.js: 0
+fallback: return c && c.doc ? docCard(c.doc, c.stats) : c && (c.title || c.url) ? h("div", { class: "card" }, [h("span", { class: "k" }, String(c.title || "Card")), c.url ? h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open")]) : null]) : h("div", { class: "card" }, [h("div", { class: "sub" }, "This card needs the newest app version. Close the app and open it again.")]); /* B4b (2026-11-24): never raw JSON */
+  }
+
+  /* ---------- inbox + calendar rows (Outlook) ---------- */
+  function eventRow(e) {
+    return h("div", { class: "item" }, [h("span", { class: "due" + (e.all_day ? "" : " hot") }, e.all_day ? "
+"Close the app and open it again" true
+"newest app version" true
+"Sold conditional" false
+"Attached: " true
+inline scripts on / : 0 bad: 0
+HTTP/2 200 
+cache-control: no-cache
+HTTP/2 200 
+cache-control: no-cache
+HTTP/2 200 
+cache-control: no-store

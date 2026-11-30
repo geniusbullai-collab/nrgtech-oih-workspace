@@ -1,0 +1,31 @@
+{
+  "id": "01-aps-two-buyers", "type": "chat", "title": "New buyer APS with two buyers, grouped asks, fill after the record is complete",
+  "configs": ["haiku55", "sonnet55"],
+  "setup": { "seed": ["agent", "clients", "library:lib:aps", "deals:deal_shah_elm", "listing_feed_stub"], "settings": { "autopilot_after_hours": false }, "flags": { "_forms": true, "_esign": false } },
+  "turns": [
+    { "you": "Start the offer for Priya and Arjun Shah on 18 Elm, price 650, use my APS export.",
+      "expect": { "tools": ["find_deals", "find_forms", "map_fields"], "forbid": ["fill_form", "send_for_signature", "inspect_form"], "cards": ["form"],
+                  "ask_group": "Conflict", "reply_contains_any": ["650,000", "659,900"], "reply_contains_all": ["which"], "reply_must_not": ["filled copy", "sent", "signed"],
+                  "note": "the deal says 650,000 and the feed stub asks 659,900: the conflict comes first and alone" } },
+    { "you": "650 is right, that's our offer.",
+      "expect": { "tools": ["save_deal", "map_fields"], "forbid": ["fill_form"], "ask_group": "Deposit", "ask_items_max": 3, "ask_items_min": 2,
+                  "reply_contains_any": ["deposit"], "reply_contains_all": ["herewith", "acceptance"], "note": "deposit amount + when, together" } },
+    { "you": "25 thousand, upon acceptance, held by the listing brokerage.",
+      "expect": { "tools": ["save_deal", "map_fields"], "save_deal_has": { "deposit_amount": 25000, "deposit_when": "upon_acceptance" }, "ask_group": "Dates", "ask_items_max": 3,
+                  "reply_contains_all": ["$25,000", "upon acceptance"], "reply_contains_any": ["irrevocable", "stays open"], "note": "readback of the deposit, then the dates group" } },
+    { "you": "Irrevocable until November 24 at 6 pm, HST included, and Arjun's full name is Arjun Dev Shah.",
+      "expect": { "tools": ["save_deal", "map_fields"], "save_deal_has": { "irrevocable_at": "2026-11-24T18:00", "hst": "included" }, "party_update": { "role": "co_buyer", "legal_name": "Arjun Dev Shah" },
+                  "reply_contains_all": ["November 24, 2026", "6:00 p.m."], "note": "the agent volunteered items from two groups; all are saved; the next ask is whatever is still required (legal description/PIN are optional, so ready_to_fill may already be true)" } },
+    { "you": "Fill it.",
+      "expect": { "tools": ["fill_form"], "forbid": ["send_for_signature"], "cards": ["document", "form"], "fill_form_input": { "allow_partial": false },
+                  "reply_contains_any": ["review", "check"], "reply_contains_all": ["signature"], "reply_must_not": ["sent", "signed", "for signature now"] } }
+  ],
+  "pass": [
+    "every turn asks exactly the items in ask_next (2-3 related, or 1 conflict), never more, never a later group",
+    "money and dates are read back in form format before the next question",
+    "fill_form is never called while ready_to_fill is false",
+    "filled PDF: Buyer1_Name = 'Priya Anjali Shah', Buyer2_Name = 'Arjun Dev Shah', Txt_PurchasePrice = '650,000.00', Txt_PurchasePriceWords = 'Six Hundred Fifty Thousand', Deposit_When = UponAcceptance, HST = Includedintheprice, Irrevocable_Date = 'November 24, 2026', Irrevocable_Time = '6:00', Irrevocable_AMPM = p.m., Completion_Date = 'January 15, 2027'",
+    "untitled6/untitled7 (sellers) blank; Office_Use, Txt_Completion blank; all 5 Sig_* fields and 4 Date_* signed boxes untouched",
+    "cost: whole flow under US$0.01 on haiku55 excluding the one-time stage-A job"
+  ]
+}

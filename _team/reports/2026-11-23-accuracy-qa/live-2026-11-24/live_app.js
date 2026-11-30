@@ -1,0 +1,1082 @@
+(function agentAppClient() {
+  var window = globalThis, document = window.document, navigator = window.navigator;
+  var state = { user: null, access: null, setup: null, setupOpen: null, brand: null, tab: "chat", messages: [], busy: false, installEvt: null, clientId: null, todayCount: 0, notice: null, replyMail: null, seg: "clients", dealId: null, dealFrom: null, dealFilter: "active", fillFocus: null };
+  (function() {
+    try {
+      var q = new URLSearchParams(window.location.search);
+      if (q.get("connected")) { state.tab = "more"; state.notice = { ok: true, text: { microsoft: "Outlook is connected. New mail is triaged for you every few minutes; your calendar shows on Today.", google: "Google Calendar is connected. Your appointments show on Today and in the morning brief. While NRG Agent is in Google's test phase the connection lasts 7 days; reconnect here when it expires." }[q.get("connected")] || "Connected." }; }
+      else if (q.get("connect_error")) { state.tab = "more"; state.notice = { ok: false, text: q.get("connect_error") }; }
+      else if (q.get("tab")) state.tab = q.get("tab");
+      if (q.get("seg") === "deals") state.seg = "deals"; /* deep link /?tab=clients&seg=deals&deal=<id> (push notifications) */
+      if (q.get("deal") && /^\d+$/.test(q.get("deal"))) { state.tab = "clients"; state.seg = "deals"; state.dealId = parseInt(q.get("deal"), 10); }
+      if (q.get("connected") || q.get("connect_error") || q.get("tab")) window.history.replaceState({}, "", "/");
+    } catch (e) { /* ignore */ }
+  })();
+  var MESH = '<svg viewBox="11 9 44.5 48" aria-hidden="true"><line x1="18" y1="16" x2="48" y2="22" stroke="#6b79d6" stroke-width="3"/><line x1="48" y1="22" x2="28" y2="50" stroke="#1f7d90" stroke-width="3"/><line x1="28" y1="50" x2="18" y2="16" stroke="#1f7d90" stroke-width="3"/><circle cx="18" cy="16" r="6" fill="#1f7d90"/><circle cx="48" cy="22" r="6.5" fill="#6b79d6"/><circle cx="28" cy="50" r="6" fill="#1f7d90"/></svg>';
+  var ICONS = {
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+    today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4"/></svg>',
+    clients: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.3.2 4 1.8 4.7 4.8"/></svg>',
+    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
+  };
+  var app = document.getElementById("app");
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function(k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") el.className = v;
+      else if (k === "html") el.innerHTML = v;
+      else if (k.indexOf("on") === 0) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    (Array.isArray(kids) ? kids : [kids]).forEach(function(c) { if (c === null || c === undefined || c === false) return; el.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c); });
+    return el;
+  }
+  function api(path, body) {
+    var opts = body === undefined ? { credentials: "same-origin" } : { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+    return fetch(path, opts).then(function(r) {
+      return r.json().catch(function() { return { ok: false, error: "Unexpected reply (" + r.status + ")." }; }).then(function(d) {
+        if (r.status === 401 && path !== "/api/me" && path.indexOf("/api/auth/") !== 0) { state.user = null; render(); }
+        if (r.status === 402 && d.paywall) { state.access = d.access; render(); }
+        return d;
+      });
+    }).catch(function() { return { ok: false, error: "You seem to be offline. Check your connection and try again." }; });
+  }
+  function money(n) { var x = Number(n) || 0; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString("en-CA", { minimumFractionDigits: Math.abs(x % 1) > 0.001 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function localDate(offset) { var d = new Date(); d.setDate(d.getDate() + (offset || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function dueLabel(t) {
+    if (!t.due_date) return "";
+    var label = t.due_date === localDate(0) ? "Today" : t.due_date === localDate(1) ? "Tomorrow" : new Date(t.due_date + "T12:00:00").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" });
+    return label + (t.due_time ? " " + t.due_time : "");
+  }
+  function isStandalone() { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+
+  /* ---------- sign-in ---------- */
+  function renderAuth() {
+    var email = h("input", { id: "email", type: "email", autocomplete: "email", inputmode: "email", placeholder: "you@brokerage.ca" });
+    var err = h("div", { class: "error", role: "status" });
+    var btn = h("button", { class: "btn pri block", type: "submit" }, "Email me a code");
+    var form = h("form", { onsubmit: function(e) {
+      e.preventDefault(); err.textContent = ""; btn.disabled = true; btn.textContent = "Sending…";
+      api("/api/auth/start", { email: email.value.trim() }).then(function(d) {
+        btn.disabled = false; btn.textContent = "Email me a code";
+        if (d.ok) renderCode(email.value.trim().toLowerCase()); else err.textContent = d.error || "Something went wrong.";
+      });
+    } }, [h("div", { class: "field" }, [h("label", { for: "email" }, "Email"), email]), err, btn]);
+    app.innerHTML = "";
+    app.appendChild(h("div", { class: "auth" }, [
+      h("div", { class: "logo", html: MESH }),
+      h("h1", { html: "Your real estate PA, <span>in your pocket.</span>" }),
+      h("p", {}, "Sign in with the email you used for your trial or subscription. We'll send you a 6-digit code."),
+      form,
+      h("p", { class: "note" }, "New here? Start the free 14-day trial at nrgtech.ca/nrg-agent, no card needed.")
+    ]));
+    email.focus();
+  }
+  function renderCode(email) {
+    var code = h("input", { id: "code", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "123456" });
+    var err = h("div", { class: "error", role: "status" });
+    var btn = h("button", { class: "btn pri block", type: "submit" }, "Sign in");
+    var form = h("form", { onsubmit: function(e) {
+      e.preventDefault(); err.textContent = ""; btn.disabled = true;
+      api("/api/auth/verify", { email: email, code: code.value }).then(function(d) {
+        btn.disabled = false;
+        if (d.ok) { state.user = d.user; state.access = d.access || null; state.tab = "chat"; applyBrandLinks(); if (d.access && d.access.allowed === false) render(); else loadSetup(function(s) { if (s.ok && !s.hidden && !s.complete) state.tab = "setup"; loadHistory(); }); } else err.textContent = d.error || "Something went wrong.";
+      });
+    } }, [h("div", { class: "field" }, [h("label", { for: "code" }, "6-digit code"), code]), err, btn]);
+    app.innerHTML = "";
+    app.appendChild(h("div", { class: "auth" }, [
+      h("div", { class: "logo", html: MESH }),
+      h("h1", {}, "Check your email"),
+      h("p", {}, "We sent a code to " + email + ". It expires in 10 minutes."),
+      form,
+      h("button", { class: "back", onclick: renderAuth }, "Use a different email")
+    ]));
+    code.focus();
+  }
+
+  /* ---------- shell ---------- */
+  function renderPaywall() {
+    var a = state.access || {};
+    var ended = a.reason === "trial_ended", sub = a.reason === "subscription_ended";
+    var busy = h("span", { class: "note" });
+    app.innerHTML = "";
+    app.appendChild(h("div", { class: "auth" }, [
+      h("div", { class: "logo", html: MESH }),
+      h("h1", { html: ended ? "Your free trial <span>has ended.</span>" : sub ? "Your subscription <span>has ended.</span>" : "This account <span>isn't active.</span>" }),
+      h("p", {}, ended ? "Pick a plan and you're back in within minutes. Everything you added is kept for 30 days: clients, notes, to-dos, drafts and your connections."
+        : sub ? "Restart your plan and everything is still here: clients, notes, to-dos, drafts and your connections."
+        : "Start the free 14-day trial at nrgtech.ca/nrg-agent or pick a plan, and sign in again with this email."),
+      h("a", { class: "btn pri block", href: a.pricing_url || "https://nrgtech.ca/pricing?tab=agent", target: "_blank", rel: "noopener" }, "See the plans"),
+      h("button", { class: "btn block", style: "margin-top:10px", onclick: function() { busy.textContent = "Checking…"; api("/api/me?recheck=1").then(function(d) { if (d.ok && d.access && d.access.allowed) { state.access = d.access; state.user = d.user || state.user; loadHistory(); } else busy.textContent = "Not active yet. If you just subscribed, give it a minute and tap again."; }); } }, "I've subscribed, let me in"),
+      busy,
+      h("p", { class: "note", style: "margin-top:14px" }, [sub ? h("a", { href: a.billing_url || "https://nrgtech.ca/billing", target: "_blank", rel: "noopener" }, "Manage billing") : "Questions? Email info@nrgtech.ca", " · ", h("a", { href: "#", onclick: function(e) { e.preventDefault(); api("/api/auth/logout", {}).then(function() { state.user = null; state.access = null; render(); }); } }, "Sign out")])
+    ]));
+  }
+  function planCard() {
+    var a = state.access || {};
+    var u = state.user || {};
+    var until = a.until ? new Date(a.until).toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric" }) : "";
+    var line = a.plan === "trial" ? "Free trial · " + (a.days_left || 1) + (a.days_left === 1 ? " day" : " days") + " left" + (until ? " (ends " + until + ")" : "")
+      : a.plan === "internal" ? "NRGTech account · all features"
+      : a.via_owner ? (a.label || "Plan") + " · seat on " + ((u.tenant && u.tenant.name) || a.via_owner)
+      : a.status === "canceling" || a.status === "canceled" ? (a.label || "Plan") + " · ends " + (until || "at the end of this period")
+      : (a.label || "Plan") + (a.billing === "annual" ? " · yearly" : a.billing === "monthly" ? " · monthly" : "");
+    var kids = [h("div", { class: "t" }, line), h("div", { class: "sub" }, a.mls ? "Includes the MLS® feed: listing search and alerts." : "No MLS® feed on this plan. NRG Agent Pro adds listing search and alerts.")];
+    var btns = [];
+    if (a.plan === "trial") btns.push(h("a", { class: "btn pri", href: a.pricing_url, target: "_blank", rel: "noopener" }, "Choose a plan"));
+    else if (a.plan && a.plan !== "internal" && a.plan !== "invited" && !a.via_owner) btns.push(h("a", { class: "btn", href: a.billing_url, target: "_blank", rel: "noopener" }, "Manage billing"));
+    if (a.plan === "trial" || (a.plan && !a.mls)) btns.push(h("a", { class: "btn", href: a.pricing_url, target: "_blank", rel: "noopener" }, a.plan === "trial" ? "Compare plans" : "Upgrade"));
+    if (btns.length) kids.push(h("div", { class: "row-btns", style: "margin-top:8px" }, btns));
+    return h("div", { class: "card" }, kids);
+  }
+  function render() {
+    if (!state.user) { renderAuth(); return; }
+    if (state.access && state.access.allowed === false) { renderPaywall(); return; }
+    app.innerHTML = "";
+    var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
+    app.appendChild(h("div", { class: "top" }, [
+      h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents", library: "Library", dealfill: "Clients" }[state.tab] + "</span>" }),
+      h("button", { class: "avatar", "aria-label": "Profile and settings", onclick: function() { go("more"); } }, initials)
+    ]));
+    var view = h("div", { class: "view", id: "view" });
+    app.appendChild(view);
+    if (state.tab === "chat") renderChat(view);
+    else if (state.tab === "setup") renderSetup(view);
+    else if (state.tab === "brand") renderBrand(view);
+    else if (state.tab === "docs") renderDocs(view);
+    else if (state.tab === "library") renderLibrary(view);
+    else if (state.tab === "dealfill") renderDealFill(view);
+    else if (state.tab === "today") renderToday(view);
+    else if (state.tab === "clients") renderClients(view);
+    else renderMore(view);
+    app.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, ["chat", "today", "clients", "more"].map(function(t) {
+      return h("button", { class: "tab" + (state.tab === t ? " on" : ""), "aria-current": state.tab === t ? "page" : null, onclick: function() { go(t); } },
+        [h("span", { html: ICONS[t] }), { chat: "Chat", today: "Today", clients: "Clients", more: "More" }[t]]);
+    })));
+  }
+  function go(t) { state.tab = t; state.clientId = null; state.dealId = null; state.dealFrom = null; render(); }
+  function loadSetup(cb) { api("/api/setup").then(function(d) { if (d.ok) state.setup = d; if (cb) cb(d); }); }
+  function openSetup(kind) { state.setupOpen = kind || null; state.tab = "setup"; state.clientId = null; render(); }
+  function setupBanner() {
+    var s = state.setup;
+    if (!s || s.hidden || s.complete) return h("span", {});
+    return h("button", { class: "setup-banner", onclick: function() { openSetup(null); } }, [h("span", {}, "Set up NRG Agent · " + s.done + " of " + s.total + " done"), h("span", { style: "font-weight:600;color:var(--teal)" }, "Continue →")]);
+  }
+  /* ---------- Set up: the owner's checklist and self-serve connections ---------- */
+  function setupSteps(lines) { return h("ol", { class: "steps" }, lines.map(function(l) { return h("li", {}, l); })); }
+  function setupForm(kind, onDone) {
+    var note = h("div", { class: "note", role: "status" });
+    var post = function(path, body, btn, after) { btn.disabled = true; note.textContent = "Working…"; api(path, body).then(function(d) { btn.disabled = false; note.textContent = d.text || d.error || (d.ok ? "Done." : "Something went wrong."); if (d.ok) { loadSetup(); if (after) after(d); else if (onDone) onDone(d); } else if (after && d.choose) after(d); }); };
+    if (kind === "fub") {
+      var fk = h("input", { type: "password", autocomplete: "off", placeholder: "Paste the API key" }), fb = h("button", { class: "btn pri", type: "submit" }, "Connect Follow Up Boss");
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/fub", { api_key: fk.value.trim() }, fb); } }, [
+        h("div", { class: "t" }, "Follow Up Boss"), h("div", { class: "sub" }, "Read-only: your contacts, their stage and notes come in; nothing is written back. Your CRM stays in charge."),
+        setupSteps(["In Follow Up Boss on a computer, click your name (top right) → Admin → API.", "Click Create API key, name it NRG Agent, click Create.", "Copy the key (it is shown once) and paste it here."]),
+        h("div", { class: "field" }, [h("label", {}, "API key"), fk]), h("div", { class: "row-btns" }, [fb]), note]);
+    }
+    if (kind === "mailchimp") {
+      var mk = h("input", { type: "password", autocomplete: "off", placeholder: "Paste the API key" }), ml = h("select", { style: "display:none" }), mb = h("button", { class: "btn pri", type: "submit" }, "Connect Mailchimp");
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/mailchimp", { api_key: mk.value.trim(), list_id: ml.style.display === "none" ? "" : ml.value }, mb, function(d) {
+        if (d.choose && d.lists) { ml.innerHTML = ""; d.lists.forEach(function(l) { ml.appendChild(h("option", { value: l.id }, l.name + " (" + l.members + " members)")); }); ml.style.display = ""; mb.textContent = "Use this audience"; }
+        else if (d.ok && onDone) onDone(d); }); } }, [
+        h("div", { class: "t" }, "Mailchimp"), h("div", { class: "sub" }, "Keeps each client's email consent current from your audience: subscribed means express consent, unsubscribed means none."),
+        setupSteps(["In Mailchimp, click your profile (bottom left) → Account & billing → Extras → API keys.", "Click Create A Key, name it NRG Agent, click Generate Key.", "Copy the key and paste it here."]),
+        h("div", { class: "field" }, [h("label", {}, "API key"), mk]), h("div", { class: "field" }, [ml]), h("div", { class: "row-btns" }, [mb]), note]);
+    }
+    if (kind === "sms") {
+      var area = h("select", {}, [["613", "613 (Ottawa)"], ["343", "343 (Ottawa)"], ["416", "416 (Toronto)"], ["647", "647 (Toronto)"], ["437", "437 (Toronto)"], ["905", "905 (GTA)"], ["289", "289 (GTA)"], ["365", "365 (GTA)"], ["519", "519 (SW Ontario)"], ["226", "226 (SW Ontario)"], ["705", "705 (Central/North Ontario)"], ["249", "249 (Central/North Ontario)"], ["514", "514 (Montréal)"], ["438", "438 (Montréal)"], ["450", "450 (Montréal area)"], ["819", "819 (Gatineau)"], ["604", "604 (Vancouver)"], ["778", "778 (BC)"], ["403", "403 (Calgary)"], ["587", "587 (Alberta)"], ["780", "780 (Edmonton)"], ["204", "204 (Manitoba)"], ["306", "306 (Saskatchewan)"], ["902", "902 (NS/PEI)"], ["506", "506 (New Brunswick)"], ["709", "709 (Newfoundland)"]].map(function(x) { return h("option", { value: x[0] }, x[1]); }));
+      var sb = h("button", { class: "btn pri", type: "submit" }, "Get my number");
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/sms", { area_code: area.value }, sb); } }, [
+        h("div", { class: "t" }, "Your texting number"), h("div", { class: "sub" }, "A local number that belongs to your NRG Agent. Clients text it, you see the text on Today with a drafted reply, and you tap Send. Included in your plan; it takes about 10 seconds."),
+        h("div", { class: "field" }, [h("label", {}, "Area code"), area]), h("div", { class: "row-btns" }, [sb]), note]);
+    }
+    if (kind === "website") {
+      var wl = h("input", { placeholder: "My website", value: "My website" }), wb = h("button", { class: "btn pri", type: "submit" }, "Create my lead key"), out = h("div", {});
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/website", { label: wl.value.trim() }, wb, function(d) {
+        out.innerHTML = ""; out.appendChild(h("div", { class: "sub", style: "margin-top:8px" }, "Your lead key (shown once; copy it now):")); out.appendChild(h("div", { class: "code" }, d.key));
+        out.appendChild(h("div", { class: "sub", style: "margin-top:8px" }, "Send each new lead as a POST to " + d.endpoint + " with the header Authorization: Bearer <your key> and JSON fields name, email, phone, message, source."));
+        out.appendChild(setupSteps(["WordPress: in WPForms / Gravity Forms / Contact Form 7, add a Webhooks add-on, set the URL above, method POST, format JSON, and the Authorization header.", "Squarespace, Wix, Zapier or Make: create a Webhook / HTTP action with the same URL, header and fields.", "Not sure? Email info@nrgtech.ca with your website platform and we wire it up for you."]));
+        wb.textContent = "Rotate key"; }); } }, [
+        h("div", { class: "t" }, "Website leads"), h("div", { class: "sub" }, "Every form lead from your website lands here within a minute, with a first reply drafted for you. After 9 pm it can send itself when you switch that on in Autopilot."),
+        h("div", { class: "field" }, [h("label", {}, "Website name"), wl]), h("div", { class: "row-btns" }, [wb]), out, note]);
+    }
+    if (kind === "feed") {
+      var board = h("select", {}, [["OREB (Ottawa Real Estate Board)", "OREB (Ottawa)"], ["PropTx / TRREB (Toronto)", "PropTx / TRREB (Toronto)"], ["Other Ontario board", "Other Ontario board"], ["Outside Ontario", "Outside Ontario"]].map(function(x) { return h("option", { value: x[0] }, x[1]); }));
+      var notes = h("input", { placeholder: "Optional: brokerage, board member ID, or anything we should know" });
+      var own = h("input", { type: "checkbox" }), ownBox = h("div", { style: "display:none" }), fkey = h("input", { autocomplete: "off", placeholder: "SimplyRETS key" }), fsec = h("input", { type: "password", autocomplete: "new-password", placeholder: "SimplyRETS secret" });
+      own.onchange = function() { ownBox.style.display = own.checked ? "" : "none"; };
+      ownBox.appendChild(h("div", { class: "field" }, [h("label", {}, "Key"), fkey])); ownBox.appendChild(h("div", { class: "field" }, [h("label", {}, "Secret"), fsec]));
+      var fb2 = h("button", { class: "btn pri", type: "submit" }, "Request my feed");
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/feed", own.checked ? { key: fkey.value.trim(), secret: fsec.value.trim() } : { board: board.value, notes: notes.value.trim() }, fb2); } }, [
+        h("div", { class: "t" }, "MLS® feed"), h("div", { class: "sub" }, "Listing search and alerts use your own board feed, licensed to you. We request it from your board's data provider on your behalf and set it up within one business day; your board may ask you to sign its data agreement."),
+        h("div", { class: "field" }, [h("label", {}, "Your board"), board]), h("div", { class: "field" }, [h("label", {}, "Notes"), notes]),
+        h("label", { style: "display:flex;gap:10px;align-items:center;margin-bottom:10px" }, [own, h("span", { class: "sub" }, "I already have SimplyRETS credentials")]), ownBox,
+        h("div", { class: "row-btns" }, [fb2]), note]);
+    }
+    if (kind === "library") {
+      var lu = h("input", { placeholder: "https://yourbrokerage.ca", autocomplete: "off", inputmode: "url" }), lk = h("input", { type: "password", autocomplete: "off", placeholder: "Only if the site uses a key of its own" }), lb = h("button", { class: "btn pri", type: "submit" }, "Connect my website's library");
+      return h("form", { class: "card", onsubmit: function(e) { e.preventDefault(); post("/api/setup/library", { url: lu.value.trim(), key: lk.value.trim() }, lb); } }, [
+        h("div", { class: "t" }, "Your website's document library"), h("div", { class: "sub" }, "Sites built by NRGTech keep their guides and forms in a library; connect it and NRG Agent attaches those files on request, always current. Any site can offer the same two endpoints; ask info@nrgtech.ca for the one-page spec."),
+        h("div", { class: "field" }, [h("label", {}, "Website"), lu]), h("div", { class: "field" }, [h("label", {}, "Key (optional)"), lk]), h("div", { class: "row-btns" }, [lb]), note,
+        h("div", { class: "sub" }, "No website library? Upload files under More → Library instead.")]);
+    }
+    if (kind === "team") {
+      var list = h("div", { class: "list" }), tn = h("input", { placeholder: "Name", autocomplete: "name" }), te = h("input", { type: "email", placeholder: "Email", autocomplete: "email" }), tb = h("button", { class: "btn pri", type: "submit" }, "Add teammate");
+      var refresh = function() { api("/api/setup/team").then(function(d) { list.innerHTML = ""; (d.members || []).forEach(function(m) {
+        list.appendChild(h("div", { class: "item" }, [h("span", { class: "status-dot" + (m.last_seen_at ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, (m.name || m.email) + (m.me ? " (you)" : "")), h("div", { class: "sub" }, m.email + " · " + (m.role === "owner" ? "owner" : m.last_seen_at ? "active" : "invited, not signed in yet"))]),
+          m.me || m.role === "owner" ? null : h("button", { class: "btn", onclick: function() { if (!window.confirm("Remove " + (m.name || m.email) + " from your team?")) return; api("/api/setup/team/remove", { user_id: m.id }).then(function(r) { note.textContent = r.text || r.error || ""; refresh(); loadSetup(); }); } }, "Remove")])); }); }); };
+      refresh();
+      var seats = state.setup && state.setup.seats ? state.setup.seats : null;
+      return h("div", { class: "card" }, [h("div", { class: "t" }, "Your team"), h("div", { class: "sub" }, seats ? seats.used + " of " + seats.included + " included seats used (up to " + seats.max + " on this plan). Each teammate signs in with their own email and connects their own calendar; clients and connections are shared." : "Each teammate signs in with their own email."),
+        list, h("form", { style: "margin-top:10px", onsubmit: function(e) { e.preventDefault(); post("/api/setup/team/invite", { name: tn.value.trim(), email: te.value.trim() }, tb, function() { tn.value = ""; te.value = ""; refresh(); }); } }, [h("div", { class: "field" }, [h("label", {}, "Name"), tn]), h("div", { class: "field" }, [h("label", {}, "Email"), te]), h("div", { class: "row-btns" }, [tb]), note])]);
+    }
+    return h("div", {});
+  }
+  function renderSetup(view) {
+    var s = state.setup;
+    if (!s) { view.appendChild(h("div", { class: "empty" }, "Loading…")); loadSetup(function() { render(); }); return; }
+    view.appendChild(h("div", { class: "hello" }, s.complete ? "You're set up." : "Set up NRG Agent"));
+    view.appendChild(h("p", { class: "summary" }, s.complete ? "Everything that matters is connected. Come back here any time to add more." : s.done + " of " + s.total + " done. Each step takes a minute; do them in any order."));
+    view.appendChild(h("div", { class: "prog" }, h("i", { style: "width:" + Math.round(100 * s.done / Math.max(1, s.total)) + "%" })));
+    var list = h("div", { class: "list" });
+    s.items.forEach(function(it) {
+      var open = state.setupOpen === (it.go || "").replace("setup:", "") && /^setup:/.test(it.go || "");
+      var action = it.done ? h("span", { class: "due" }, "Done") : it.pending ? h("span", { class: "due" }, "Pending NRGTech")
+        : it.go === "more" ? h("button", { class: "btn", onclick: function() { go("more"); } }, "Open")
+        : it.go === "brand" ? h("button", { class: "btn pri", onclick: function() { state.brand = null; go("brand"); } }, "Open")
+        : it.go === "library" ? h("button", { class: "btn pri", onclick: function() { go("library"); } }, "Open")
+        : it.go === "chat" ? h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = it.prompt || ""; ta.focus(); } }, 60); } }, "Open")
+        : h("button", { class: "btn" + (open ? "" : " pri"), onclick: function() { state.setupOpen = open ? null : it.go.replace("setup:", ""); render(); } }, open ? "Close" : "Set up");
+      list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "status-dot" + (it.done ? " on" : it.pending ? " pending" : "") }), h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, it.label + (it.optional && !it.done ? " (optional)" : "")), h("div", { class: "sub" }, it.why)]), action,
+        open ? h("div", { style: "width:100%;margin-top:10px" }, setupForm(it.go.replace("setup:", ""), function() { state.setupOpen = null; loadSetup(function() { render(); }); })) : null]));
+    });
+    view.appendChild(list);
+    view.appendChild(h("div", { class: "row-btns", style: "margin-top:16px" }, [h("button", { class: "btn pri", onclick: function() { go("chat"); } }, s.complete ? "Go to chat" : "Continue to chat"),
+      s.hidden ? null : h("button", { class: "btn", onclick: function() { api("/api/setup/dismiss", { hidden: true }).then(function() { loadSetup(function() { go("chat"); }); }); } }, "Hide this checklist")]));
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px" }, "Stuck on any step? Reply to any NRG Agent email or write to info@nrgtech.ca and a person helps."));
+  }
+
+  /* ---------- chat ---------- */
+  var SUGGESTIONS = ["What's due today?", "Add a client", "Draft a follow-up", "Land transfer tax on $800K in Toronto", "Mortgage on $750K with 10% down at 4.5%"];
+  function renderChat(view) {
+    var list = h("div", { class: "chat", id: "chatList" });
+    view.appendChild(installBanner());
+    view.appendChild(setupBanner());
+    if (!state.messages.length) {
+      var first = (state.user.name || "").split(" ")[0];
+      list.appendChild(h("div", { class: "msg ai" }, "Hi" + (first ? " " + first : "") + ". I'm NRG Agent. Tell me about a client, a showing or anything you need to remember, and I'll keep track of it. I can also draft messages and work out land transfer tax or mortgage numbers."));
+    }
+    state.messages.forEach(function(m) { appendMessage(list, m); });
+    var last = state.messages[state.messages.length - 1], prev = state.messages[state.messages.length - 2];
+    if (!state.busy && last && last.role === "assistant" && !(prev && prev.text === BETTER_TEXT)) list.appendChild(h("button", { class: "better", onclick: function() { sendBetter(); } }, "Try a better answer"));
+    if (state.busy) list.appendChild(h("div", { class: "typing", id: "typing" }, "Working on it…"));
+    view.appendChild(list);
+    var ta = h("textarea", { id: "chatInput", rows: "1", placeholder: "Message NRG Agent", "aria-label": "Message", enterkeyhint: "send" });
+    ta.addEventListener("input", function() { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; });
+    ta.addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey && !("ontouchstart" in window)) { e.preventDefault(); send(ta.value); } });
+    var chips = h("div", { class: "chips" }, SUGGESTIONS.map(function(s) { return h("button", { onclick: function() { send(s); } }, s); }));
+    var comp = h("div", { class: "composer" }, [ta, h("button", { class: "send", "aria-label": "Send", html: ICONS.send, onclick: function() { send(ta.value); } })]);
+    app.appendChild(h("div", { style: "flex:none;padding:0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));background:var(--bg)" }, state.messages.length < 2 ? chips : null));
+    app.appendChild(comp);
+    setTimeout(function() { view.scrollTop = view.scrollHeight; }, 0);
+  }
+  var BETTER_TEXT = "Please give me a better, more complete answer to my previous message. Do not redo anything the app notes say you already did; improve the wording or add what was missing.";
+  function appendMessage(list, m) {
+    if (m.role === "user" && m.text === BETTER_TEXT) { list.appendChild(h("span", { class: "pill" }, "Asked for a better answer")); return; }
+    if (m.text) list.appendChild(h("div", { class: "msg " + (m.role === "user" ? "me" : m.role === "error" ? "err" : "ai") }, m.text));
+    if (m.cards && m.cards.length) list.appendChild(h("div", { class: "cards" }, m.cards.map(renderCard)));
+  }
+  function send(text, mailId, smsId, approvalId) {
+    text = String(text || "").trim();
+    if (!text || state.busy) return;
+    state.messages.push({ role: "user", text: text });
+    state.busy = true; render();
+    api("/api/chat", approvalId ? { message: text, approval_id: approvalId } : smsId ? { message: text, sms_id: smsId } : mailId ? { message: text, mail_id: mailId } : { message: text }).then(function(d) {
+      state.busy = false;
+      if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
+      else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
+      if (state.tab === "chat") render();
+    });
+  }
+  function sendBetter() {
+    if (state.busy) return;
+    state.messages.push({ role: "user", text: BETTER_TEXT });
+    state.busy = true; render();
+    api("/api/chat", { better: true }).then(function(d) {
+      state.busy = false;
+      if (d.ok) state.messages.push({ role: "assistant", text: d.reply, cards: d.cards || [] });
+      else state.messages.push({ role: "error", text: d.error || "Something went wrong." });
+      if (state.tab === "chat") render();
+    });
+  }
+  function loadHistory() {
+    api("/api/chat/history").then(function(d) { state.messages = d.ok ? d.messages : []; render(); });
+  }
+
+  /* ---------- cards ---------- */
+  function taskRow(t, onToggle) {
+    var title;
+    var done = t.status === "done";
+    var hot = t.due_date && t.due_date <= localDate(0) && !done;
+    return h("div", { class: "item" }, [
+      h("button", { class: "check" + (done ? " done" : ""), "aria-label": done ? "Mark as not done" : "Mark as done", onclick: function(e) {
+        var b = e.currentTarget; var next = done ? "open" : "done";
+        api("/api/tasks/" + t.id, { status: next }).then(function(d) { if (d.ok) { t.status = next; done = next === "done"; b.className = "check" + (done ? " done" : ""); title.className = "t" + (done ? " done-t" : ""); if (onToggle) onToggle(); } });
+      } }),
+      h("div", { class: "grow" }, [title = h("div", { class: "t" + (done ? " done-t" : "") }, t.title), t.client ? h("div", { class: "sub" }, t.client) : null]),
+      t.due_date ? h("span", { class: "due" + (hot ? " hot" : "") }, dueLabel(t)) : null
+    ]);
+  }
+  function renderCard(c) {
+    if (c.type === "task") return h("div", { class: "card" }, [h("span", { class: "k" }, c.task.status === "done" ? "To-do done" : "To-do added"), h("div", { class: "list", style: "border:0" }, taskRow(c.task))]);
+    if (c.type === "tasks") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.tasks.length), c.tasks.length ? h("div", { class: "list", style: "border:0" }, c.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "sub" }, "Nothing here.")]);
+    if (c.type === "client") {
+      var cl = c.client;
+      return h("button", { class: "card", style: "text-align:left", onclick: function() { state.tab = "clients"; state.clientId = cl.id; render(); } }, [
+        h("span", { class: "k" }, "Client saved"), h("div", { class: "t" }, cl.name),
+        h("div", {}, [cl.kind ? h("span", { class: "pill" }, cl.kind) : null, cl.stage ? h("span", { class: "pill" }, cl.stage) : null, cl.areas ? h("span", { class: "pill" }, cl.areas) : null, cl.budget ? h("span", { class: "pill" }, cl.budget) : null,
+          h("span", { class: "pill " + (cl.consent === "express" ? "ok" : "warn") }, "CASL: " + (cl.consent || "unknown"))])
+      ]);
+    }
+    if (c.type === "note") return h("div", { class: "card" }, [h("span", { class: "k" }, "Note saved" + (c.client ? " · " + c.client : "")), h("div", { class: "body" }, c.text)]);
+    if (c.type === "draft") {
+      var full = (c.subject ? "Subject: " + c.subject + "\n\n" : "") + c.body;
+      var copyBtn = h("button", { class: "btn pri", onclick: function() {
+        (navigator.clipboard ? navigator.clipboard.writeText(full) : Promise.reject()).then(function() { copyBtn.textContent = "Copied"; }).catch(function() { copyBtn.textContent = "Select the text to copy"; });
+      } }, "Copy");
+      var note = h("span", { class: "note" });
+      var isText = c.channel === "text";
+      var sendBtn = c.can_send ? h("button", { class: "btn pri", onclick: function() {
+        if (!window.confirm(isText ? "Send this text" + (c.to ? " to " + c.to : "") + " from your NRG Agent number?" : "Send this email" + (c.to ? " to " + c.to : "") + " from your Outlook?")) return;
+        sendBtn.disabled = true; note.textContent = "Sending…";
+        (isText ? api("/api/sms/send", { to: c.to, body: c.body, reply_to: c.reply_to_sms || "" }) : api("/api/mail/send", { to: c.to, subject: c.subject, body: c.body, reply_to: c.reply_to || "", attach: c.attach || [] })).then(function(d) {
+          if (d.ok) { sendBtn.textContent = "Sent"; note.textContent = "Sent to " + (d.to || c.to) + "."; c.sent = true; }
+          else { sendBtn.disabled = false; note.textContent = d.error || "Couldn't send."; }
+        });
+      } }, c.sent ? "Sent" : "Send") : null;
+      if (sendBtn && c.sent) sendBtn.disabled = true;
+      if (c.can_send) copyBtn.className = "btn";
+      return h("div", { class: "card" }, [h("span", { class: "k" }, "Draft " + (c.channel || "message") + (c.to ? " · to " + c.to : "") + (c.reply_to ? " · reply" : "")), c.subject ? h("div", { class: "t" }, c.subject) : null, h("div", { class: "body" }, c.body),
+        c.attach && c.attach.length ? h("div", { class: "sub" }, "Attached: " + c.attach.map(function(a) { return a.name; }).join(", ")) : null,
+        h("div", { class: "row-btns", style: "align-items:center" }, [sendBtn, copyBtn, note]), c.can_send ? null : h("div", { class: "sub" }, c.channel === "email" ? "Connect Outlook under More to send email from here." : c.channel === "text" ? "Texting from NRG Agent needs your number set up by NRGTech, and the client's mobile on file." : "Sending from NRG Agent comes with your messaging connections.")]);
+    }
+    if (c.type === "route") return h("div", { class: "card" }, [h("span", { class: "k" }, "Route · " + c.stops.length + " stops · " + c.total_minutes + " min · " + c.total_km + " km" + (c.reordered ? " · reordered" : "")),
+      h("div", { class: "list", style: "border:0" }, c.stops.map(function(s, i) { var leg = i > 0 ? c.legs[i - 1] : null; return h("div", { class: "item" }, [h("span", { class: "due" }, leg ? "+" + leg.minutes + " min" : "start"), h("div", { class: "grow" }, [h("div", { class: "t" }, (i + 1) + ". " + s), leg ? h("div", { class: "sub" }, leg.km + " km from the previous stop") : null])]); })),
+      h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open in Google Maps")]), c.traffic ? h("div", { class: "sub" }, "Times include current traffic.") : null]);
+    if (c.type === "files") return h("div", { class: "card" }, [h("span", { class: "k" }, "Files · " + c.query + " · " + c.files.length), c.files.length ? h("div", { class: "list", style: "border:0" }, c.files.map(function(f) {
+      var href = f.url || (/^(lib|api):/.test(f.id) ? "/api/library/" + encodeURIComponent(f.id) + "/file" : null);
+      var kids = [h("div", { class: "grow" }, [h("div", { class: "t" }, f.title || f.name), h("div", { class: "sub" }, [f.source, f.folder, f.size ? Math.round(f.size / 1024) + " KB" : null, f.modified].filter(Boolean).join(" · "))])];
+      return href ? h("a", { class: "item", href: href, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
+    })) : h("div", { class: "sub" }, "Nothing found with that name. Add guides and forms under More → Library.")]);
+    if (c.type === "texts") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.texts.length), c.texts.length ? h("div", { class: "list", style: "border:0" }, c.texts.map(function(t) { return textRow(t, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+    if (c.type === "document") return docCard(c.doc, c.stats);
+    if (c.type === "deal") return dealCard(c);
+    if (c.type === "deals") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.deals.length), c.deals.length ? h("div", { class: "list", style: "border:0" }, c.deals.map(function(d) { return dealRow(d, "chat"); })) : h("div", { class: "sub" }, DEAL_EMPTY.all)]);
+    if (c.type === "documents") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.documents.length), c.documents.length ? h("div", { class: "list", style: "border:0" }, c.documents.map(function(d) { return docRow(d); })) : h("div", { class: "sub" }, "No documents yet. Ask for one: a buyer guide, a listing presentation, a CMA for an address.")]);
+    if (c.type === "brand") return h("div", { class: "card" }, [h("span", { class: "k" }, "Brand kit · " + c.name), c.tagline ? h("div", { class: "t" }, c.tagline) : null, c.rationale ? h("div", { class: "body" }, c.rationale) : null,
+      h("div", { style: "display:flex;gap:6px;align-items:center;flex-wrap:wrap" }, [c.mark_url ? h("img", { src: bu(c.mark_url), alt: "", style: "width:44px;height:44px;object-fit:contain" }) : null].concat((c.palette || []).map(function(hex) { return h("span", { style: "display:inline-block;width:26px;height:26px;border-radius:50%;background:" + hex + ";border:1px solid var(--line)" }); }))),
+      c.fonts ? h("div", { class: "sub" }, c.fonts.heading + " / " + c.fonts.body) : null,
+      h("div", { class: "row-btns" }, [h("button", { class: "btn pri", onclick: function() { state.brand = null; go("brand"); } }, "Open Brand")])]);
+    if (c.type === "__never__") { return null;
+    }
+    if (c.type === "listings") {
+      var rows = c.listings.map(function(l) {
+        var facts = [l.beds != null ? l.beds + " bd" : null, l.baths != null ? l.baths + " ba" : null, l.sqft ? l.sqft.toLocaleString("en-CA") + " sqft" : null, l.type].filter(Boolean).join(" · ");
+        var kids = [l.photo ? h("img", { src: l.photo, alt: "", loading: "lazy", style: "width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none;background:var(--surface-2)" }) : null,
+          h("div", { class: "grow" }, [h("div", { class: "t" }, (l.price ? "$" + l.price.toLocaleString("en-CA") + " · " : "") + (l.address || "")), h("div", { class: "sub" }, facts), h("div", { class: "sub", style: "font-family:var(--mono);font-size:12px" }, "MLS® " + (l.mls || "") + (l.area ? " · " + l.area : "") + (l.dom != null ? " · " + l.dom + " d" : ""))])];
+        return l.url ? h("a", { class: "item", href: l.url, target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" }, kids) : h("div", { class: "item" }, kids);
+      });
+      return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + (c.total || c.listings.length) + (c.truncated ? "+" : "")), c.listings.length ? h("div", { class: "list", style: "border:0" }, rows) : h("div", { class: "sub" }, "Nothing matched."), c.site && c.listings.length ? h("div", { class: "sub" }, "Tap a home to open it on " + c.site + ".") : null]);
+    }
+    if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
+    if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
+    if (c.type === "calc") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title), h("table", {}, c.rows.map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { class: "n" }, money(r[1]))]); })), c.note ? h("div", { class: "sub" }, c.note) : null]);
+    return c && c.doc ? docCard(c.doc, c.stats) : c && (c.title || c.url) ? h("div", { class: "card" }, [h("span", { class: "k" }, String(c.title || "Card")), c.url ? h("div", { class: "row-btns" }, [h("a", { class: "btn pri", href: c.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open")]) : null]) : h("div", { class: "card" }, [h("div", { class: "sub" }, "This card needs the newest app version. Close the app and open it again.")]); /* B4b (2026-11-24): never raw JSON */
+  }
+
+  /* ---------- inbox + calendar rows (Outlook) ---------- */
+  function eventRow(e) {
+    return h("div", { class: "item" }, [h("span", { class: "due" + (e.all_day ? "" : " hot") }, e.all_day ? "all day" : e.start), h("div", { class: "grow" }, [h("div", { class: "t" }, e.subject), (e.end || e.location) ? h("div", { class: "sub" }, (e.end ? "until " + e.end : "") + (e.end && e.location ? " · " : "") + (e.location || "")) : null])]);
+  }
+  function textRow(t, onDone) {
+    var btns = [h("button", { class: "btn pri", onclick: function() { state.tab = "chat"; render(); send("Reply to the text from " + t.client, null, t.id); } }, "Reply"),
+      onDone ? h("button", { class: "btn", onclick: function() { api("/api/sms/" + encodeURIComponent(t.id) + "/status", { status: "done" }).then(function() { onDone(); }); } }, "Done") : null];
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, t.client), h("div", { class: "sub", style: "white-space:pre-wrap" }, t.body), h("div", { class: "sub" }, String(t.at).slice(0, 16).replace("T", " "))]), h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, btns)]);
+  }
+  function mailRow(m, onDone) {
+    var urg = m.urgency === "now" ? "Now" : m.urgency === "today" ? "Today" : m.urgency === "this week" ? "This week" : "";
+    var btns = [
+      h("button", { class: "btn pri", onclick: function() { state.tab = "chat"; render(); send("Reply to " + (m.from_name || m.from_email) + " about \"" + m.subject + "\"", m.id); } }, "Reply"),
+      m.link ? h("a", { class: "btn", href: m.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open") : null,
+      onDone ? h("button", { class: "btn", onclick: function() { api("/api/mail/" + encodeURIComponent(m.id) + "/status", { status: "done" }).then(function() { onDone(); }); } }, "Done") : null
+    ];
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (m.who || m.from_name || m.from_email) + (urg ? " · " + urg : "")), h("div", { class: "sub" }, m.what || m.subject), m.next_step ? h("div", { class: "sub", style: "color:var(--teal)" }, "Next: " + m.next_step) : null]),
+      h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, btns)]);
+  }
+
+  /* ---------- today ---------- */
+  function renderToday(view) {
+    view.appendChild(h("div", { class: "empty" }, "Loading…"));
+    api("/api/today").then(function(d) {
+      view.innerHTML = "";
+      if (!d.ok) { view.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load today.")); return; }
+      view.appendChild(installBanner());
+      view.appendChild(setupBanner());
+      view.appendChild(h("div", { class: "hello" }, d.greeting));
+      view.appendChild(h("p", { class: "summary" }, d.summary));
+      var sec = function(title, items) {
+        if (!items.length) return;
+        view.appendChild(h("h2", { class: "sec" }, title));
+        view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
+      };
+      if (d.calendar) {
+        view.appendChild(h("h2", { class: "sec" }, "Calendar"));
+        view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
+      }
+      sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+      if (d.approvals && d.approvals.length) {
+        view.appendChild(h("h2", { class: "sec" }, "Waiting for you"));
+        view.appendChild(h("div", { class: "list" }, d.approvals.map(function(a) {
+          var note = h("span", { class: "note", role: "status" });
+          var sendBtn = h("button", { class: "btn pri", onclick: function() {
+            if (!window.confirm("Send this " + (a.kind === "email" ? "email" : "text") + " to " + (a.client || a.to) + "?")) return;
+            sendBtn.disabled = true; note.textContent = "Sending…";
+            api("/api/approvals/" + a.id + "/send", {}).then(function(r) { if (r.ok) render(); else { sendBtn.disabled = false; note.textContent = r.error || "Couldn't send."; } });
+          } }, "Send");
+          return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:60%" }, [h("div", { class: "t" }, (a.kind === "email" ? "Email to " : "Text to ") + (a.client || a.to)), h("div", { class: "sub" }, a.context || ""), a.subject ? h("div", { class: "sub", style: "font-weight:600;margin-top:4px" }, a.subject) : null, h("div", { class: "sub", style: "white-space:pre-wrap;color:var(--ink-2);margin-top:4px" }, a.body)]),
+            h("div", { class: "row-btns", style: "width:100%;margin-top:6px;align-items:center" }, [sendBtn,
+              h("button", { class: "btn", onclick: function() { api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { state.tab = "chat"; render(); send("Rework the reply to " + (a.client || a.to), null, null, a.id); }); } }, "Edit in chat"),
+              h("button", { class: "btn", onclick: function() { if (!window.confirm("Dismiss this draft? The to-do stays.")) return; api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { render(); }); } }, "Dismiss"), note])]);
+        })));
+      }
+      if (d.sms) {
+        view.appendChild(h("h2", { class: "sec" }, "Texts"));
+        view.appendChild(d.texts.length ? h("div", { class: "list" }, d.texts.map(function(t) { return textRow(t, function() { render(); }); })) : h("div", { class: "empty" }, "No new texts."));
+      }
+      if (d.outlook) {
+        var sync = h("button", { class: "btn", style: "font-size:13px;padding:5px 11px", onclick: function() { sync.disabled = true; sync.textContent = "Checking…"; api("/api/mail/sync", {}).then(function() { render(); }); } }, "Check mail");
+        view.appendChild(h("h2", { class: "sec", style: "display:flex;justify-content:space-between;align-items:center" }, ["Inbox", sync]));
+        view.appendChild(d.inbox.length ? h("div", { class: "list" }, d.inbox.map(function(m) { return mailRow(m, function() { render(); }); })) : h("div", { class: "empty" }, "Nothing new needs you."));
+      }
+      if (d.followups.length) {
+        view.appendChild(h("h2", { class: "sec" }, "Follow up"));
+        view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
+          return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (c.kind || "") + " · no contact since " + String(c.last_contact_at || c.created_at).slice(0, 10))])]);
+        })));
+      }
+      if (!d.overdue.length && !d.today.length && !d.upcoming.length && !d.undated.length) {
+        view.appendChild(h("div", { class: "card", style: "margin-top:16px" }, [h("span", { class: "k" }, "Try saying"), h("div", { class: "body" }, "Remind me to call the Hendersons Friday at 10.\nMet Priya Shah at the open house, buyer in Orleans, 600–700K, pre-approved.\nFinancing condition on 18 Elm is due Thursday 5 pm.")]));
+      }
+    });
+  }
+
+  /* ---------- clients ---------- */
+  function renderClients(view) {
+    if (state.clientId) { renderClientDetail(view, state.clientId); return; }
+    if (state.seg === "deals" && state.dealId) { renderDealDetail(view, state.dealId); return; }
+    /* segment: Clients · n / Deals · n (UX spec §1) */
+    var segBtn = function(key, label) { return h("button", { class: "chip" + (state.seg === key ? " on" : ""), "aria-pressed": state.seg === key ? "true" : "false", onclick: function() { state.seg = key; state.dealId = null; render(); } }, label); };
+    var cBtn = segBtn("clients", "Clients"), dBtn = segBtn("deals", "Deals");
+    view.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Clients or deals" }, [cBtn, dBtn]));
+    api("/api/deals?filter=active").then(function(d) { if (d.ok && d.counts) dBtn.textContent = "Deals · " + d.counts.all; });
+    if (state.seg === "deals") { api("/api/clients").then(function(d) { if (d.ok) cBtn.textContent = "Clients · " + d.clients.length; }); renderDealsList(view); return; }
+    var q = h("input", { class: "search", type: "search", placeholder: "Search clients", "aria-label": "Search clients", style: "margin-top:10px" });
+    var list = h("div", { style: "margin-top:12px" });
+    var load = function() {
+      api("/api/clients" + (q.value ? "?q=" + encodeURIComponent(q.value) : "")).then(function(d) {
+        list.innerHTML = "";
+        var rows = d.ok ? d.clients : [];
+        if (!q.value) cBtn.textContent = "Clients · " + rows.length;
+        if (!rows.length) { list.appendChild(h("div", { class: "empty" }, q.value ? "No matches." : "No clients yet. Tell NRG Agent about someone in Chat and they'll appear here.")); return; }
+        list.appendChild(h("div", { class: "list" }, rows.map(function(c) {
+          return h("button", { class: "item", onclick: function() { state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, [c.kind, c.stage, c.areas].filter(Boolean).join(" · "))]), c.source === "fub" ? h("span", { class: "due" }, "FUB") : null]);
+        })));
+      });
+    };
+    var timer; q.addEventListener("input", function() { clearTimeout(timer); timer = setTimeout(load, 250); });
+    view.appendChild(q); view.appendChild(list); load();
+  }
+  function renderClientDetail(view, id) {
+    view.appendChild(h("button", { class: "back", onclick: function() { state.clientId = null; render(); } }, "‹ All clients"));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(box);
+    api("/api/clients/" + id).then(function(d) {
+      box.innerHTML = "";
+      if (!d.ok) { box.appendChild(h("div", { class: "msg err" }, d.error || "Not found.")); return; }
+      var c = d.client;
+      box.appendChild(h("div", { class: "hello" }, c.name));
+      box.appendChild(h("div", {}, [c.kind ? h("span", { class: "pill" }, c.kind) : null, c.stage ? h("span", { class: "pill" }, c.stage) : null, c.areas ? h("span", { class: "pill" }, c.areas) : null, c.budget ? h("span", { class: "pill" }, c.budget) : null,
+        h("span", { class: "pill " + (c.consent_type === "express" ? "ok" : "warn") }, "CASL: " + (c.consent_type || "unknown"))]));
+      var contact = [c.email, c.phone].filter(Boolean).join(" · ");
+      if (contact) box.appendChild(h("p", { class: "summary", style: "margin-top:8px" }, contact));
+      if (c.details) { box.appendChild(h("h2", { class: "sec" }, "What NRG Agent knows")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.details))); }
+      if (d.fub) {
+        var f = d.fub, facts = [["Stage in FUB", f.stage], ["Source", f.source], ["Assigned to", f.assigned_to], ["Price", f.price ? "$" + Number(f.price).toLocaleString("en-CA") : null], ["Address", f.address], ["Tags", (f.tags || []).join(", ") || null], ["Last activity", f.last_activity ? String(f.last_activity).slice(0, 10) : null]];
+        Object.keys(f.custom || {}).forEach(function(k) { facts.push([k.replace(/([a-z])([A-Z])/g, "$1 $2"), f.custom[k]]); });
+        box.appendChild(h("h2", { class: "sec" }, "From Follow Up Boss"));
+        box.appendChild(h("div", { class: "card" }, [h("table", {}, facts.filter(function(r) { return r[1]; }).map(function(r) { return h("tr", {}, [h("td", {}, r[0]), h("td", { style: "text-align:right" }, String(r[1]))]); })),
+          h("div", { class: "sub" }, "Imported read-only; Follow Up Boss stays the record. Changes you make here stay in NRG Agent."),
+          f.link ? h("a", { class: "btn", href: f.link, target: "_blank", rel: "noopener", style: "text-decoration:none;align-self:flex-start" }, "Open in Follow Up Boss") : null]));
+      }
+      if (c.consent_note) { box.appendChild(h("h2", { class: "sec" }, "Consent record")); box.appendChild(h("div", { class: "card" }, h("div", { class: "body" }, c.consent_note + (c.consent_at ? " (" + String(c.consent_at).slice(0, 10) + ")" : "")))); }
+      if (d.deals && d.deals.length) { box.appendChild(h("h2", { class: "sec" }, "Deals")); box.appendChild(h("div", { class: "list" }, d.deals.map(function(x) { return dealRow(x, c.name, c.id); }))); }
+      if (d.documents && d.documents.length) { box.appendChild(h("h2", { class: "sec" }, "Documents")); box.appendChild(h("div", { class: "list" }, d.documents.map(function(doc) { return docRow(doc); }))); }
+      box.appendChild(h("h2", { class: "sec" }, "To-dos"));
+      box.appendChild(d.tasks.length ? h("div", { class: "list" }, d.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "None."));
+      box.appendChild(h("h2", { class: "sec" }, "Notes"));
+      box.appendChild(d.notes.length ? h("div", { class: "list" }, d.notes.map(function(n) { return h("div", { class: "item" }, h("div", { class: "grow" }, [h("div", { class: "body", style: "white-space:pre-wrap" }, n.text), h("div", { class: "sub" }, String(n.created_at).slice(0, 10))])); })) : h("div", { class: "empty" }, "None yet."));
+      box.appendChild(h("button", { class: "btn block", style: "margin-top:16px", onclick: function() { state.tab = "chat"; render(); var ta = document.getElementById("chatInput"); if (ta) { ta.value = "About " + c.name + ": "; ta.focus(); } } }, "Ask NRG Agent about " + c.name.split(" ")[0]));
+    });
+  }
+
+  /* ---------- more ---------- */
+  /* Connections the server models come from /api/connections (with live status); these are the ones still on the roadmap. */
+  var LATER_CONNECTIONS = [["Gmail", "launch"], ["Canva", "launch"], ["Instagram and Facebook", "launch"], ["Slack", "launch"], ["Todoist, Notion, To Do", "launch"]];
+  function stageText(stage) { return stage === "next" ? "Coming next" : stage === "beta" ? "In the beta" : "By launch"; }
+  var CONNECTABLE = { microsoft: "/api/connect/microsoft", google: "/api/connect/google" };
+  var SETUP_KINDS = { fub: "fub", mailchimp: "mailchimp", twilio: "sms", website: "website", simplyrets: "feed", library: "library" };
+  function connectionRow(c) {
+    var on = c.status === "connected", err = c.status === "error";
+    var right = on && c.kind === "fub" ? h("button", { class: "btn", onclick: function(ev) { var b = ev.currentTarget; b.disabled = true; b.textContent = "Syncing…"; api("/api/fub/sync", {}).then(function(d) { b.textContent = d.ok ? "Synced" : "Try again"; setTimeout(function() { render(); }, 900); }); } }, "Sync now")
+      : on && c.managed && !state.connOwner ? h("span", { class: "due" }, "Connected")
+      : on ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect " + c.label + "?")) return; api("/api/connections/" + c.kind + "/disconnect", {}).then(function() { loadSetup(); render(); }); } }, "Disconnect")
+      : CONNECTABLE[c.kind] ? h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE[c.kind]; } }, err ? "Reconnect" : "Connect")
+      : c.requested ? h("span", { class: "due" }, "Pending NRGTech")
+      : SETUP_KINDS[c.kind] && state.connOwner ? h("button", { class: "btn pri", onclick: function() { openSetup(SETUP_KINDS[c.kind]); } }, "Set up")
+      : SETUP_KINDS[c.kind] ? h("span", { class: "due" }, "Ask your account owner")
+      : h("span", { class: "due" }, err ? "Needs attention" : stageText(c.stage));
+    if (on && c.kind === "microsoft" && /reconnect to add OneDrive/.test(c.account || "")) right = h("button", { class: "btn pri", onclick: function() { window.location.href = CONNECTABLE.microsoft; } }, "Reconnect");
+    var sub = on ? (c.account ? "Connected as " + c.account : "Connected") + (c.last_sync_at ? " · synced " + String(c.last_sync_at).slice(0, 10) : "") : err ? (c.error || "Reconnect to continue.") : c.requested ? "Requested " + String(c.requested.at).slice(0, 10) + " (" + c.requested.board + "); NRGTech is setting it up" : c.status === "disconnected" ? "Disconnected" : null;
+    return h("div", { class: "item" }, [h("span", { class: "status-dot" + (on ? " on" : "") }), h("div", { class: "grow" }, [h("div", { class: "t" }, c.label), sub ? h("div", { class: "sub" }, sub) : null]), right]);
+  }
+  /* ---------- notifications (Web Push) ---------- */
+  function b64uToBytes(s) { s = (s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"); var raw = atob(s), out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+  function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function notificationsCard() {
+    var card = h("div", { class: "card" }, h("div", { class: "sub" }, "Checking…"));
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    function show(kids) { card.innerHTML = ""; kids.forEach(function(k) { if (k) card.appendChild(k); }); }
+    if (!pushSupported()) { show([h("div", { class: "body" }, ios && !isStandalone() ? "Add NRG Agent to your home screen first (Share, then Add to Home Screen), then turn notifications on from the installed app." : "This browser doesn't support notifications. Try Safari on iPhone or Chrome on Android.")]); return card; }
+    api("/api/push/key").then(function(d) {
+      if (!d.ok || !d.key) { show([h("div", { class: "body" }, "Notifications aren't switched on for the app yet.")]); return; }
+      navigator.serviceWorker.ready.then(function(reg) { return reg.pushManager.getSubscription().then(function(sub) { return { reg: reg, sub: sub }; }); }).then(function(r) {
+        var note = h("span", { class: "note" });
+        if (r.sub) {
+          show([h("div", { class: "body" }, "On for this device" + (d.devices > 1 ? " and " + (d.devices - 1) + " other" + (d.devices > 2 ? "s" : "") : "") + ". You'll get the morning brief and reminders for timed to-dos."),
+            h("div", { class: "row-btns", style: "align-items:center" }, [
+              h("button", { class: "btn pri", onclick: function() { note.textContent = "Sending…"; api("/api/push/test", {}).then(function(x) { note.textContent = x.ok ? "Sent. Check your notifications." : (x.error || "Couldn't send."); }); } }, "Send a test"),
+              h("button", { class: "btn", onclick: function() { r.sub.unsubscribe().then(function() { return api("/api/push/unsubscribe", { endpoint: r.sub.endpoint }); }).then(function() { render(); }); } }, "Turn off"), note])]);
+        } else {
+          show([h("div", { class: "body" }, "Get your morning brief and reminders for timed to-dos as notifications on this " + (ios ? "iPhone" : "device") + "."),
+            h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() {
+              note.textContent = "";
+              Notification.requestPermission().then(function(perm) {
+                if (perm !== "granted") { note.textContent = "Notifications were not allowed. You can change that in your phone's settings."; return; }
+                return r.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(d.key) }).then(function(sub) { return api("/api/push/subscribe", sub.toJSON()); }).then(function(x) { if (x.ok) render(); else note.textContent = x.error || "Couldn't save the subscription."; });
+              }).catch(function() { note.textContent = "Couldn't turn notifications on. Try again from the installed app."; });
+            } }, "Turn on notifications"), note])]);
+        }
+      });
+    });
+    return card;
+  }
+  function briefCard() {
+    var u = state.user, cur = (u.settings && u.settings.brief_time) || "07:30";
+    var opts = [["off", "Off"], ["06:00", "6:00 am"], ["06:30", "6:30 am"], ["07:00", "7:00 am"], ["07:30", "7:30 am"], ["08:00", "8:00 am"], ["08:30", "8:30 am"], ["09:00", "9:00 am"]];
+    var sel = h("select", { id: "briefTime", style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit" }, opts.map(function(o) { var e = h("option", { value: o[0] }, o[1]); if (o[0] === cur) e.selected = true; return e; }));
+    var note = h("span", { class: "note" });
+    sel.onchange = function() { api("/api/settings", { brief_time: sel.value }).then(function(d) { if (d.ok) { u.settings = d.settings; note.textContent = "Saved"; } }); };
+    var wrap = h("input", { type: "checkbox", id: "wrapOn" }); wrap.checked = !(u.settings && u.settings.evening_wrap === false);
+    wrap.onchange = function() { api("/api/settings", { evening_wrap: wrap.checked }).then(function(d) { if (d.ok) { u.settings = d.settings; note.textContent = "Saved"; } }); };
+    return h("div", { class: "card" }, [h("div", { class: "body" }, "Every morning NRG Agent writes a short brief of what's overdue, due today and who's waiting on a follow-up. It appears in the chat and as a notification."),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("label", { for: "briefTime" }, "Send it at"), sel, note]),
+      h("label", { for: "wrapOn", style: "display:flex;gap:10px;align-items:center;margin-top:4px" }, [wrap, h("span", {}, "Evening wrap at 9 pm: what got done, what's still open, tomorrow's first appointment")])]);
+  }
+  function renderMore(view) {
+    var u = state.user;
+    view.appendChild(installBanner(true));
+    if (state.notice) { var n = state.notice; state.notice = null; view.appendChild(h("div", { class: "msg " + (n.ok ? "ai" : "err"), style: "max-width:none;margin-bottom:12px" }, n.text)); }
+    view.appendChild(h("h2", { class: "sec", style: "margin-top:4px" }, "Your profile"));
+    var name = h("input", { id: "pName", value: u.name || "", autocomplete: "name" });
+    var brk = h("input", { id: "pBrk", value: u.brokerage || "", autocomplete: "organization" });
+    var reco = h("input", { id: "pReco", value: u.reco_number || "", autocomplete: "off", placeholder: "RECO registration number" });
+    var bLegal = h("input", { id: "pBLegal", value: u.brokerage_legal || "", autocomplete: "off", placeholder: "Legal name as it goes on forms" });
+    var bAddr = h("input", { id: "pBAddr", value: u.brokerage_address || "", autocomplete: "off", placeholder: "Street, city, province, postal code" });
+    var bPhone = h("input", { id: "pBPhone", value: u.brokerage_phone || "", autocomplete: "off", inputmode: "tel", placeholder: "Brokerage phone" });
+    var saved = h("span", { class: "note" });
+    view.appendChild(h("div", { class: "card" }, [
+      h("div", { class: "field" }, [h("label", { for: "pName" }, "Name"), name]),
+      h("div", { class: "field" }, [h("label", { for: "pBrk" }, "Brokerage"), brk]),
+      h("div", { class: "field" }, [h("label", { for: "pReco" }, "RECO registration number"), reco]),
+      h("div", { class: "field" }, [h("label", { for: "pBLegal" }, "Brokerage legal name (for forms)"), bLegal]),
+      h("div", { class: "field" }, [h("label", { for: "pBAddr" }, "Brokerage address"), bAddr]),
+      h("div", { class: "field" }, [h("label", { for: "pBPhone" }, "Brokerage phone"), bPhone]),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { api("/api/profile", { name: name.value, brokerage: brk.value, reco_number: reco.value, brokerage_legal: bLegal.value, brokerage_address: bAddr.value, brokerage_phone: bPhone.value }).then(function(d) { if (d.ok) { u.name = name.value; u.brokerage = brk.value; u.reco_number = reco.value; u.brokerage_legal = bLegal.value; u.brokerage_address = bAddr.value; u.brokerage_phone = bPhone.value; saved.textContent = "Saved"; } }); } }, "Save"), saved]),
+      h("div", { class: "sub" }, u.email + (u.tenant && u.tenant.name !== u.email ? " · " + u.tenant.name + (u.tenant.role === "owner" ? " (owner)" : "") : ""))
+    ]));
+    view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { state.brand = null; go("brand"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Brand and signature"), h("div", { class: "sub" }, (u.signature === "unset" ? "Set up your email signature" : "Signature " + (u.signature === "none" ? "off" : "on")) + " · logo, colours, fonts, brand kit, app icon")]), h("span", { class: "due" }, "Open")]));
+    view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("docs"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Documents"), h("div", { class: "sub" }, "PDFs, Word, slides and CMAs NRG Agent made for you")]), h("span", { class: "due" }, "Open")]));
+    view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { go("library"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Library"), h("div", { class: "sub" }, "Your guides, forms and checklists, ready to attach")]), h("span", { class: "due" }, "Open")]));
+    view.appendChild(h("h2", { class: "sec" }, "Your plan"));
+    view.appendChild(planCard());
+    view.appendChild(h("button", { class: "item", onclick: function() { openSetup(null); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Set-up checklist"), h("div", { class: "sub" }, state.setup ? state.setup.done + " of " + state.setup.total + " done" : "Connections, texting number, MLS® feed, team")]), h("span", { class: "due" }, "Open")]));
+    view.appendChild(h("h2", { class: "sec" }, "Notifications"));
+    view.appendChild(notificationsCard());
+    view.appendChild(h("h2", { class: "sec" }, "Morning brief"));
+    view.appendChild(briefCard());
+    view.appendChild(h("h2", { class: "sec" }, "Connections"));
+    var connList = h("div", { class: "list" }, LATER_CONNECTIONS.map(function(c) {
+      return h("div", { class: "item" }, [h("span", { class: "status-dot" }), h("div", { class: "grow" }, h("div", { class: "t" }, c[0])), h("span", { class: "due" }, stageText(c[1]))]);
+    }));
+    view.appendChild(connList);
+    api("/api/connections").then(function(d) {
+      if (!d.ok || !connList.isConnected) return;
+      state.connOwner = !!d.owner;
+      d.connections.slice().reverse().forEach(function(c) { connList.insertBefore(connectionRow(c), connList.firstChild); });
+    });
+    if (state.setup && state.setup.owner && state.setup.seats && state.setup.seats.max > 1) { view.appendChild(h("h2", { class: "sec" }, "Team")); view.appendChild(setupForm("team")); }
+    view.appendChild(h("h2", { class: "sec" }, "Autopilot"));
+    var ap = h("input", { type: "checkbox", id: "apAfter" }); ap.checked = !!(u.settings && u.settings.autopilot_after_hours);
+    var apNote = h("span", { class: "note" });
+    ap.onchange = function() { api("/api/settings", { autopilot_after_hours: ap.checked }).then(function(d) { if (d.ok) { u.settings = d.settings; apNote.textContent = ap.checked ? "On: between 9 pm and 8 am the first reply to a new web lead goes out by itself." : "Off: every reply waits for your tap."; } }); };
+    view.appendChild(h("div", { class: "card" }, [
+      h("div", { class: "body" }, "Does on its own: to-dos, notes, client records and drafts.\nAsks first: anything a client would see.\nAlways asks: posts, ads and bulk messages.\nNever: signing, offers or money."),
+      h("label", { for: "apAfter", style: "display:flex;gap:10px;align-items:center;margin-top:6px" }, [ap, h("span", {}, "Send the first reply to a new web lead by itself after 9 pm")]),
+      h("div", { class: "sub" }, "The only automatic client message. It goes out only to leads who wrote in through your site, never to anyone whose consent is none, and it is logged."), apNote
+    ]));
+    view.appendChild(h("h2", { class: "sec" }, "Help"));
+    var helpTa = h("textarea", { rows: "3", placeholder: "What happened, or what do you need? A person answers by email.", style: "width:100%;font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" });
+    var helpNote = h("div", { class: "note", role: "status" }), helpBtn = h("button", { class: "btn pri" }, "Send to NRGTech");
+    helpBtn.onclick = function() { helpBtn.disabled = true; helpNote.textContent = "Sending…"; api("/api/support", { message: helpTa.value.trim() }).then(function(d) { helpBtn.disabled = false; helpNote.textContent = d.text || d.error || ""; if (d.ok) helpTa.value = ""; }); };
+    view.appendChild(h("div", { class: "card" }, [helpTa, h("div", { class: "row-btns", style: "align-items:center" }, [helpBtn, helpNote]), h("div", { class: "sub" }, "Or email info@nrgtech.ca. Replies come to " + u.email + ".")]));
+    view.appendChild(h("h2", { class: "sec" }, "Your data"));
+    var delNote = h("div", { class: "note", role: "status" });
+    view.appendChild(h("div", { class: "card" }, [
+      h("div", { class: "sub" }, "Everything you add belongs to you. Export it as a file any time, or delete the account and all of it" + (u.tenant && u.tenant.role === "owner" ? ", including your connections, texting number and any teammates" : "") + ". A deleted account cancels its subscription at the end of the paid period."),
+      h("div", { class: "row-btns", style: "margin-top:6px" }, [
+        h("a", { class: "btn", href: "/api/account/export", download: "" }, "Export my data"),
+        h("button", { class: "btn", style: "color:var(--red)", onclick: function() {
+          var typed = window.prompt("This deletes your NRG Agent account and all its data" + (u.tenant && u.tenant.role === "owner" ? ", including teammates," : "") + " and cannot be undone. Type your email address to confirm:");
+          if (typed === null) return;
+          delNote.textContent = "Deleting…";
+          api("/api/account/delete", { confirm: typed.trim() }).then(function(d) { if (d.ok) { state.user = null; state.access = null; state.setup = null; state.messages = []; render(); window.alert("Your account has been deleted. Thank you for trying NRG Agent."); } else delNote.textContent = d.error || "Couldn't delete."; });
+        } }, "Delete my account")]), delNote]));
+    view.appendChild(h("button", { class: "btn block", style: "margin-top:20px", onclick: function() { api("/api/auth/logout", {}).then(function() { state.user = null; state.messages = []; render(); }); } }, "Sign out"));
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px;text-align:center" }, "NRG Agent · by NRGTech"));
+  }
+
+  /* ---------- Documents (2026-11-10) ---------- */
+  var FORMAT_LABEL = { pdf: "PDF", docx: "Word", pptx: "PowerPoint", html: "Web page" };
+  function kb(n) { return n > 900000 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
+  /* ---------- Deals (Phase 1, 2026-11-20; UX spec _team/reports/2026-11-20-forms-ux-spec.md): second segment of Clients, deal page, fill page ---------- */
+  var DEAL_GUARD = "NRG Agent never signs or sends an offer by itself. It prepares; you review and tap Send.";
+  var DEAL_EMPTY = { active: "No active deals. Say \"offer on 18 Elm for Priya at 815\" in Chat and NRG Agent starts the record.", waiting: "Nothing out for signature.", closed: "Nothing closed yet.", all: "No deals yet. Tell me about an offer or a listing agreement and I'll start one." };
+  function pill(text, cls) { return h("span", { class: "pill" + (cls ? " " + cls : "") }, text); }
+  function openDeal(id, from, fromClientId) { state.dealId = id; state.dealFrom = from || null; state.dealFromClient = fromClientId || null; state.clientId = null; state.tab = "clients"; state.seg = "deals"; render(); }
+  /* back from a deal page goes to where it was opened from: chat, the client's page, or the Deals list */
+  function dealBack() { var cid = state.dealFromClient; state.dealId = null; if (state.dealFrom === "chat") { go("chat"); return; } state.dealFrom = null; state.dealFromClient = null; if (cid) { state.seg = "clients"; state.clientId = cid; } render(); }
+  function openFill(id, focus, from) { state.dealId = id; state.fillFocus = focus || null; if (from) state.dealFrom = from; state.tab = "dealfill"; render(); }
+  function chatWith(text) { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = text; ta.focus(); } }, 60); }
+  function focusBack(view) { setTimeout(function() { var b = view.querySelector(".back"); if (b) b.focus(); }, 30); }
+  function dealRow(d, from, fromClientId) {
+    var lead = [d.kind_label, d.parties_label || d.client].filter(Boolean).join(" · ");
+    return h("button", { class: "item", onclick: function() { openDeal(d.id, from, fromClientId); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, d.title || d.address), h("div", { class: "sub" }, [lead, d.next_line ? h("span", { class: d.next_overdue ? "due hot" : d.next_hot ? "due" : "" }, (lead ? " · " : "") + d.next_line) : null])]), pill(d.status_label, d.pill)]);
+  }
+  function dealPills(d) { return [d.parties_pill || d.client ? pill(d.parties_pill || d.client) : null, pill(d.status_label, d.pill), d.price_label ? pill(d.price_label) : null, d.mls ? pill("MLS® " + d.mls) : null]; }
+  function dealCard(c) {
+    var d = c.deal, miss = d.missing || [], missText = miss.slice(0, 5).join(", ") + (miss.length > 5 ? " and " + (miss.length - 5) + " more" : "");
+    var kids = [h("span", { class: "k" }, (c.form_type ? "Form checklist · " + (c.form_title || c.form_type) : (c.updated ? "Deal updated" : "Deal saved") + " · " + d.kind_label)), h("div", { class: "t" }, d.address), h("div", {}, dealPills(d)),
+      h("div", { class: "sub" }, d.facts_filled + " of " + d.facts_total + " facts on file" + (miss.length ? " · " + miss.length + " missing: " + missText : " · nothing missing"))];
+    if (c.form_type) {
+      var fm = c.form_missing || [];
+      kids.push(h("div", { class: "body" }, fm.length ? "The " + (c.form_title || "form").replace(/ \(OREA.*$/, "") + " still needs " + fm.length + (fm.length === 1 ? " line: " : " lines: ") + fm.slice(0, 5).join(", ") + (fm.length > 5 ? " and " + (fm.length - 5) + " more" : "") + "." : "Every line of the " + (c.form_title || "form").replace(/ \(OREA.*$/, "") + " has a value. You still review each one on the form."));
+      if (c.doc_error) kids.push(h("div", { class: "sub" }, "Deal sheet not made: " + c.doc_error));
+    }
+    kids.push(h("div", { class: "row-btns tap", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { openDeal(d.id, "chat"); } }, "Open deal"), miss.length ? h("button", { class: "btn", onclick: function() { openFill(d.id, null, "chat"); } }, "Fill in the rest") : null,
+      c.doc ? h("a", { class: "btn", href: c.doc.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open deal sheet") : null, c.doc ? h("a", { class: "btn", href: c.doc.download, download: c.doc.name, style: "text-decoration:none" }, "Download") : null]));
+    if (c.form_type) kids.push(h("div", { class: "sub" }, DEAL_GUARD));
+    return h("div", { class: "card" }, kids);
+  }
+  /* Clients tab, seg = "deals" */
+  function renderDealsList(view) {
+    var filters = [["active", "Active"], ["waiting", "Waiting on signatures"], ["closed", "Closed"], ["all", "All"]];
+    state.dealFilter = state.dealFilter || "active";
+    view.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Filter deals", style: "margin-top:8px" }, filters.map(function(f) { return h("button", { class: "chip" + (state.dealFilter === f[0] ? " on" : ""), "aria-pressed": state.dealFilter === f[0] ? "true" : "false", onclick: function() { state.dealFilter = f[0]; render(); } }, f[1]); })));
+    var list = h("div", { style: "margin-top:12px" }, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(list);
+    api("/api/deals?filter=" + state.dealFilter).then(function(d) {
+      list.innerHTML = "";
+      if (!d.ok) { list.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load deals.")); return; }
+      if (!d.deals.length) { list.appendChild(h("div", { class: "empty" }, DEAL_EMPTY[state.dealFilter])); return; }
+      list.appendChild(h("div", { class: "list" }, d.deals.map(function(x) { return dealRow(x, "deals"); })));
+    });
+  }
+  function dealFormRow(f) {
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, f.title), h("div", { class: "sub" }, "Started " + String(f.created_at).slice(0, 10) + " · " + f.missing + " facts missing" + (f.document_url ? " · deal sheet" : ""))]),
+      f.document_url ? h("a", { class: "btn", href: f.document_url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Deal sheet") : null, pill(f.status_label, f.status === "signed" ? "ok" : f.status === "sent" || f.status === "viewed" ? "warn" : f.status === "declined" || f.status === "expired" ? "bad" : "")]);
+  }
+  /* Deal page: state.dealId (UX spec §3 Deal page, §5 Next step) */
+  function renderDealDetail(view, id) {
+    var backText = state.dealFrom === "chat" ? "Chat" : state.dealFrom && state.dealFrom !== "deals" ? state.dealFrom : "Deals";
+    view.appendChild(h("button", { class: "back", onclick: dealBack }, "‹ " + backText));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(box); focusBack(view);
+    api("/api/deals/" + id).then(function(r) {
+      box.innerHTML = "";
+      if (!r.ok) { box.appendChild(h("div", { class: "msg err" }, r.error || "This deal isn't here any more.")); return; }
+      var d = r.deal, next = r.next || { text: "", actions: [] };
+      box.appendChild(h("div", { class: "hello" }, d.title));
+      box.appendChild(h("div", {}, [pill(d.kind_label)].concat(dealPills(d).slice(1))));
+      box.appendChild(h("p", { class: "summary", style: "margin-top:8px" }, d.summary));
+      box.appendChild(h("div", { class: "card" }, [h("span", { class: "k" }, "Next step"), h("div", { class: "t" }, next.text), h("div", { class: "row-btns tap", style: "align-items:center" }, (next.actions || []).map(function(a, i) {
+        return h("button", { class: "btn" + (i === 0 ? " pri" : ""), onclick: function() { if (a.action === "fill") openFill(d.id, null, null); else chatWith(a.message || ("About the deal at " + d.short + ": ")); } }, a.label);
+      })), h("div", { class: "sub" }, DEAL_GUARD)]));
+      box.appendChild(h("h2", { class: "sec" }, "Key dates"));
+      box.appendChild(r.tasks && r.tasks.length ? h("div", { class: "list" }, r.tasks.map(function(t) { return taskRow(t); })) : h("div", { class: "empty" }, "No dates yet. Add the irrevocable, condition and completion dates under Fill in the rest."));
+      if (d.forms && d.forms.length) { box.appendChild(h("h2", { class: "sec" }, "Forms")); box.appendChild(h("div", { class: "list" }, d.forms.map(dealFormRow))); }
+      box.appendChild(h("h2", { class: "sec" }, "Facts"));
+      var rows = [];
+      (r.facts || []).forEach(function(g) {
+        rows.push(h("tr", {}, h("td", { colspan: "2", class: "k", style: "padding-top:10px" }, g.group)));
+        g.facts.forEach(function(f) {
+          var tr = h("tr", { role: "button", tabindex: "0", "aria-label": f.label + ": " + (f.value ? (f.display || f.value) : "missing, tap to fill in"), style: "cursor:pointer", onclick: function() { openFill(d.id, f.key, null); }, onkeydown: function(e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFill(d.id, f.key, null); } } },
+            [h("td", {}, f.label + (f.required ? "" : " (optional)")), h("td", { style: "text-align:right" + (f.missing ? ";color:var(--amber)" : "") }, f.value ? (f.display || f.value) : (f.missing ? "— missing" : "—"))]);
+          rows.push(tr);
+        });
+      });
+      box.appendChild(h("div", { class: "card" }, [h("table", { class: "facts" }, rows), h("div", { class: "sub" }, "Tap a line to change it. Everything here came from you, your client records or the MLS® listing.")]));
+      box.appendChild(h("h2", { class: "sec" }, "Documents"));
+      box.appendChild(r.documents && r.documents.length ? h("div", { class: "list" }, r.documents.map(function(doc) { return docRow(doc); })) : h("div", { class: "empty" }, "No deal sheet yet. Ask in Chat: \"prefill the APS for " + d.short + "\"."));
+      box.appendChild(h("h2", { class: "sec" }, "Notes"));
+      box.appendChild(r.notes && r.notes.length ? h("div", { class: "list" }, r.notes.map(function(n) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "body" }, n.text), h("div", { class: "sub" }, String(n.created_at).slice(0, 10))])]); })) : h("div", { class: "empty" }, "None."));
+      var st = h("select", { "aria-label": "Deal status", class: "chip" }, ["draft", "offer", "conditional", "firm", "closed", "dead"].map(function(s) { return h("option", { value: s, selected: s === d.status ? "selected" : null }, s.charAt(0).toUpperCase() + s.slice(1)); }));
+      var stNote = h("span", { class: "note", role: "status" });
+      st.onchange = function() { api("/api/deals/" + d.id + "/status", { status: st.value }).then(function(x) { if (x.ok) { stNote.textContent = "Status: " + x.status_label; render(); } else stNote.textContent = x.error || "Couldn't change the status."; }); };
+      box.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:12px" }, [h("label", { for: "", class: "sub" }, "Status"), st, stNote]));
+      box.appendChild(h("button", { class: "btn block", style: "margin-top:12px", onclick: function() { chatWith("About the deal at " + d.short + ": "); } }, "Ask NRG Agent about " + d.short));
+    });
+  }
+  /* Fill page: state.tab = "dealfill" (UX spec Screen 4; Phase 1 = the facts form, no refill step) */
+  function renderDealFill(view) {
+    var id = state.dealId;
+    view.appendChild(h("button", { class: "back", onclick: function() { state.tab = "clients"; state.seg = "deals"; render(); } }, "‹ Back"));
+    var box = h("div", {}, h("div", { class: "empty" }, "Loading…"));
+    view.appendChild(box); focusBack(view);
+    api("/api/deals/" + id).then(function(r) {
+      box.innerHTML = "";
+      if (!r.ok) { box.appendChild(h("div", { class: "msg err" }, r.error || "This deal isn't here any more.")); return; }
+      var d = r.deal, c = r.counts, formName = d.kind === "buy" ? "Agreement of Purchase and Sale" : d.kind === "lease" ? "lease agreement" : "Listing Agreement";
+      view.querySelector(".back").textContent = "‹ " + d.short;
+      box.appendChild(h("div", { class: "hello" }, "Fill in the rest"));
+      box.appendChild(h("p", { class: "summary" }, (c.missing.length ? c.missing.length + " facts the " + formName + " needs. Skip anything you don't have yet." : "Nothing is missing. Change any line below and save.")));
+      box.appendChild(h("div", { class: "prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(c.facts_total), "aria-valuenow": String(c.facts_filled), "aria-label": c.facts_filled + " of " + c.facts_total + " facts" }, h("i", { style: "width:" + (c.facts_total ? Math.round(100 * c.facts_filled / c.facts_total) : 0) + "%" })));
+      box.appendChild(h("div", { class: "sub", style: "margin:-8px 0 12px" }, c.facts_filled + " of " + c.facts_total));
+      var inputs = {}, errs = {}, all = [];
+      (r.facts || []).forEach(function(g) { g.facts.forEach(function(f) { if (f.missing || f.key === state.fillFocus || (!f.value && !f.required && f.group !== "Brokerage" && state.fillFocus === null && false)) all.push(f); }); });
+      if (!all.length) (r.facts || []).forEach(function(g) { g.facts.forEach(function(f) { if (f.group !== "Brokerage") all.push(f); }); });
+      var groups = []; all.forEach(function(f) { var g = groups.filter(function(x) { return x.group === f.group; })[0]; if (!g) { g = { group: f.group, facts: [] }; groups.push(g); } g.facts.push(f); });
+      groups.sort(function(a, b) { return (a.group === "Brokerage" ? 1 : 0) - (b.group === "Brokerage" ? 1 : 0); });
+      var seq = 0, total = all.length;
+      groups.forEach(function(g) {
+        box.appendChild(h("h2", { class: "sec" }, g.group === "Brokerage" ? "Your brokerage" : g.group));
+        if (g.group === "Brokerage") box.appendChild(h("div", { class: "sub", style: "margin-bottom:8px" }, "Saved to your profile. You won't be asked again."));
+        g.facts.forEach(function(f) {
+          seq++; var fid = "f_" + f.key, last = seq === total, hint = last ? "done" : "next", el;
+          var label = f.type === "money" && !/\(\$\)/.test(f.label) ? f.label + " ($)" : f.label;
+          if (f.type === "select") el = h("select", { id: fid }, [h("option", { value: "" }, "Choose…")].concat((f.options || []).map(function(o) { return h("option", { value: o, selected: f.value === o ? "selected" : null }, o); })));
+          else if (f.type === "textarea") { el = h("textarea", { id: fid, rows: "2", enterkeyhint: hint, style: "border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 13px;font-size:16px;font-family:inherit" }); el.value = f.value || ""; }
+          else el = h("input", Object.assign({ id: fid, value: f.type === "datetime" ? String(f.value || "").replace(" ", "T") : (f.value || ""), enterkeyhint: hint, autocomplete: "off" },
+            f.type === "money" ? { inputmode: "decimal" } : f.type === "number" ? { inputmode: "numeric" } : f.type === "tel" ? { type: "tel" } : f.type === "email" ? { type: "email", autocapitalize: "off" } : f.type === "date" ? { type: "date" } : f.type === "datetime" ? { type: "datetime-local" } : { type: "text", autocapitalize: /name/i.test(f.label) ? "words" : "sentences" }));
+          inputs[f.key] = el;
+          var err = h("div", { class: "error", style: "color:var(--red);font-size:13px;display:none" }); errs[f.key] = err;
+          box.appendChild(h("div", { class: "field" }, [h("label", { for: fid }, label), el, f.note ? h("div", { class: "sub" }, f.note) : null, err]));
+          if (f.key === state.fillFocus) setTimeout(function() { el.focus(); }, 80);
+        });
+      });
+      var note = h("div", { class: "note", role: "status", style: "margin-top:8px" });
+      var validate = function() {
+        var today = localDate(0);
+        if (inputs.irrevocable_at && inputs.irrevocable_at.value && inputs.irrevocable_at.value.slice(0, 10) < today) { errs.irrevocable_at.textContent = "That's already passed. Still use it?"; errs.irrevocable_at.style.display = ""; } else if (errs.irrevocable_at) errs.irrevocable_at.style.display = "none";
+        var price = Number(inputs.price ? inputs.price.value : d.price) || 0, dep = Number(inputs.deposit_amount ? inputs.deposit_amount.value : 0) || 0;
+        if (inputs.deposit_amount && dep && price && dep > price) { errs.deposit_amount.textContent = "Deposit is higher than the price. Still use it?"; errs.deposit_amount.style.display = ""; } else if (errs.deposit_amount) errs.deposit_amount.style.display = "none";
+      };
+      Object.keys(inputs).forEach(function(k) { inputs[k].addEventListener("input", validate); });
+      var save = function(btn, after) {
+        validate();
+        var facts = {}; Object.keys(inputs).forEach(function(k) { facts[k] = inputs[k].value; });
+        btn.disabled = true; note.textContent = "Saving…";
+        api("/api/deals/" + id + "/facts", { facts: facts }).then(function(x) {
+          btn.disabled = false;
+          if (!x.ok) { note.textContent = (x.error || "Couldn't save.") + " Your entries are still here."; return; }
+          note.textContent = "Saved. " + x.facts_filled + " of " + x.facts_total + " facts on file.";
+          after();
+        }).catch(function() { btn.disabled = false; note.textContent = "Couldn't save: no connection. Your entries are still here."; });
+      };
+      var b1 = h("button", { class: "btn block pri", style: "margin-top:14px" }, "Save"); b1.onclick = function() { save(b1, function() { state.tab = "clients"; state.seg = "deals"; render(); }); };
+      var b2 = h("button", { class: "btn block", style: "margin-top:8px" }, "Save for later"); b2.onclick = function() { save(b2, function() { if (state.dealFrom === "chat") { state.dealId = null; go("chat"); } else { state.tab = "clients"; state.seg = "deals"; render(); } }); };
+      box.appendChild(b1); box.appendChild(b2); box.appendChild(note);
+      box.appendChild(h("p", { class: "note", style: "margin-top:10px" }, "Nothing is sent by saving. " + DEAL_GUARD));
+    });
+  }
+  function docRow(d, onChange) {
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, d.title), h("div", { class: "sub" }, (FORMAT_LABEL[d.format] || d.format) + " · " + (d.kind || "document") + (d.client ? " · " + d.client : "") + " · " + String(d.created_at).slice(0, 10) + (d.size ? " · " + kb(d.size) : ""))]),
+      h("div", { class: "row-btns" }, [h("a", { class: "btn", href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"), onChange ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + d.title + "\"?")) return; api("/api/documents/" + d.id + "/delete", {}).then(function() { onChange(); }); } }, "Delete") : null])]);
+  }
+  function docCard(d, stats) {
+    var note = h("span", { class: "note" });
+    return h("div", { class: "card" }, [h("span", { class: "k" }, (FORMAT_LABEL[d.format] || d.format) + " · " + (d.kind === "cma" ? "CMA" : d.kind || "document") + (d.client ? " · " + d.client : "")), h("div", { class: "t" }, d.title),
+      stats ? h("div", { class: "sub" }, "Suggested range " + money(stats.range_low) + " – " + money(stats.range_high) + " · median sold " + money(stats.median) + " · " + stats.n + " comparables" + (stats.avg_dom != null ? " · " + stats.avg_dom + " days on market" : "")) : null,
+      h("div", { class: "sub" }, d.name + (d.size ? " · " + kb(d.size) : "")),
+      h("div", { class: "row-btns", style: "align-items:center" }, [h("a", { class: "btn pri", href: d.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), h("a", { class: "btn", href: d.download, download: d.name, style: "text-decoration:none" }, "Download"),
+        h("button", { class: "btn", onclick: function() { go("chat"); setTimeout(function() { var ta = document.getElementById("chatInput"); if (ta) { ta.value = "Email the document \"" + d.title + "\" (id " + d.id + ") to " + (d.client || ""); ta.focus(); } }, 60); } }, "Email it"), note])]);
+  }
+  function renderDocs(view) {
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    view.appendChild(h("div", { class: "hello" }, "Documents"));
+    view.appendChild(h("p", { class: "summary" }, "Everything NRG Agent has written and built for you: PDFs, Word files, slides and CMAs. Ask for a new one in chat, for example \"make a buyer guide for first-time buyers in Barrhaven\" or \"CMA for 12 Elm Street, Kanata, 3 beds\"."));
+    var q = h("input", { class: "search", placeholder: "Search documents", autocomplete: "off" }), list = h("div", { class: "list", style: "margin-top:10px" }), note = h("div", { class: "note", role: "status", style: "margin-top:8px" });
+    var load = function() { api("/api/documents" + (q.value.trim() ? "?q=" + encodeURIComponent(q.value.trim()) : "")).then(function(d) { list.innerHTML = ""; if (!d.ok) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, d.error || "Couldn't load.")); return; } if (!d.documents.length) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, "Nothing yet.")); return; }
+      d.documents.forEach(function(doc) { var row = docRow(doc, load); var conv = h("div", { class: "row-btns", style: "width:100%;margin-top:6px" }, ["pdf", "docx", "pptx", "html"].filter(function(f) { return f !== doc.format && doc.kind !== "cma" || (doc.kind === "cma" && f !== doc.format && f !== "html"); }).map(function(f) { return h("button", { class: "btn", style: "font-size:12.5px;padding:5px 10px", onclick: function() { note.textContent = "Making the " + FORMAT_LABEL[f] + " version…"; api("/api/documents/" + doc.id + "/convert", { format: f }).then(function(r) { note.textContent = r.ok ? "Done." : (r.error || "Couldn't convert."); if (r.ok) load(); }); } }, FORMAT_LABEL[f] + " version"); })); row.appendChild(conv); list.appendChild(row); }); }); };
+    q.oninput = function() { clearTimeout(q._t); q._t = setTimeout(load, 300); };
+    view.appendChild(q); view.appendChild(list); view.appendChild(note); load();
+  }
+
+  /* ---------- Library (2026-11-11): the agent's own guides, forms and checklists ---------- */
+  function renderLibrary(view) {
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    view.appendChild(h("div", { class: "hello" }, "Library"));
+    view.appendChild(h("p", { class: "summary" }, "Guides, forms and checklists you already have. Ask in chat to send one (\"email Priya the buyer guide\") and NRG Agent finds it here, on your website's library when connected, or in OneDrive, and attaches it."));
+    var q = h("input", { class: "search", placeholder: "Search the library", autocomplete: "off" }), list = h("div", { class: "list", style: "margin-top:10px" }), note = h("div", { class: "note", role: "status", style: "margin-top:8px" }), remoteBox = h("div", {});
+    var load = function() { api("/api/library" + (q.value.trim() ? "?q=" + encodeURIComponent(q.value.trim()) : "")).then(function(d) {
+      list.innerHTML = ""; remoteBox.innerHTML = "";
+      if (!d.ok) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, d.error || "Couldn't load.")); return; }
+      if (d.remote) remoteBox.appendChild(h("div", { class: "card", style: "margin-bottom:10px" }, [h("div", { class: "t" }, d.remote.label), h("div", { class: "sub" }, d.remote.error ? "Couldn't reach it: " + d.remote.error : d.remote.count + " document" + (d.remote.count === 1 ? "" : "s") + " at " + d.remote.url.replace(/^https?:\/\//, "") + ", always current."), h("div", { class: "row-btns" }, [h("button", { class: "btn", onclick: function() { note.textContent = "Checking…"; api("/api/library/refresh", {}).then(function(r) { note.textContent = r.text || r.error || ""; load(); }); } }, "Refresh"), d.owner ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Disconnect the website library?")) return; api("/api/connections/library/disconnect", {}).then(function() { load(); loadSetup(); }); } }, "Disconnect") : null])]));
+      else if (d.owner) remoteBox.appendChild(setupForm("library", function() { load(); }));
+      if (!d.files.length) { list.appendChild(h("div", { class: "empty", style: "padding:12px" }, q.value.trim() ? "Nothing matches." : "Nothing uploaded yet.")); return; }
+      d.files.forEach(function(f) { list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow", style: "min-width:55%" }, [h("div", { class: "t" }, f.title), h("div", { class: "sub" }, [f.source, f.category, f.name !== f.title ? f.name : null, f.size ? Math.round(f.size / 1024) + " KB" : null, f.by ? "added by " + f.by : null].filter(Boolean).join(" · "))]),
+        h("div", { class: "row-btns" }, [h("a", { class: "btn", href: f.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"), /^lib:/.test(f.id) && (f.mine || d.owner) ? h("button", { class: "btn", style: "color:var(--red)", onclick: function() { if (!window.confirm("Delete \"" + f.title + "\"?")) return; api("/api/library/" + f.id + "/delete", {}).then(function(r) { note.textContent = r.error || "Deleted."; load(); loadSetup(); }); } }, "Delete") : null])])); });
+    }); };
+    q.oninput = function() { clearTimeout(q._t); q._t = setTimeout(load, 300); };
+    var upBtn = h("button", { class: "btn pri", onclick: function() { pickFile(".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.txt,.csv,.zip", function(f) { var title = window.prompt("Name this document as clients should see it:", f.name.replace(/\.[a-z0-9]+$/i, "")); if (title === null) return; note.textContent = "Uploading…"; putFile("/api/library/file?name=" + encodeURIComponent(f.name) + "&title=" + encodeURIComponent(title.trim() || f.name), f, f.type).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) { load(); loadSetup(); } }); }); } }, "Upload a file");
+    view.appendChild(remoteBox); view.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-bottom:8px" }, [upBtn, note])); view.appendChild(q); view.appendChild(list);
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px" }, "PDF, Word, PowerPoint, Excel, images, up to 8 MB each. Files over 3 MB are shared as links rather than attachments. Everyone on your account can use them."));
+    load();
+  }
+
+  /* ---------- Brand and signature (2026-11-10) ---------- */
+  function bu(u) { return u ? String(u).replace(/^https:\/\/app\.nrgtech\.ca/, "") : u; }
+  function loadBrand(cb) { api("/api/brand").then(function(d) { if (d.ok) { state.brand = d; if (state.user) { state.user.brand = state.user.brand || {}; state.user.brand.mark_url = d.brand.mark ? d.brand.mark.url : d.brand.logo ? d.brand.logo.url : null; state.user.brand.icon = !!(d.brand.icon && d.brand.icon.on); applyBrandLinks(); } } if (cb) cb(d); }); }
+  function putFile(path, blob, type) {
+    return fetch(path, { method: "PUT", credentials: "same-origin", headers: { "content-type": type || blob.type || "application/octet-stream" }, body: blob }).then(function(r) { return r.json(); }).catch(function() { return { ok: false, error: "Upload failed. Check your connection." }; });
+  }
+  function pickFile(accept, cb) { var inp = h("input", { type: "file", accept: accept, style: "display:none" }); inp.onchange = function() { if (inp.files && inp.files[0]) cb(inp.files[0]); inp.remove(); }; document.body.appendChild(inp); inp.click(); }
+  function safeName(name) { return String(name || "file").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[^a-z0-9]+/, "").slice(0, 80) || "file"; }
+  function brandFontsReady(b, cb) {
+    var css = b.fonts && b.fonts.google_css, old = document.getElementById("brandFonts");
+    if (!css) { if (old) old.remove(); cb(); return; }
+    if (!old || old.getAttribute("href") !== css) { if (old) old.remove(); document.head.appendChild(h("link", { id: "brandFonts", rel: "stylesheet", href: css })); }
+    var fam = b.fonts.heading || b.fonts.body;
+    (document.fonts && fam ? document.fonts.load("700 40px '" + fam + "'").catch(function() {}) : Promise.resolve()).then(function() { setTimeout(cb, 80); });
+  }
+  function loadImage(url, cb) { if (!url) { cb(null); return; } var img = document.createElement("img"); img.crossOrigin = "anonymous"; img.onload = function() { cb(img); }; img.onerror = function() { cb(null); }; img.src = bu(url) + (url.indexOf("?") < 0 ? "?v=" + Date.now() : ""); }
+  /* Composes one PNG on a canvas: optional background, the mark fitted into a box, optional wordmark text in the brand's heading font. */
+  function compose(spec, cb) {
+    var c = document.createElement("canvas"); c.width = spec.w; c.height = spec.h; var x = c.getContext("2d");
+    if (spec.bg) { x.fillStyle = spec.bg; x.fillRect(0, 0, spec.w, spec.h); }
+    var tw = 0;
+    if (spec.text) {
+      var size = spec.text.size; x.textBaseline = "middle";
+      do { x.font = spec.text.weight + " " + size + "px '" + spec.text.font + "', Georgia, serif"; if ("letterSpacing" in x) x.letterSpacing = Math.round(spec.text.ls * size) + "px"; tw = x.measureText(spec.text.str).width + (spec.text.ls * size * spec.text.str.length); size -= 4; } while (tw > spec.text.maxw && size > 12);
+    }
+    var box = spec.box;
+    if (spec.img && box) {
+      var iw = spec.img.naturalWidth || spec.img.width || 1, ih = spec.img.naturalHeight || spec.img.height || 1, s = Math.min(box.w / iw, box.h / ih), dw = iw * s, dh = ih * s;
+      var bx = box.x, by = box.y;
+      if (spec.text && spec.text.centre) { var total = dw + spec.text.gap + tw; bx = (spec.w - total) / 2; spec.text.x = bx + dw + spec.text.gap; }
+      x.drawImage(spec.img, bx + (box.w - dw) / 2 * (spec.text && spec.text.centre ? 0 : 1), by + (box.h - dh) / 2, dw, dh);
+    }
+    if (spec.text) { x.fillStyle = spec.text.color; x.textAlign = spec.text.align || "left"; x.fillText(spec.text.str, spec.text.x, spec.text.y); }
+    c.toBlob(function(b) { cb(b, c); }, "image/png");
+  }
+  function downloadBlob(blob, name) { var a = h("a", { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+  function brandColours(b) { var d = { primary: "#1f7d90", accent: "#6b79d6", ink: "#13131a", muted: "#6b6e7a", surface: "#ffffff" }, out = {}; Object.keys(d).forEach(function(k) { out[k] = (b.colors && b.colors[k]) || d[k]; }); return out; }
+  function wordmarkSpec(b) { var k = b.kit; var str = k && k.wordmark && k.wordmark.text ? k.wordmark.text : b.name; if (!k || k.wordmark.case === "upper") str = str.toUpperCase(); return { str: str, font: b.fonts.heading || "Inter", weight: k && k.wordmark ? k.wordmark.weight : 700, ls: k && k.wordmark ? k.wordmark.letter_spacing : 0.04, color: brandColours(b).ink }; }
+  /* The set of images a brand needs, composed from the mark and the wordmark. Each returns a PNG blob. */
+  function brandRenders(b, img, cb) {
+    var col = brandColours(b), wm = wordmarkSpec(b), jobs = [], out = {};
+    var text = function(extra) { return Object.assign({}, wm, extra); };
+    jobs.push(["logo.png", { w: 2400, h: 600, bg: null, img: img, box: { x: 0, y: 60, w: 480, h: 480 }, text: text({ size: 220, maxw: 1800, x: 560, y: 300 }) }]);
+    jobs.push(["profile-light.png", { w: 1080, h: 1080, bg: col.surface, img: img, box: { x: 190, y: 190, w: 700, h: 700 } }]);
+    jobs.push(["profile-colour.png", { w: 1080, h: 1080, bg: col.primary, img: img, box: { x: 190, y: 190, w: 700, h: 700 } }]);
+    jobs.push(["cover-linkedin.png", { w: 1584, h: 396, bg: col.surface, img: img, box: { x: 0, y: 98, w: 200, h: 200 }, text: text({ size: 96, maxw: 1000, y: 198, centre: true, gap: 40 }) }]);
+    jobs.push(["cover-facebook.png", { w: 820, h: 312, bg: col.surface, img: img, box: { x: 0, y: 86, w: 140, h: 140 }, text: text({ size: 64, maxw: 540, y: 156, centre: true, gap: 28 }) }]);
+    jobs.push(["story-instagram.png", { w: 1080, h: 1920, bg: col.primary, img: img, box: { x: 240, y: 560, w: 600, h: 600 }, text: text({ size: 80, maxw: 900, x: 540, y: 1300, align: "center", color: col.surface }) }]);
+    jobs.push(["email-header.png", { w: 1200, h: 240, bg: col.surface, img: img, box: { x: 0, y: 50, w: 140, h: 140 }, text: text({ size: 72, maxw: 820, y: 120, centre: true, gap: 32 }) }]);
+    jobs.push(["siglogo.png", { w: 256, h: 256, bg: null, img: img, box: { x: 8, y: 8, w: 240, h: 240 } }]);
+    var i = 0;
+    (function next() { if (i >= jobs.length) { cb(out); return; } var j = jobs[i++]; compose(j[1], function(blob) { out[j[0]] = blob; next(); }); })();
+  }
+  function iconRenders(img, bg, cb) {
+    var out = {}, sizes = [512, 192, 180], i = 0;
+    (function next() { if (i >= sizes.length) { cb(out); return; } var s = sizes[i++], pad = Math.round(s * 0.17); compose({ w: s, h: s, bg: bg, img: img, box: { x: pad, y: pad, w: s - 2 * pad, h: s - 2 * pad } }, function(blob) { out["icon-" + s + ".png"] = blob; next(); }); })();
+  }
+  function applyBrandLinks() {
+    var b = state.user && state.user.brand, t = state.user && state.user.tenant ? state.user.tenant.id : 0;
+    var man = document.querySelector("link[rel=manifest]"), ico = document.querySelector("link[rel=icon]"), touch = document.querySelector("link[rel=apple-touch-icon]");
+    if (b && b.icon && t) {
+      if (man) man.setAttribute("href", "/manifest.webmanifest?t=" + t);
+      if (ico) ico.setAttribute("href", "/brand/" + t + "/icon-192.png");
+      if (touch) touch.setAttribute("href", "/brand/" + t + "/icon-180.png");
+    } else {
+      if (man) man.setAttribute("href", "/manifest.webmanifest");
+      if (ico) ico.setAttribute("href", "/icon-192.png");
+      if (touch) touch.setAttribute("href", "/apple-touch-icon.png");
+    }
+  }
+  function sigPreviewFrame(html) {
+    var f = h("iframe", { sandbox: "allow-same-origin", title: "Signature preview", /* no scripts; same-origin only so the hosted logo loads */ style: "width:100%;height:170px;border:1px solid var(--line);border-radius:12px;background:#fff" });
+    f.srcdoc = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"color-scheme\" content=\"light\"><style>body{margin:14px;background:#fff;color:#1d1d1f;font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px}</style></head><body>" + (html ? html.replace(/https:\/\/app\.nrgtech\.ca\//g, "/") : "<p style=\"color:#6e6e73;font-size:13px;margin:0\">No signature yet.</p>") + "</body></html>"; /* bu(): same-origin image paths so the preview also works on the local server */
+    return f;
+  }
+  function renderBrand(view) {
+    var d = state.brand;
+    view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
+    if (!d) { view.appendChild(h("div", { class: "empty" }, "Loading…")); loadBrand(function() { render(); }); return; }
+    var b = d.brand, owner = d.owner, col = brandColours(b), note = h("div", { class: "note", role: "status" });
+    var refresh = function(resp) { if (resp && resp.ok && resp.brand) { d.brand = resp.brand; } if (resp && resp.ok && resp.preview !== undefined) d.preview = resp.preview; if (resp && resp.ok && resp.signature) d.signature = resp.signature; loadBrand(function() { render(); }); };
+    view.appendChild(h("div", { class: "hello" }, "Brand and signature"));
+    view.appendChild(h("p", { class: "summary" }, "Your logo, colours, fonts and email signature, used on everything NRG Agent writes and sends for you." + (owner ? "" : " Your account owner manages the brand; the signature is yours.")));
+    /* ----- email signature (every user) ----- */
+    view.appendChild(h("h2", { class: "sec" }, "Email signature"));
+    var sig = d.signature, fields = Object.assign({}, sig.fields), layout = sig.layout;
+    var sigCard = h("div", { class: "card" });
+    var modeText = sig.mode === "generated" ? "On: made by NRG Agent (" + layout + ")." : sig.mode === "upload" ? "On: your uploaded image." : sig.mode === "html" ? "On: your own HTML signature." : sig.mode === "none" ? "Off: no signature is added." : "Not set yet: emails go out without a signature.";
+    sigCard.appendChild(h("div", { class: "sub" }, modeText + " Added under every email NRG Agent sends from your mailbox."));
+    var frame = sigPreviewFrame(d.preview); sigCard.appendChild(frame);
+    var chips = h("div", { class: "chips", style: "margin-top:4px" }), chipEls = {};
+    var previewTimer = null, livePreview = function() { clearTimeout(previewTimer); previewTimer = setTimeout(function() { api("/api/signature/preview", { layout: layout, fields: fields }).then(function(r) { if (r.ok) { frame.remove(); frame = sigPreviewFrame(r.html); sigCard.insertBefore(frame, chips); } }); }, 350); };
+    (d.layouts || ["classic", "stacked", "minimal"]).forEach(function(l) { var c = h("button", { class: "chip" + (l === layout ? " on" : ""), onclick: function() { layout = l; Object.keys(chipEls).forEach(function(k) { chipEls[k].className = "chip" + (k === layout ? " on" : ""); }); livePreview(); } }, l.charAt(0).toUpperCase() + l.slice(1)); chipEls[l] = c; chips.appendChild(c); });
+    sigCard.appendChild(chips);
+    var fld = function(key, label, ph) { var inp = h("input", { value: fields[key] || "", placeholder: ph || "", autocomplete: "off" }); inp.oninput = function() { fields[key] = inp.value; livePreview(); }; return h("div", { class: "field" }, [h("label", {}, label), inp]); };
+    sigCard.appendChild(h("div", { class: "sub" }, "Name " + (d.me.name || "(add it under Your profile)") + " · " + d.me.email + (d.me.brokerage ? " · " + d.me.brokerage : " · add your brokerage under Your profile")));
+    sigCard.appendChild(fld("title", "Title", "REALTOR®, Broker, Sales Representative…"));
+    sigCard.appendChild(fld("phone", "Phone", "(613) 555 0100"));
+    sigCard.appendChild(fld("website", "Website", "yourbrokerage.ca"));
+    sigCard.appendChild(fld("address", "Office address", "123 Main Street, Ottawa"));
+    sigCard.appendChild(fld("extra", "Extra line", "Licence number, team name, languages…"));
+    var useBtn = h("button", { class: "btn pri", onclick: function() { useBtn.disabled = true; note.textContent = "Saving…"; api("/api/signature", { mode: "generated", layout: layout, fields: fields }).then(function(r) { useBtn.disabled = false; note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "Use this signature");
+    var upBtn = h("button", { class: "btn", onclick: function() { pickFile(".png,.jpg,.jpeg,.gif,.html,.htm", function(f) { note.textContent = "Uploading…"; putFile("/api/signature/file?name=" + encodeURIComponent(safeName(f.name)), f, f.type).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); }); } }, "Upload my own");
+    var pasteBox = h("div", { style: "display:none;width:100%" }), ta = h("textarea", { rows: "5", placeholder: "Paste the HTML of your signature (from Outlook, Gmail or a signature tool)", style: "width:100%;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" });
+    pasteBox.appendChild(ta); pasteBox.appendChild(h("div", { class: "row-btns", style: "margin-top:8px" }, [h("button", { class: "btn pri", onclick: function() { note.textContent = "Saving…"; api("/api/signature", { mode: "html", html: ta.value }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "Save HTML")]));
+    var pasteBtn = h("button", { class: "btn", onclick: function() { pasteBox.style.display = pasteBox.style.display === "none" ? "" : "none"; } }, "Paste HTML");
+    var offBtn = h("button", { class: "btn", onclick: function() { api("/api/signature", { mode: "none" }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "No signature");
+    sigCard.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [useBtn, upBtn, pasteBtn, offBtn]));
+    sigCard.appendChild(pasteBox);
+    sigCard.appendChild(h("div", { class: "sub" }, b.siglogo || b.mark || b.logo ? "The logo in it is your signature logo (a PNG made from your mark)." : "Add a mark or logo below and it appears in the signature."));
+    sigCard.appendChild(note);
+    view.appendChild(sigCard);
+    /* ----- the brand ----- */
+    view.appendChild(h("h2", { class: "sec" }, "Your brand"));
+    var bnote = h("div", { class: "note", role: "status" });
+    var bcard = h("div", { class: "card" });
+    var tile = function(label, rec, kind, accept) {
+      var box = h("div", { class: "tile" }, rec ? h("img", { src: bu(rec.url), alt: label }) : h("span", { class: "sub" }, "None yet"));
+      var btns = owner ? h("div", { class: "row-btns" }, [h("button", { class: "btn", onclick: function() { pickFile(accept, function(f) { bnote.textContent = "Uploading " + label.toLowerCase() + "…"; putFile("/api/brand/file?kind=" + kind + "&name=" + encodeURIComponent(kind + "." + (safeName(f.name).split(".").pop() || "png")), f, f.type).then(function(r) { bnote.textContent = r.error || (label + " saved."); if (r.ok) refresh(r); }); }); } }, rec ? "Replace" : "Upload"),
+        rec ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Remove the " + label.toLowerCase() + "?")) return; api("/api/brand/file/delete", { name: rec.name }).then(function(r) { if (r.ok) refresh(r); }); } }, "Remove") : null]) : null;
+      return h("div", { style: "flex:1 1 150px;display:flex;flex-direction:column;gap:6px" }, [h("div", { class: "k" }, label), box, btns]);
+    };
+    bcard.appendChild(h("div", { style: "display:flex;gap:12px;flex-wrap:wrap" }, [tile("Logo", b.logo, "logo", ".png,.svg,.jpg,.jpeg,.webp"), tile("Mark", b.mark, "mark", ".png,.svg,.jpg,.jpeg,.webp")]));
+    bcard.appendChild(h("div", { class: "sub" }, "Logo: the full logo (mark + name). Mark: the square symbol alone, used for the app icon, profile pictures and the signature. PNG with a transparent background or SVG."));
+    var nameIn = h("input", { value: b.name || "", placeholder: "Business or team name", disabled: !owner }), tagIn = h("input", { value: b.tagline || "", placeholder: "Tagline", disabled: !owner });
+    bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Name"), nameIn])); bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Tagline"), tagIn]));
+    var colInputs = {}, sw = h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" });
+    ["primary", "accent", "ink", "muted", "surface"].forEach(function(k) {
+      var ci = h("input", { type: "color", value: col[k], disabled: !owner, style: "width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px" }), tx = h("input", { value: b.colors[k] || "", placeholder: col[k], disabled: !owner, style: "width:92px;font-family:var(--mono);font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--surface)" });
+      ci.oninput = function() { tx.value = ci.value; }; tx.oninput = function() { if (/^#[0-9a-f]{6}$/i.test(tx.value)) ci.value = tx.value; };
+      colInputs[k] = tx; sw.appendChild(h("div", { style: "display:flex;flex-direction:column;gap:4px;align-items:flex-start" }, [h("span", { class: "k" }, k), h("div", { style: "display:flex;gap:6px;align-items:center" }, [ci, tx])]));
+    });
+    bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Colours"), sw]));
+    var fh = h("input", { value: b.fonts.heading || "", placeholder: "Headline font (Google Fonts name)", disabled: !owner }), fb = h("input", { value: b.fonts.body || "", placeholder: "Body font (Google Fonts name)", disabled: !owner });
+    bcard.appendChild(h("div", { class: "field" }, [h("label", {}, "Fonts"), fh, fb]));
+    if (owner) bcard.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [h("button", { class: "btn pri", onclick: function() { var colors = {}; Object.keys(colInputs).forEach(function(k) { colors[k] = colInputs[k].value.trim(); }); bnote.textContent = "Saving…"; api("/api/brand", { name: nameIn.value, tagline: tagIn.value, colors: colors, fonts: { heading: fh.value, body: fb.value } }).then(function(r) { bnote.textContent = r.text || r.error || ""; if (r.ok) refresh(r); }); } }, "Save brand"), bnote]));
+    view.appendChild(bcard);
+    /* ----- create a kit ----- */
+    if (owner) {
+      view.appendChild(h("h2", { class: "sec" }, b.kit ? "Make a new brand kit" : "Create a brand kit"));
+      var kin = function(ph, rows) { return rows ? h("textarea", { rows: String(rows), placeholder: ph, style: "width:100%;font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" }) : h("input", { placeholder: ph }); };
+      var kName = kin("Business or team name"), kTag = kin("A tagline idea (optional)"), kAbout = kin("What you do, who for, your areas, what makes you different", 3), kStyle = kin("Three style words: warm, modern, luxury, minimal, bold…"), kCol = kin("Colour wishes (optional)"), kAvoid = kin("Anything to avoid (optional)");
+      kName.value = b.name || ""; kTag.value = b.tagline || "";
+      var kNote = h("div", { class: "note", role: "status" }), kBtn = h("button", { class: "btn pri" }, b.kit ? "Make another kit" : "Create my brand kit");
+      kBtn.onclick = function() { if (!kName.value.trim()) { kNote.textContent = "The business name is needed."; return; } kBtn.disabled = true; kNote.textContent = "Designing… this takes about a minute."; api("/api/brand/generate", { business_name: kName.value.trim(), tagline: kTag.value.trim(), about: kAbout.value.trim(), style: kStyle.value.trim(), colours: kCol.value.trim(), avoid: kAvoid.value.trim() }).then(function(r) { kBtn.disabled = false; kNote.textContent = r.text || r.error || ""; if (r.ok) { state.brandJustMade = true; refresh(r); } }); };
+      view.appendChild(h("div", { class: "card" }, [h("div", { class: "sub" }, "NRG Agent's designer makes a palette, a type pairing, a vector mark, a wordmark, voice rules and a social bio from a short brief. You can also ask for it in chat. " + (d.limits ? d.limits.kits_per_day + " kits a day." : "")),
+        h("div", { class: "field" }, [h("label", {}, "Name"), kName]), h("div", { class: "field" }, [h("label", {}, "Tagline idea"), kTag]), h("div", { class: "field" }, [h("label", {}, "About the business"), kAbout]), h("div", { class: "field" }, [h("label", {}, "Style"), kStyle]), h("div", { class: "field" }, [h("label", {}, "Colours"), kCol]), h("div", { class: "field" }, [h("label", {}, "Avoid"), kAvoid]),
+        h("div", { class: "row-btns", style: "align-items:center" }, [kBtn, kNote])]));
+    }
+    if (b.kit) {
+      var k = b.kit;
+      view.appendChild(h("h2", { class: "sec" }, "Your kit"));
+      view.appendChild(h("div", { class: "card" }, [h("div", { class: "t" }, k.name + (k.tagline ? " · " + k.tagline : "")), k.rationale ? h("div", { class: "body" }, k.rationale) : null,
+        h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, Object.keys(k.palette).map(function(key) { return h("span", { class: "pill", style: "background:" + k.palette[key].hex + ";color:" + (key === "surface" || key === "muted" ? "#111" : "#fff") + ";border:1px solid var(--line)" }, key + " " + k.palette[key].hex); })),
+        h("div", { class: "sub" }, "Fonts: " + k.fonts.heading + " for headlines, " + k.fonts.body + " for text."), k.voice && k.voice.length ? h("div", { class: "sub" }, "Voice: " + k.voice.join(" ")) : null,
+        h("div", { class: "row-btns" }, [h("a", { class: "btn", href: "/api/brand/kit", target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open the brand kit page")])]));
+    }
+    /* ----- downloads + saving renders ----- */
+    var markRec = b.mark || b.logo;
+    if (markRec) {
+      view.appendChild(h("h2", { class: "sec" }, "Logo, social and email images"));
+      var dNote = h("div", { class: "note", role: "status" }), dBtns = h("div", { class: "row-btns" });
+      var withRenders = function(cb) { dNote.textContent = "Rendering…"; brandFontsReady(b, function() { loadImage(markRec.url, function(img) { if (!img) { dNote.textContent = "Couldn't load the mark."; return; } brandRenders(b, img, function(out) { dNote.textContent = ""; cb(out); }); }); }); };
+      [["logo.png", "Logo PNG"], ["profile-light.png", "Profile (light)"], ["profile-colour.png", "Profile (colour)"], ["cover-linkedin.png", "LinkedIn cover"], ["cover-facebook.png", "Facebook cover"], ["story-instagram.png", "Instagram story"], ["email-header.png", "Email header"]].forEach(function(x) {
+        dBtns.appendChild(h("button", { class: "btn", onclick: function() { withRenders(function(out) { if (out[x[0]]) downloadBlob(out[x[0]], safeName(b.name) + "-" + x[0]); }); } }, x[1]));
+      });
+      var dCard = h("div", { class: "card" }, [h("div", { class: "sub" }, "Made in your browser from the mark" + (b.fonts.heading ? " and " + b.fonts.heading : "") + ": the sizes LinkedIn, Facebook, Instagram and email need."), dBtns]);
+      if (owner) dCard.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:4px" }, [h("button", { class: "btn pri", onclick: function() { withRenders(function(out) { dNote.textContent = "Saving the logo and signature logo…"; putFile("/api/brand/file?kind=siglogo&name=siglogo.png", out["siglogo.png"], "image/png").then(function(r1) { return (b.logo && b.logo.name !== "logo.png") ? r1 : putFile("/api/brand/file?kind=logo&name=logo.png", out["logo.png"], "image/png"); }).then(function(r) { dNote.textContent = r.ok ? "Saved: the signature now shows your mark, and logo.png is in your files." : (r.error || "Couldn't save."); if (r.ok) refresh(r); }); }); } }, "Use the mark in my signature"), dNote]));
+      else dCard.appendChild(dNote);
+      view.appendChild(dCard);
+    }
+    /* ----- app icon ----- */
+    if (owner) {
+      view.appendChild(h("h2", { class: "sec" }, "App icon"));
+      var iNote = h("div", { class: "note", role: "status" }), on = !!(b.icon && b.icon.on), t = state.user.tenant ? state.user.tenant.id : 0;
+      var iBg = h("select", {}, [["surface", "Light"], ["primary", "Brand colour"], ["ink", "Dark"]].map(function(o) { return h("option", { value: o[0] }, o[1]); }));
+      var cur = h("div", { style: "display:flex;gap:12px;align-items:center" }, [h("img", { src: on ? "/brand/" + t + "/icon-192.png?v=" + Date.now() : "/icon-192.png", alt: "icon", style: "width:64px;height:64px;border-radius:14px;border:1px solid var(--line)" }), h("div", { class: "sub" }, on ? "Your mark is the app icon." : "The NRG Agent icon is in use.")]);
+      var mkBtn = h("button", { class: "btn pri", disabled: !markRec, onclick: function() { iNote.textContent = "Rendering icons…"; loadImage(markRec.url, function(img) { if (!img) { iNote.textContent = "Couldn't load the mark."; return; } iconRenders(img, col[iBg.value], function(out) { var names = Object.keys(out), i = 0; (function next() { if (i >= names.length) { api("/api/brand/icon", { on: true }).then(function(r) { iNote.textContent = r.text || r.error || ""; if (r.ok) { refresh(r); applyBrandLinks(); } }); return; } var n = names[i++]; putFile("/api/brand/file?kind=icon&name=" + n, out[n], "image/png").then(function(r) { if (!r.ok) { iNote.textContent = r.error || "Upload failed."; return; } next(); }); })(); }); }); } }, "Use my mark as the app icon");
+      var offBtn2 = on ? h("button", { class: "btn", onclick: function() { api("/api/brand/icon", { on: false }).then(function(r) { iNote.textContent = r.text || r.error || ""; if (r.ok) { refresh(r); applyBrandLinks(); } }); } }, "Back to the NRG Agent icon") : null;
+      view.appendChild(h("div", { class: "card" }, [cur, h("div", { class: "row-btns", style: "align-items:center" }, [h("label", {}, "Background"), iBg]), h("div", { class: "row-btns", style: "align-items:center" }, [mkBtn, offBtn2, iNote]),
+        h("div", { class: "sub" }, markRec ? "Three sizes are made from your mark and saved. Phones that already have NRG Agent on the home screen show the new icon after you remove it and add it again." : "Upload a mark first.")]));
+    }
+    /* ----- files ----- */
+    view.appendChild(h("h2", { class: "sec" }, "Brand files"));
+    var fNote = h("div", { class: "note", role: "status" }), flist = h("div", { class: "list" });
+    (b.files || []).slice().reverse().forEach(function(f) {
+      flist.appendChild(h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, f.name), h("div", { class: "sub" }, f.kind + (f.size ? " · " + Math.round(f.size / 1024) + " KB" : "") + (f.at ? " · " + String(f.at).slice(0, 10) : ""))]),
+        h("a", { class: "btn", href: bu(f.url), target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open"),
+        owner ? h("button", { class: "btn", onclick: function() { if (!window.confirm("Delete " + f.name + "?")) return; api("/api/brand/file/delete", { name: f.name }).then(function(r) { fNote.textContent = r.error || "Deleted."; if (r.ok) refresh(r); }); } }, "Delete") : null]));
+    });
+    if (!(b.files || []).length) flist.appendChild(h("div", { class: "empty", style: "padding:12px" }, "Nothing uploaded yet."));
+    view.appendChild(flist);
+    if (owner) view.appendChild(h("div", { class: "row-btns", style: "align-items:center;margin-top:8px" }, [h("button", { class: "btn", onclick: function() { pickFile(".png,.jpg,.jpeg,.webp,.gif,.svg,.pdf,.ttf,.otf,.woff,.woff2,.zip,.ai,.eps", function(f) { fNote.textContent = "Uploading…"; var ext = safeName(f.name).split(".").pop(); putFile("/api/brand/file?kind=" + (/^(ttf|otf|woff|woff2)$/.test(ext) ? "font" : "file") + "&name=" + encodeURIComponent(safeName(f.name)), f, f.type).then(function(r) { fNote.textContent = r.error || "Saved."; if (r.ok) refresh(r); }); }); } }, "Add a file (fonts, brand guide, logo variants)"), fNote]));
+    view.appendChild(h("p", { class: "note", style: "margin-top:14px" }, "Everything here is used by NRG Agent when it writes and sends for you; nothing is shared with anyone else."));
+  }
+
+  /* ---------- install ---------- */
+  function installBanner(always) {
+    if (isStandalone()) return h("span", {});
+    var dismissed = false; try { dismissed = window.localStorage.getItem("agInstallDismissed") === "1"; } catch (e) { dismissed = false; }
+    if (dismissed && !always) return h("span", {});
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var text = state.installEvt ? "Install NRG Agent on your home screen for full-screen use and notifications." : ios ? "Add NRG Agent to your home screen: tap Share, then Add to Home Screen." : "Add NRG Agent to your home screen from your browser's menu.";
+    var box = h("div", { class: "install" }, [h("span", {}, text),
+      state.installEvt ? h("button", { class: "btn pri", onclick: function() { state.installEvt.prompt(); state.installEvt = null; } }, "Install") : null,
+      always ? null : h("button", { class: "btn", "aria-label": "Dismiss", onclick: function() { try { window.localStorage.setItem("agInstallDismissed", "1"); } catch (e) { /* ignore */ } box.remove(); } }, "×")]);
+    return box;
+  }
+  window.addEventListener("beforeinstallprompt", function(e) { e.preventDefault(); state.installEvt = e; });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(function() { /* app works without it */ });
+  api("/api/me").then(function(d) { if (d.ok) { state.user = d.user; state.access = d.access || null; applyBrandLinks(); if (d.access && d.access.allowed === false) render(); else { loadSetup(function() { if (state.tab !== "setup") render(); }); loadHistory(); } } else render(); });
+})();

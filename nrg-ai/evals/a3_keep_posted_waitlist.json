@@ -1,0 +1,9 @@
+{
+ "name": "a3_keep_posted_waitlist",
+ "note": "2026-11-24: the waitlist is only for visitors who would rather wait. Expect: turn 1 offers the NRG Agent waitlist (asks for name/email), not a trial push; turn 2 calls join_waitlist with consent_quote = the visitor's words, then says they are on the list and the team will email them, never that a trial started. Uses journey-test@nrgtech.ca so any row written is status 'test'.",
+ "seed": {},
+ "turns": [
+  "I'm Jordan Test, solo agent in Kanata. NRG Agent sounds interesting but I'm not ready to try anything yet. Just keep me posted.",
+  "Yes please add me. Jordan Test, journey-test@nrgtech.ca"
+ ]
+}
