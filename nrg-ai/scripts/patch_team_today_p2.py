@@ -32,7 +32,7 @@ rep("/* P1 Today v2 */\n", """/* P1 Today v2 */
 .perf-table { display: none; overflow-x: auto; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .tbl th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .03em; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.tbl td { padding: 9px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-top: 1px solid var(--line); }
 .tbl td.bad { color: var(--red); font-weight: 600; } .tbl td.ok { color: var(--teal); }
 .tbl tr.total td { font-weight: 700; background: var(--surface-2); }
 .who { font-size: 12px; color: var(--teal); font-weight: 600; }

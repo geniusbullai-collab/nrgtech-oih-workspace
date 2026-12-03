@@ -673,7 +673,7 @@ def agent_team():
         if not back.get("ok") or q("SELECT user_id FROM ag_clients WHERE id = ?", [cid])[0]["user_id"] != uid: raise AssertionError("hand back: %s" % back)
         # P2 Team Today (2026-12-03): the owner's team payload, a member gets 403, shared facts round-trip, a nudge to the member
         tt = j(call("GET", "/api/today?scope=team&period=month", cookie=owner))
-        if not (tt.get("team") is True and tt.get("period") == "month" and isinstance(tt.get("performance"), list) and len(tt["performance"]) >= 2 and sorted(tt["tiles"].keys()) == ["closings", "leads", "speed", "unassigned"] and tt["needs_count"] == len(tt["needs"]) and "schedule" in tt and tt["knowledge"]["can_edit"] is True): raise AssertionError("team today shape: %s" % str({k: tt.get(k) for k in ("team", "period", "tiles", "needs_count")})[:300])
+        if not (tt.get("team") is True and tt.get("period") == "month" and isinstance(tt.get("performance"), list) and len(tt["performance"]) >= 2 and set(["closings", "leads", "speed", "unassigned"]) <= set(tt["tiles"].keys()) and tt["needs_count"] == len(tt["needs"]) and "schedule" in tt and tt["knowledge"]["can_edit"] is True): raise AssertionError("team today shape: %s" % str({k: tt.get(k) for k in ("team", "period", "tiles", "needs_count")})[:300])
         if not any(p["id"] == mid for p in tt["performance"]) or not any(p["me"] for p in tt["performance"]): raise AssertionError("performance rows miss the member or the owner")
         if call("GET", "/api/today?scope=team", cookie=member).status != 403: raise AssertionError("a member got the Team view")
         me_today = j(call("GET", "/api/today", cookie=owner))
@@ -725,6 +725,37 @@ def agent_team():
             q("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'website' AND account = 'journey routing'", [tid])
             j(call("POST", "/api/setup/team/routing", {"on": None, "no_reply_min": 15, "alert_owner": True, "rules": []}, cookie=owner))
             q("DELETE FROM ag_events WHERE user_id IN (?, ?) AND type IN ('lead_routed', 'lead_reassigned', 'team_routing', 'lead_in', 'route_error')", [uid, mid])
+        # P4 goals + GCI (2026-12-03): a closed deal with a 60/40 split, goals for the team and the member, GCI on the team and solo payloads,
+        # the CSV export, a forced Monday team brief into the owner's chat; everything removed again.
+        import zoneinfo as _zi
+        year = datetime.datetime.now(_zi.ZoneInfo("America/Toronto")).strftime("%Y")
+        ins = q("INSERT INTO ag_deals (tenant_id, user_id, client_id, kind, status, property_address, property_city, price, completion_date, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [tid, uid, None, "buy", "closed", "9 Journey Gci Way", "Ottawa", 500000, year + "-02-01", started, started])
+        did = q("SELECT id FROM ag_deals WHERE user_id = ? AND property_address = '9 Journey Gci Way' ORDER BY id DESC LIMIT 1", [uid])[0]["id"]
+        try:
+            cm = j(call("POST", "/api/deals/%d/commission" % did, {"amount": 10000, "split": [{"user_id": uid, "pct": 60}, {"user_id": mid, "pct": 40}]}, cookie=owner))
+            if not (cm.get("ok") and cm.get("amount") == 10000 and len(cm["split"]) == 2 and cm.get("counts") == "closed"): raise AssertionError("commission: %s" % str(cm)[:200])
+            if call("POST", "/api/deals/%d/commission" % did, {"amount": 10000, "split": [{"user_id": uid, "pct": 70}, {"user_id": mid, "pct": 40}]}, cookie=owner).status != 400: raise AssertionError("a split of 110% was accepted")
+            if call("GET", "/api/deals/%d/commission" % did, cookie=member).status != 404: raise AssertionError("a member read the owner's deal commission")
+            gl = j(call("POST", "/api/setup/team/goals", {"year": year, "team_goal": 100000, "agents": {str(mid): 50000, str(uid): 40000}, "team_brief": True}, cookie=owner))
+            if not (gl.get("ok") and gl.get("team_goal") == 100000 and gl.get("team_gci") == 10000 and any(a["id"] == mid and a["goal"] == 50000 and a["gci"] == 4000 and a["pct"] == 8 for a in gl["agents"])): raise AssertionError("goals: %s" % str(gl)[:300])
+            if call("POST", "/api/setup/team/goals", {"team_goal": 1}, cookie=member).status != 403: raise AssertionError("a member set team goals")
+            tg = j(call("GET", "/api/today?scope=team&period=month", cookie=owner))
+            if not (tg.get("has_gci") and tg["gci"]["gci"] == 10000 and tg["gci"]["goal"] == 100000 and tg["tiles"].get("gci") and any(p["id"] == uid and p["gci"] == 6000 and p["goal"] == 40000 and p["rank"] == 1 for p in tg["performance"])): raise AssertionError("team gci: %s" % str({k: tg.get(k) for k in ("has_gci", "gci")})[:300])
+            sg = j(call("GET", "/api/today", cookie=owner))
+            if not (sg.get("gci") and sg["gci"]["gci"] == 6000 and sg["gci"]["goal"] == 40000 and sg["gci"]["pace"]["pct"] == 15 and sg["tiles"].get("gci")): raise AssertionError("solo gci: %s" % str(sg.get("gci"))[:300])
+            og = j(call("GET", "/api/goals", cookie=member))
+            if not (og.get("goal") == 50000 and og.get("gci") == 4000): raise AssertionError("member goals: %s" % og)
+            ex = call("GET", "/api/team/export.csv?period=month", cookie=owner)
+            if ex.status != 200 or "text/csv" not in (ex.headers.get("Content-Type") or ex.headers.get("content-type") or "") or "Journey Member" not in ex.body or "10000" not in ex.body: raise AssertionError("csv export: HTTP %d %s" % (ex.status, ex.body[:160]))
+            if call("GET", "/api/team/export.csv", cookie=member).status != 403: raise AssertionError("a member exported the team report")
+            q("DELETE FROM ag_messages WHERE user_id = ? AND text LIKE 'Team brief%'", [uid])
+            cr2 = j(call("POST", "/api/cron/run", {"team_brief": True}, cookie=owner))
+            tb = q("SELECT text FROM ag_messages WHERE user_id = ? AND text LIKE 'Team brief%' ORDER BY id DESC LIMIT 1", [uid])
+            if not (cr2.get("ok") and (cr2.get("team_briefs") or 0) >= 1 and tb and "GCI this year $10,000" in tb[0]["text"] and "Top of the board" in tb[0]["text"]): raise AssertionError("team brief: %s / %s" % (str(cr2)[:200], tb))
+        finally:
+            q("DELETE FROM ag_deals WHERE id = ?", [did]); q("DELETE FROM ag_messages WHERE user_id = ? AND text LIKE 'Team brief%'", [uid])
+            j(call("POST", "/api/setup/team/goals", {"year": year, "team_goal": 0, "agents": {str(mid): 0, str(uid): 0}, "team_brief": True}, cookie=owner))
+            q("DELETE FROM ag_events WHERE user_id IN (?, ?) AND type IN ('deal_commission', 'team_goals', 'team_brief', 'team_export')", [uid, mid])
     finally:
         q("DELETE FROM ag_tasks WHERE client_id = ?", [cid]); q("DELETE FROM ag_notes WHERE client_id = ?", [cid]); q("DELETE FROM ag_clients WHERE id = ?", [cid])
     mail_id = "journey-archive-" + uuid.uuid4().hex[:8]; now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
