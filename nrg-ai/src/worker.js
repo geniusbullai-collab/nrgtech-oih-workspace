@@ -5253,7 +5253,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-03T19:15:27Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-03T19:37:20Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -8567,7 +8567,7 @@ function agPublicUser(u, tenant) {
 const AG_BRIEF_TIMES = ["off", "06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"];
 function agSettings(u) {
   let s = {}; try { s = u.settings_json ? JSON.parse(u.settings_json) : {}; } catch (e) { s = {}; }
-  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false, setup_hidden: s.setup_hidden === true, mail_via: s.mail_via === "gmail" ? "gmail" : "outlook" }; /* part 4: Outlook unless the agent picks Gmail */
+  return { brief_time: AG_BRIEF_TIMES.indexOf(s.brief_time) >= 0 ? s.brief_time : "07:30", autopilot_after_hours: s.autopilot_after_hours === true, evening_wrap: s.evening_wrap !== false, setup_hidden: s.setup_hidden === true, mail_via: s.mail_via === "gmail" ? "gmail" : "outlook", gci_goals: s.gci_goals && typeof s.gci_goals === "object" ? s.gci_goals : {} }; /* part 4: Outlook unless the agent picks Gmail; P4: yearly GCI goals {year: amount} */
 }
 function agMinutes(hhmm) { const m = /^(\d{2}):(\d{2})$/.exec(hhmm || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
@@ -9284,6 +9284,7 @@ async function agSetupApi(request, env, user, path, url) {
   if (path === "/api/setup/team/facts") return agTeamFactsApi(request, env, user, tenant, b); /* P2 shared team facts */
   if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can change connections." }, 403);
   if (path === "/api/setup/team/routing") return agRoutingApi(request, env, user, tenant, b); /* P3 lead routing rules */
+  if (path === "/api/setup/team/goals") return agTeamGoalsApi(request, env, user, tenant, b, agLocalParts()); /* P4 goals */
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   if (path === "/api/setup/fub") { const r = await agFubConnect(env, tenant, b.api_key); await agLog(env, user.id, "setup_fub", r.ok ? "ok" : r.text); return agJson(r, r.ok ? 200 : 400); }
   if (path === "/api/setup/mailchimp") { const r = await agMcConnect(env, tenant, b.api_key, b.list_id); await agLog(env, user.id, "setup_mailchimp", r.ok ? "ok" : r.text); return agJson(r, r.ok || r.choose ? 200 : 400); }
@@ -10635,6 +10636,7 @@ async function agRunJobs(env, opts) {
       if (tn.owner_user_id === u.id) { const p = await agFubPushPending(env, tn, {}); if (p.pushed || p.matched) out.fub_pushed = (out.fub_pushed || 0) + p.pushed + p.matched; const m = await agMcPushPending(env, tn); if (m.added || m.existing) out.mc_pushed = (out.mc_pushed || 0) + m.added + m.existing; }
     } catch (e) { out.errors.push("crm push u" + u.id + ": " + String(e && e.message || e)); }
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
+    if (typeof agJobTeamBrief === "function") { try { const r = await agJobTeamBrief(env, u, local, !!opts.team_brief); if (r.sent) { out.team_briefs = (out.team_briefs || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("team brief u" + u.id + ": " + String(e && e.message || e)); } } /* P4 Monday team brief */
     try { const r = await agJobWrap(env, u, local, !!opts.force); if (r.sent) { out.wraps = (out.wraps || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("wrap u" + u.id + ": " + String(e && e.message || e)); }
   }
   if (!opts.onlyUserId && out.errors.length) { try { await agAlert(env, "cron_errors", "cron errors: " + out.errors.length, "<p>The 5-minute job run at " + started + " hit " + out.errors.length + " error" + (out.errors.length === 1 ? "" : "s") + ":</p><ul>" + out.errors.map(function(e) { return "<li>" + agEsc(e) + "</li>"; }).join("") + "</ul>", 60); } catch (e) { /* alerting never breaks the run */ } }
@@ -11605,6 +11607,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   if (path === "/api/brand" || path.indexOf("/api/brand/") === 0 || path === "/api/signature" || path.indexOf("/api/signature/") === 0) return agBrandApi(request, env, user, path, url);
   if (path === "/api/documents" || path.indexOf("/api/documents/") === 0) { user._access = access; return agDocsApi(request, env, user, path, url); }
+  const dcm = path.match(/^\/api\/deals\/(\d+)\/commission$/);
+  if (dcm) { let cb2 = {}; if (request.method === "POST") { try { cb2 = await request.json(); } catch (e) { cb2 = {}; } } return agDealCommissionApi(request, env, user, await agTenantFor(env, user), parseInt(dcm[1], 10), cb2); } /* P4 */
   if (path === "/api/deals" || path.indexOf("/api/deals/") === 0) return agDealsApi(request, env, user, path, url); /* deals + forms, Phase 1 (2026-11-20) */
   if ((path === "/api/showings" || path.indexOf("/api/showings/") === 0) && typeof agShowingsApi === "function") return agShowingsApi(request, env, user, path, url); /* seller automations (b0_showings.js) */
   if (path === "/api/library" || path.indexOf("/api/library/") === 0) { try { const ms = await agConnectionGet(env, await agTenantFor(env, user), user, "microsoft"); user._drive = agDriveReady(ms); } catch (e) { user._drive = false; } return agLibraryApi(request, env, user, path, url); }
@@ -11626,6 +11630,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
     if (typeof b.autopilot_after_hours === "boolean") cur.autopilot_after_hours = b.autopilot_after_hours;
     if (typeof b.evening_wrap === "boolean") cur.evening_wrap = b.evening_wrap;
     if (b.mail_via === "gmail" || b.mail_via === "outlook") cur.mail_via = b.mail_via;
+    if (b.gci_goal && typeof b.gci_goal === "object") { const y = String(b.gci_goal.year || "").slice(0, 4), a = Math.round(Number(b.gci_goal.amount)) || 0; if (/^\d{4}$/.test(y) && a >= 0 && a <= AG_GCI_MAX) { cur.gci_goals = Object.assign({}, cur.gci_goals || {}); cur.gci_goals[y] = a; } } /* P4 */
     await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), user.id).run();
     return agJson({ ok: true, settings: cur });
   }
@@ -11638,11 +11643,13 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/cron/run" && request.method === "POST" && user.email === "journey-test@nrgtech.ca") {
     let cb = {}; try { cb = await request.clone().json(); } catch (e) { cb = {}; }
     if (cb.purge === true) { await env.DB.prepare("DELETE FROM ag_jobs WHERE name = 'purge'").run(); return agJson(Object.assign({ ok: true }, await agJobPurge(env))); }
-    return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true, showings_now: typeof cb.showings_now === "string" ? cb.showings_now.slice(0, 40) : null })));
+    return agJson(Object.assign({ ok: true }, await agRunJobs(env, { onlyUserId: user.id, force: true, team_brief: cb.team_brief === true, showings_now: typeof cb.showings_now === "string" ? cb.showings_now.slice(0, 40) : null })));
   }
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user, url);
+  if (path === "/api/goals" && request.method === "GET") return agGoalsApi(env, user, agLocalParts()); /* P4 */
+  if (path === "/api/team/export.csv" && request.method === "GET") return agTeamExportCsv(env, user, await agTenantFor(env, user), agLocalParts(), url.searchParams.get("period") || "month"); /* P4 */
   if (path === "/api/team/reassign" && request.method === "POST") { let rb = {}; try { rb = await request.json(); } catch (e) { rb = {}; } return agRouteReassignApi(env, user, await agTenantFor(env, user), rb); } /* P3 */
   if (path === "/api/team/nudge" && request.method === "POST") { let nb = {}; try { nb = await request.json(); } catch (e) { nb = {}; } return agTeamNudge(env, user, await agTenantFor(env, user), nb); } /* P2 */
   if (path === "/api/clients") return agClients(env, user, url);
@@ -14984,6 +14991,7 @@ async function agTodayV2(env, user, local, d) {
   if ((d.today || []).length) parts.push(d.today.length + " to-do" + (d.today.length === 1 ? "" : "s") + " today");
   if ((d.followups || []).length) parts.push(d.followups.length + " waiting on a follow-up");
   const summary = parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing needs you right now. Tell me what's on your plate and I'll keep track of it.";
+  try { const g = await agSoloGci(env, user, local); if (g) { d.gci = g; tiles.gci = { n: g.goal ? g.pace.pct + "%" : "$" + g.gci.toLocaleString("en-CA"), sub: g.goal ? "$" + g.gci.toLocaleString("en-CA") + " of $" + g.goal.toLocaleString("en-CA") + " · " + g.pace.label : "GCI this year · set a goal under More" }; } } catch (e) { d.gci_error = agClip(String(e && e.message || e), 160); } /* P4 */
   return Object.assign(d, { v2: AG_TODAY_V2, summary_v1: d.summary, summary: summary, tiles: tiles, needs: needs, needs_count: needs.length, schedule: schedule, pipeline: pipeline, buyers: buyerRows, closings: closings, touch: touch, leads: leads });
 }
 
@@ -14991,7 +14999,7 @@ async function agTodayV2(env, user, local, d) {
    The owner of a Team or Brokerage tenant switches Today to "Team": tiles, "Needs the team lead", agent performance for a period,
    everyone's schedule today, shared team facts. Members never get this payload (403). Speed to lead counts only replies sent from
    NRG Agent (drafted reply created -> sent); calls from a personal phone are invisible, and the tile says so. */
-const AG_TEAM_PERIODS = ["week", "month", "quarter"];
+const AG_TEAM_PERIODS = ["week", "month", "quarter", "last_week"];
 const AG_TEAM_LEAD_WAIT_MIN = 15, AG_TEAM_LISTING_REVIEW_DAYS = 30, AG_TEAM_FACTS_MAX = 2000;
 function agTeamPeriodStart(period, local) {
   const d = new Date(local.date + "T12:00:00Z");
@@ -15000,7 +15008,11 @@ function agTeamPeriodStart(period, local) {
   else d.setUTCDate(1);
   return d.toISOString().slice(0, 10);
 }
-function agTeamPeriodLabel(period) { return period === "week" ? "This week" : period === "quarter" ? "This quarter" : "This month"; }
+function agTeamPeriodLabel(period) { return period === "week" ? "This week" : period === "quarter" ? "This quarter" : period === "last_week" ? "Last week" : "This month"; }
+function agTeamPeriodRange(period, local) { /* P4: last_week = Monday to Sunday before this week; every other period runs to now */
+  if (period === "last_week") { const thisMon = agTeamPeriodStart("week", local); return { from: agAddDays(thisMon, -7), to: thisMon }; }
+  return { from: agTeamPeriodStart(period, local), to: null };
+}
 function agTodayMedian(arr) { if (!arr.length) return null; const a = arr.slice().sort(function(x, y) { return x - y; }); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }
 function agTodayMinutesLabel(m) { if (m == null) return "—"; if (m < 60) return m + " min"; if (m < 1440) return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); return Math.round(m / 1440) + " d"; }
 function agTeamFacts(tenant) { try { return agClip(agTenantSettings(tenant).team_facts || "", AG_TEAM_FACTS_MAX); } catch (e) { return ""; } }
@@ -15013,19 +15025,19 @@ async function agTeamToday(env, user, tenant, local, period) {
   const ids = members.map(function(m) { return m.id; }), ph = ids.map(function() { return "?"; }).join(",");
   const byId = {}; members.forEach(function(m) { byId[m.id] = m; });
   const first = function(id) { return agTeamFirst(byId[id] || null); };
-  const sinceDate = agTeamPeriodStart(period, local), since = new Date(sinceDate + "T05:00:00Z").toISOString(); /* local midnight, Toronto */
+  const range = agTeamPeriodRange(period, local), sinceDate = range.from, since = new Date(sinceDate + "T05:00:00Z").toISOString(), until = range.to ? new Date(range.to + "T05:00:00Z").toISOString() : new Date(nowMs + 86400000).toISOString(); /* local midnight, Toronto; "to" only for last_week */
   const per = {}; ids.forEach(function(id) { per[id] = { id: id, name: byId[id].name || byId[id].email, email: byId[id].email, role: byId[id].role || "member", last_seen_at: byId[id].last_seen_at || null, me: id === user.id, new_leads: 0, not_contacted: 0, speed_min: null, showings: 0, under_contract: 0 }; });
   const speeds = {};
   try {
-    const rows = await q("SELECT c.user_id, COUNT(*) AS n, SUM(CASE WHEN " + agNoReplySql("c") + " THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND NOT " + SUBT + " AND (c.source IS NULL OR c.source <> 'fub') AND (c.created_at >= ? OR (c.assigned_at >= ? AND c.assigned_by IS NOT NULL AND c.assigned_by <> c.user_id)) GROUP BY c.user_id", ids.concat([since, since]));
+    const rows = await q("SELECT c.user_id, COUNT(*) AS n, SUM(CASE WHEN " + agNoReplySql("c") + " THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND NOT " + SUBT + " AND (c.source IS NULL OR c.source <> 'fub') AND ((c.created_at >= ? AND c.created_at < ?) OR (c.assigned_at >= ? AND c.assigned_at < ? AND c.assigned_by IS NOT NULL AND c.assigned_by <> c.user_id)) GROUP BY c.user_id", ids.concat([since, until, since, until]));
     rows.forEach(function(r) { if (per[r.user_id]) { per[r.user_id].new_leads = r.n || 0; per[r.user_id].not_contacted = r.u || 0; } });
   } catch (e) { /* older schema */ }
   try {
-    const rows = await q("SELECT user_id, created_at, sent_at FROM ag_approvals WHERE user_id IN (" + ph + ") AND status = 'sent' AND lead_source IS NOT NULL AND sent_at >= ?", ids.concat([since]));
+    const rows = await q("SELECT user_id, created_at, sent_at FROM ag_approvals WHERE user_id IN (" + ph + ") AND status = 'sent' AND lead_source IS NOT NULL AND sent_at >= ? AND sent_at < ?", ids.concat([since, until]));
     rows.forEach(function(r) { const m = Math.max(0, Math.round((new Date(r.sent_at).getTime() - new Date(r.created_at).getTime()) / 60000)); (speeds[r.user_id] = speeds[r.user_id] || []).push(m); });
     ids.forEach(function(id) { per[id].speed_min = agTodayMedian(speeds[id] || []); });
   } catch (e) { /* no approvals table */ }
-  try { (await q("SELECT user_id, COUNT(*) AS n FROM ag_showings WHERE user_id IN (" + ph + ") AND status <> 'cancelled' AND start_at >= ? GROUP BY user_id", ids.concat([since]))).forEach(function(r) { if (per[r.user_id]) per[r.user_id].showings = r.n || 0; }); } catch (e) { /* no showings yet */ }
+  try { (await q("SELECT user_id, COUNT(*) AS n FROM ag_showings WHERE user_id IN (" + ph + ") AND status <> 'cancelled' AND start_at >= ? AND start_at < ? GROUP BY user_id", ids.concat([since, until]))).forEach(function(r) { if (per[r.user_id]) per[r.user_id].showings = r.n || 0; }); } catch (e) { /* no showings yet */ }
   try { (await q("SELECT user_id, COUNT(*) AS n FROM ag_deals WHERE user_id IN (" + ph + ") AND status IN ('conditional', 'firm') GROUP BY user_id", ids)).forEach(function(r) { if (per[r.user_id]) per[r.user_id].under_contract = r.n || 0; }); } catch (e) { /* no deals yet */ }
   const perf = ids.map(function(id) { return per[id]; });
   const allSpeeds = []; ids.forEach(function(id) { (speeds[id] || []).forEach(function(m) { allSpeeds.push(m); }); });
@@ -15087,11 +15099,13 @@ async function agTeamToday(env, user, tenant, local, period) {
   const dues = needs.filter(function(r) { return r.action && r.action.kind === "deal" || /due|irrevocable|closing/i.test(r.title); }).length;
   if (dues) parts.push(dues + " deal deadline" + (dues === 1 ? "" : "s") + " within 48 h");
   if (handovers.length) parts.push(handovers.length + " hand-over" + (handovers.length === 1 ? "" : "s") + " unopened");
-  return { ok: true, team: true, v2: AG_TODAY_V2, scope: "team", period: period, period_label: agTeamPeriodLabel(period), period_from: sinceDate, date: local.date, weekday: local.weekday, team_size: members.length, owner: true,
+  const payload = { ok: true, team: true, v2: AG_TODAY_V2, scope: "team", period: period, period_label: agTeamPeriodLabel(period), period_from: sinceDate, period_to: range.to || local.date, date: local.date, weekday: local.weekday, team_size: members.length, owner: true,
     greeting: (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (first_ ? ", " + first_ : "") + ".",
     summary: "Your team: " + members.length + " agents. " + (parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing is waiting on you as the lead."),
     tiles: tiles, needs: needs, needs_count: needs.length, performance: perf, totals: totals, schedule: schedule, knowledge: { library_count: libCount, facts: agTeamFacts(tenant), can_edit: true },
     routing: rstate ? { effective: rstate.effective, on: rstate.cfg.on, no_reply_min: rstate.cfg.no_reply_min, alert_owner: rstate.cfg.alert_owner, rules: rstate.rules.length, lines: agRouteLines(rstate, tenant) } : null };
+  try { await agTeamGci(env, tenant, user, local, payload); } catch (e) { payload.gci_error = agClip(String(e && e.message || e), 160); } /* P4 */
+  return payload;
 }
 
 /* /api/team/nudge {user_id, text}: a push to a teammate from the owner (and a line in their chat), nothing else. */
@@ -15301,6 +15315,168 @@ async function agRoutingApi(request, env, user, tenant, b) {
   return pub(rules.length ? "Saved. New leads follow these rules from now on." : "Saved. With no rules, every lead lands with you.");
 }
 
+/* ---------- P4: goals, GCI, leaderboard, weekly team brief, CSV export (2026-12-03; Roozbeh's decision 4: numeric gross-side commission
+   and split per deal, yearly goals per agent and team, amounts hidden by default, same rules as the OIH admin's Transactions and Goals) ----------
+   GCI = the agent's gross side before the brokerage split, counted when a deal is Closed with a completion date in the year (OIH rule:
+   "Possible never counted"). A split sends a share of one deal's commission to teammates. Pace compares the year-to-date share of the goal
+   with the share of the year gone by, as the OIH admin does (±5 points = on pace). Amounts travel in the payload; the client hides them
+   until the agent taps "Show amounts". */
+const AG_GCI_MAX = 50000000, AG_GCI_DEAL_MAX = 5000000;
+let agGciColumnsDone = false;
+async function agGciEnsureColumns(env) {
+  if (agGciColumnsDone) return;
+  const cols = ((await env.DB.prepare("PRAGMA table_info(ag_deals)").all()).results || []).map(function(c) { return c.name; });
+  for (const col of [["commission_amount", "INTEGER"], ["commission_split_json", "TEXT"]]) {
+    if (cols.indexOf(col[0]) < 0) { try { await env.DB.prepare("ALTER TABLE ag_deals ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message || e))) throw e; } }
+  }
+  agGciColumnsDone = true;
+}
+function agGciYear(local) { return String(local.date).slice(0, 4); }
+function agGciPace(gci, goal, local) {
+  if (!goal) return { pct: null, points: null, label: gci ? "no goal set" : "" };
+  const y = parseInt(agGciYear(local), 10), start = Date.UTC(y, 0, 1), end = Date.UTC(y + 1, 0, 1), now = new Date(local.date + "T12:00:00Z").getTime();
+  const elapsed = Math.min(1, Math.max(0, (now - start) / (end - start))), pct = Math.round(100 * gci / goal), points = Math.round(100 * (gci / goal - elapsed));
+  return { pct: pct, points: points, elapsed_pct: Math.round(elapsed * 100), label: points > 5 ? points + " points ahead" : points < -5 ? (-points) + " points behind" : "on pace" };
+}
+function agGciSplitOf(d) { let s = null; try { s = d.commission_split_json ? JSON.parse(d.commission_split_json) : null; } catch (e) { s = null; } return Array.isArray(s) && s.length ? s : [{ user_id: d.user_id, pct: 100 }]; }
+/* GCI this year and pending (Conditional/Firm) per user, splits honoured: every deal on the tenant is scanned, because a teammate's
+   share can sit on a deal somebody else holds */
+async function agGciRows(env, tenantId, ids, year) {
+  await agGciEnsureColumns(env);
+  const out = {}; ids.forEach(function(id) { out[id] = { gci: 0, pending: 0, closed_deals: 0 }; });
+  if (!ids.length) return out;
+  const rows = ((await env.DB.prepare("SELECT id, user_id, status, completion_date, commission_amount, commission_split_json FROM ag_deals WHERE tenant_id = ? AND commission_amount IS NOT NULL AND commission_amount > 0 AND ((status = 'closed' AND substr(COALESCE(completion_date, updated_at), 1, 4) = ?) OR status IN ('conditional', 'firm'))").bind(tenantId, year).all()).results) || [];
+  rows.forEach(function(d) {
+    const closed = d.status === "closed";
+    agGciSplitOf(d).forEach(function(s) { const uid = Number(s.user_id), share = Math.round(Number(d.commission_amount) * (Number(s.pct) || 0) / 100); if (!out[uid]) return; if (closed) { out[uid].gci += share; if (uid === d.user_id) out[uid].closed_deals += 1; } else out[uid].pending += share; });
+  });
+  return out;
+}
+function agUserGoal(u, year) { try { const s = agSettings(u); return Math.round(Number((s.gci_goals || {})[year])) || 0; } catch (e) { return 0; } }
+function agTeamGoal(tenant, year) { try { return Math.round(Number((agTenantSettings(tenant).team_gci_goals || {})[year])) || 0; } catch (e) { return 0; } }
+/* GET /api/goals: the agent's own year */
+async function agGoalsApi(env, user, local) {
+  const tenant = await agTenantFor(env, user);
+  const year = agGciYear(local), rows = await agGciRows(env, tenant.id, [user.id], year), g = rows[user.id] || { gci: 0, pending: 0, closed_deals: 0 }, goal = agUserGoal(user, year);
+  return agJson({ ok: true, year: year, goal: goal, gci: g.gci, pending: g.pending, closed_deals: g.closed_deals, pace: agGciPace(g.gci, goal, local) });
+}
+/* /api/deals/<id>/commission GET + POST {amount, split: [{user_id, pct}]}: the holder, or the account owner for any deal on the tenant */
+async function agDealCommissionApi(request, env, user, tenant, dealId, b) {
+  await agGciEnsureColumns(env);
+  const owner = agIsOwner(tenant, user);
+  const d = owner ? await env.DB.prepare("SELECT d.* FROM ag_deals d JOIN ag_users u ON u.id = d.user_id WHERE d.id = ? AND (d.user_id = ? OR u.tenant_id = ?)").bind(dealId, user.id, tenant.id).first() : await env.DB.prepare("SELECT * FROM ag_deals WHERE id = ? AND user_id = ?").bind(dealId, user.id).first();
+  if (!d) return agJson({ ok: false, error: "That deal isn't on your account." }, 404);
+  const members = await agTeamMembers(env, tenant.id), names = {}; members.forEach(function(m) { names[m.id] = m.name || m.email; });
+  const pub = function(text) { return agJson({ ok: true, text: text || null, deal_id: d.id, amount: d.commission_amount == null ? null : Number(d.commission_amount), split: agGciSplitOf(d).map(function(s) { return { user_id: Number(s.user_id), pct: Number(s.pct) || 0, name: names[Number(s.user_id)] || "someone", me: Number(s.user_id) === user.id }; }), counts: d.status === "closed" ? "closed" : (d.status === "conditional" || d.status === "firm") ? "pending" : "not yet", status: d.status, members: members.map(function(m) { return { id: m.id, name: m.name || m.email, me: m.id === user.id }; }), can_edit: true }); };
+  if (request.method === "GET") return pub(null);
+  const amount = b.amount === null || b.amount === "" ? null : Math.round(Number(b.amount));
+  if (amount != null && !(amount >= 0 && amount <= AG_GCI_DEAL_MAX)) return agJson({ ok: false, error: "Enter the commission in dollars, up to " + AG_GCI_DEAL_MAX.toLocaleString("en-CA") + "." }, 400);
+  let split = null;
+  if (Array.isArray(b.split) && b.split.length) {
+    split = b.split.map(function(s) { return { user_id: Number(s.user_id), pct: Math.round(Number(s.pct) * 100) / 100 }; });
+    if (split.some(function(s) { return !members.some(function(m) { return m.id === s.user_id; }) || !(s.pct >= 0 && s.pct <= 100); })) return agJson({ ok: false, error: "Each share needs a teammate and a percentage from 0 to 100." }, 400);
+    const sum = split.reduce(function(a, s) { return a + s.pct; }, 0);
+    if (Math.abs(sum - 100) > 0.01) return agJson({ ok: false, error: "The shares add up to " + sum + "%, they need to make 100%." }, 400);
+    if (split.length === 1 && split[0].user_id === d.user_id) split = null; /* the holder alone = no split */
+  }
+  d.commission_amount = amount; d.commission_split_json = split ? JSON.stringify(split) : null;
+  await env.DB.prepare("UPDATE ag_deals SET commission_amount = ?, commission_split_json = ?, updated_at = ? WHERE id = ?").bind(amount, d.commission_split_json, agNow(), d.id).run();
+  await agLog(env, user.id, "deal_commission", JSON.stringify({ deal_id: d.id, amount: amount, split: split }));
+  return pub(amount == null ? "Commission cleared." : "Saved. " + (d.status === "closed" ? "It counts in this year's GCI." : d.status === "conditional" || d.status === "firm" ? "It shows as pending until the deal closes." : "It counts once the deal is Conditional, Firm or Closed."));
+}
+/* /api/setup/team/goals GET + POST {year, team_goal, agents: {user_id: goal}, team_brief}: the owner sets the team goal, each teammate's goal, the Monday brief */
+async function agTeamGoalsApi(request, env, user, tenant, b, local) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can set goals." }, 403);
+  const year = /^\d{4}$/.test(String(b.year || "")) ? String(b.year) : agGciYear(local);
+  if (request.method === "POST") {
+    const ts = agTenantSettings(tenant);
+    if (b.team_goal !== undefined) { const g = Math.round(Number(b.team_goal)) || 0; if (g < 0 || g > AG_GCI_MAX) return agJson({ ok: false, error: "Team goal out of range." }, 400); ts.team_gci_goals = Object.assign({}, ts.team_gci_goals || {}); ts.team_gci_goals[year] = g; }
+    if (typeof b.team_brief === "boolean") ts.team_brief = b.team_brief;
+    await agTenantSettingsSave(env, tenant, ts);
+    if (b.agents && typeof b.agents === "object") {
+      const members = await agTeamMembers(env, tenant.id);
+      for (let i = 0; i < members.length; i++) {
+        const m = members[i]; if (b.agents[m.id] === undefined) continue;
+        const g = Math.round(Number(b.agents[m.id])) || 0; if (g < 0 || g > AG_GCI_MAX) continue;
+        const row = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(m.id).first(); if (!row) continue;
+        const cur = agSettings(row); cur.gci_goals = Object.assign({}, cur.gci_goals || {}); cur.gci_goals[year] = g;
+        await env.DB.prepare("UPDATE ag_users SET settings_json = ? WHERE id = ?").bind(JSON.stringify(cur), m.id).run();
+      }
+    }
+    await agLog(env, user.id, "team_goals", JSON.stringify({ year: year, team_goal: b.team_goal, agents: Object.keys(b.agents || {}).length, team_brief: b.team_brief }));
+  }
+  const members = await agTeamMembers(env, tenant.id), ids = members.map(function(m) { return m.id; }), rows = await agGciRows(env, tenant.id, ids, year), full = ((await env.DB.prepare("SELECT id, settings_json FROM ag_users WHERE tenant_id = ?").bind(tenant.id).all()).results) || [];
+  const sj = {}; full.forEach(function(r) { sj[r.id] = r; });
+  const teamGoal = agTeamGoal(tenant, year), teamGci = ids.reduce(function(a, id) { return a + (rows[id] ? rows[id].gci : 0); }, 0);
+  return agJson({ ok: true, year: year, team_goal: teamGoal, team_gci: teamGci, team_pending: ids.reduce(function(a, id) { return a + (rows[id] ? rows[id].pending : 0); }, 0), pace: agGciPace(teamGci, teamGoal, local), team_brief: agTenantSettings(tenant).team_brief !== false,
+    agents: members.map(function(m) { const goal = agUserGoal(sj[m.id] || m, year), g = rows[m.id] || { gci: 0, pending: 0 }; return { id: m.id, name: m.name || m.email, me: m.id === user.id, goal: goal, gci: g.gci, pending: g.pending, pct: goal ? Math.round(100 * g.gci / goal) : null }; }),
+    text: request.method === "POST" ? "Saved." : null });
+}
+/* Adds GCI, goals and the rank to a team payload (called at the end of agTeamToday) */
+async function agTeamGci(env, tenant, user, local, payload) {
+  const year = agGciYear(local), ids = payload.performance.map(function(p) { return p.id; }), rows = await agGciRows(env, tenant.id, ids, year);
+  const full = ((await env.DB.prepare("SELECT id, settings_json FROM ag_users WHERE tenant_id = ?").bind(tenant.id).all()).results) || []; const sj = {}; full.forEach(function(r) { sj[r.id] = r; });
+  let any = false;
+  payload.performance.forEach(function(p) { const g = rows[p.id] || { gci: 0, pending: 0 }; p.gci = g.gci; p.pending = g.pending; p.goal = agUserGoal(sj[p.id] || {}, year); p.gci_pct = p.goal ? Math.round(100 * g.gci / p.goal) : null; if (p.gci || p.goal || p.pending) any = true; });
+  if (any) payload.performance.sort(function(a, b) { return (b.gci - a.gci) || (b.new_leads - a.new_leads) || (a.not_contacted - b.not_contacted); });
+  payload.performance.forEach(function(p, i) { p.rank = i + 1; });
+  const teamGoal = agTeamGoal(tenant, year), teamGci = payload.performance.reduce(function(a, p) { return a + p.gci; }, 0), teamPending = payload.performance.reduce(function(a, p) { return a + p.pending; }, 0);
+  payload.totals.gci = teamGci; payload.totals.pending = teamPending; payload.totals.goal = teamGoal; payload.has_gci = any || teamGoal > 0;
+  payload.gci = { year: year, gci: teamGci, pending: teamPending, goal: teamGoal, pace: agGciPace(teamGci, teamGoal, local) };
+  payload.tiles.gci = { n: teamGoal ? Math.round(100 * teamGci / teamGoal) + "%" : (teamGci ? "$" + teamGci.toLocaleString("en-CA") : "—"), sub: teamGoal ? "$" + teamGci.toLocaleString("en-CA") + " of $" + teamGoal.toLocaleString("en-CA") + " · " + agGciPace(teamGci, teamGoal, local).label : (teamGci ? "GCI this year · no team goal yet" : "Set a team goal on the Team page") };
+  return payload;
+}
+/* The solo GCI tile: shown when the agent has a goal or any commission this year */
+async function agSoloGci(env, user, local) {
+  const tenant = await agTenantFor(env, user);
+  const year = agGciYear(local), rows = await agGciRows(env, tenant.id, [user.id], year), g = rows[user.id] || { gci: 0, pending: 0, closed_deals: 0 }, goal = agUserGoal(user, year);
+  if (!goal && !g.gci && !g.pending) return null;
+  return { year: year, gci: g.gci, pending: g.pending, goal: goal, closed_deals: g.closed_deals, pace: agGciPace(g.gci, goal, local) };
+}
+/* Monday team brief: templated (no AI cost), pushed to the owner and saved in their chat, once per week, at the owner's brief time */
+function agWeekKey(local) { const d = new Date(local.date + "T12:00:00Z"); const dow = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - dow); return d.toISOString().slice(0, 10); }
+async function agJobTeamBrief(env, user, local, force) {
+  const tenant = await agTenantFor(env, user);
+  if (tenant.owner_user_id !== user.id) return { skipped: "not owner" };
+  const ts = agTenantSettings(tenant);
+  if (ts.team_brief === false && !force) return { skipped: "off" };
+  const members = await agTeamMembers(env, tenant.id);
+  if (members.length < 2) return { skipped: "solo" };
+  const week = agWeekKey(local);
+  if (!force) {
+    if (local.weekday !== "Monday") return { skipped: "not monday" };
+    const settings = agSettings(user), at = agMinutes(settings.brief_time === "off" ? "07:30" : settings.brief_time), nowM = agMinutes(local.time);
+    if (nowM < at || nowM >= at + 30 || ts.team_brief_last === week) return { skipped: "not now" };
+  }
+  const d = await agTeamToday(env, user, tenant, local, "last_week");
+  const t = d.totals || {}, top = (d.performance || [])[0];
+  const lines = ["Team brief · week of " + d.period_from + " · " + members.length + " agents"];
+  lines.push("New leads " + (t.new_leads || 0) + " (" + (t.not_contacted || 0) + " still not contacted) · speed to lead " + agTodayMinutesLabel(t.speed_min) + " · showings " + (t.showings || 0) + " · under contract " + (t.under_contract || 0) + ".");
+  if (d.gci && (d.gci.goal || d.gci.gci)) lines.push("GCI this year $" + Number(d.gci.gci).toLocaleString("en-CA") + (d.gci.goal ? " of $" + Number(d.gci.goal).toLocaleString("en-CA") + " · " + d.gci.pace.label : "") + (d.gci.pending ? " · $" + Number(d.gci.pending).toLocaleString("en-CA") + " pending" : "") + ".");
+  if (top) lines.push("Top of the board: " + (top.me ? "you" : top.name) + " (" + top.new_leads + " new lead" + (top.new_leads === 1 ? "" : "s") + (top.gci ? ", $" + Number(top.gci).toLocaleString("en-CA") + " GCI" : "") + ").");
+  (d.performance || []).filter(function(p) { return p.not_contacted > 0; }).slice(0, 3).forEach(function(p) { lines.push((p.me ? "You have" : p.name + " has") + " " + p.not_contacted + " lead" + (p.not_contacted === 1 ? "" : "s") + " without a reply."); });
+  if (d.tiles && d.tiles.closings && d.tiles.closings.n) lines.push(d.tiles.closings.n + " closing" + (d.tiles.closings.n === 1 ? "" : "s") + " in the next 30 days" + (d.tiles.closings.sub && /volume/.test(d.tiles.closings.sub) ? " · " + d.tiles.closings.sub : "") + ".");
+  if (d.needs_count) lines.push(d.needs_count + " thing" + (d.needs_count === 1 ? "" : "s") + " need" + (d.needs_count === 1 ? "s" : "") + " you on Team Today.");
+  const text = lines.join("\n"), now = agNow();
+  await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", text, null, now).run();
+  ts.team_brief_last = week; await agTenantSettingsSave(env, tenant, ts);
+  let pushed = 0; try { pushed = await agPushUser(env, user.id, { title: "Your team brief", body: lines[1], url: "/?tab=today", tag: "team-brief", ttl: 12 * 3600 }); } catch (e) { pushed = 0; }
+  await agLog(env, user.id, "team_brief", week);
+  return { sent: true, pushed: pushed, week: week };
+}
+/* GET /api/team/export.csv?period=week|month|quarter (owner only) */
+function agCsvCell(v) { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+async function agTeamExportCsv(env, user, tenant, local, period) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can export the team report." }, 403);
+  const d = await agTeamToday(env, user, tenant, local, period);
+  const head = ["Agent", "Email", "New leads", "Not contacted", "Speed to lead (min)", "Showings", "Under contract", "GCI this year", "Pending GCI", "Goal", "Goal %"];
+  const rows = (d.performance || []).map(function(p) { return [p.name, p.email, p.new_leads, p.not_contacted, p.speed_min == null ? "" : p.speed_min, p.showings, p.under_contract, p.gci || 0, p.pending || 0, p.goal || "", p.gci_pct == null ? "" : p.gci_pct]; });
+  const t = d.totals || {}; rows.push(["Team", "", t.new_leads || 0, t.not_contacted || 0, t.speed_min == null ? "" : t.speed_min, t.showings || 0, t.under_contract || 0, t.gci || 0, t.pending || 0, t.goal || "", t.goal ? Math.round(100 * (t.gci || 0) / t.goal) : ""]);
+  const csv = [["NRG Agent team report", tenant.name, d.period_label, "from " + d.period_from, "to " + d.date]].concat([head]).concat(rows).map(function(r) { return r.map(agCsvCell).join(","); }).join("\r\n") + "\r\n";
+  await agLog(env, user.id, "team_export", d.period);
+  return new Response("﻿" + csv, { status: 200, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": "attachment; filename=\"nrg-agent-team-" + d.period + "-" + d.date + ".csv\"", "cache-control": "no-store" } });
+}
+
 /* NRG Agent app shell (HTML + CSS) and browser code. The browser code is served from /app.js via agentAppClient.toString(),
    so it never sits inside a template literal. No backslashes anywhere in AG_APP_CSS / AG_APP_HTML. */
 const AG_APP_CSS = `
@@ -15427,6 +15603,11 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .updated { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); margin: 2px 0 4px; }
 /* P1 Today v2 */
 /* P2 Team Today */
+/* P4 goals + GCI */
+.tiles .tile.wide { grid-column: 1 / -1; }
+.amt-toggle { font-size: 12.5px; color: var(--teal); font-weight: 600; background: none; border: 0; padding: 0; min-height: 0; font-family: var(--font); }
+.nums.six { grid-template-columns: repeat(6, 1fr); }
+input.money { font: inherit; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 10px; color: inherit; width: 140px; max-width: 100%; }
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
 .segb { border: 0; background: none; border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 650; color: var(--muted); min-height: 36px; }
 .segb.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.10); }
@@ -15442,7 +15623,7 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .perf-table { display: none; overflow-x: auto; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .tbl th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .03em; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.tbl td { padding: 9px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-top: 1px solid var(--line); }
 .tbl td.bad { color: var(--red); font-weight: 600; } .tbl td.ok { color: var(--teal); }
 .tbl tr.total td { font-weight: 700; background: var(--surface-2); }
 .who { font-size: 12px; color: var(--teal); font-weight: 600; }
@@ -16019,6 +16200,16 @@ function agentAppClient() {
 
   /* ---------- today ---------- */
   /* P2: the owner of a team can switch Today to "Team" (remembered on this device) and pick a period for the team numbers. */
+  /* P4: dollar amounts stay hidden until the agent taps Show amounts (per device) */
+  function showAmounts() { try { return window.localStorage.getItem("agShowAmounts") === "1"; } catch (e) { return false; } }
+  function amt(n) { return showAmounts() ? money(n) : "••••"; }
+  function amtToggle() { return h("button", { class: "amt-toggle", onclick: function() { try { window.localStorage.setItem("agShowAmounts", showAmounts() ? "0" : "1"); } catch (e) { /* ignore */ } render(); } }, showAmounts() ? "Hide amounts" : "Show amounts"); }
+  function gciTile(g, label) {
+    if (!g) return null;
+    var pct = g.goal ? Math.round(100 * g.gci / g.goal) : null;
+    return h("div", { class: "tile wide" }, [h("span", { class: "k" }, [label, " ", amtToggle()]), h("span", { class: "v" }, pct != null ? pct + "%" + (g.pace && g.pace.label ? " · " + g.pace.label : "") : (showAmounts() ? money(g.gci) : "••••")),
+      h("span", { class: "s" }, (g.goal ? amt(g.gci) + " of " + amt(g.goal) + " goal" : amt(g.gci) + " this year, no goal set") + (g.pending ? " · " + amt(g.pending) + " pending" : "")), g.goal ? h("span", { class: "prog", style: "margin:6px 0 0;width:100%" }, h("i", { style: "width:" + Math.min(100, pct) + "%" })) : null]);
+  }
   function todayScope() { var sc = "me"; try { sc = window.localStorage.getItem("agTodayScope") || "me"; } catch (e) { sc = "me"; } return sc === "team" ? "team" : "me"; }
   function todayPeriod() { var p = "month"; try { p = window.localStorage.getItem("agTodayPeriod") || "month"; } catch (e) { p = "month"; } return ["week", "month", "quarter"].indexOf(p) >= 0 ? p : "month"; }
   function todayUrl() { return todayScope() === "team" ? "/api/today?scope=team&period=" + todayPeriod() : "/api/today"; }
@@ -16071,7 +16262,7 @@ function agentAppClient() {
   function teamTiles(d) {
     var t = d.tiles || {}, tile = function(k, label, on) { var x = t[k] || { n: 0, sub: "" }; return h("button", { class: "tile", onclick: on }, [h("span", { class: "k" }, label), h("span", { class: "v" }, String(x.n)), h("span", { class: "s" }, x.sub || "")]); };
     return h("div", { class: "tiles" }, [tile("unassigned", "Unassigned leads", function() { try { window.localStorage.setItem("agClientScope", "team"); } catch (e) { /* ignore */ } state.seg = "clients"; go("clients"); }), tile("speed", "Speed to lead", function() { jumpTo("ag-perf"); }),
-      tile("leads", "New leads · " + (d.period_label || "this month").toLowerCase(), function() { jumpTo("ag-perf"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); })]);
+      tile("leads", "New leads · " + (d.period_label || "this month").toLowerCase(), function() { jumpTo("ag-perf"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); }), d.gci && (d.gci.goal || d.gci.gci || d.gci.pending) ? gciTile(d.gci, "Team GCI vs goal") : null]);
   }
   function perfSection(box, d, opts) {
     opts = opts || {};
@@ -16079,14 +16270,16 @@ function agentAppClient() {
     if (!opts.noHead) secHead(box, "Agent performance", "Team page", function() { go("team"); });
     var seen = function(p) { return p.role === "owner" ? "Owner" : "Member"; };
     var live = function(p) { return p.me ? "active now" : lastSeenText(p.last_seen_at); };
+    var gciOn = !!d.has_gci, gciCell = function(p) { return p.gci_pct != null ? p.gci_pct + "%" : (p.gci ? amt(p.gci) : "—"); };
     var cards = h("div", { class: "list perf-cards" }, rows.map(function(p, i) {
-      return h("div", { class: "agent" }, [h("div", { class: "name" }, [h("span", { style: "color:var(--ink);font-size:inherit;font-weight:600" }, (i + 1) + ". " + (p.me ? "You" : p.name)), h("span", {}, seen(p) + " · " + live(p))]),
-        h("div", { class: "nums" }, [h("div", {}, [h("b", {}, String(p.new_leads)), "New leads"]), h("div", {}, [h("b", { class: p.not_contacted ? " bad" : " ok" }, String(p.not_contacted)), "Not contacted"]), h("div", {}, [h("b", { class: p.speed_min != null && p.speed_min > 60 ? " bad" : "" }, speedText(p.speed_min)), "Speed"]), h("div", {}, [h("b", {}, String(p.showings)), "Showings"]), h("div", {}, [h("b", {}, String(p.under_contract)), "Under contract"])])]);
+      return h("div", { class: "agent" }, [h("div", { class: "name" }, [h("span", { style: "color:var(--ink);font-size:inherit;font-weight:600" }, (p.rank || (i + 1)) + ". " + (p.me ? "You" : p.name)), h("span", {}, seen(p) + " · " + live(p))]),
+        h("div", { class: "nums" + (gciOn ? " six" : "") }, [h("div", {}, [h("b", {}, String(p.new_leads)), "New leads"]), h("div", {}, [h("b", { class: p.not_contacted ? " bad" : " ok" }, String(p.not_contacted)), "Not contacted"]), h("div", {}, [h("b", { class: p.speed_min != null && p.speed_min > 60 ? " bad" : "" }, speedText(p.speed_min)), "Speed"]), h("div", {}, [h("b", {}, String(p.showings)), "Showings"]), h("div", {}, [h("b", {}, String(p.under_contract)), "Under contract"]), gciOn ? h("div", {}, [h("b", {}, gciCell(p)), "GCI vs goal"]) : null])]);
     }));
     var tr = function(cells, cls) { return h("tr", { class: cls || null }, cells.map(function(c) { return h("td", { class: c.cls || null }, c.t); })); };
-    var table = h("div", { class: "list perf-table" }, h("table", { class: "tbl" }, [h("thead", {}, h("tr", {}, ["Agent", "New leads", "Not contacted", "Speed to lead", "Showings", "Under contract"].map(function(x) { return h("th", {}, x); }))),
-      h("tbody", {}, rows.map(function(p) { return tr([{ t: p.me ? p.name + " (you)" : p.name }, { t: String(p.new_leads) }, { t: String(p.not_contacted), cls: p.not_contacted ? "bad" : "ok" }, { t: speedText(p.speed_min), cls: p.speed_min != null && p.speed_min > 60 ? "bad" : null }, { t: String(p.showings) }, { t: String(p.under_contract) }]); })
-        .concat([tr([{ t: "Team" }, { t: String(tot.new_leads || 0) }, { t: String(tot.not_contacted || 0) }, { t: speedText(tot.speed_min) }, { t: String(tot.showings || 0) }, { t: String(tot.under_contract || 0) }], "total")]))]));
+    var table = h("div", { class: "list perf-table" }, h("table", { class: "tbl" }, [h("thead", {}, h("tr", {}, ["Agent", "New leads", "Not contacted", "Speed to lead", "Showings", "Under contract"].concat(gciOn ? ["GCI vs goal"] : []).map(function(x) { return h("th", {}, x); }))),
+      h("tbody", {}, rows.map(function(p) { return tr([{ t: (p.rank ? p.rank + ". " : "") + (p.me ? p.name + " (you)" : p.name) }, { t: String(p.new_leads) }, { t: String(p.not_contacted), cls: p.not_contacted ? "bad" : "ok" }, { t: speedText(p.speed_min), cls: p.speed_min != null && p.speed_min > 60 ? "bad" : null }, { t: String(p.showings) }, { t: String(p.under_contract) }].concat(gciOn ? [{ t: gciCell(p) + (showAmounts() && p.goal ? " · " + money(p.gci) + " of " + money(p.goal) : "") }] : [])); })
+        .concat([tr([{ t: "Team" }, { t: String(tot.new_leads || 0) }, { t: String(tot.not_contacted || 0) }, { t: speedText(tot.speed_min) }, { t: String(tot.showings || 0) }, { t: String(tot.under_contract || 0) }].concat(gciOn ? [{ t: tot.goal ? Math.round(100 * (tot.gci || 0) / tot.goal) + "%" + (showAmounts() ? " · " + money(tot.gci || 0) + " of " + money(tot.goal) : "") : amt(tot.gci || 0) }] : []), "total")]))]));
+    if (gciOn) box.appendChild(h("div", { class: "row2", style: "margin:4px 0 2px" }, [h("span", { class: "note" }, "Ranked by GCI this year, then new leads."), amtToggle()]));
     box.appendChild(cards); box.appendChild(table);
     box.appendChild(h("div", { class: "note", style: "margin-top:6px" }, "New leads = clients created or handed over in the period, newsletter and Follow Up Boss imports excluded. Not contacted = no reply sent yet. Speed to lead = median time from a drafted first reply to its send from NRG Agent; calls and texts from a personal phone are not counted. Showings from ShowingTime. Under contract = deals Conditional or Firm."));
   }
@@ -16139,7 +16332,7 @@ function agentAppClient() {
   function tilesRow(d) {
     var t = d.tiles, tile = function(k, label, on) { var x = t[k] || { n: 0, sub: "" }; return h("button", { class: "tile", onclick: on }, [h("span", { class: "k" }, label), h("span", { class: "v" }, String(x.n)), h("span", { class: "s" }, x.sub || "")]); };
     return h("div", { class: "tiles" }, [tile("needs", "Needs you", function() { jumpTo("ag-needs"); }), tile("schedule", "Schedule", function() { jumpTo("ag-schedule"); }),
-      tile("leads", "New leads · 7 days", function() { state.seg = "clients"; go("clients"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); })]);
+      tile("leads", "New leads · 7 days", function() { state.seg = "clients"; go("clients"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); }), gciTile(d.gci, "GCI this year")]);
   }
   function needAct(r, btn, note) {
     var a = r.action || {}, show = function(t) { note.style.display = ""; note.textContent = t; };
@@ -16490,6 +16683,21 @@ function agentAppClient() {
     });
     return card;
   }
+  /* P4: the agent's own GCI goal for the year, and where they stand */
+  function goalCard() {
+    var card = h("div", { class: "card" }, h("div", { class: "empty" }, "Loading…"));
+    api("/api/goals").then(function(g) {
+      card.innerHTML = "";
+      if (!g.ok) { card.appendChild(h("div", { class: "sub" }, g.error || "")); return; }
+      var inp = h("input", { class: "money", type: "number", inputmode: "numeric", min: "0", step: "1000", id: "gciGoal", placeholder: "0", "aria-label": "GCI goal for " + g.year }); if (g.goal) inp.value = String(g.goal);
+      var note = h("div", { class: "note", role: "status" });
+      var save = h("button", { class: "btn pri", onclick: function() { save.disabled = true; note.textContent = "Saving…"; api("/api/settings", { gci_goal: { year: g.year, amount: Number(inp.value) || 0 } }).then(function(x) { save.disabled = false; note.textContent = x.ok ? "Saved. Today shows your pace against it." : (x.error || "Couldn't save."); if (x.ok) state.user.settings = x.settings; }); } }, "Save goal");
+      card.appendChild(h("div", { class: "body" }, ["GCI so far in " + g.year + ": ", h("b", {}, amt(g.gci)), g.closed_deals ? " from " + g.closed_deals + " closed deal" + (g.closed_deals === 1 ? "" : "s") : "", g.pending ? ", " + amt(g.pending) + " pending" : "", g.goal && g.pace && g.pace.label ? " · " + g.pace.label : "", " ", amtToggle()]));
+      card.appendChild(h("div", { class: "sub" }, "Your gross commission goal for " + g.year + ", before the brokerage split. Set the commission on each deal's page; closed deals count."));
+      card.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [h("span", { class: "sub" }, "$"), inp, save])); card.appendChild(note);
+    });
+    return card;
+  }
   function briefCard() {
     var u = state.user, cur = (u.settings && u.settings.brief_time) || "07:30";
     var opts = [["off", "Off"], ["06:00", "6:00 am"], ["06:30", "6:30 am"], ["07:00", "7:00 am"], ["07:30", "7:30 am"], ["08:00", "8:00 am"], ["08:30", "8:30 am"], ["09:00", "9:00 am"]];
@@ -16535,6 +16743,8 @@ function agentAppClient() {
     view.appendChild(notificationsCard());
     view.appendChild(h("h2", { class: "sec" }, "Morning brief"));
     view.appendChild(briefCard());
+    view.appendChild(h("h2", { class: "sec" }, "Yearly goal"));
+    view.appendChild(goalCard()); /* P4 */
     view.appendChild(h("h2", { class: "sec" }, "Connections"));
     var connList = h("div", { class: "list" }, LATER_CONNECTIONS.map(function(c) {
       return h("div", { class: "item" }, [h("span", { class: "status-dot" }), h("div", { class: "grow" }, h("div", { class: "t" }, c[0])), h("span", { class: "due" }, stageText(c[1]))]);
@@ -16626,6 +16836,36 @@ function agentAppClient() {
       f.document_url ? docLink("btn", { url: f.document_url, format: "pdf", title: (f.title || "Form") + " · deal sheet" }, "Deal sheet") : null, pill(f.status_label, f.status === "signed" ? "ok" : f.status === "sent" || f.status === "viewed" ? "warn" : f.status === "declined" || f.status === "expired" ? "bad" : "")]);
   }
   /* Deal page: state.dealId (UX spec §3 Deal page, §5 Next step) */
+  /* P4: the gross-side commission and its split; counts in GCI when the deal is Closed, pending while Conditional or Firm */
+  function commissionCard(box, d) {
+    box.appendChild(h("h2", { class: "sec" }, "Commission"));
+    var card = h("div", { class: "card" }, h("div", { class: "empty" }, "Loading…")); box.appendChild(card);
+    api("/api/deals/" + d.id + "/commission").then(function(c) {
+      card.innerHTML = "";
+      if (!c.ok) { card.appendChild(h("div", { class: "sub" }, c.error || "")); return; }
+      var amount = h("input", { class: "money", type: "number", inputmode: "numeric", min: "0", step: "1", id: "dealCommission", placeholder: "0", "aria-label": "Commission, your gross side in dollars" }); if (c.amount != null) amount.value = String(c.amount);
+      var split = c.split.map(function(x) { return { user_id: x.user_id, pct: x.pct }; }), members = c.members || [], note = h("div", { class: "note", role: "status" });
+      var splitBox = h("div", { style: "display:flex;flex-direction:column;gap:6px" });
+      var drawSplit = function() {
+        splitBox.innerHTML = "";
+        if (members.length < 2) return;
+        split.forEach(function(sh, i) {
+          var who = h("select", { "aria-label": "Teammate", style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit" }, members.map(function(m) { var o = h("option", { value: String(m.id) }, m.me ? "Me" : m.name); if (m.id === sh.user_id) o.selected = true; return o; }));
+          who.onchange = function() { sh.user_id = Number(who.value); };
+          var pct = h("input", { class: "money", type: "number", min: "0", max: "100", step: "0.5", value: String(sh.pct), "aria-label": "Share in percent", style: "width:90px" }); pct.oninput = function() { sh.pct = Number(pct.value); };
+          splitBox.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [who, pct, h("span", { class: "sub" }, "%"), split.length > 1 ? h("button", { class: "linkbtn", onclick: function() { split.splice(i, 1); drawSplit(); } }, "Remove") : null]));
+        });
+        splitBox.appendChild(h("div", {}, h("button", { class: "linkbtn", onclick: function() { split.push({ user_id: members.filter(function(m) { return !split.some(function(x) { return x.user_id === m.id; }); })[0] ? members.filter(function(m) { return !split.some(function(x) { return x.user_id === m.id; }); })[0].id : members[0].id, pct: 0 }); drawSplit(); } }, "Add a teammate's share")));
+      };
+      drawSplit();
+      var save = h("button", { class: "btn pri", onclick: function() { save.disabled = true; note.textContent = "Saving…"; api("/api/deals/" + d.id + "/commission", { amount: amount.value === "" ? null : Number(amount.value), split: members.length > 1 ? split : null }).then(function(x) { save.disabled = false; note.textContent = x.text || x.error || ""; }); } }, "Save");
+      card.appendChild(h("div", { class: "sub" }, "Your gross side, before the brokerage split, in dollars. " + (c.counts === "closed" ? "This deal is Closed, so it counts in this year's GCI." : c.counts === "pending" ? "It shows as pending GCI until the deal closes." : "It counts once the deal is Conditional, Firm or Closed.")));
+      card.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [h("span", { class: "sub" }, "$"), amount]));
+      if (members.length > 1) card.appendChild(h("div", { class: "sub", style: "margin-top:4px" }, "Split between teammates (shares add up to 100%):"));
+      card.appendChild(splitBox);
+      card.appendChild(h("div", { class: "row-btns", style: "align-items:center" }, [save])); card.appendChild(note);
+    });
+  }
   function renderDealDetail(view, id) {
     var backText = state.dealFrom === "chat" ? "Chat" : state.dealFrom && state.dealFrom !== "deals" ? state.dealFrom : "Deals";
     view.appendChild(h("button", { class: "back", onclick: dealBack }, "‹ " + backText));
@@ -16655,6 +16895,7 @@ function agentAppClient() {
         });
       });
       box.appendChild(h("div", { class: "card" }, [h("table", { class: "facts" }, rows), h("div", { class: "sub" }, "Tap a line to change it. Everything here came from you, your client records or the MLS® listing.")]));
+      commissionCard(box, d); /* P4 */
       box.appendChild(h("h2", { class: "sec" }, "Documents"));
       box.appendChild(r.documents && r.documents.length ? h("div", { class: "list" }, r.documents.map(function(doc) { return docRow(doc); })) : h("div", { class: "empty" }, "No deal sheet yet. Ask in Chat: \"prefill the APS for " + d.short + "\"."));
       box.appendChild(h("h2", { class: "sec" }, "Notes"));
@@ -17382,7 +17623,7 @@ function agentAppClient() {
         var pbox = h("div", { id: "ag-perf" }); box.appendChild(pbox);
         api("/api/today?scope=team&period=" + todayPeriod()).then(function(t) { if (!t.ok) return; pbox.appendChild(h("div", { class: "row2", style: "margin-top:18px" }, [h("h2", { class: "sec", style: "margin:0" }, "Performance"), periodChips(t)])); perfSection(pbox, t, { noHead: true }); });
       }
-      if (isOwner && members.length > 1) routingEditor(box); /* P3 */
+      if (isOwner && members.length > 1) { routingEditor(box); goalsEditor(box, members); } /* P3, P4 */
       box.appendChild(h("h2", { class: "sec" }, "Team knowledge"));
       var ta = h("textarea", { id: "teamFacts", rows: "6", style: "width:100%", placeholder: "Office address, lawyer and lender contacts, standard clauses, how the team signs off…", "aria-label": "Team facts" }), fnote = h("div", { class: "note", role: "status" });
       var fsave = h("button", { class: "btn pri", onclick: function() { fsave.disabled = true; fnote.textContent = "Saving…"; api("/api/setup/team/facts", { text: ta.value }).then(function(r) { fsave.disabled = false; fnote.textContent = r.text || r.error || ""; }); } }, "Save facts");
@@ -17393,6 +17634,26 @@ function agentAppClient() {
     load();
   }
   /* P3: where new website and portal leads land. Rules run top to bottom; the first match wins. */
+  /* P4: team goal, each teammate's goal, the Monday team brief, the CSV export */
+  function goalsEditor(box, members) {
+    var wrap = h("div", { id: "ag-goals" }); box.appendChild(wrap);
+    api("/api/setup/team/goals").then(function(g) {
+      if (!g.ok) { wrap.appendChild(h("div", { class: "note" }, g.error || "")); return; }
+      wrap.appendChild(h("h2", { class: "sec" }, "Goals and GCI · " + g.year));
+      var teamInp = h("input", { class: "money", type: "number", inputmode: "numeric", min: "0", step: "1000", id: "teamGoal", placeholder: "0", "aria-label": "Team GCI goal" }); if (g.team_goal) teamInp.value = String(g.team_goal);
+      var agentInps = {}, rows = h("div", { class: "list" }, (g.agents || []).map(function(a) { var inp = h("input", { class: "money", type: "number", inputmode: "numeric", min: "0", step: "1000", placeholder: "0", "aria-label": "Goal for " + a.name, style: "width:120px" }); if (a.goal) inp.value = String(a.goal); agentInps[a.id] = inp;
+        return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, a.me ? "You" : a.name), h("div", { class: "sub" }, "GCI " + amt(a.gci) + (a.pct != null ? " · " + a.pct + "% of goal" : "") + (a.pending ? " · " + amt(a.pending) + " pending" : ""))]), h("span", { class: "sub" }, "$"), inp]); }));
+      var briefCb = h("input", { type: "checkbox", id: "teamBrief" }); briefCb.checked = g.team_brief !== false;
+      var note = h("div", { class: "note", role: "status" });
+      var save = h("button", { class: "btn pri", onclick: function() { var agents = {}; Object.keys(agentInps).forEach(function(id) { agents[id] = Number(agentInps[id].value) || 0; }); save.disabled = true; note.textContent = "Saving…"; api("/api/setup/team/goals", { year: g.year, team_goal: Number(teamInp.value) || 0, agents: agents, team_brief: briefCb.checked }).then(function(x) { save.disabled = false; note.textContent = x.text || x.error || ""; if (x.ok) toast("Goals saved."); }); } }, "Save goals");
+      var period = todayPeriod();
+      wrap.appendChild(h("div", { class: "card" }, [h("div", { class: "body" }, ["Team GCI so far: ", h("b", {}, amt(g.team_gci)), g.team_goal ? " of " + amt(g.team_goal) + " · " + (g.pace && g.pace.label || "") : "", g.team_pending ? " · " + amt(g.team_pending) + " pending" : "", " ", amtToggle()]),
+        h("div", { class: "sub" }, "Gross commission before the brokerage split; a deal counts when it is Closed with a completion date this year. Set each deal's commission on its page."),
+        h("div", { class: "row-btns", style: "align-items:center" }, [h("label", { for: "teamGoal", class: "sub" }, "Team goal $"), teamInp]), h("div", { class: "sub", style: "margin-top:4px" }, "Each teammate's goal:"), rows,
+        h("label", { style: "display:flex;gap:8px;align-items:center;font-size:14px" }, [briefCb, "Send me a team brief every Monday at my brief time"]),
+        h("div", { class: "row-btns", style: "align-items:center" }, [save, h("a", { class: "btn", href: "/api/team/export.csv?period=" + period, download: "nrg-agent-team-" + period + ".csv" }, "Export CSV · " + { week: "this week", month: "this month", quarter: "this quarter" }[period])]), note]));
+    });
+  }
   function routingEditor(box) {
     var wrap = h("div", { id: "ag-routing-editor" }); box.appendChild(wrap);
     api("/api/setup/team/routing").then(function(r) {

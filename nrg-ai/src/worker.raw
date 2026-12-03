@@ -1,4 +1,4 @@
---5a21bc7ca3738f8efd4f7286a5b506540052ca56264dac1e0dce9e5249e5
+--962d2ba6bb03afcc8c5cef300c7572004fc84cf1fe5465d06c37dd8a5d95
 Content-Disposition: form-data; name="worker.js"; filename="worker.js"
 Content-Type: application/javascript+module
 
@@ -5257,7 +5257,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-03T18:59:19Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-03T19:15:27Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -9287,6 +9287,7 @@ async function agSetupApi(request, env, user, path, url) {
   }
   if (path === "/api/setup/team/facts") return agTeamFactsApi(request, env, user, tenant, b); /* P2 shared team facts */
   if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can change connections." }, 403);
+  if (path === "/api/setup/team/routing") return agRoutingApi(request, env, user, tenant, b); /* P3 lead routing rules */
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   if (path === "/api/setup/fub") { const r = await agFubConnect(env, tenant, b.api_key); await agLog(env, user.id, "setup_fub", r.ok ? "ok" : r.text); return agJson(r, r.ok ? 200 : 400); }
   if (path === "/api/setup/mailchimp") { const r = await agMcConnect(env, tenant, b.api_key, b.list_id); await agLog(env, user.id, "setup_mailchimp", r.ok ? "ok" : r.text); return agJson(r, r.ok || r.choose ? 200 : 400); }
@@ -9451,6 +9452,9 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   /* matched across the tenant (2026-11-24): a lead from a client handed to a teammate lands with that teammate */
   let client = await agTeamMatchClient(env, tenant.id, ownerId, email, phone);
   if (client && client.user_id !== ownerId) { const holder = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(client.user_id).first(); if (holder) { user = holder; ownerId = holder.id; } }
+  /* P3 lead routing (b0_today.js): a brand-new lead goes where the owner's rules say; a known client stays with whoever holds them */
+  let route = null; const leadLang = typeof agRouteDetectLang === "function" ? agRouteDetectLang((lead.message || "") + " " + (lead.details || "")) : null;
+  if (!client && typeof agRoutePick === "function") { try { route = await agRoutePick(env, tenant, lead, leadLang, {}); } catch (e) { await agLog(env, ownerId, "route_error", String(e && e.message || e)); route = null; } if (route && route.user && route.user.id !== ownerId) { user = route.user; ownerId = route.user.id; } }
   const note = "Web lead " + local.date + " (" + lead.category + " via " + lead.source + ")" + (lead.message ? ": " + agClip(lead.message, 300) : "");
   if (client) {
     await env.DB.prepare("UPDATE ag_clients SET kind = CASE WHEN kind = 'subscriber' THEN 'lead' ELSE kind END, stage = CASE WHEN kind = 'subscriber' THEN 'new' ELSE stage END, email = COALESCE(email, ?), phone = COALESCE(phone, ?), details = ?, consent_type = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN 'express' ELSE consent_type END, consent_note = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_note END, consent_at = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_at END, last_contact_at = ?, updated_at = ?, archived_at = NULL, archived_by = NULL WHERE id = ?") /* a new inquiry brings an archived client back (2026-11-29) */
@@ -9460,6 +9464,7 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
     const r = await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, details, consent_type, consent_note, consent_at, last_contact_at, created_at, updated_at, source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .bind(ownerId, name, email, phone, /sell|evaluat|valuation/i.test(lead.category) ? "seller" : /buy|listing|alert|saved|pre_approval/i.test(lead.category) ? "buyer" : "lead", "new", note, lead.consent ? "express" : null, lead.consent ? "Ticked the consent box on the " + lead.source + " form" : "Inquiry via " + lead.source + " (implied consent to reply; no marketing consent recorded)", lead.consent ? now : null, now, now, now, lead.origin || "website").run();
     client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(r.meta.last_row_id).first();
+    if (typeof agRouteStamp === "function") { try { await agRouteStamp(env, tenant, client, route, leadLang); } catch (e) { await agLog(env, ownerId, "route_error", "stamp: " + String(e && e.message || e)); } } /* P3 */
   }
   await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, due_time, client_id, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
     .bind(ownerId, "Reply to " + client.name + " (" + lead.category.replace(/_/g, " ") + " lead)", agClip(lead.message, 500) || null, local.date, null, client.id, "open", "lead", now).run();
@@ -10612,6 +10617,7 @@ async function agRunJobs(env, opts) {
     : ((await env.DB.prepare("SELECT * FROM ag_users WHERE email <> 'journey-test@nrgtech.ca'").all()).results) || [];
   if (!opts.onlyUserId) { try { const r = await agJobTrialMail(env); if (r.sent) out.trial_mail = r.sent; } catch (e) { out.errors.push("trial_mail: " + String(e && e.message || e)); } }
   if (!opts.onlyUserId) { try { const r = await agJobPurge(env); if (r.purged) out.purged = r.purged; } catch (e) { out.errors.push("purge: " + String(e && e.message || e)); } }
+  if ((!opts.onlyUserId || opts.force) && typeof agRouteSweep === "function") { try { const r = await agRouteSweep(env, local); if (r.moved) out.reassigned = r.moved; } catch (e) { out.errors.push("routing: " + String(e && e.message || e)); } } /* P3: no-reply reassign */
   for (let i = 0; i < users.length; i++) {
     const u = users[i]; out.users++;
     try { if (!(await agAccessFor(env, u, false)).allowed) { out.blocked = (out.blocked || 0) + 1; continue; } } catch (e) { /* on doubt, keep serving */ }
@@ -11641,6 +11647,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user, url);
+  if (path === "/api/team/reassign" && request.method === "POST") { let rb = {}; try { rb = await request.json(); } catch (e) { rb = {}; } return agRouteReassignApi(env, user, await agTenantFor(env, user), rb); } /* P3 */
   if (path === "/api/team/nudge" && request.method === "POST") { let nb = {}; try { nb = await request.json(); } catch (e) { nb = {}; } return agTeamNudge(env, user, await agTenantFor(env, user), nb); } /* P2 */
   if (path === "/api/clients") return agClients(env, user, url);
   if (path === "/api/clients/new" && request.method === "POST") return agClientCreate(request, env, user); /* Clients → New (b0_team.js) */
@@ -14877,6 +14884,10 @@ async function agWaDraft(env, user, input, cards) {
    merging the calendar and ShowingTime, the pipeline strip, Active buyers, Closing soon (from the deal record) and Stay in touch.
    Every existing field stays, so older clients keep working. Model: the OIH admin Today (phases B–G): tone words Now / Today / When you can. */
 const AG_TODAY_V2 = 2;
+/* "Not replied to": no drafted reply for this client was ever sent, and nothing went out after the lead arrived (intake stamps last_contact_at
+   at creation because the lead contacted us; a Send, an inbox reply or a text moves it later). One predicate for the Needs lists, the team
+   numbers and the routing sweep. */
+function agNoReplySql(alias) { const c = alias || "c"; return "(NOT EXISTS (SELECT 1 FROM ag_approvals a WHERE a.client_id = " + c + ".id AND a.status = 'sent') AND (" + c + ".last_contact_at IS NULL OR " + c + ".last_contact_at <= COALESCE(" + c + ".routed_at, " + c + ".created_at)))"; }
 const AG_TODAY_QUIET_DAYS = 10, AG_TODAY_PAST_QUIET_DAYS = 90, AG_TODAY_LEAD_DAYS = 7, AG_TODAY_CLOSING_DAYS = 30;
 
 function agTodayAgo(iso, nowMs) {
@@ -14955,7 +14966,7 @@ async function agTodayV2(env, user, local, d) {
   }).sort(function(a, b) { return a.sort - b.sort; }).slice(0, 6).map(function(b) { delete b.sort; return b; });
   /* new leads in the last 7 days (not the FUB import, not subscribers) */
   let leads = { n: 0, uncontacted: 0 };
-  try { const since = new Date(nowMs - AG_TODAY_LEAD_DAYS * 86400000).toISOString(); const r = await q("SELECT COUNT(*) AS n, SUM(CASE WHEN c.last_contact_at IS NULL THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND NOT " + SUBT + " AND c.created_at >= ? AND (c.source IS NULL OR c.source <> 'fub')", [user.id, since]); leads = { n: (r[0] && r[0].n) || 0, uncontacted: (r[0] && r[0].u) || 0 }; } catch (e) { leads = { n: 0, uncontacted: 0 }; }
+  try { const since = new Date(nowMs - AG_TODAY_LEAD_DAYS * 86400000).toISOString(); const r = await q("SELECT COUNT(*) AS n, SUM(CASE WHEN " + agNoReplySql("c") + " THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND NOT " + SUBT + " AND c.created_at >= ? AND (c.source IS NULL OR c.source <> 'fub')", [user.id, since]); leads = { n: (r[0] && r[0].n) || 0, uncontacted: (r[0] && r[0].u) || 0 }; } catch (e) { leads = { n: 0, uncontacted: 0 }; }
   /* stay in touch: occasions in 7 days + past clients quiet 90+ days */
   let occ = { items: [] }, pastQuiet = 0;
   try { occ = await agOccasions(env, user, 7, local); } catch (e) { occ = { items: [] }; }
@@ -15010,7 +15021,7 @@ async function agTeamToday(env, user, tenant, local, period) {
   const per = {}; ids.forEach(function(id) { per[id] = { id: id, name: byId[id].name || byId[id].email, email: byId[id].email, role: byId[id].role || "member", last_seen_at: byId[id].last_seen_at || null, me: id === user.id, new_leads: 0, not_contacted: 0, speed_min: null, showings: 0, under_contract: 0 }; });
   const speeds = {};
   try {
-    const rows = await q("SELECT c.user_id, COUNT(*) AS n, SUM(CASE WHEN c.last_contact_at IS NULL THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND NOT " + SUBT + " AND (c.source IS NULL OR c.source <> 'fub') AND (c.created_at >= ? OR (c.assigned_at >= ? AND c.assigned_by IS NOT NULL AND c.assigned_by <> c.user_id)) GROUP BY c.user_id", ids.concat([since, since]));
+    const rows = await q("SELECT c.user_id, COUNT(*) AS n, SUM(CASE WHEN " + agNoReplySql("c") + " THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND NOT " + SUBT + " AND (c.source IS NULL OR c.source <> 'fub') AND (c.created_at >= ? OR (c.assigned_at >= ? AND c.assigned_by IS NOT NULL AND c.assigned_by <> c.user_id)) GROUP BY c.user_id", ids.concat([since, since]));
     rows.forEach(function(r) { if (per[r.user_id]) { per[r.user_id].new_leads = r.n || 0; per[r.user_id].not_contacted = r.u || 0; } });
   } catch (e) { /* older schema */ }
   try {
@@ -15027,11 +15038,13 @@ async function agTeamToday(env, user, tenant, local, period) {
   /* needs the team lead */
   const needs = [], push = function(r) { needs.push(r); };
   let waiting = [];
-  try { waiting = await q("SELECT c.id, c.name, c.created_at, c.user_id, c.assigned_at FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND c.last_contact_at IS NULL AND c.source = 'website' AND c.created_at >= ? ORDER BY c.created_at LIMIT 10", ids.concat([new Date(nowMs - 7 * 86400000).toISOString()])); } catch (e) { waiting = []; }
+  try { waiting = await q("SELECT c.id, c.name, c.created_at, c.user_id, c.assigned_at FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND " + agNoReplySql("c") + " AND (c.source = 'website' OR c.routed_at IS NOT NULL) AND c.created_at >= ? ORDER BY c.created_at LIMIT 10", ids.concat([new Date(nowMs - 7 * 86400000).toISOString()])); } catch (e) { waiting = []; }
   const unassigned = waiting.filter(function(c) { return c.user_id === tenant.owner_user_id && !c.assigned_at; });
+  const rstate = typeof agRouteState === "function" ? await agRouteState(env, tenant) : null; /* P3 */
   waiting.slice(0, 4).forEach(function(c) {
-    const min = Math.round((nowMs - new Date(c.created_at).getTime()) / 60000);
-    push({ tone: min >= AG_TEAM_LEAD_WAIT_MIN ? "red" : "amber", word: "Waiting " + agTodayMinutesLabel(min), title: "Lead not replied to: " + c.name, sub: "Website lead · with " + (c.user_id === user.id ? "you" : first(c.user_id)), btn: c.user_id === user.id ? "Open" : "Nudge", action: c.user_id === user.id ? { kind: "client", id: c.id } : { kind: "nudge", user_id: c.user_id, text: "Website lead " + c.name + " has waited " + agTodayMinutesLabel(min) + " for a first reply." }, at: c.created_at });
+    const min = Math.round((nowMs - new Date(c.created_at).getTime()) / 60000), mine = c.user_id === user.id;
+    const canReassign = rstate && rstate.effective && agRouteEligible(rstate, tenant, null, c.user_id).length > 0;
+    push({ tone: min >= AG_TEAM_LEAD_WAIT_MIN ? "red" : "amber", word: "Waiting " + agTodayMinutesLabel(min), title: "Lead not replied to: " + c.name, sub: "Website lead · with " + (mine ? "you" : first(c.user_id)), btn: canReassign ? "Reassign" : mine ? "Open" : "Nudge", action: canReassign ? { kind: "reassign", id: c.id, name: c.name } : mine ? { kind: "client", id: c.id } : { kind: "nudge", user_id: c.user_id, text: "Website lead " + c.name + " has waited " + agTodayMinutesLabel(min) + " for a first reply." }, at: c.created_at });
   });
   let dealRows = [];
   try { dealRows = await q("SELECT d.*, c.name AS client_name FROM ag_deals d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? AND d.status NOT IN ('closed', 'dead') ORDER BY d.id DESC LIMIT 120", [tenant.id]); } catch (e) { dealRows = []; }
@@ -15081,7 +15094,8 @@ async function agTeamToday(env, user, tenant, local, period) {
   return { ok: true, team: true, v2: AG_TODAY_V2, scope: "team", period: period, period_label: agTeamPeriodLabel(period), period_from: sinceDate, date: local.date, weekday: local.weekday, team_size: members.length, owner: true,
     greeting: (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (first_ ? ", " + first_ : "") + ".",
     summary: "Your team: " + members.length + " agents. " + (parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing is waiting on you as the lead."),
-    tiles: tiles, needs: needs, needs_count: needs.length, performance: perf, totals: totals, schedule: schedule, knowledge: { library_count: libCount, facts: agTeamFacts(tenant), can_edit: true } };
+    tiles: tiles, needs: needs, needs_count: needs.length, performance: perf, totals: totals, schedule: schedule, knowledge: { library_count: libCount, facts: agTeamFacts(tenant), can_edit: true },
+    routing: rstate ? { effective: rstate.effective, on: rstate.cfg.on, no_reply_min: rstate.cfg.no_reply_min, alert_owner: rstate.cfg.alert_owner, rules: rstate.rules.length, lines: agRouteLines(rstate, tenant) } : null };
 }
 
 /* /api/team/nudge {user_id, text}: a push to a teammate from the owner (and a line in their chat), nothing else. */
@@ -15106,6 +15120,189 @@ async function agTeamFactsApi(request, env, user, tenant, b) {
   await agTenantSettingsSave(env, tenant, ts);
   await agLog(env, user.id, "team_facts", text.length + " chars");
   return agJson({ ok: true, facts: text, text: text ? "Saved. Every teammate's assistant uses these facts from now on." : "Cleared." });
+}
+
+/* ---------- P3: lead routing (2026-12-03; Roozbeh's decision 3: on by default once a team has 2+ members, round robin, 15-minute
+   no-reply reassign with an alert to the lead, the owner can switch it off) ----------
+   A new website or portal lead that matches nobody on the account used to land with the owner. With routing on, the rules below pick the
+   holder (first match wins): round robin over the teammates who have signed in, or a named person. The lead's language is read from
+   the message (Farsi, Arabic, Chinese, French, Spanish, else English) so a rule can send Farsi-speaking leads to one agent. Every move
+   is logged (ag_events lead_routed / lead_reassigned); the 5-minute cron moves a routed lead to the next agent once, when nobody has
+   replied after N minutes. The owner can reassign any lead by hand. Routing off = everything lands with the owner, as before. */
+const AG_ROUTE_SOURCES = [["any", "Every lead"], ["website", "Website and chat leads"], ["portal", "Portal email leads"], ["seller", "Seller leads"], ["buyer", "Buyer leads"]];
+const AG_ROUTE_LANGS = [["any", "Any language"], ["en", "English"], ["fr", "French"], ["fa", "Farsi"], ["ar", "Arabic"], ["zh", "Chinese"], ["es", "Spanish"]];
+const AG_ROUTE_WAITS = [0, 10, 15, 30, 60], AG_ROUTE_DEFAULT_WAIT = 15, AG_ROUTE_MAX_RULES = 12, AG_ROUTE_SWEEP_HOURS = 24;
+let agRouteColumnsDone = false;
+async function agRouteEnsureColumns(env) {
+  if (agRouteColumnsDone) return;
+  const cols = ((await env.DB.prepare("PRAGMA table_info(ag_clients)").all()).results || []).map(function(c) { return c.name; });
+  for (const col of [["language", "TEXT"], ["routed_at", "TEXT"], ["route_json", "TEXT"]]) {
+    if (cols.indexOf(col[0]) < 0) { try { await env.DB.prepare("ALTER TABLE ag_clients ADD COLUMN " + col[0] + " " + col[1]).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message || e))) throw e; } }
+  }
+  agRouteColumnsDone = true;
+}
+function agRouteDetectLang(text) {
+  const t = String(text || ""); if (!t.trim()) return null;
+  if (/[پچژگیک]/.test(t)) return "fa"; /* Persian-only letters */
+  if (/[؀-ۿ]/.test(t)) return "ar";
+  if (/[一-鿿㐀-䶿]/.test(t)) return "zh";
+  const lower = " " + t.toLowerCase().replace(/[^a-zà-ÿ' ]+/g, " ") + " ";
+  const hits = function(words) { return words.reduce(function(n, w) { return n + (lower.indexOf(" " + w + " ") >= 0 ? 1 : 0); }, 0); };
+  const fr = hits(["bonjour", "merci", "je", "nous", "vous", "maison", "acheter", "vendre", "propriété", "visite", "appartement", "condo", "svp", "est", "une", "pour", "avec"]);
+  const es = hits(["hola", "gracias", "quiero", "casa", "comprar", "vender", "propiedad", "visita", "por", "favor", "estoy", "buscando", "para", "con"]);
+  if (fr >= 2 && fr > es) return "fr"; if (es >= 2 && es > fr) return "es";
+  return "en";
+}
+function agRouteLangName(code) { const m = AG_ROUTE_LANGS.filter(function(l) { return l[0] === code; })[0]; return m ? m[1] : code; }
+function agRouteSettings(tenant) {
+  let r = {}; try { r = agTenantSettings(tenant).routing || {}; } catch (e) { r = {}; }
+  return { on: typeof r.on === "boolean" ? r.on : null, no_reply_min: AG_ROUTE_WAITS.indexOf(Number(r.no_reply_min)) >= 0 ? Number(r.no_reply_min) : AG_ROUTE_DEFAULT_WAIT, alert_owner: r.alert_owner !== false, rules: Array.isArray(r.rules) ? r.rules : null, rr_cursor: Number(r.rr_cursor) || 0 };
+}
+function agRouteDefaultRules(tenant) { return [{ source: "seller", language: "any", to: "user:" + tenant.owner_user_id, pool: null }, { source: "any", language: "any", to: "round_robin", pool: null }]; }
+async function agRouteState(env, tenant) {
+  const members = await agTeamMembers(env, tenant.id), cfg = agRouteSettings(tenant);
+  const effective = cfg.on === true ? members.length >= 2 : cfg.on === null ? members.length >= 2 : false;
+  return { members: members, cfg: cfg, effective: effective, rules: cfg.rules || agRouteDefaultRules(tenant), defaults: !cfg.rules };
+}
+function agRouteTags(lead) {
+  const c = String(lead.category || ""), tags = [lead.origin === "portal" ? "portal" : "website"];
+  if (/sell|evaluat|valuation/i.test(c)) tags.push("seller"); else if (/buy|listing|alert|saved|pre_approval|rent/i.test(c)) tags.push("buyer");
+  return tags;
+}
+function agRouteEligible(state, tenant, pool, excludeId) {
+  const ids = Array.isArray(pool) && pool.length ? pool.map(Number) : null;
+  let list = state.members.filter(function(m) { return ids ? ids.indexOf(m.id) >= 0 : m.id !== tenant.owner_user_id; }).filter(function(m) { return (m.last_seen_at || m.id === tenant.owner_user_id) && m.id !== excludeId; });
+  if (!list.length) list = state.members.filter(function(m) { return (m.last_seen_at || m.id === tenant.owner_user_id) && m.id !== excludeId; });
+  return list;
+}
+async function agRouteNextRobin(env, tenant, state, pool, excludeId) {
+  const list = agRouteEligible(state, tenant, pool, excludeId);
+  if (!list.length) return null;
+  const m = list[state.cfg.rr_cursor % list.length];
+  const ts = agTenantSettings(tenant); ts.routing = Object.assign({}, ts.routing || {}, { rr_cursor: (state.cfg.rr_cursor + 1) % 1000000 });
+  await agTenantSettingsSave(env, tenant, ts);
+  return m;
+}
+/* Picks the holder for a brand-new lead. Returns null when routing is off or nothing matches (the lead stays with the owner). */
+async function agRoutePick(env, tenant, lead, lang, opts) {
+  opts = opts || {};
+  const state = await agRouteState(env, tenant);
+  if (!state.effective) return null;
+  const tags = agRouteTags(lead);
+  let idx = -1;
+  for (let i = 0; i < state.rules.length; i++) { const r = state.rules[i]; if ((r.source === "any" || tags.indexOf(r.source) >= 0) && (!r.language || r.language === "any" || r.language === lang)) { idx = i; break; } }
+  if (idx < 0) return null;
+  const rule = state.rules[idx]; let target = null, how = "rule";
+  if (rule.to === "round_robin") { target = await agRouteNextRobin(env, tenant, state, rule.pool, opts.exclude || null); how = "round_robin"; }
+  else { const uid = parseInt(String(rule.to).replace("user:", ""), 10) || 0; target = state.members.filter(function(m) { return m.id === uid; })[0] || null; }
+  if (!target) return null;
+  const row = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(target.id).first();
+  if (!row) return null;
+  return { user: row, rule: idx, how: how, lang: lang };
+}
+/* Bookkeeping on the new client row: language, routed_at + route_json (when routed), the hand-over marks when it went to a teammate. */
+async function agRouteStamp(env, tenant, client, route, lang) {
+  await agRouteEnsureColumns(env);
+  const now = agNow();
+  if (!route) { if (lang) await env.DB.prepare("UPDATE ag_clients SET language = ? WHERE id = ?").bind(lang, client.id).run(); return; }
+  const toOwner = route.user.id === tenant.owner_user_id, info = { rule: route.rule, how: route.how, hops: 0, at: now };
+  await env.DB.prepare("UPDATE ag_clients SET language = ?, routed_at = ?, route_json = ?, assigned_by = CASE WHEN ? = 1 THEN assigned_by ELSE ? END, assigned_at = CASE WHEN ? = 1 THEN assigned_at ELSE ? END, assigned_seen_at = CASE WHEN ? = 1 THEN assigned_seen_at ELSE NULL END WHERE id = ?")
+    .bind(lang || null, now, JSON.stringify(info), toOwner ? 1 : 0, tenant.owner_user_id, toOwner ? 1 : 0, now, toOwner ? 1 : 0, client.id).run();
+  await agLog(env, tenant.owner_user_id, "lead_routed", JSON.stringify({ client_id: client.id, name: client.name, to: route.user.id, to_name: agTeamFirst(route.user), how: route.how, rule: route.rule, lang: lang || null }));
+}
+/* The cron sweep: a routed lead nobody replied to within N minutes moves once to the next agent; the new holder is pushed, the owner alerted. */
+async function agRouteSweep(env, local) {
+  const out = { tenants: 0, moved: 0 };
+  await agRouteEnsureColumns(env);
+  const tenants = ((await env.DB.prepare("SELECT t.* FROM ag_tenants t WHERE (SELECT COUNT(*) FROM ag_users u WHERE u.tenant_id = t.id) >= 2").all()).results) || [];
+  for (let i = 0; i < tenants.length; i++) {
+    const tenant = tenants[i], state = await agRouteState(env, tenant);
+    if (!state.effective || !state.cfg.no_reply_min) continue;
+    out.tenants++;
+    const ids = state.members.map(function(m) { return m.id; }), ph = ids.map(function() { return "?"; }).join(",");
+    const cutoff = new Date(Date.now() - state.cfg.no_reply_min * 60000).toISOString(), floor = new Date(Date.now() - AG_ROUTE_SWEEP_HOURS * 3600000).toISOString();
+    const st = env.DB.prepare("SELECT c.id, c.name, c.user_id, c.routed_at, c.route_json FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.routed_at IS NOT NULL AND c.routed_at <= ? AND c.routed_at >= ? AND " + agNoReplySql("c") + " AND c.archived_at IS NULL ORDER BY c.routed_at LIMIT 20");
+    const rows = ((await st.bind.apply(st, ids.concat([cutoff, floor])).all()).results) || [];
+    for (let k = 0; k < rows.length; k++) {
+      const c = rows[k]; let info = {}; try { info = c.route_json ? JSON.parse(c.route_json) : {}; } catch (e) { info = {}; }
+      if ((info.hops || 0) >= 1) continue;
+      const next = await agRouteNextRobin(env, tenant, state, null, c.user_id);
+      if (!next || next.id === c.user_id) continue;
+      const from = c.user_id, now = agNow();
+      await agTeamMove(env, c.id, from, next.id, tenant.owner_user_id);
+      await env.DB.prepare("UPDATE ag_clients SET routed_at = ?, route_json = ? WHERE id = ?").bind(now, JSON.stringify(Object.assign(info, { hops: (info.hops || 0) + 1, reassigned_at: now, from: from, why: "no reply in " + state.cfg.no_reply_min + " min" })), c.id).run();
+      const fromM = state.members.filter(function(m) { return m.id === from; })[0];
+      await agLog(env, tenant.owner_user_id, "lead_reassigned", JSON.stringify({ client_id: c.id, name: c.name, from: from, from_name: agTeamFirst(fromM), to: next.id, to_name: agTeamFirst(next), why: "no reply in " + state.cfg.no_reply_min + " min" }));
+      try { await agPushUser(env, next.id, { title: "Lead for you: " + c.name, body: "Waited " + state.cfg.no_reply_min + " min with " + agTeamFirst(fromM) + " without a reply. The drafted reply is on your Today; tap Send.", url: "/?tab=today", tag: "lead-" + c.id, urgency: "high", ttl: 6 * 3600 }); } catch (e) { /* Today still shows it */ }
+      if (state.cfg.alert_owner && tenant.owner_user_id !== next.id) { try { await agPushUser(env, tenant.owner_user_id, { title: "Lead reassigned: " + c.name, body: agTeamFirst(fromM) + " didn't reply in " + state.cfg.no_reply_min + " min; now with " + agTeamFirst(next) + ".", url: "/?tab=today", tag: "reassign-" + c.id, ttl: 6 * 3600 }); } catch (e) { /* best effort */ } }
+      out.moved++;
+    }
+  }
+  return out;
+}
+/* POST /api/team/reassign {client_id, user_id?}: the owner moves a lead by hand (to someone, or to the next agent in the round robin). */
+async function agRouteReassignApi(env, user, tenant, b) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can reassign a lead." }, 403);
+  await agRouteEnsureColumns(env);
+  const id = Number(b.client_id) || 0;
+  const c = id ? await env.DB.prepare("SELECT c.* FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE c.id = ? AND u.tenant_id = ?").bind(id, tenant.id).first() : null;
+  if (!c) return agJson({ ok: false, error: "That client isn't on your account." }, 404);
+  const state = await agRouteState(env, tenant);
+  let target = null;
+  if (b.user_id) { target = state.members.filter(function(m) { return m.id === Number(b.user_id); })[0] || null; if (!target) return agJson({ ok: false, error: "Pick someone on your team." }, 400); if (!target.last_seen_at && target.id !== user.id) return agJson({ ok: false, error: agTeamFirst(target) + " can take leads after they sign in." }, 400); }
+  else target = await agRouteNextRobin(env, tenant, state, null, c.user_id);
+  if (!target) return agJson({ ok: false, error: "Nobody else on the team has signed in yet." }, 400);
+  if (target.id === c.user_id) return agJson({ ok: true, unchanged: true, holder: { id: target.id, name: target.name || target.email }, text: c.name + " is already with " + (target.id === user.id ? "you" : agTeamFirst(target)) + "." });
+  const from = c.user_id, now = agNow(); let info = {}; try { info = c.route_json ? JSON.parse(c.route_json) : {}; } catch (e) { info = {}; }
+  await agTeamMove(env, c.id, from, target.id, user.id);
+  await env.DB.prepare("UPDATE ag_clients SET routed_at = ?, route_json = ? WHERE id = ?").bind(now, JSON.stringify(Object.assign(info, { hops: (info.hops || 0) + 1, reassigned_at: now, from: from, why: "by " + agTeamFirst(user) })), c.id).run();
+  const fromM = state.members.filter(function(m) { return m.id === from; })[0];
+  await agLog(env, user.id, "lead_reassigned", JSON.stringify({ client_id: c.id, name: c.name, from: from, from_name: agTeamFirst(fromM), to: target.id, to_name: agTeamFirst(target), why: "by " + agTeamFirst(user) }));
+  if (target.id !== user.id) { try { await agPushUser(env, target.id, { title: "Lead for you: " + c.name, body: agTeamFirst(user) + " moved " + c.name.split(" ")[0] + " to you. The drafted reply is on your Today.", url: "/?tab=today", tag: "lead-" + c.id, urgency: "high", ttl: 6 * 3600 }); } catch (e) { /* Today still shows it */ } }
+  return agJson({ ok: true, client_id: c.id, holder: { id: target.id, name: target.name || target.email, me: target.id === user.id }, text: c.name + " is now with " + (target.id === user.id ? "you" : agTeamFirst(target)) + "." });
+}
+function agRouteLines(state, tenant) {
+  const nameOf = function(id) { const m = state.members.filter(function(x) { return x.id === id; })[0]; return m ? (m.id === tenant.owner_user_id ? agTeamFirst(m) + " (owner)" : agTeamFirst(m)) : "someone"; };
+  const lines = [];
+  if (!state.effective) lines.push({ when: state.cfg.on === false ? "Routing is off" : "Routing starts with 2 teammates", to: "Every lead lands with you" });
+  else state.rules.forEach(function(r) {
+    const src = AG_ROUTE_SOURCES.filter(function(s) { return s[0] === r.source; })[0], when = (src ? src[1] : "Every lead") + (r.language && r.language !== "any" ? " in " + agRouteLangName(r.language) : "");
+    const to = r.to === "round_robin" ? "Round robin · " + (agRouteEligible(state, tenant, r.pool, null).map(function(m) { return agTeamFirst(m); }).join(", ") || "nobody signed in yet") : nameOf(parseInt(String(r.to).replace("user:", ""), 10));
+    lines.push({ when: when, to: to });
+  });
+  if (state.effective) lines.push({ when: state.cfg.no_reply_min ? "No reply in " + state.cfg.no_reply_min + " min" : "No-reply reassign", to: state.cfg.no_reply_min ? "Next agent" + (state.cfg.alert_owner ? " + alert you" : "") : "Off" });
+  return lines;
+}
+async function agRouteLog(env, state, limit) {
+  const ids = state.members.map(function(m) { return m.id; }); if (!ids.length) return [];
+  const st = env.DB.prepare("SELECT type, detail, created_at FROM ag_events WHERE user_id IN (" + ids.map(function() { return "?"; }).join(",") + ") AND type IN ('lead_routed', 'lead_reassigned') ORDER BY id DESC LIMIT " + (limit || 12));
+  const rows = ((await st.bind.apply(st, ids).all()).results) || [];
+  return rows.map(function(r) { let d = {}; try { d = JSON.parse(r.detail || "{}"); } catch (e) { d = { name: r.detail }; }
+    return { at: r.created_at, type: r.type, client_id: d.client_id || null, line: r.type === "lead_routed" ? (d.name || "Lead") + " → " + (d.to_name || "?") + (d.how === "round_robin" ? " (round robin)" : " (rule)") + (d.lang && d.lang !== "en" ? " · " + agRouteLangName(d.lang) : "") : (d.name || "Lead") + ": " + (d.from_name || "?") + " → " + (d.to_name || "?") + (d.why ? " · " + d.why : "") }; });
+}
+/* GET/POST /api/setup/team/routing (owner only) */
+async function agRoutingApi(request, env, user, tenant, b) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can see or change lead routing." }, 403);
+  const state = await agRouteState(env, tenant);
+  const pub = async function(text) { const s = await agRouteState(env, tenant); return agJson({ ok: true, text: text || null, config: { on: s.cfg.on, no_reply_min: s.cfg.no_reply_min, alert_owner: s.cfg.alert_owner }, effective: s.effective, defaults: s.defaults, rules: s.rules, lines: agRouteLines(s, tenant), members: s.members.map(function(m) { return { id: m.id, name: m.name || m.email, me: m.id === user.id, owner: m.id === tenant.owner_user_id, signed_in: !!m.last_seen_at }; }), sources: AG_ROUTE_SOURCES, languages: AG_ROUTE_LANGS, waits: AG_ROUTE_WAITS, log: await agRouteLog(env, s, 12) }); };
+  if (request.method === "GET") return pub(null);
+  const memberIds = state.members.map(function(m) { return m.id; });
+  const rulesIn = Array.isArray(b.rules) ? b.rules : null;
+  if (!rulesIn) return agJson({ ok: false, error: "Send the rules as a list." }, 400);
+  if (rulesIn.length > AG_ROUTE_MAX_RULES) return agJson({ ok: false, error: "Up to " + AG_ROUTE_MAX_RULES + " rules." }, 400);
+  const rules = [];
+  for (let i = 0; i < rulesIn.length; i++) {
+    const r = rulesIn[i] || {}, source = String(r.source || "any"), language = String(r.language || "any"), to = String(r.to || "round_robin");
+    if (!AG_ROUTE_SOURCES.some(function(s) { return s[0] === source; }) || !AG_ROUTE_LANGS.some(function(l) { return l[0] === language; })) return agJson({ ok: false, error: "Rule " + (i + 1) + " has an unknown lead type or language." }, 400);
+    if (to !== "round_robin" && !(/^user:\d+$/.test(to) && memberIds.indexOf(parseInt(to.slice(5), 10)) >= 0)) return agJson({ ok: false, error: "Rule " + (i + 1) + " sends leads to someone who isn't on the team." }, 400);
+    const pool = Array.isArray(r.pool) ? r.pool.map(Number).filter(function(id) { return memberIds.indexOf(id) >= 0; }) : null;
+    rules.push({ source: source, language: language, to: to, pool: pool && pool.length ? pool : null });
+  }
+  const ts = agTenantSettings(tenant);
+  ts.routing = { on: typeof b.on === "boolean" ? b.on : null, no_reply_min: AG_ROUTE_WAITS.indexOf(Number(b.no_reply_min)) >= 0 ? Number(b.no_reply_min) : AG_ROUTE_DEFAULT_WAIT, alert_owner: b.alert_owner !== false, rules: rules, rr_cursor: state.cfg.rr_cursor, updated_at: agNow(), by: user.email };
+  await agTenantSettingsSave(env, tenant, ts);
+  await agLog(env, user.id, "team_routing", JSON.stringify({ on: ts.routing.on, rules: rules.length, no_reply_min: ts.routing.no_reply_min }));
+  return pub(rules.length ? "Saved. New leads follow these rules from now on." : "Saved. With no rules, every lead lands with you.");
 }
 
 /* NRG Agent app shell (HTML + CSS) and browser code. The browser code is served from /app.js via agentAppClient.toString(),
@@ -15920,6 +16117,11 @@ function agentAppClient() {
       h("button", { class: "item", onclick: function() { go("library"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Team library · " + (k.library_count || 0) + (k.library_count === 1 ? " file" : " files")), h("div", { class: "sub" }, "Shared with every teammate already")])]),
       h("button", { class: "item", onclick: function() { go("team"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Team facts and clauses"), h("div", { class: "sub" }, k.facts ? k.facts.slice(0, 90).replace(/\s+/g, " ") + (k.facts.length > 90 ? "…" : "") : "Not set yet. Office address, lawyer and lender contacts, standard clauses: every teammate's assistant uses them.")])])]));
   }
+  function routingSection(box, r) {
+    if (!r) return;
+    secHead(box, "Lead routing", "Edit rules", function() { go("team"); });
+    box.appendChild(h("div", { class: "list" }, (r.lines || []).map(function(l) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, l.when), h("div", { class: "sub" }, l.to)])]); })));
+  }
   function drawTeamToday(view, d) {
     view.appendChild(scopeRow(d));
     view.appendChild(h("div", { class: "hello" }, d.greeting));
@@ -15928,6 +16130,7 @@ function agentAppClient() {
     view.appendChild(teamTiles(d));
     var tg = todayGrid(view, true);
     teamNeedsSection(tg.part("b", "ag-needs"), d);
+    routingSection(tg.part("b", "ag-routing"), d.routing); /* P3 */
     perfSection(tg.part("a", "ag-perf"), d);
     teamScheduleSection(tg.part("a", "ag-schedule"), d);
     knowledgeSection(tg.part("b", "ag-knowledge"), d.knowledge);
@@ -15952,6 +16155,7 @@ function agentAppClient() {
       btn.disabled = true; api("/api/tasks/" + a.id, { status: "done" }).then(function(res) { if (res.ok) { toast("Done."); render(); } else { btn.disabled = false; show(res.error || "Couldn't update."); } });
     } else if (a.kind === "client") { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); }
     else if (a.kind === "deal") { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = a.id; render(); }
+    else if (a.kind === "reassign") { if (!window.confirm("Move " + (a.name || "this lead") + " to the next agent? The drafted reply moves with them.")) return; btn.disabled = true; show("Moving…"); api("/api/team/reassign", { client_id: a.id }).then(function(res) { if (res.ok) { toast(res.text || "Moved."); render(); } else { btn.disabled = false; show(res.error || "Couldn't move it."); } }); } /* P3 */
     else if (a.kind === "nudge") { btn.disabled = true; show("Sending…"); api("/api/team/nudge", { user_id: a.user_id, text: a.text }).then(function(res) { if (res.ok) { show(res.text || "Sent."); toast(res.text || "Sent."); } else { btn.disabled = false; show(res.error || "Couldn't send."); } }); }
     else if (a.kind === "chat") { state.tab = "chat"; render(); send(a.text, null, null, null); }
     else jumpTo({ texts: "ag-texts", whatsapp: "ag-whatsapp", mail: "ag-inbox" }[a.kind] || "ag-needs");
@@ -17182,6 +17386,7 @@ function agentAppClient() {
         var pbox = h("div", { id: "ag-perf" }); box.appendChild(pbox);
         api("/api/today?scope=team&period=" + todayPeriod()).then(function(t) { if (!t.ok) return; pbox.appendChild(h("div", { class: "row2", style: "margin-top:18px" }, [h("h2", { class: "sec", style: "margin:0" }, "Performance"), periodChips(t)])); perfSection(pbox, t, { noHead: true }); });
       }
+      if (isOwner && members.length > 1) routingEditor(box); /* P3 */
       box.appendChild(h("h2", { class: "sec" }, "Team knowledge"));
       var ta = h("textarea", { id: "teamFacts", rows: "6", style: "width:100%", placeholder: "Office address, lawyer and lender contacts, standard clauses, how the team signs off…", "aria-label": "Team facts" }), fnote = h("div", { class: "note", role: "status" });
       var fsave = h("button", { class: "btn pri", onclick: function() { fsave.disabled = true; fnote.textContent = "Saving…"; api("/api/setup/team/facts", { text: ta.value }).then(function(r) { fsave.disabled = false; fnote.textContent = r.text || r.error || ""; }); } }, "Save facts");
@@ -17190,6 +17395,37 @@ function agentAppClient() {
       api("/api/setup/team/facts").then(function(f) { if (!f.ok) { fnote.textContent = f.error || ""; return; } ta.value = f.facts || ""; if (!f.can_edit) { ta.disabled = true; fsave.style.display = "none"; } fnote.textContent = (f.library_count ? f.library_count + " shared file" + (f.library_count === 1 ? "" : "s") + " in the library. " : "") + (f.can_edit ? (f.updated_at ? "Last saved " + String(f.updated_at).slice(0, 10) + "." : "Nothing saved yet.") : "Set by the account owner."); });
     };
     load();
+  }
+  /* P3: where new website and portal leads land. Rules run top to bottom; the first match wins. */
+  function routingEditor(box) {
+    var wrap = h("div", { id: "ag-routing-editor" }); box.appendChild(wrap);
+    api("/api/setup/team/routing").then(function(r) {
+      if (!r.ok) { wrap.appendChild(h("div", { class: "note" }, r.error || "")); return; }
+      wrap.appendChild(h("h2", { class: "sec" }, "Lead routing"));
+      var cfg = r.config || {}, rules = (r.rules || []).map(function(x) { return { source: x.source, language: x.language || "any", to: x.to, pool: x.pool || null }; }), members = r.members || [];
+      var sel = function(opts, val, onch, label) { var e = h("select", { "aria-label": label, style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;max-width:100%" }, opts.map(function(o) { var op = h("option", { value: String(o[0]) }, o[1]); if (String(o[0]) === String(val)) op.selected = true; return op; })); e.onchange = function() { onch(e.value); }; return e; };
+      var toOpts = [["round_robin", "Round robin (teammates who signed in)"]].concat(members.map(function(m) { return ["user:" + m.id, (m.me ? "Me" : m.name) + (m.owner ? " (owner)" : "") + (m.signed_in ? "" : " · not signed in yet")]; }));
+      var list = h("div", { class: "list" });
+      var drawRules = function() {
+        list.innerHTML = "";
+        if (!rules.length) { list.appendChild(h("div", { class: "empty" }, "No rules: every lead lands with you.")); return; }
+        rules.forEach(function(rule, i) {
+          list.appendChild(h("div", { class: "item", style: "flex-wrap:wrap;gap:6px 8px;align-items:center" }, [h("div", { class: "sub", style: "width:100%" }, "Rule " + (i + 1) + (i === 0 ? " · checked first" : "")),
+            sel(r.sources, rule.source, function(v) { rule.source = v; }, "Which leads"), sel(r.languages, rule.language, function(v) { rule.language = v; }, "Language"), h("span", { class: "sub" }, "go to"), sel(toOpts, rule.to, function(v) { rule.to = v; }, "Send to"),
+            h("button", { class: "linkbtn", onclick: function() { rules.splice(i, 1); drawRules(); } }, "Remove")]));
+        });
+      };
+      drawRules();
+      var mode = sel([["auto", "Automatic: on once 2 teammates have signed in"], ["on", "On"], ["off", "Off: every lead lands with me"]], cfg.on === true ? "on" : cfg.on === false ? "off" : "auto", function(v) { cfg.on = v === "on" ? true : v === "off" ? false : null; }, "Routing");
+      var wait = sel([[0, "Never move it"], [10, "After 10 min, move it to the next agent"], [15, "After 15 min, move it to the next agent"], [30, "After 30 min, move it to the next agent"], [60, "After 60 min, move it to the next agent"]], cfg.no_reply_min, function(v) { cfg.no_reply_min = Number(v); }, "No reply");
+      var alertCb = h("input", { type: "checkbox", id: "rtAlert" }); alertCb.checked = cfg.alert_owner !== false;
+      var note = h("div", { class: "note", role: "status" }, r.effective ? "Routing is on." : (cfg.on === false ? "Routing is off: every lead lands with you." : "Routing starts once two teammates have signed in."));
+      var save = h("button", { class: "btn pri", onclick: function() { save.disabled = true; note.textContent = "Saving…"; api("/api/setup/team/routing", { on: cfg.on, no_reply_min: cfg.no_reply_min, alert_owner: alertCb.checked, rules: rules }).then(function(x) { save.disabled = false; note.textContent = x.text || x.error || ""; if (x.ok) toast(x.text || "Saved."); }); } }, "Save routing");
+      wrap.appendChild(h("div", { class: "card" }, [h("div", { class: "sub" }, "Where a new website or portal lead lands. Rules run top to bottom, the first match wins; a lead from someone already on the team's list stays with whoever holds them. Round robin skips teammates who have never signed in."),
+        h("div", { class: "field" }, [h("label", {}, "Routing"), mode]), list, h("div", { class: "row-btns" }, [h("button", { class: "btn", onclick: function() { rules.push({ source: "any", language: "any", to: "round_robin", pool: null }); drawRules(); } }, "Add rule")]),
+        h("div", { class: "field" }, [h("label", {}, "When the agent hasn't replied"), wait]), h("label", { style: "display:flex;gap:8px;align-items:center;font-size:14px" }, [alertCb, "Alert me when a lead is moved"]), h("div", { class: "row-btns", style: "align-items:center" }, [save]), note]));
+      if (r.log && r.log.length) { wrap.appendChild(h("h2", { class: "sec" }, "Routing log")); wrap.appendChild(h("div", { class: "list" }, r.log.map(function(l) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, l.line), h("div", { class: "sub" }, sinceText(l.at))])]); }))); }
+    });
   }
   function manageSheet(m, after) {
     var nm = h("input", { id: "mName", value: m.name || "", autocomplete: "off" }), note = h("div", { class: "note", role: "status" });
@@ -28597,4 +28833,4 @@ export default {
     }
   }
 };
---5a21bc7ca3738f8efd4f7286a5b506540052ca56264dac1e0dce9e5249e5--
+--962d2ba6bb03afcc8c5cef300c7572004fc84cf1fe5465d06c37dd8a5d95--
