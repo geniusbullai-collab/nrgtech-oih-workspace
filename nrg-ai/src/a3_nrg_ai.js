@@ -66,7 +66,7 @@ function a3LookupOffer(input) {
     return { id: t.id, name: t.name, segment: t.segment, summary: t.summary, price_per_month: a3LineMoney(t.monthly + f), price_per_year: a3LineMoney(t.annual + f * OFFER_2027.mlsData.billedMonthsPerYear),
       mls_included: f ? "yes, " + a3LineMoney(f) + "/mo of the monthly price" : "no MLS data on this plan",
       agents_included: segInfo.seatsIncluded, extra_agent: segInfo.extraSeat ? a3LineMoney(segInfo.extraSeat) + "/mo, up to " + segInfo.maxAgents + " agents" : null,
-      status: t.segment === "solo" ? "live; 14-day free trial, no card, at nrgtech.ca/nrg-agent; founding members (first 20 solo) lock $49.99/mo for as long as they stay subscribed" : "live; starts with a 30-minute demo (offer_booking), no self-serve trial or online checkout for " + t.segment + " plans" };
+      status: t.segment === "solo" ? "live; 14-day free trial, no card, at nrgtech.ca/nrg-agent; founding members (first 20 solo) lock $49.99/mo for as long as they stay subscribed" : t.segment === "team" ? "live; 14-day free trial for the whole team, no card, at nrgtech.ca/nrg-agent, or subscribe on nrgtech.ca/pricing (Team tab); includes lead routing, the team Today with leaderboard, goals and GCI, shared team facts" : "live; starts with a 30-minute demo (offer_booking), no self-serve trial or online checkout for " + t.segment + " plans" };
   });
   if (terms.length && !input.package_id) {
     const svcs = OFFER_2027.services.filter(function(s) { const hay = (s.name + " " + s.category + " " + s.includes + " " + s.id).toLowerCase(); return terms.some(function(t) { return hay.indexOf(t) !== -1; }); });
@@ -105,7 +105,7 @@ function a3PriceQuote(input) {
     agents_included: q.seats || null,
     minimum_term: q.minimumMonths ? q.minimumMonths + " months on monthly billing" : "month to month",
     notes: q.notes,
-    next_step: seg !== "solo" && q.lines.some(function(l) { return l.kind === "agent" || (l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent); }) ? "Team and brokerage NRG Agent starts with a 30-minute demo: offer_booking. No self-serve trial or checkout." : null,
+    next_step: seg === "brokerage" && q.lines.some(function(l) { return l.kind === "agent" || (l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent); }) ? "Brokerage NRG Agent starts with a 30-minute demo: offer_booking. No self-serve trial or checkout." : seg === "team" && q.lines.some(function(l) { return l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent; }) ? "Team packages that bundle NRG Agent with a website start with a 30-minute demo: offer_booking. NRG Agent Team on its own has the 14-day trial and online checkout." : null,
     reminder: "CAD, before tax. Quote these totals word for word."
   };
 }

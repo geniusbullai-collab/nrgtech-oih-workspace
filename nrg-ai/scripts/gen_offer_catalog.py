@@ -48,7 +48,7 @@ offer = {
     {"id": "solo-pro", "segment": "solo", "name": "NRG Agent Pro", "monthly": AGENT["solo"], "annual": annual(AGENT["solo"]), "mls": True,
      "summary": "Everything in Assist plus live MLS search, sold data where your board's feed provides it, valuations with CMA reports and listing alerts, through the agent's own MLS data connection."},
     {"id": "team", "segment": "team", "name": "NRG Agent Team", "monthly": AGENT["team"], "annual": annual(AGENT["team"]), "mls": True,
-     "summary": "Pro for 5 seats on one account. Lead routing, a team leaderboard and shared knowledge are planned."},
+     "summary": "Pro for 5 seats on one account, with lead routing, a team Today with leaderboard, goals and GCI, and shared team facts."},
     {"id": "brokerage", "segment": "brokerage", "name": "NRG Agent Brokerage", "monthly": AGENT["brokerage"], "annual": annual(AGENT["brokerage"]), "mls": True,
      "summary": "Pro for 15 seats on one account. A broker console with compliance review, audit log and office reporting is planned."}],
   "serviceMultiplier": MULT,

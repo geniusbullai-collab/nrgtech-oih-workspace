@@ -196,9 +196,9 @@ async function agAccess(env, email, depth) {
     } catch (e) { /* no tenant yet */ }
   }
   let w = null;
-  try { await ensureNrgAgentTrialColumns(env); w = await env.DB.prepare("SELECT status, trial_ends, plan FROM nrg_agent_waitlist WHERE email = ?").bind(email).first(); } catch (e) { w = null; }
+  try { await ensureNrgAgentTrialColumns(env); w = await env.DB.prepare("SELECT status, trial_ends, plan, segment FROM nrg_agent_waitlist WHERE email = ?").bind(email).first(); } catch (e) { w = null; }
   if (w && w.status === "trial") {
-    if (w.trial_ends && w.trial_ends > now) return agAccessShape("trial", null, w.trial_ends, { days_left: Math.max(1, Math.ceil((new Date(w.trial_ends).getTime() - Date.now()) / 86400000)) });
+    if (w.trial_ends && w.trial_ends > now) return agAccessShape("trial", null, w.trial_ends, { days_left: Math.max(1, Math.ceil((new Date(w.trial_ends).getTime() - Date.now()) / 86400000)), segment: w.segment === "team" || w.segment === "brokerage" ? w.segment : "solo" }); /* 2026-12-03: a Team trial is team-sized */
     return agAccessShape(null, "trial_ended", w.trial_ends);
   }
   if (w && (w.status === "invited" || w.status === "converted" || w.status === "test")) return agAccessShape("invited");
@@ -959,7 +959,7 @@ async function agResend(env, to, subject, html, from) {
 function agIsOwner(tenant, user) { return !!(tenant && user && (tenant.owner_user_id === user.id || user.role === "owner")); }
 /* A self-serve tenant starts as "solo"; once its owner pays for Team or Brokerage, the tenant follows the plan (seats, pricing labels). */
 async function agTenantSegmentSync(env, tenant, access) {
-  const want = access && (access.plan === "team" || access.plan === "brokerage") ? access.plan : null;
+  const want = access && (access.plan === "team" || access.plan === "brokerage") ? access.plan : (access && access.plan === "trial" && access.segment === "team" ? "team" : null); /* 2026-12-03: a Team trial gets the Team seats; Brokerage trials do not exist */
   if (want && tenant.segment !== want && tenant.id !== 1) { tenant.segment = want; await env.DB.prepare("UPDATE ag_tenants SET segment = ?, updated_at = ? WHERE id = ?").bind(want, agNow(), tenant.id).run(); }
   return tenant;
 }

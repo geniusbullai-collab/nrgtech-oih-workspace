@@ -84,3 +84,14 @@ Copy sources: `nrg-ai/src/a2_site.js` (line numbers given). The same hero and da
 4. Plan: `NRGTech-Offer-Proposal/nrg-agent-proposal.html`; `nrg-ai/NRG-AGENT-PHASE1-HANDOVER.md`; `nrg-ai/NRG-AGENT-STEP2-VERIFICATION-GUIDE.md`.
 5. Status: `_team/projects/nrg-agent.md`, `_team/STATUS.md`, `NRGTech-Client-Projects/Ottawa-Ideal-Homes-NRG-Agent/STATUS.md`.
 6. Memory: `project_nrgtech_offer_2027.md`, `project_nrg_agent_forms_esign.md`, `project_nrg_agent_seller_automations.md`, `project_oih_nrg_agent_onboarding.md`, `project_nrg_agent_documents.md`, `project_nrg_agent_library.md`, `project_nrg_agent_brand.md`.
+
+## Update 2026-12-03: the Team plan is built and sells again
+
+Today + Team program, phases 1–4, all LIVE on 2026-12-03 (builds 18:34, 18:59, 19:15, 19:37 UTC; plan `_team/reports/2026-12-03-nrg-agent-today-team-plan.md`):
+
+| Row | Was | Now |
+|---|---|---|
+| 18 Team features | routing, leaderboard, shared knowledge NOT BUILT | **LIVE**: lead routing rules (source, language, round robin or named agent; 15-minute no-reply hand-off; routing log; owner reassign), team Today (Me / Team switch, team tiles, "Needs the team lead", agent performance ranked by GCI then new leads, everyone's schedule), shared team facts in every member's assistant prompt, yearly goals per agent and team, GCI with pace, Monday team brief, CSV export. Code: `nrg-ai/src/b0_today.js`, patches `patch_today_v2_p1.py`, `patch_team_today_p2.py`, `patch_lead_routing_p3.py`, `patch_goals_gci_p4.py`. Broker console, compliance review queue, audit log UI, office reporting: still NOT BUILT (P5). |
+| Overstated item 7 | Team plan sold with unbuilt features | Resolved for Team: the Team card says lead routing, team Today with leaderboard, goals and GCI, shared team facts, all live; Team sells again (checkout + 14-day trial) since the `patch_team_subscribe_2026_12_03.py` deploy. Brokerage stays "Book a demo" with its bullets marked Planned. |
+| Row 10 Automatic nudges | listed, not drafted | unchanged (still planned) |
+| "Not contacted" | — | a lead counts as replied to only when a drafted reply was sent, or something went out after the lead arrived (intake stamps last contact at creation). One rule for the Today tile, the team numbers and the routing sweep. |

@@ -15,7 +15,7 @@ NRGTech's prices are public at nrgtech.ca/pricing, in Canadian dollars per month
 
 - Assist (solo): the assistant without MLS(R) data.
 - Pro (solo): everything in Assist plus live MLS(R) search, sold data where the agent's board feed provides it, valuations with CMA reports and listing alerts. Price includes the MLS(R) data connection.
-- Team: Pro for 5 agents on one account (lead routing, a team leaderboard and shared knowledge are planned); extra agents per month up to 15 (teams above 15 move to Brokerage).
+- Team: Pro for 5 agents on one account, with lead routing (rules, round robin, 15-minute no-reply hand-off), a team Today with leaderboard, goals and GCI, and shared team facts in every agent's assistant; 14-day free trial or online checkout; extra agents per month up to 15 (teams above 15 move to Brokerage).
 - Brokerage: Pro for 15 agents on one account (a broker console with compliance review, audit log and office reporting is planned); extra agents per month up to 50.
 - Enterprise: more than 50 agents or several offices, custom quote from the team.
 - Founding members: the first 20 solo agents lock $49.99/mo for as long as they stay subscribed. 14-day free trial, no card (solo plans).

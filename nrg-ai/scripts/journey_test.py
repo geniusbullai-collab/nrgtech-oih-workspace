@@ -146,31 +146,34 @@ step("self-serve subscription checkout (Stripe session, no charge)", self_serve_
 # DEPLOY-LOCK rule 5: probes /pricing first; on a build where the Team card still says "Subscribe" the step reports "skipped"
 # and sends nothing (so it never opens a Stripe session for Team on the old build).
 def team_brokerage_demo_only():
-    # R2 (2026-11-25): NRG Agent Team and Brokerage (and the team/brokerage packages that include it) are sold through a demo.
+    # R2 (2026-11-25): Brokerage NRG Agent (and the team/brokerage packages that bundle it) are sold through a demo.
+    # 2026-12-03 (Today + Team program P1-P4 live): the Team tier sells again, with checkout and the 14-day trial; Brokerage stays demo-only.
     pg = http("GET", "/pricing?seg=team&tab=agent", "")
     expect_page(pg)
-    if 'name="agent" value="team"' in pg.body: return "skipped: R2 (team/brokerage demo-only) not live"
+    if 'name="agent" value="team"' not in pg.body: return "skipped: the Team tier is not self-serve on this build"
     if 'name="agent" value="brokerage"' in pg.body: raise AssertionError("Brokerage card still posts to /checkout")
-    if "Book a demo" not in pg.body: raise AssertionError("no Book a demo button on /pricing for teams")
-    expect_page(http("GET", "/teams-and-brokerages", ""), must=["Book a demo"], mustnot=['name="agent" value="team"', 'name="agent" value="brokerage"'])
-    for tier in ("team", "brokerage"):
-        d = expect_json(http("POST", "/api/checkout/subscribe", "", {"segment": tier, "agentTier": tier, "email": "journey-test@nrgtech.ca"}), want_ok=False, status=400)
-        if "demo" not in (d.get("error") or ""): raise AssertionError("%s checkout refusal should point to a demo: %s" % (tier, d))
-    # solo plans still sell (no session is created here: the quote endpoint only prices the basket)
+    if "Planned: lead routing" in pg.body: raise AssertionError("Team card still says lead routing is planned")
+    expect_page(http("GET", "/teams-and-brokerages", ""), must=["Book a demo", 'name="agent" value="team"'], mustnot=['name="agent" value="brokerage"', "broker console planned as the next team features"])
+    d = expect_json(http("POST", "/api/checkout/subscribe", "", {"segment": "brokerage", "agentTier": "brokerage", "email": "journey-test@nrgtech.ca"}), want_ok=False, status=400)
+    if "demo" not in (d.get("error") or "") or "brokerage" not in (d.get("error") or "").lower(): raise AssertionError("brokerage checkout refusal should point to a demo: %s" % d)
+    # solo and team plans price (no session is created here: the quote endpoint only prices the basket)
     expect_json(http("GET", "/api/checkout/quote?seg=solo&bill=monthly&service=web_pro", ""), want_ok=True)
-    # trial form: a team sign-up gets the demo link, not a trial. The journey email already has a waitlist row, so no email is sent;
-    # its segment is put back to solo afterwards.
+    expect_json(http("GET", "/api/checkout/quote?seg=team&bill=monthly&service=web_pro", ""), want_ok=True)
+    # trial form: a brokerage sign-up gets the demo link; a team sign-up gets a trial (the journey email already has a waitlist row, so no email is sent;
+    # its segment is put back afterwards)
     before = q("SELECT segment, status, trial_ends FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])
     try:
-        tr = expect_json(http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": "journey-test@nrgtech.ca", "segment": "team", "consent": True, "source": "journey"}))
-        if not tr.get("demo") or not tr.get("demo_url"): raise AssertionError("team trial should answer demo + demo_url: %s" % tr)
+        tr = expect_json(http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": "journey-test@nrgtech.ca", "segment": "brokerage", "consent": True, "source": "journey"}))
+        if not tr.get("demo") or not tr.get("demo_url"): raise AssertionError("brokerage trial should answer demo + demo_url: %s" % tr)
         after = q("SELECT status, trial_ends FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])
-        if before and after and (after[0]["status"] != before[0]["status"] or after[0]["trial_ends"] != before[0]["trial_ends"]): raise AssertionError("team sign-up changed the trial row: %s -> %s" % (before, after))
+        if before and after and (after[0]["status"] != before[0]["status"] or after[0]["trial_ends"] != before[0]["trial_ends"]): raise AssertionError("brokerage sign-up changed the trial row: %s -> %s" % (before, after))
+        tt = expect_json(http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": "journey-test@nrgtech.ca", "segment": "team", "consent": True, "source": "journey"}))
+        if tt.get("demo"): raise AssertionError("a team sign-up still answers with a demo: %s" % tt)
     finally:
-        if before: q("UPDATE nrg_agent_waitlist SET segment = ? WHERE email = ?", [before[0]["segment"], "journey-test@nrgtech.ca"])
+        if before: q("UPDATE nrg_agent_waitlist SET segment = ?, status = ?, trial_ends = ? WHERE email = ?", [before[0]["segment"], before[0]["status"], before[0]["trial_ends"], "journey-test@nrgtech.ca"])
         else: q("DELETE FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])  # the step created it; remove it
-    return "Team/Brokerage cards -> Book a demo; /checkout refuses both tiers (400, demo); team trial sign-up -> demo link"
-step("R2: Team and Brokerage NRG Agent are demo-only (no self-serve checkout or trial)", team_brokerage_demo_only)
+    return "Team card -> Subscribe (checkout) + trial; Brokerage card -> Book a demo, /checkout refuses it (400, demo), brokerage trial sign-up -> demo link"
+step("Team sells again; Brokerage NRG Agent is demo-only (no self-serve checkout or trial)", team_brokerage_demo_only)
 step("unauthenticated portal API returns JSON 401", lambda: expect_json(http("POST", "/api/portal/selections", "x=y", {"selected": [0]}), want_ok=False, status=401) and "ok")
 # ---------- admin ----------
 step("admin inquiry page renders with 'Finalize as Final Proposal'", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Finalized as initial proposal", "Finalize as Final Proposal", "selections"]))

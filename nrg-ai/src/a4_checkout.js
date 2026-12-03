@@ -1,6 +1,6 @@
 /* A4 (2026-10-27): self-serve Stripe subscription checkout for the 2027 offer.
    Sells Digital Foundation services and the packages WITHOUT NRG Agent (Launch, Presence), and the solo NRG Agent plans (Assist, Pro).
-   Team and Brokerage NRG Agent go through a demo (R2, 2026-11-25).
+   Brokerage NRG Agent goes through a demo (R2, 2026-11-25; Team sells again since 2026-12-03).
    Prices are computed from OFFER_2027 at checkout time (Stripe price_data on fixed products "nrg27_<id>"), so Stripe never drifts from the site.
    Tax: Stripe Tax (automatic_tax), prices exclusive of tax. Source: nrg-ai/src/a4_checkout.js, inserted by scripts/patch_a4_checkout.py. */
 const A4_PRODUCT_PREFIX = "nrg27_";
@@ -266,8 +266,8 @@ async function a4CheckMlsCarrierEnded(env, subscriptionId, why) {
 }
 
 /* R2 (2026-11-25, Roozbeh): NRG Agent Team and Brokerage are sold through a demo until both are fully deployed; /checkout refuses them. */
-const A4_DEMO_ONLY_ERROR = "NRG Agent for teams and brokerages starts with a 30-minute demo, so we can set it up with your agents. Book a time on nrgtech.ca/teams-and-brokerages.";
-function a4DemoOnlyTier(id) { const t = (OFFER_2027.agentTiers || []).filter(function(x) { return x.id === id; })[0]; return !!(t && t.segment !== "solo"); }
+const A4_DEMO_ONLY_ERROR = "NRG Agent for brokerages starts with a 30-minute demo, so we can set it up with your agents. Book a time on nrgtech.ca/teams-and-brokerages.";
+function a4DemoOnlyTier(id) { const t = (OFFER_2027.agentTiers || []).filter(function(x) { return x.id === id; })[0]; return !!(t && t.segment === "brokerage"); } /* 2026-12-03: Team sells again */
 
 /* POST /checkout (form) or /api/checkout/subscribe (JSON). Creates a Stripe subscription Checkout Session. */
 async function handleA4Checkout(request, env, asJson) {

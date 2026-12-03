@@ -15,3 +15,6 @@ metadata:
 
 ---
 _Moved from Claude-HQ (`~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/`) into this repo on 2026-12-03; paths that pointed into HQ now read `.claude/memory/`. Project: NRG Agent._
+
+**2026-12-03 update:** Team plan COMPLETE (P1 Today v2, P2 Team Today + Team view, P3 lead routing, P4 goals/GCI/leaderboard/team brief/export, all live the same day). The Team tier goes back to Subscribe + 14-day trial with `nrg-ai/scripts/patch_team_subscribe_2026_12_03.py` (a2DemoOnly = brokerage only, a4DemoOnlyTier = brokerage only, Team bullets live, NRG AI facts, a Team trial gets a team-sized tenant via the waitlist segment). Team packages that bundle a website stay demo (set-up work). Brokerage stays "Book a demo" until P5 (broker console, review queue, audit log, office reporting), which needs the forms program's 2A document checklist.
+

@@ -66,7 +66,7 @@ SEG_DESC = {
  "team": {
   "Launch": ("Team website", "A team site with a profile page for every agent.", ["Team website, up to 10 agent profiles", "Compliance Pack", "Hosting and security"]),
   "Presence": ("Website + listings, no AI", "A designed team site with MLS® search for every agent.", ["Designed team website and agent pages", "Listing Search (MLS®)", "Compliance Pack", "Care Plan"]),
-  "Essentials": ("NRG Agent Team + foundation", "NRG Agent for the whole team, with the shared CRM under it.", ["NRG Agent Team, 5 seats", "Everything in Team Presence", "Shared CRM", "Planned: lead routing"]),
+  "Essentials": ("NRG Agent Team + foundation", "NRG Agent for the whole team, with the shared CRM under it.", ["NRG Agent Team, 5 seats", "Everything in Team Presence", "Shared CRM", "Lead routing across the team"]),
   "Growth": ("Agent + team marketing engine", "Leads for the whole team. Planned: a leaderboard to show who converts them.", ["Everything in Team Essentials", "Automation", "Local SEO + Google Business Profile", "GEO: AI-answer visibility", "Blog, 4 posts/month", "Social, 12 posts/month", "Market reports", "Planned: team dashboard and leaderboard"]),
   "Complete": ("Everything for the team", "NRG Agent Team plus all 11 solutions, run by our team.", ["Everything in Team Growth", "Ads management, 1 platform", "Team brand system", "Monthly newsletter", "Social upgraded to 20 posts, 3 platforms", "Priority Support"]),
  },
