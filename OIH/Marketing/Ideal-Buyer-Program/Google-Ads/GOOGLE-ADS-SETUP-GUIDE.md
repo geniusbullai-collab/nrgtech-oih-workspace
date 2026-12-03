@@ -284,7 +284,7 @@ Offers Priced From Evidence
 Royal LePage Team Realty
 Gift Card of Your Choice
 Ottawa REALTOR® for Buyers
-P.Eng., MBA, PhD, REALTOR®
+Engineering, MBA, PhD
 20+ Years in Nepean
 ```
 Descriptions (4; pin the first to position 1):
@@ -293,7 +293,7 @@ Descriptions (4; pin the first to position 1):
 Royal LePage Team Realty, Brokerage. $2,000 Welcome Home Gift after closing. Terms apply.
 Data-driven buyer representation, then a $2,000 gift card of your choice after closing.
 Shortlists from live MLS® data, offers priced from sold comps. Free 30-min consultation.
-Narges Shahsavarani, P.Eng., MBA, PhD: an Ottawa REALTOR® who represents buyers with data.
+Narges Shahsavarani, MBA, PhD: an Ottawa REALTOR® who represents buyers with data.
 ```
 ### Ad for `Brand · Narges / Ottawa Ideal Homes`
 
@@ -337,7 +337,7 @@ On the ad page scroll to **Assets**, or after publishing: Campaign → **Assets*
 How the Program Works | Three steps, in order | Consult, sign, close, choose | https://ottawaidealhomes.ca/buyers#how-it-works
 Program Terms | Twelve points, plain language | Conditions and exclusions | https://ottawaidealhomes.ca/buyers/terms
 First-Time Buyer Guide | Free PDF and online guide | Checklist, tracker, condo Qs | https://ottawaidealhomes.ca/buyer-guide
-About Narges | P.Eng., MBA, PhD, REALTOR® | Nepean resident for 20+ years | https://ottawaidealhomes.ca/narges
+About Narges | Engineering, MBA, PhD | Nepean resident for 20+ years | https://ottawaidealhomes.ca/narges
 Search Ottawa Listings | Live MLS® listings | Map, filters, saved searches | https://ottawaidealhomes.ca/search
 Book a Consultation | Free 30-minute call | No obligation | https://calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program
 ```
@@ -349,11 +349,11 @@ Gift Card of Your Choice
 Free 30-Min Consultation
 Live MLS® Data
 Sold-Price Comparables
-P.Eng., MBA, PhD
+Engineering, MBA, PhD
 Royal LePage Team Realty
 Kanata to Orléans
 ```
-### Structured snippet · Header: `Services` · Values:
+### Structured snippet · Header: `Service catalog` · Values:
 
 ```
 Buyer representation

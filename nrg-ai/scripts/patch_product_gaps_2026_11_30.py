@@ -40,14 +40,15 @@ hook(APP, "H6 save mail_via", "cur.mail_via = b.mail_via",
 hook(APP, "H7 approval CASL class", "casl_class: a.ref_kind",
   '''r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body, attach: att }); }
     else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body });''',
-  '''r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body, attach: att, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null }); }
+  '''r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body, attach: att, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null, auto: !!auto }); }
     else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null }); /* CASL class (b0_privacy.js) */''')
 hook(APP, "H8 mail send CASL + Gmail", "agCaslPrepare(env, tenant, user, { channel: \"email\"",
   '''  if (!agEmailOk(to)) return { error: "Add the recipient's email address first." };
   await agGraph(env, tenant, user, "/me/sendMail", "POST", { message: Object.assign({ subject: subject, body: { contentType: "HTML", content: agMailHtml(tenant, user, body) }, toRecipients: [{ emailAddress: { address: to } }] }, files.attachments.length ? { attachments: files.attachments } : {}), saveToSentItems: true });''',
   '''  if (!agEmailOk(to)) return { error: "Add the recipient's email address first." };
   /* parts 1 + 4 (2026-11-30): the CASL identification + unsubscribe line is added here, at send time, and Gmail sends when it is the agent's mail route */
-  const via = typeof agMailVia === "function" ? await agMailVia(env, tenant, user) : { via: "outlook" };
+  let via = typeof agMailVia === "function" ? await agMailVia(env, tenant, user) : { via: "outlook" };
+  if (input.auto && via.via === "gmail") { if (!via.outlook) return { error: "Automatic sends go through Outlook only; Gmail sends after a Send tap. Tap Send on Today to send this one.", code: "gmail_tap_only" }; via = Object.assign({}, via, { via: "outlook" }); } /* QA 3: autopilot + showings auto-send never use Gmail (privacy copy: tap only) */
   const casl = typeof agCaslPrepare === "function" ? await agCaslPrepare(env, tenant, user, { channel: "email", to: to, reply: false, cls: input.casl_class || null, ack: input.casl_ack === true, account: via.account, body: body }) : { html: "" };
   if (casl.error) return { error: casl.error, code: casl.code };
   if (!via.via && via.google) return { error: "Gmail sending isn't on your Google connection yet. Reconnect Google in More to turn it on." };
@@ -145,6 +146,15 @@ hook(APP, "H20 prompt CASL + calendar", "added automatically when it is sent",
   '''" Never invent names. No hype and no exclamation marks unless the agent writes that way. The sender identification and unsubscribe line (CASL) is added automatically when it is sent, to new emails and texts; never write one into a draft." + (user._mailVia === "gmail" ? " New emails go out from the agent's Gmail; replies to inbox emails need Outlook." : "") +
     "\\n\\nCALENDAR: calendar_event proposes an event for the agent's own Outlook or Google calendar as a card; it is added only when they tap Add (no one is invited). Use it when they ask to put a showing, meeting or call in their calendar." +''')
 
+hook(APP, "H21 export after the trial ends", 'path !== "/api/account/export"',
+  '''  if (!access.allowed && path !== "/api/auth/logout") return agJson(''',
+  '''  if (!access.allowed && path !== "/api/auth/logout" && path !== "/api/account/export") return agJson(''')  # QA 7: PIPEDA, the data stays exportable after a trial or plan ends
+hook(APP, "H22 revoke Google on account delete", "agGoogleRevoke(env, tenant, { id: users[gi].id })",
+  '''  for (let i = 0; i < users.length; i++) {
+    await agDeleteUserData(env, users[i].id);''',
+  '''  if (typeof agGoogleRevoke === "function") { for (let gi = 0; gi < users.length; gi++) { try { await agGoogleRevoke(env, tenant, { id: users[gi].id }); } catch (e) { /* tokens are deleted below either way */ } } } /* QA 8: the Google grant is revoked, not just forgotten */
+  for (let i = 0; i < users.length; i++) {
+    await agDeleteUserData(env, users[i].id);''')
 # ---------- b0_agent_client.js ----------
 hook(CLI, "C1 Gmail off the later list", 'var LATER_CONNECTIONS = [["Canva"',
   'var LATER_CONNECTIONS = [["Gmail", "launch"], ["Canva", "launch"],',
@@ -199,6 +209,11 @@ hook(CLI, "C5b event card fn", "function eventCard(c)",
 hook(CLI, "C6 export zip", "/api/account/export?format=zip",
   '''        h("a", { class: "btn", href: "/api/account/export", download: "" }, "Export my data"),''',
   '''        h("a", { class: "btn", href: "/api/account/export?format=zip", download: "" }, u.tenant && u.tenant.role === "owner" ? "Export account data (ZIP)" : "Export my data (ZIP)"), /* part 2: CSV + JSON + document files; owner = whole account */''')
+
+hook(CLI, "C7 export on the paywall", "Export my data (ZIP)\") /* QA 7 */",
+  '''      h("a", { class: "btn pri block", href: a.pricing_url || "https://nrgtech.ca/pricing?tab=agent", target: "_blank", rel: "noopener" }, "See the plans"),''',
+  '''      h("a", { class: "btn pri block", href: a.pricing_url || "https://nrgtech.ca/pricing?tab=agent", target: "_blank", rel: "noopener" }, "See the plans"),
+      h("a", { class: "btn block", style: "margin-top:10px;text-decoration:none;text-align:center", href: "/api/account/export?format=zip", download: "" }, "Export my data (ZIP)") /* QA 7 */,''')
 
 for p, s in files.items(): open(p, "w", encoding="utf-8").write(s)
 print("hooks applied: %d%s" % (len(done), (" (" + ", ".join(done) + ")") if done else " (all already present)"))

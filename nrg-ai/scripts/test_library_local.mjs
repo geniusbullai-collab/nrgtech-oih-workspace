@@ -15,6 +15,7 @@ sql("DELETE FROM ag_users WHERE email IN ('" + em + "','" + mem + "')"); sql("DE
 sql("INSERT INTO nrg_customers (created_at, updated_at, email, name, segment, billing, package_id, service_ids, stripe_session_id, status, agent_tier) VALUES ('2026-11-11T00:00:00Z','2026-11-11T00:00:00Z','" + em + "','Lib Owner','team','monthly',NULL,'','cs_test_local_lib','active','team')");
 sql("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, status, consent_text, consent_at) VALUES ('2026-11-11T00:00:00Z','2026-11-11T00:00:00Z','" + em + "','Lib Owner','team','converted','c','2026-11-11T00:00:00Z')");
 let s = await signin(em, "991122"); const C = s.cookie;
+sql("UPDATE ag_users SET brokerage_address = '1 Harness Way, Ottawa, ON K1A 0A1' WHERE email = '" + em + "'"); /* 2026-11-30: CASL needs a mailing address before a new email goes out */
 ok(s.d.ok, "owner signs in");
 let r = await j("/api/profile", { name: "Jordan Test", brokerage: "Test Realty" }, C);
 r = await j("/api/library", null, C); ok(r.d.ok && r.d.files.length === 0 && r.d.remote === null && r.d.owner, "library: empty, no website library", r.d);

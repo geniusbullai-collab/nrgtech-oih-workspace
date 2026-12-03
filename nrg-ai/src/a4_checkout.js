@@ -193,6 +193,7 @@ async function a4MlsAutoRemove(env, info) {
   if (keep.error) return fail("kept subscription: " + keep.error);
   if (drop.error) return fail("duplicate subscription: " + drop.error);
   if (["active", "trialing"].indexOf(keep.sub.status) < 0) return fail("kept subscription is " + keep.sub.status);
+  if (keep.sub.cancel_at_period_end || keep.sub.cancel_at) return fail("kept subscription is set to cancel" + (keep.sub.cancel_at ? " on " + new Date(keep.sub.cancel_at * 1000).toISOString().slice(0, 10) : " at period end")); /* QA 6: a subscription on its way out never carries MLS */
   if (["active", "trialing", "past_due"].indexOf(drop.sub.status) < 0) return fail("duplicate subscription is " + drop.sub.status);
   if (keep.quantity !== 1 || drop.quantity !== 1) return fail("an MLS item has quantity > 1");
   if (keep.unit + 0.001 < drop.unit) return fail("the kept MLS line is cheaper than the one to remove (" + keep.unit + " < " + drop.unit + ")");

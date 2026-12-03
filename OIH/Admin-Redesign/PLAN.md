@@ -4,6 +4,9 @@ _Lead: OIH admin redesign task chat, under Rome. Written 2026-11-29. Status: **p
 
 ## Progress log
 
+- **2026-12-01: PROJECT CLOSED by Roozbeh.** Phases A, K, B, C, D, E, F, J and G are all live (G at da0f528e). Follow-up HAI rate limit at f304ab92. Not built by decision: phase H extras, J multi-select, the Team view (moved to NRG Agent), "past clients 90 days" and closing $ volume.
+- **2026-12-02: ROUND 2 OPENED by Roozbeh.** The 2026-11-24 memo is overridden for the OIH admin: Transactions & Conditions (phase L), Goals & GCI (phase N) and Listings & Showings (phase M) are built here, as temporary stores exportable to NRG Agent Deals later. Decisions: amounts shown with a "Hide amounts" switch; listings move from `MY_LISTINGS` into the admin (phase M); no phase H extras yet. Plan and gap list: `_team/reports/2026-12-02-oih-admin-remaining-plan.md`. Phase L started 2026-12-02 (uiux spec + content copy → tech → qa). Roozbeh 2026-12-02: commission = her gross side, before the brokerage split (phase N sums it as GCI). **Phase L LIVE 2026-12-02 f95f91f9** (QA BLOCK → fixed → SHIP WITH NITS; smoke 405/0): spec `ux/2026-12-02-phase-l-transactions-spec.md`, copy `copy/2026-12-02-phase-l-*.md`, QA `qa/2026-12-02-phase-l-qa.md`. Decisions: zero conditions = Firm; legacy conditional rows never promoted silently; one closed-this-year rule. Open nits: "Closed {next year}" above "Closed this year"; roving tabindex on side chips; Linked inquiry in focus order. **Phase N LIVE 2026-12-02** (shipped unplanned inside the tag-filter window at 6ffe5881, QA KEEP LIVE + FAST FIX `qa/2026-12-02-phase-n-qa.md`, fix live 9dfc4e09, smoke 421/0): spec `ux/2026-12-02-phase-n-goals-gci-spec.md`, copy `copy/2026-12-02-phase-n-microcopy.md`; one yearly goal in D1 app_state `oih_gci_goal:{YYYY}`, pace ±5 points + weeks, Possible never counted. Open: ~30 Tech-written strings need Content sign-off; pace wrap on phone card. Next: phase M Listings & Showings.
+
 - 2026-11-29: Found while planning phase A and shipped ahead of it:
   - **VOW listing gate, LIVE** (release a16295bb; scripts b5b → `patch_vow_listing_api_gate.py` → cleanup_2026_11_28; QA PASS WITH NOTES; Rome verified live). `/search/api/listing` and `/listing-photos` no longer return sold prices, dates or galleries to signed-out visitors. Narges's own sales stay public. The popup never shows a sold home as For Sale.
   - Follow-up queued: `patch_vow_contract_date.py` (records with only a contract date).
@@ -32,6 +35,28 @@ _Lead: OIH admin redesign task chat, under Rome. Written 2026-11-29. Status: **p
     - The Q1 switch (`patch_vow_hygiene.py` 859deea6) rides with step 2. On live d56ee698 the step-2 recipe is hygiene (refresh) → 51b2ad75, street → 1a8bf9e4, A → **2c4e9303, 238/0**.
     - Phase K then gives **ba4e6a45, 251/0**.
     - These supersede the dcb5cd72 and 1859c544 shas above. Low follow-ups R1/R2 are in the existing sold-cap retry code: a partial outage can cost up to 5 feed calls, and a pass that is never fetched is not flagged as incomplete.
+  - **2026-11-30, end of day: all LIVE and verified by Rome.**
+    - Step 2 (HAI street + phase A): dcb5cd72.
+    - Phase K: 1859c544.
+    - /fa: 0ba0115d.
+    - Q1 "any email counts" with safeguards (`patch_vow_q1_inbound.py`): de5a10ac.
+    - (a+) known-before (`patch_vow_q1_known_before.py`): ef421b19.
+    - Terms/privacy/footer package (`patch_vow_terms_privacy.py`): b0161dc2.
+    - QA sign-offs are in `qa/2026-11-30-*`.
+  - **2026-11-30, admin redesign (approved by Roozbeh phase by phase, QA-signed):**
+    - Live: B Today 134ad892, C Active buyers 279bdc84, D Closing soon a79918aa, E landing + F sidebar cd86a344, J inbox quick actions c94b90dd.
+    - G counters (da0f528e) has gone to Rome to deploy.
+    - Not built: J "select several at once".
+    - Ops follow-up: rate limit on `/api/chat`.
+  - **Next OIH release (queued, not built):** DONE in phase B.
+  - **Still open with Roozbeh:**
+    - who sees the VOW activity log;
+    - the 2-year retention;
+    - the final terms version (re-accept is dormant);
+    - Gatineau on other site pages.
+  - **Follow-ups:**
+    - sold-cap retry R1/R2;
+    - HAI_REACCEPT AI Model review before re-accept is switched on.
   - Open with Roozbeh:
     - the Home Evaluation email change;
     - Q1 and Q2;

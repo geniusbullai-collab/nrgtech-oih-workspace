@@ -51,6 +51,9 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
     const D1 = { prepare(q) { let a = []; const st = { bind(...b) { a = b; return st; },
       async first() { sql.push(q); if (opts.d1Fail && opts.d1Fail(q)) throw new Error('D1 down');
         if (/FROM app_state WHERE key = \?/.test(q)) { const r = app.get(a[0]); return r ? { value: r.value, expires_at: r.expires_at } : null; }
+        if (/^SELECT COUNT\(\*\) AS n, SUM\(CASE WHEN action = \? AND detail = \? AND at >= \?/.test(q)) {
+          const [act, det, since10, em, since24] = a; const mine = log.filter((r) => r.email === em && r.at >= since24);
+          return { n: mine.length, dup: mine.filter((r) => r.action === act && r.detail === det && r.at >= since10).length }; }
         return null; },
       async run() { sql.push(q); if (opts.d1Fail && opts.d1Fail(q)) throw new Error('D1 down');
         if (/^INSERT INTO app_state \(key, value, expires_at, updated_at\) VALUES \(\?, \?, \?, \?\)/.test(q)) { app.set(a[0], { value: a[1], expires_at: a[2] }); return { meta: { changes: 1 } }; }
@@ -304,11 +307,12 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
     assert(vow.indexOf('Our Privacy Policy explains how we collect, use and protect your information.') === -1 && vow.indexOf('Our <a href="/privacy-policy" style="color:#1d1d1f;">Privacy Policy</a> explains') !== -1);
     assert(inlineScriptsParse(vow, 'vow-access (P3)') > 0);
   });
-  await check('VOW terms T13 (P7): Privacy Policy carries the fixes (short 4.1, 4.2-4.6, 4.8) and the activity-log paragraph; no "confirm" claim, no CREA ownership; 4.7 left alone', async () => {
+  await check('VOW terms T13 (P7): Privacy Policy carries the fixes (long 4.1 (live Q1), 4.2-4.6, 4.8) and the activity-log paragraph; no "confirm" claim, no CREA ownership; 4.7 left alone', async () => {
     const pp = T.renderPrivacyPolicyPage(T.FALLBACK_CHROME);
     const has = (s) => assert(pp.indexOf(s) !== -1, 'missing: ' + s.slice(0, 80));
-    has('You confirm your address by opening a confirmation link we email you, or by resetting your password with an emailed link.');
-    assert(pp.indexOf('emailed Narges') === -1, 'short 4.1 (no inbound-email sentence)');
+    has('You confirm your address by opening a confirmation link we email you, or by resetting your password with an emailed link;');
+    has('or by resetting your password with an emailed link; either one also opens your Client Portal.');   // 4.1 long, adapted to live Q1 (Rome, QA F6)
+    has('If you have emailed Narges from that address and your email is in her inbox, matched to your inquiry, that unlocks sold prices too. Your Client Portal still opens only after you tap the confirmation link or reset your password with an emailed link.');
     has('Once you confirm your email address, this unlocks sold and leased prices');
     has('PropTx owns the MLS&reg; database, the MLS&reg; data and the listing information, and holds the copyright in them.');
     has('7. MLS&reg; Data &amp; Sold Prices'); has('and the real estate board (PropTx) for real estate transactions');
@@ -316,7 +320,8 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
     has('<p id="vow-activity"><strong>We keep a record of your sold-data activity.</strong>'); has('We keep this record for 2 years, then delete it.');
     has('Records of sold-data activity on password-protected accounts are kept for 2 years, then deleted.'); has('November 30, 2026');
     assert(pp.indexOf('owned by the Canadian Real Estate Association') === -1 && pp.indexOf('register for and confirm a password-protected account') === -1);
-    has('Orleans, and Gatineau.');   // 4.7 not in this package (Rome, 2026-11-30)
+    // 4.7 not in this package (Rome, 2026-11-30); admin redesign phase B (_checks/patch_admin_redesign_b_today.py) carries it.
+    if (pp.indexOf('ADMIN-REDESIGN-B:BEGIN privacy-intro') === -1) has('Orleans, and Gatineau.'); else has('serving Ottawa, including Kanata, Nepean, Barrhaven and Orl&eacute;ans.');
     assert(inlineScriptsParse(pp, 'privacy') >= 0);
   });
   await check('VOW terms T14: 0 "Gatineau" in rendered OIH email footers and the signature; the new service-area line is there', async () => {
@@ -366,7 +371,9 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
     const t = await heConfirm(OFF, W2, { tap: true });
     assert.equal(t.status, 200); assert.equal(t.j.soldComps.length, 1);
     await heConfirm(OFF, W2, { token: 'tok0' }); await heConfirm(OFF, W2, { token: 'nope' });
-    assert.deepEqual(W2.log.map((r) => [r.action, r.email]), [['home_eval_sold_comps', U.ok], ['home_eval_sold_comps', U.ok]]);
+    assert.deepEqual(W2.log.map((r) => [r.action, r.email]), [['home_eval_sold_comps', U.ok]], 'the tap right after the open is the same row inside 10 minutes (QA F7 de-dupe)');
+    W2.log[0].at -= 11 * 60 * 1000; await heConfirm(OFF, W2, { tap: true });
+    assert.equal(W2.log.length, 2, 'a reveal 10+ minutes later is a new row');
     assert(W2.log.every((r) => r.detail.indexOf('12 Smoke Street') !== -1 && r.detail.indexOf('via=emailed link') !== -1), W2.log[0].detail);
     const Wf = world({ d1Fail: (q) => /vow_activity_log/.test(q) });
     const f = await heDirect(OFF, Wf, 'vow_session=ok');
@@ -414,7 +421,7 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
         set innerHTML(v) { this._html = v; }, get innerHTML() { return this._html; } });
       const body = mk('body');
       const find = (n, id) => { if (n.id === id) return n; for (const c of n.children) { const r = find(c, id); if (r) return r; } return null; };
-      const win = { location: { pathname, search, href: 'https://ottawaidealhomes.ca' + pathname + search }, matchMedia: () => ({ matches: false }), URLSearchParams, JSON, Promise, setTimeout,
+      const win = { location: { pathname, search, href: 'https://ottawaidealhomes.ca' + pathname + search, origin: 'https://ottawaidealhomes.ca' }, matchMedia: () => ({ matches: false }), URLSearchParams, URL, JSON, Promise, setTimeout,
         document: { body, createElement: mk, getElementById: (id) => find(body, id), addEventListener() {}, removeEventListener() {} },
         fetch: async (u, o) => { calls.push([String(u), o && o.body ? JSON.parse(o.body) : null]); return { ok: true, json: async () => (String(u).indexOf('/status') !== -1 ? status : { ok: true }) }; } };
       win.window = win; vm.createContext(win); new vm.Script(js).runInContext(win);
@@ -429,9 +436,15 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
     accept.listeners.click[0](); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
     assert.deepEqual(a.calls[1], ['/api/vow/terms/accept', { decision: 'accept', version: FINAL }]);
     assert.equal(a.win.location.href, '/home-evaluation', 'back to Home Evaluation'); assert.equal(a.win.document.getElementById('oih-terms-sheet'), null);
-    const evil = await run({ search: '?redirect=//evil.example', status: { required: true, version: FINAL, panelHtml: '' } });
-    evil.sheet.children[0].children.find((c) => c.textContent === 'Accept and continue').listeners.click[0](); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
-    assert.equal(evil.win.location.href, 'https://ottawaidealhomes.ca/vow-access?redirect=//evil.example', 'no off-site redirect');
+    // QA F2: everything that resolves off-site is refused ('/%5Cevil.com' -> '/\\evil.com', '/%09/evil.com' -> tab).
+    for (const bad of ['//evil.example', '/%5Cevil.com', '/%09/evil.com', 'https://evil.com/x', 'javascript:alert(1)', '%2F%2Fevil.com']) {
+      const evil = await run({ search: '?redirect=' + bad, status: { required: true, version: FINAL, panelHtml: '' } });
+      evil.sheet.children[0].children.find((c) => c.textContent === 'Accept and continue').listeners.click[0](); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+      assert.equal(evil.win.location.href, 'https://ottawaidealhomes.ca/vow-access?redirect=' + bad, 'no off-site redirect for ' + bad);
+    }
+    const q = await run({ search: '?redirect=' + encodeURIComponent('/search?transactionType=sold&area=Kanata#x'), status: { required: true, version: FINAL, panelHtml: '' } });
+    q.sheet.children[0].children.find((c) => c.textContent === 'Accept and continue').listeners.click[0](); for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+    assert.equal(q.win.location.href, '/search?transactionType=sold&area=Kanata#x', 'same-site path, query and hash kept');
     assert.equal((await run({ status: { required: false } })).sheet, null, 'signed out / up to date: no sheet');
     const other = await run({ pathname: '/search', status: { required: true } });
     assert.equal(other.sheet, null); assert.equal(other.calls.length, 0, 'no status call on other pages');
@@ -440,5 +453,71 @@ module.exports = async function vowTermsPrivacySmoke({ check, vm, assert, src, i
     const st = JSON.parse(await (await ON.__T.handleVowTermsStatus(new Request('https://ottawaidealhomes.ca/api/vow/terms/status', { headers: { cookie: 'vow_session=ok' } }), W.env)).text());
     assert.equal(st.required, true);
     assert(ON.__T.VOW_TERMS_COPY.he_withheld.indexOf('ottawaidealhomes.ca/vow-access') !== -1);
+  });
+
+  await check('VOW terms T19 (QA F7): an identical row inside 10 minutes is not written again; each email is capped at 500 rows in 24 h; a failed check still writes', async () => {
+    const W = world(); stubFetch(OFF, { calls: 0 });
+    await via(OFF, W, SOLD, { cookie: 'vow_session=ok' }); await via(OFF, W, SOLD, { cookie: 'vow_session=ok' });
+    assert.equal(W.log.length, 1, 'same search twice: one row');
+    await via(OFF, W, SOLD.replace('beds=3', 'beds=4'), { cookie: 'vow_session=ok' });
+    assert.equal(W.log.length, 2, 'different criteria: a new row');
+    for (const r of W.log) r.at -= 11 * 60 * 1000;
+    await via(OFF, W, SOLD, { cookie: 'vow_session=ok' });
+    assert.equal(W.log.length, 3, 'the same search 10+ minutes later: a new row');
+    const Wc = world(); const now = Date.now();
+    for (let i = 0; i < 500; i++) Wc.log.push({ id: i + 1, at: now - 3600 * 1000 - i, email: U.ok, action: 'sold_listing', detail: 'mlsId=' + i });
+    Wc.log.push({ id: 900, at: now - 25 * 3600 * 1000, email: U.ok, action: 'sold_listing', detail: 'old' });
+    stubFetch(OFF, { calls: 0 });
+    const capped = await via(OFF, Wc, SOLD, { cookie: 'vow_session=ok' });
+    assert.equal(capped.status, 200, 'the answer is unaffected'); assert.equal(Wc.log.length, 501, '500 in 24 h: no more rows');
+    Wc.log.splice(0, 1);
+    await via(OFF, Wc, SOLD, { cookie: 'vow_session=ok' }); assert.equal(Wc.log.length, 501, 'under the cap again: written');
+    const Wf = world({ d1Fail: (q) => /^SELECT COUNT\(\*\) AS n/.test(q) }); stubFetch(OFF, { calls: 0 });
+    await via(OFF, Wf, SOLD, { cookie: 'vow_session=ok' }); assert.equal(Wf.log.length, 1, 'the check failed: the row is written anyway');
+    assert(/const VOW_ACTIVITY_DEDUPE_MS = 10 \* 60 \* 1000;/.test(src) && /const VOW_ACTIVITY_DAILY_CAP = 500;/.test(src));
+  });
+  await check('VOW terms T20 (QA F1): no VOW-TERMS-PRIVACY marker text is visible (outside HTML comments and scripts) on /privacy-policy, the email shell and signature, /vow-access, Home Evaluation (page + widget) and /search', async () => {
+    const visible = (html) => html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+    const C = T.FALLBACK_CHROME;
+    const pages = { privacy: T.renderPrivacyPolicyPage(C), shell: T.brandedEmailShell({ preheader: 'p', heading: 'h', bodyHtml: '<p>b</p>' }), shellUnsub: T.brandedEmailShell({ preheader: 'p', heading: 'h', bodyHtml: '<p>b</p>', unsubscribeUrl: 'https://x/u' }),
+      signature: T.emailSignatureHtml(), vow: T.renderVowAccessPage(C), he: T.renderHomeEvaluationPage(C), widget: T.homeEvalWidgetMarkup(), search: T.renderSearchPage(C) };
+    for (const [name, html] of Object.entries(pages)) {
+      const v = visible(html);
+      assert.equal(v.indexOf('VOW-TERMS-PRIVACY'), -1, name + ': marker text visible near ' + JSON.stringify(v.slice(Math.max(0, v.indexOf('VOW-TERMS-PRIVACY') - 60), v.indexOf('VOW-TERMS-PRIVACY') + 40)));
+      assert.equal(v.indexOf('// VOW-'), -1, name + ': no // marker of any add-on in visible text');
+    }
+    assert(pages.privacy.indexOf('<!-- VOW-TERMS-PRIVACY:BEGIN email-footer') === -1 && pages.shell.indexOf('<!-- VOW-TERMS-PRIVACY:BEGIN email-footer -->') !== -1, 'the footer hunk uses an HTML comment');
+    assert(pages.privacy.indexOf('the date and time, and a scrambled (one-way hashed) form of your IP address.') !== -1, 'QA F5: the hashed IP is disclosed');
+  });
+  await check('VOW terms T21 (QA F3): on /search the 401 sign-in card and the 403 confirm card stay on screen (the catch no longer wipes them); a real error still clears', async () => {
+    const page = T.renderSearchPage(T.FALLBACK_CHROME);
+    const start = page.indexOf('  function runSearchFetch() {');
+    const end = page.indexOf('\n  }\n', start);
+    assert(start !== -1 && end !== -1, 'runSearchFetch found');
+    const fnSrc = page.slice(start, end + 4);
+    const runIt = async (code, status, body) => {
+      const els = {};
+      const el = (id) => els[id] || (els[id] = { id, innerHTML: '', textContent: '', style: {} });
+      const win = { state: { transactionType: 'sold', area: 'Ottawa' }, URLSearchParams, JSON, Promise, Error,
+        document: { getElementById: el },
+        fetch: async () => ({ status, ok: status === 200, headers: { get: () => null }, json: async () => body }),
+        renderListings: () => { el('list-pane').innerHTML = 'LISTINGS'; }, nearSetAreaOption() {},
+        window: {} };
+      win.window.__oihVerify = { mount(box) { box.innerHTML = 'CONFIRM CARD'; }, adminPill() {} };
+      win.window.__oihTerms = undefined;
+      vm.createContext(win);
+      new vm.Script(code + '\nrunSearchFetch();').runInContext(win);
+      for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+      return els;
+    };
+    const s401 = await runIt(fnSrc, 401, { error: 'sign_in_required', reason: 'Sold prices are available to clients with a free account.', signInUrl: '/vow-access' });
+    assert(s401['list-pane'].innerHTML.indexOf('Sold prices are available to clients with a free account.') !== -1, '401 card kept: ' + s401['list-pane'].innerHTML.slice(0, 80));
+    const s403 = await runIt(fnSrc, 403, { error: 'email_unverified', maskedEmail: 's\u2022\u2022\u2022@nrgtech.ca' });
+    assert(s403['list-pane'].innerHTML.indexOf('oih-sold-verify') !== -1 && s403['oih-sold-verify'].innerHTML === 'CONFIRM CARD', '403 confirm card kept');
+    const s502 = await runIt(fnSrc, 502, {});
+    assert.equal(s502['list-pane'].innerHTML, '', 'an upstream error still clears the pane');
+    // The unpatched function wiped both cards (the bug QA reproduced): proves the check can see it.
+    const old = fnSrc.split('return new Promise(function () {});').join("throw new Error('x');");
+    assert.equal((await runIt(old, 401, { reason: 'r' }))['list-pane'].innerHTML, '', 'the old code wipes the 401 card');
   });
 };

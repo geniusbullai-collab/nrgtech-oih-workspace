@@ -1,0 +1,991 @@
+#!/usr/bin/env python3
+"""End-to-end client-journey test on the hidden fixture inquiry (#NRGTECH_JOURNEY_PROPOSAL_ID).
+Walks: initial proposal -> client saves sections -> admin page -> demo booked/done -> final proposal ->
+client confirms (paid path reaches Stripe, zero path auto-settles) -> NDA -> sign -> intake form -> submit.
+Every /api/* reply must be JSON, every page must render with parseable inline scripts, and no
+request_exception may be logged. Sends no email, makes no AI call. Resets the fixture before and after.
+Usage: journey_test.py [--keep] (keep = leave final state for inspection)
+       journey_test.py --local-agent  (runs ONLY the "NRG Agent deals" and "NRG Agent team" steps against nrg-agent-local on 127.0.0.1:8791 with the
+       local sqlite stand-in via scripts/local_db.mjs; touches neither nrgtech.ca nor live D1)"""
+import json, os, re, subprocess, sys, tempfile, time, urllib.request, urllib.error, datetime, uuid
+LOCAL = "--local-agent" in sys.argv
+APP_HOST = "http://127.0.0.1:8791" if LOCAL else "https://app.nrgtech.ca"
+
+def load_creds():
+    p = os.path.expanduser("~/.config/nrgtech/credentials.env"); out = {}
+    for line in open(p):
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1); out[k.strip()] = v.strip()
+    return out
+C = load_creds()
+ACCT, TOK = C["CF_ACCOUNT_ID"], C["CF_API_TOKEN"]
+PID = int(C["NRGTECH_JOURNEY_PROPOSAL_ID"]); CS = C["NRGTECH_JOURNEY_CLIENT_SESSION"]; AS = C["NRGTECH_JOURNEY_ADMIN_SESSION"]
+DB = "2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7"; BASE = "https://nrgtech.ca"
+UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/128.0 Safari/537.36 nrg-journey-test"
+results = []; started = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
+
+def q(sql, params=None):
+    if LOCAL:  # the local sqlite stand-in (same file nrg-agent-local uses)
+        out = subprocess.run([os.environ.get("NODE", "/Users/roozbeh/.local/node/bin/node"), os.path.join('/Users/roozbeh/NRGTech Website-Code-Claude/nrg-ai/scripts', "local_db.mjs"), "sql", sql, json.dumps(params or [])], capture_output=True, text=True)
+        if out.returncode != 0: raise RuntimeError("local db: " + (out.stderr or out.stdout)[:300])
+        s = out.stdout.strip()
+        return json.loads(s[4:]) if s.startswith("RUN:") else json.loads(s or "[]")
+    req = urllib.request.Request("https://api.cloudflare.com/client/v4/accounts/%s/d1/database/%s/query" % (ACCT, DB),
+        data=json.dumps({"sql": sql, "params": params or []}).encode(), headers={"Authorization": "Bearer " + TOK, "content-type": "application/json"})
+    try: d = json.load(urllib.request.urlopen(req, timeout=60))
+    except urllib.error.HTTPError as e:
+        try: d = json.loads(e.read().decode())
+        except Exception: raise RuntimeError("D1 HTTP %d" % e.code)
+    if not d.get("success"): raise RuntimeError("D1: %s" % d.get("errors"))
+    return d["result"][0]["results"]
+
+def reset():
+    for t in ["client_selections", "nda_documents", "intake_forms", "intake_form_files", "intake_form_versions"]:
+        try: q("DELETE FROM %s WHERE proposal_id = ?" % t, [PID])
+        except RuntimeError as e:
+            if "no such table" not in str(e): raise
+    q("DELETE FROM project_events WHERE proposal_id = ?", [PID])
+    q("DELETE FROM proposal_versions WHERE proposal_id = ? AND version_number > 1", [PID])
+    q("UPDATE proposals SET project_stage = 'sent', proposal_phase = 'initial', final_sent_at = NULL WHERE id = ?", [PID])
+    q("INSERT INTO proposal_status (proposal_id, status, updated_at) VALUES (?,?,?) ON CONFLICT(proposal_id) DO UPDATE SET status=excluded.status, updated_at=excluded.updated_at", [PID, "lost", started])
+
+class Resp:
+    def __init__(self, status, body, headers): self.status, self.body, self.headers = status, body, headers
+    def json(self): return json.loads(self.body)
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+OPENER = urllib.request.build_opener(NoRedirect)
+
+def http(method, path, cookie, body=None, ctype="application/json", raw=None):
+    headers = {"User-Agent": UA, "Origin": BASE, "Referer": BASE + "/portal", "Cookie": cookie}
+    data = None
+    if raw is not None: data = raw; headers["content-type"] = ctype
+    elif body is not None: data = json.dumps(body).encode(); headers["content-type"] = ctype
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers=headers)
+    try:
+        r = OPENER.open(req, timeout=90); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+    except urllib.error.HTTPError as e:
+        return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+
+def scripts_ok(html):
+    bad = []
+    for i, s in enumerate(re.findall(r"<script(?![^>]*src=)[^>]*>(.*?)</script>", html, re.S)):
+        st = s.strip()
+        if not st or st[0] in "[{": continue
+        tf = tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8"); tf.write(s); tf.close()
+        jxa = "ObjC.import('Foundation'); var src = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(%s, 4, null)); try{ eval('(function(){ '+src+' })'); 'OK' }catch(e){ 'ERR: '+e }" % json.dumps(tf.name)
+        out = subprocess.run(["osascript", "-l", "JavaScript", "-e", jxa], capture_output=True, text=True).stdout.strip()
+        os.unlink(tf.name)
+        if out != "OK": bad.append("script %d: %s" % (i, out))
+    return bad
+
+def step(name, fn):
+    if LOCAL and not (name.startswith("NRG Agent deals") or name.startswith("NRG Agent team") or name.startswith("NRG Agent accuracy") or name.startswith("NRG Agent seller") or name.startswith("NRG Agent market")): return  # --local-agent: only the deals + team steps (everything else needs the live fixture)
+    try:
+        detail = fn(); results.append((True, name, detail or ""))
+        print("  PASS  " + name + (("  (" + detail + ")") if detail else ""))
+    except Exception as e:
+        results.append((False, name, str(e))); print("  FAIL  " + name + "  -> " + str(e)[:300])
+
+def expect_json(r, want_ok=True, status=None):
+    if "application/json" not in (r.headers.get("Content-Type") or r.headers.get("content-type") or ""):
+        raise AssertionError("not JSON (HTTP %d): %s" % (r.status, r.body[:160]))
+    d = r.json()
+    if status is not None and r.status != status: raise AssertionError("HTTP %d, want %d: %s" % (r.status, status, d))
+    if want_ok is not None and bool(d.get("ok")) != want_ok: raise AssertionError("ok=%s, want %s: %s" % (d.get("ok"), want_ok, d))
+    return d
+
+def expect_page(r, must=(), mustnot=()):
+    if r.status != 200: raise AssertionError("HTTP %d: %s" % (r.status, r.body[:160]))
+    for m in must:
+        if m not in r.body: raise AssertionError("missing %r" % m)
+    for m in mustnot:
+        if m in r.body: raise AssertionError("unexpected %r" % m)
+    bad = scripts_ok(r.body)
+    if bad: raise AssertionError("broken inline script: " + "; ".join(bad)[:300])
+    return "%d KB" % (len(r.body) // 1024)
+
+def stage(): return q("SELECT project_stage, proposal_phase FROM proposals WHERE id = ?", [PID])[0]
+
+CL = "nrg_client_session=" + CS; AD = "nrg_admin_session=" + AS
+print("Journey test on inquiry #%d" % PID if not LOCAL else "Journey test, --local-agent: deals + team steps only against " + APP_HOST)
+if not LOCAL: reset()
+# ---------- initial phase, client ----------
+step("client portal renders (initial proposal)", lambda: expect_page(http("GET", "/portal", CL), must=["Initial proposal", 'id="portalSelSave"'], mustnot=['id="portalConfirmBtn"']))
+step("client saves section selections", lambda: str(expect_json(http("POST", "/api/portal/selections", CL, {"selected": [0, 1], "note": "journey test"}))["selected"]))
+step("client confirm before final is refused gracefully (JSON 400)", lambda: expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0]}), want_ok=False, status=400)["error"][:50])
+def offer_catalog():
+    import urllib.parse
+    q = urllib.parse.quote(json.dumps({"segment": "team", "packageId": "team-growth", "extraSeats": 3}))
+    d = expect_json(http("GET", "/api/admin/offer?quote=" + q, AD), want_ok=True)
+    if d.get("monthlyTotal") != 752.97 or d.get("seats") != 8: raise AssertionError("unexpected quote %s" % d)
+    a = expect_json(http("GET", "/api/admin/offer?quote=" + urllib.parse.quote(json.dumps({"segment": "solo", "agent": True, "agentTier": "assist"})), AD), want_ok=True)
+    if a.get("monthlyTotal") != 49.99: raise AssertionError("Assist should be 49.99 with no MLS line, got %s" % a.get("monthlyTotal"))
+    pr = expect_json(http("GET", "/api/admin/offer?quote=" + urllib.parse.quote(json.dumps({"segment": "solo", "agent": True})), AD), want_ok=True)
+    if pr.get("monthlyTotal") != 128.99: raise AssertionError("Pro should be 128.99, got %s" % pr.get("monthlyTotal"))
+    full = json.loads(http("GET", "/api/admin/offer", AD).body)
+    if full["offer"]["agent"]["solo"]["monthly"] != 49.99: raise AssertionError("solo agent price drifted")
+    return "team-growth+3 seats 752.97; Assist 49.99; Pro 128.99"
+step("2027 offer catalog and quote engine", offer_catalog)
+def self_serve_checkout():
+    import urllib.parse
+    qd = expect_json(http("GET", "/api/checkout/quote?seg=solo&bill=monthly&service=web_pro&service=comp&service=idx", ""), want_ok=True)
+    if qd.get("total") != "$158.98": raise AssertionError("basket quote drifted: %s" % qd)
+    no = expect_json(http("POST", "/api/checkout/subscribe", "", {"segment": "solo", "packageId": "solo-growth", "email": "journey-test@nrgtech.ca"}), want_ok=False, status=400)
+    r = http("POST", "/checkout", "", raw=urllib.parse.urlencode({"segment": "solo", "package": "solo-launch", "billing": "monthly", "email": "journey-test@nrgtech.ca"}).encode(), ctype="application/x-www-form-urlencoded")
+    loc = r.headers.get("Location") or r.headers.get("location") or ""
+    if r.status != 303 or not loc.startswith("https://checkout.stripe.com/"): raise AssertionError("checkout HTTP %d -> %s %s" % (r.status, loc[:60], r.body[:120]))
+    expect_page(http("GET", "/pricing?tab=services", ""), must=['action="/checkout"', 'class="a2-cart"'])
+    return "basket $158.98; NRG Agent package refused; Launch -> Stripe (%s)" % ("sandbox" if "cs_test_" in loc else "LIVE")
+step("self-serve subscription checkout (Stripe session, no charge)", self_serve_checkout)
+# ---- Splice into nrg-ai/scripts/journey_test.py right after the line
+#      step("self-serve subscription checkout (Stripe session, no charge)", self_serve_checkout)
+# Uses the file's own helpers: q, http, expect_page, expect_json, step.
+# DEPLOY-LOCK rule 5: probes /pricing first; on a build where the Team card still says "Subscribe" the step reports "skipped"
+# and sends nothing (so it never opens a Stripe session for Team on the old build).
+def team_brokerage_demo_only():
+    # R2 (2026-11-25): NRG Agent Team and Brokerage (and the team/brokerage packages that include it) are sold through a demo.
+    pg = http("GET", "/pricing?seg=team&tab=agent", "")
+    expect_page(pg)
+    if 'name="agent" value="team"' in pg.body: return "skipped: R2 (team/brokerage demo-only) not live"
+    if 'name="agent" value="brokerage"' in pg.body: raise AssertionError("Brokerage card still posts to /checkout")
+    if "Book a demo" not in pg.body: raise AssertionError("no Book a demo button on /pricing for teams")
+    expect_page(http("GET", "/teams-and-brokerages", ""), must=["Book a demo"], mustnot=['name="agent" value="team"', 'name="agent" value="brokerage"'])
+    for tier in ("team", "brokerage"):
+        d = expect_json(http("POST", "/api/checkout/subscribe", "", {"segment": tier, "agentTier": tier, "email": "journey-test@nrgtech.ca"}), want_ok=False, status=400)
+        if "demo" not in (d.get("error") or ""): raise AssertionError("%s checkout refusal should point to a demo: %s" % (tier, d))
+    # solo plans still sell (no session is created here: the quote endpoint only prices the basket)
+    expect_json(http("GET", "/api/checkout/quote?seg=solo&bill=monthly&service=web_pro", ""), want_ok=True)
+    # trial form: a team sign-up gets the demo link, not a trial. The journey email already has a waitlist row, so no email is sent;
+    # its segment is put back to solo afterwards.
+    before = q("SELECT segment, status, trial_ends FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])
+    try:
+        tr = expect_json(http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": "journey-test@nrgtech.ca", "segment": "team", "consent": True, "source": "journey"}))
+        if not tr.get("demo") or not tr.get("demo_url"): raise AssertionError("team trial should answer demo + demo_url: %s" % tr)
+        after = q("SELECT status, trial_ends FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])
+        if before and after and (after[0]["status"] != before[0]["status"] or after[0]["trial_ends"] != before[0]["trial_ends"]): raise AssertionError("team sign-up changed the trial row: %s -> %s" % (before, after))
+    finally:
+        if before: q("UPDATE nrg_agent_waitlist SET segment = ? WHERE email = ?", [before[0]["segment"], "journey-test@nrgtech.ca"])
+        else: q("DELETE FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])  # the step created it; remove it
+    return "Team/Brokerage cards -> Book a demo; /checkout refuses both tiers (400, demo); team trial sign-up -> demo link"
+step("R2: Team and Brokerage NRG Agent are demo-only (no self-serve checkout or trial)", team_brokerage_demo_only)
+step("unauthenticated portal API returns JSON 401", lambda: expect_json(http("POST", "/api/portal/selections", "x=y", {"selected": [0]}), want_ok=False, status=401) and "ok")
+# ---------- admin ----------
+step("admin inquiry page renders with 'Finalize as Final Proposal'", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Finalized as initial proposal", "Finalize as Final Proposal", "selections"]))
+step("admin marks demo booked", lambda: expect_json(http("POST", "/api/admin/proposals/%d/meeting-status" % PID, AD, {"status": "booked"})) and "ok")
+step("admin marks demo done", lambda: expect_json(http("POST", "/api/admin/proposals/%d/meeting-status" % PID, AD, {"status": "done"})) and stage()["project_stage"])
+def promote():
+    pj = q("SELECT proposal_json FROM proposals WHERE id = ?", [PID])[0]["proposal_json"]
+    q("INSERT INTO proposal_versions (proposal_id, version_number, proposal_json, revision_notes, created_at) VALUES (?,?,?,?,?)", [PID, 2, pj, "Finalize QA pass (final proposal): journey test", started])
+    q("UPDATE proposals SET proposal_phase = 'final' WHERE id = ?", [PID]); return "phase final (simulated finalize, no AI call)"
+step("proposal promoted to final", promote)
+step("admin page shows final state", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Finalized as final proposal"]))
+def portal_2027():
+    row = q("SELECT proposal_json, project_stage, proposal_phase FROM proposals WHERE id = ?", [PID])[0]
+    orig = row["proposal_json"]
+    last_event = (q("SELECT COALESCE(MAX(id), 0) AS m FROM project_events WHERE proposal_id = ?", [PID]) or [{"m": 0}])[0]["m"]
+    try:
+        p = json.loads(orig); cp = p["client_proposal"]; sol = cp["recommended_solution"]
+        if len(sol) < 3: raise AssertionError("fixture proposal needs 3+ sections, has %d" % len(sol))
+        for i, ids in enumerate([["solo-presence"], ["lseo"], ["solo-pro"]]):
+            sol[i]["catalog_service_ids"] = ids; sol[i]["selectable"] = True
+            for k in ("price_override", "requires", "locked_when_only", "required"): sol[i].pop(k, None)
+        p["pricing_model"] = "2027"; cp["pricing_model"] = "2027"; cp["pricing_segment"] = "solo"
+        q("UPDATE proposals SET proposal_json = ?, project_stage = 'meeting_done', proposal_phase = 'final' WHERE id = ?", [json.dumps(p), PID])
+        q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
+        expect_page(http("GET", "/portal", CL), must=["Your monthly subscription is calculated", 'id="portalConfirmBtn"'])
+        expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["2027 pricing", "$168.99/mo"])
+        expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 1, 2]}))
+        st = stage()["project_stage"]
+        if st != "client_confirmed": raise AssertionError("stage %s, want client_confirmed (2027 must not auto-settle)" % st)
+        pr = http("GET", "/portal", CL); expect_page(pr, must=["Start Your Subscription", "$168.99/mo"])
+        if "14-day free trial" not in pr.body and "starts when NRG Agent launches" not in pr.body: raise AssertionError("missing the NRG Agent line ('14-day free trial' once the live-rule update ships, 'starts when NRG Agent launches' before)")
+        d = expect_json(http("POST", "/api/portal/checkout", CL))
+        if not str(d.get("url", "")).startswith("https://checkout.stripe.com"): raise AssertionError("expected a Stripe subscription checkout URL, got %s" % d)
+        return "confirm -> $168.99/mo subscription checkout (Presence + Local SEO + MLS; NRG Agent Pro via its 14-day free trial)"
+    finally:
+        q("UPDATE proposals SET proposal_json = ?, project_stage = ?, proposal_phase = ? WHERE id = ?", [orig, row["project_stage"], row["proposal_phase"], PID])
+        q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
+        q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
+step("2027 proposal: portal confirm opens a subscription checkout (no deposit)", portal_2027)
+# ---- Splice into nrg-ai/scripts/journey_test.py right after the line
+#      step("2027 proposal: portal confirm opens a subscription checkout (no deposit)", portal_2027)
+# Uses the file's own helpers: q, http, expect_page, expect_json, stage, step, PID, CL, AD, uuid.
+# DEPLOY-LOCK rule 5: probes for the new pay-card marker first and reports "skipped" on a build without the MLS guard
+# (that build also has no has_mls column, so nothing is inserted before the probe passes).
+def portal_2027_mls_cover():
+    # MLS(R) guard (2026-11-25): when the portal email already pays the MLS line on another active subscription,
+    # the proposal checkout leaves it out. The cover is a status 'test' row whose subscription id starts "sub_journeymls_",
+    # the only kind of test row the guard counts (and only for journey-test@nrgtech.ca).
+    row = q("SELECT proposal_json, project_stage, proposal_phase FROM proposals WHERE id = ?", [PID])[0]
+    orig = row["proposal_json"]
+    last_event = (q("SELECT COALESCE(MAX(id), 0) AS m FROM project_events WHERE proposal_id = ?", [PID]) or [{"m": 0}])[0]["m"]
+    cover_sub = "sub_journeymls_" + uuid.uuid4().hex[:12]
+    inserted = False
+    try:
+        p = json.loads(orig); cp = p["client_proposal"]; sol = cp["recommended_solution"]
+        if len(sol) < 3: raise AssertionError("fixture proposal needs 3+ sections, has %d" % len(sol))
+        for i, ids in enumerate([["solo-presence"], ["lseo"], ["solo-pro"]]):
+            sol[i]["catalog_service_ids"] = ids; sol[i]["selectable"] = True
+            for k in ("price_override", "requires", "locked_when_only", "required"): sol[i].pop(k, None)
+        p["pricing_model"] = "2027"; cp["pricing_model"] = "2027"; cp["pricing_segment"] = "solo"
+        q("UPDATE proposals SET proposal_json = ?, project_stage = 'meeting_done', proposal_phase = 'final' WHERE id = ?", [json.dumps(p), PID])
+        q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
+        expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 1, 2]}))
+        before = http("GET", "/portal", CL)
+        expect_page(before, must=["Start Your Subscription", "$168.99/mo"])
+        if 'data-mls-check="1"' not in before.body: return "skipped: MLS guard not live"
+        if 'data-mls-covered="1"' in before.body: raise AssertionError("MLS shown as covered with no cover row (fixture email pays MLS somewhere?)")
+        q("INSERT INTO nrg_customers (created_at, updated_at, email, segment, billing, agent_tier, has_mls, stripe_session_id, stripe_subscription_id, livemode, status, notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+          [started, started, "journey-test@nrgtech.ca", "solo", "monthly", "solo-pro", 1, "cs_" + cover_sub, cover_sub, None, "test", "Journey MLS cover fixture"])
+        inserted = True
+        expect_page(http("GET", "/portal", CL), must=['data-mls-covered="1"', "already on your NRG Agent subscription", "$89.99/mo"], mustnot=["$168.99/mo"])
+        d = expect_json(http("POST", "/api/portal/checkout", CL))
+        if not str(d.get("url", "")).startswith("https://checkout.stripe.com"): raise AssertionError("expected a Stripe subscription checkout URL, got %s" % d)
+        rows = q("SELECT monthly_total, has_mls FROM nrg_customers WHERE mls_covered_by = ? AND created_at >= ?", [cover_sub, started])
+        if not rows: raise AssertionError("checkout row does not record mls_covered_by")
+        if abs(float(rows[0]["monthly_total"] or 0) - 89.99) > 0.001 or int(rows[0]["has_mls"] or 0) != 0:
+            raise AssertionError("checkout row %s, want monthly_total 89.99 and has_mls 0" % rows[0])
+        return "cover row -> portal $89.99/mo, MLS line left out of the Stripe session (unpaid, expires on its own)"
+    finally:
+        if inserted:
+            q("DELETE FROM nrg_customers WHERE stripe_subscription_id = ? OR mls_covered_by = ?", [cover_sub, cover_sub])
+        q("UPDATE proposals SET proposal_json = ?, project_stage = ?, proposal_phase = ? WHERE id = ?", [orig, row["project_stage"], row["proposal_phase"], PID])
+        q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID])
+        q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
+step("2027 proposal: MLS already paid on NRG Agent is not billed twice", portal_2027_mls_cover)
+step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent sign-ups", "founding solo seats", "on trial / trial ended"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub", "/api/admin/agent/tenants/1/sms", "/api/admin/agent/tenants/1/website", "/api/admin/agent/tenants/1/mailchimp"]))
+def google_ads():
+    # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
+    # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
+    expect_page(http("GET", "/admin/google-ads", AD), must=["Google Ads", 'id="gadsContent"', "Open Google Ads"])
+    d = expect_json(http("GET", "/api/admin/google-ads/report", AD), want_ok=None)
+    if d.get("ok") and d.get("connected"): return "connected to %s: %d campaigns, %s impressions in 30 days" % (d.get("customerName") or d.get("customerId"), len(d.get("campaigns") or []), (d.get("totals") or {}).get("impressions"))
+    if d.get("error") == "not_configured" and d.get("missing"): return "not configured (missing %s)" % ", ".join(d["missing"])
+    raise AssertionError("unexpected report state: %s" % json.dumps(d)[:200])
+step("admin Google Ads panel renders and its report route answers cleanly", google_ads)
+step("legacy inquiry shows its pricing model", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Pricing model: legacy"]))
+# ---------- final phase, client ----------
+step("client portal renders (final proposal + Confirm)", lambda: expect_page(http("GET", "/portal", CL), must=["Final proposal", 'id="portalConfirmBtn"']))
+step("paid path: confirm with a paid section", lambda: expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 2]})) and stage()["project_stage"])
+def paid_checkout():
+    d = expect_json(http("POST", "/api/portal/checkout", CL))
+    if not str(d.get("url", "")).startswith("https://checkout.stripe.com"): raise AssertionError("expected a Stripe checkout URL, got %s" % d.get("url"))
+    return "Stripe checkout session created (unpaid, expires on its own)"
+step("paid path: checkout reaches Stripe", paid_checkout)
+def back_to_confirm():
+    q("UPDATE proposals SET project_stage = 'meeting_done' WHERE id = ?", [PID]); q("DELETE FROM client_selections WHERE proposal_id = ? AND phase = 'final'", [PID]); return "reset to meeting_done"
+step("reset for zero-downpayment path", back_to_confirm)
+def zero_confirm():
+    expect_json(http("POST", "/api/portal/confirm", CL, {"selected": [0, 1]}))
+    st = stage()["project_stage"]
+    if st != "paid": raise AssertionError("stage %s, want paid (auto-settled)" % st)
+    return "auto-settled to paid"
+step("zero path: confirming free sections settles with no payment", zero_confirm)
+step("zero path: Continue button endpoint answers OK", lambda: expect_json(http("POST", "/api/portal/checkout", CL)).get("url"))
+step("client portal renders confirmed state", lambda: expect_page(http("GET", "/portal", CL), must=["Confirmed"]))
+# ---------- NDA + intake ----------
+step("admin generates NDA", lambda: expect_json(http("POST", "/api/admin/proposals/%d/generate-nda" % PID, AD)) and "ok")
+step("client NDA page renders", lambda: expect_page(http("GET", "/portal/nda", CL)))
+step("client signs NDA", lambda: expect_json(http("POST", "/api/portal/nda/sign", CL, {"signedName": "Journey Test"})) and stage()["project_stage"])
+step("admin generates intake form", lambda: expect_json(http("POST", "/api/admin/proposals/%d/generate-intake-form" % PID, AD)) and "ok")
+def draft_hidden():
+    r = http("GET", "/portal/intake", CL)
+    if r.status not in (302, 303): raise AssertionError("draft intake reachable by client (HTTP %d)" % r.status)
+    page = http("GET", "/portal", CL)
+    if "Fill Out Form" in page.body: raise AssertionError("portal shows the draft intake form")
+    return "client is redirected; portal shows no form"
+step("draft intake form is hidden from the client", draft_hidden)
+step("admin intake preview renders", lambda: expect_page(http("GET", "/admin/proposals/%d/intake-preview" % PID, AD), must=["Preview for NRGTech", "disabled in preview", "Draft"]))
+step("admin page shows draft intake with Confirm & Send and Revise", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Confirm &amp; Send to Client", "Revise With NRG AI", "intakeModalOverlay"]))
+step("intake revise refuses empty instructions (JSON 400)", lambda: expect_json(http("POST", "/api/admin/proposals/%d/intake-revise" % PID, AD, {}), want_ok=False, status=400)["error"][:40])
+step("intake chat refuses empty history (JSON 400)", lambda: expect_json(http("POST", "/api/admin/proposals/%d/intake-chat" % PID, AD, {"history": []}), want_ok=None, status=400) and "ok")
+def send_intake():
+    d = expect_json(http("POST", "/api/admin/proposals/%d/intake-send" % PID, AD, {"notify": False}))
+    if d.get("emailed"): raise AssertionError("emailed although notify=false")
+    return "sent, no email"
+step("admin confirms and sends intake form (email off)", send_intake)
+step("admin page shows intake as sent", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD), must=["Sent to the client"]))
+step("client portal shows the intake form card", lambda: expect_page(http("GET", "/portal", CL), must=["Fill Out Form"]))
+step("client intake page renders", lambda: expect_page(http("GET", "/portal/intake", CL)))
+def intake_submit():
+    fj = json.loads(q("SELECT form_json FROM intake_forms WHERE proposal_id = ?", [PID])[0]["form_json"])
+    b = "----nrgjourney" + uuid.uuid4().hex; parts = []
+    for sec in fj.get("sections", []):
+        for f in sec.get("fields", []):
+            if f.get("type") == "file": continue
+            val = (f.get("options") or ["test"])[0] if f.get("type") in ("select", "radio") else "journey test"
+            parts.append("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n" % (b, f["key"], val))
+    raw = ("".join(parts) + "--%s--\r\n" % b).encode()
+    r = http("POST", "/portal/intake/submit", CL, raw=raw, ctype="multipart/form-data; boundary=" + b)
+    if r.status not in (302, 303): raise AssertionError("HTTP %d: %s" % (r.status, r.body[:160]))
+    st = stage()["project_stage"]
+    if st != "form_submitted": raise AssertionError("stage %s, want form_submitted" % st)
+    return "stage form_submitted"
+step("client submits intake form", intake_submit)
+step("client portal renders after intake", lambda: expect_page(http("GET", "/portal", CL), must=["Submitted"]))
+step("admin inquiry page renders at the end", lambda: expect_page(http("GET", "/admin/proposals/%d" % PID, AD)))
+def agent_app():
+    import hashlib, urllib.request
+    A = "https://app.nrgtech.ca"
+    def call(method, path, body=None, cookie="", headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    # wait until app.nrgtech.ca serves the build we just uploaded (the colo answering us has lagged a new version by minutes before)
+    want = re.search(r'const AG_BUILD = "([^"]+)"', open(os.path.join('/Users/roozbeh/NRGTech Website-Code-Claude/nrg-ai/scripts', "..", "src", "worker.js"), encoding="utf-8").read())
+    if want:
+        live = None
+        for attempt in range(30):
+            try: live = call("GET", "/api/health").json().get("build")
+            except Exception: live = None
+            if live == want.group(1): break
+            time.sleep(5)
+        if live != want.group(1): raise AssertionError("app host still serves build %s after 150 s; uploaded %s" % (live, want.group(1)))
+    home = call("GET", "/")
+    if home.status != 200 or "NRG Agent" not in home.body: raise AssertionError("app home HTTP %d" % home.status)
+    js = call("GET", "/app.js")
+    bad = scripts_ok("<script>" + js.body + "</script>") + scripts_ok("<script>" + call("GET", "/sw.js").body + "</script>")
+    if bad: raise AssertionError("app script broken: " + "; ".join(bad)[:200])
+    if call("GET", "/api/me").status != 401: raise AssertionError("/api/me should be 401 when signed out")
+    hz = call("GET", "/api/health")
+    if hz.status != 200 or not hz.json().get("ok") or not isinstance(hz.json().get("cron_age_s"), int): raise AssertionError("health endpoint: HTTP %d %s" % (hz.status, hz.body[:160]))
+    gate = call("POST", "/api/auth/start", {"email": "not-invited-journey@example.com"})
+    if gate.status != 403 or not gate.json().get("waitlist"): raise AssertionError("beta gate open: HTTP %d %s" % (gate.status, gate.body[:120]))
+    em = "journey-test@nrgtech.ca"; code = "135790"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    t = call("GET", "/api/today", cookie=cookie).json()
+    if not t.get("ok"): raise AssertionError("today failed: %s" % t)
+    # Phase 1 step 1: every user has a tenant, OIH is tenant 1, connections list + sealed-credential round trip work live
+    me = call("GET", "/api/me", cookie=cookie).json()
+    if not (me.get("ok") and (me.get("user") or {}).get("tenant", {}).get("id")): raise AssertionError("no tenant on /api/me: %s" % me)
+    # go-live: /api/me carries the plan; the journey account is internal, an unknown email is refused with a reason, the public trial sign-up works end to end
+    if not ((me.get("access") or {}).get("allowed") and me["access"].get("plan") == "internal" and me["access"].get("mls")): raise AssertionError("access on /api/me: %s" % me.get("access"))
+    if gate.json().get("reason") != "no_account": raise AssertionError("gate reason: %s" % gate.body[:160])
+    tr = http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": em, "segment": "solo", "consent": True, "source": "journey"})
+    if tr.status != 200 or not tr.json().get("ok") or not tr.json().get("trial_ends"): raise AssertionError("trial sign-up: HTTP %d %s" % (tr.status, tr.body[:160]))
+    wl = q("SELECT status, trial_ends, plan FROM nrg_agent_waitlist WHERE email = ?", [em])
+    if not wl or wl[0]["status"] != "test" or not wl[0]["trial_ends"]: raise AssertionError("trial row: %s" % wl)
+    nc = http("POST", "/api/nrg-agent/trial", "", {"name": "x", "email": "nobody@example.com", "segment": "solo", "consent": False})
+    if nc.status != 400: raise AssertionError("trial without consent should be 400, got %d" % nc.status)
+    # go-live step 1: the owner's Set up checklist and self-serve connection routes answer (owner-only; nothing is bought or connected here)
+    su = call("GET", "/api/setup", cookie=cookie).json()
+    if not (su.get("ok") and su.get("owner") and len(su.get("items") or []) >= 8 and "seats" in su): raise AssertionError("setup checklist: %s" % str(su)[:200])
+    if call("POST", "/api/setup/sms", {"area_code": "000"}, cookie=cookie).status != 400: raise AssertionError("setup sms should refuse a bad area code")
+    if call("POST", "/api/setup/feed", {"board": ""}, cookie=cookie).status != 400: raise AssertionError("setup feed should require a board")
+    if not call("POST", "/api/setup/dismiss", {"hidden": False}, cookie=cookie).json().get("ok"): raise AssertionError("setup dismiss failed")
+    # brief A (2026-11-09): the occasions tool answers (the journey account has no CRM dates, so count is 0 with a truthful note)
+    oc = call("POST", "/api/tools/run", {"name": "upcoming_occasions", "input": {"days": 30}}, cookie=cookie).json()
+    if not (oc.get("ok") and oc["result"].get("count") == 0 and "No client record" in (oc["result"].get("note") or "")): raise AssertionError("occasions tool: %s" % str(oc)[:200])
+    # go-live step 3: export works, deletion demands the exact email (and refuses the internal journey account), support needs text, honeypot swallows bots
+    ex = call("GET", "/api/account/export", cookie=cookie)
+    if ex.status != 200 or "attachment" not in (ex.headers.get("Content-Disposition") or ex.headers.get("content-disposition") or "") or ex.json().get("profile", {}).get("email") != em: raise AssertionError("account export: HTTP %d" % ex.status)
+    if call("POST", "/api/account/delete", {"confirm": "wrong"}, cookie=cookie).status != 400: raise AssertionError("delete with a wrong confirmation should be 400")
+    dl = call("POST", "/api/account/delete", {"confirm": em}, cookie=cookie)
+    if dl.status != 400 or "NRGTech-managed" not in dl.body: raise AssertionError("internal account deletion should be refused: HTTP %d %s" % (dl.status, dl.body[:120]))
+    if call("POST", "/api/support", {"message": ""}, cookie=cookie).status != 400: raise AssertionError("support with no text should be 400")
+    # go-live step 5: the trial-started landing page, the assets route and attribution on the trial row
+    st = http("GET", "/nrg-agent/started?seg=solo", "")
+    if st.status != 200 or "Your trial" not in st.body or "noindex" not in st.body or 'event: "trial_started"' not in st.body: raise AssertionError("trial started page: HTTP %d" % st.status)
+    if http("GET", "/assets/does-not-exist.png", "").status != 404: raise AssertionError("missing asset should be 404")
+    tr2 = http("POST", "/api/nrg-agent/trial", "", {"name": "Journey Test", "email": em, "segment": "solo", "consent": True, "source": "journey", "attrib": json.dumps({"ts": 1, "utm_source": "journey", "utm_campaign": "gate", "landing": "/nrg-agent"})})
+    if tr2.status != 200 or not tr2.json().get("ok"): raise AssertionError("trial re-post with attribution: HTTP %d" % tr2.status)
+    if "journey" not in (q("SELECT utm_json FROM nrg_agent_waitlist WHERE email = ?", [em])[0]["utm_json"] or ""): raise AssertionError("utm_json not stored on the trial row")
+    hp = http("POST", "/api/nrg-agent/trial", "", {"name": "Bot", "email": "journey-honeypot@example.com", "segment": "solo", "consent": True, "website": "spam"})
+    if hp.status != 200 or q("SELECT COUNT(*) AS c FROM nrg_agent_waitlist WHERE email = ?", ["journey-honeypot@example.com"])[0]["c"] != 0: raise AssertionError("honeypot should answer ok and store nothing")
+    oih = q("SELECT id, name, owner_user_id FROM ag_tenants WHERE id = 1")
+    if not oih or oih[0]["name"] != "Ottawa Ideal Homes": raise AssertionError("tenant 1 is not Ottawa Ideal Homes: %s" % oih)
+    cx = call("GET", "/api/connections", cookie=cookie).json()
+    kinds = sorted(c["kind"] for c in cx.get("connections", []))
+    if not cx.get("ok") or kinds != ["fub", "google", "library", "mailchimp", "microsoft", "simplyrets", "twilio", "website", "whatsapp"]: raise AssertionError("connections list: %s" % cx)
+    if not cx.get("encryption"): raise AssertionError("AG_TOKEN_KEY is not set on the Worker")
+    feed = [c for c in cx["connections"] if c["kind"] == "simplyrets"][0]
+    if not feed.get("managed"): raise AssertionError("MLS feed row should be staff-managed: %s" % feed)
+    if not [c for c in cx["connections"] if c["kind"] == "fub"][0].get("managed"): raise AssertionError("FUB row should be staff-managed")
+    if not [c for c in cx["connections"] if c["kind"] == "twilio"][0].get("managed"): raise AssertionError("Twilio row should be staff-managed")
+    if not [c for c in cx["connections"] if c["kind"] == "website"][0].get("managed"): raise AssertionError("Website row should be staff-managed")
+    bad = call("POST", "/api/leads/in", {"name": "x", "email": "x@example.com"}, cookie="")
+    if bad.status != 401: raise AssertionError("lead intake without a key should be 401, got %d" % bad.status)
+    # brief G (2026-11-09): a key pasted UPPERCASED must still work; refusals are logged and shown in Admin → Customers
+    tenant_id = (me.get("user") or {}).get("tenant", {}).get("id")
+    mk = http("POST", "/api/admin/agent/tenants/%d/website" % tenant_id, AD, raw=b"label=journey-site", ctype="application/x-www-form-urlencoded")
+    loc = mk.headers.get("Location") or mk.headers.get("location") or ""
+    km = re.search(r"nrgl_[a-f0-9]{32}", urllib.parse.unquote(loc))
+    if mk.status != 303 or not km: raise AssertionError("make lead key: HTTP %d %s" % (mk.status, loc[:120]))
+    up = None
+    for attempt in range(8):  # the app host can lag the new version by up to a minute right after an upload (edge propagation); the old code has no lowercase step
+        up = call("POST", "/api/leads/in", {"name": "Journey Lead", "email": "journey-lead@example.com", "message": "journey"}, cookie="", headers={"Authorization": "Bearer " + km.group(0).upper()})
+        if up.status == 200: break
+        time.sleep(5)
+    if up.status != 200 or not up.json().get("ok"): raise AssertionError("uppercased lead key refused after retries: HTTP %d %s" % (up.status, up.body[:160]))
+    wrong = call("POST", "/api/leads/in", {"name": "x", "email": "x@example.com"}, cookie="", headers={"Authorization": "Bearer nrgl_" + "f" * 32})
+    if wrong.status != 401: raise AssertionError("wrong lead key should be 401, got %d" % wrong.status)
+    if not q("SELECT id FROM ag_events WHERE type = 'lead_refused' AND detail LIKE 'Unknown lead key.%' ORDER BY id DESC LIMIT 1"): raise AssertionError("no lead_refused event logged")
+    expect_page(http("GET", "/admin/customers?view=test", AD), must=["Last refused lead", "Last lead "])
+    # the public Twilio webhook must refuse an unsigned post (403 once the Twilio secrets are set; 503 before)
+    tw = call("POST", "/api/sms/twilio", None, cookie="")
+    req = urllib.request.Request(A + "/api/sms/twilio", data=b"MessageSid=SMx&From=%2B16135550100&To=%2B13434594450&Body=hi", method="POST", headers={"User-Agent": UA, "content-type": "application/x-www-form-urlencoded"})
+    try: OPENER.open(req, timeout=30); raise AssertionError("unsigned Twilio post was accepted")
+    except urllib.error.HTTPError as e:
+        if e.code not in (403, 503): raise AssertionError("unsigned Twilio post: HTTP %d" % e.code)
+    st = call("POST", "/api/connections/simplyrets/selftest", {}, cookie).json()
+    if not st.get("roundtrip") or (st.get("listed") or {}).get("status") != "connected": raise AssertionError("sealed-credential self-test failed: %s" % st)
+    # Phase 1 step 2: VAPID keys on the Worker, brief-time setting, and the job runner (forced brief for the test user only)
+    pk = call("GET", "/api/push/key", cookie=cookie).json()
+    if not pk.get("key"): raise AssertionError("VAPID keys are not set on the Worker: %s" % pk)
+    if call("POST", "/api/settings", {"brief_time": "07:30"}, cookie).json().get("settings", {}).get("brief_time") != "07:30": raise AssertionError("settings save failed")
+    # one undated to-do for today so the brief goes through Haiku (about $0.0005), then everything is cleaned up
+    import zoneinfo
+    today_to = datetime.datetime.now(zoneinfo.ZoneInfo("America/Toronto")).strftime("%Y-%m-%d")
+    q("INSERT INTO ag_tasks (user_id, title, due_date, status, source, created_at) VALUES ((SELECT id FROM ag_users WHERE email = ?), 'Journey lender call for the Elm Street buyers', ?, 'open', 'journey', ?)", [em, today_to, started])
+    cr = call("POST", "/api/cron/run", {}, cookie).json()
+    hist = call("GET", "/api/chat/history", cookie=cookie).json().get("messages", [])
+    brief = [m for m in hist if m["role"] == "assistant" and str(m.get("text", "")).startswith("Morning brief")]
+    q("DELETE FROM ag_tasks WHERE user_id = (SELECT id FROM ag_users WHERE email = ?) AND source = 'journey'", [em])
+    q("DELETE FROM ag_messages WHERE user_id = (SELECT id FROM ag_users WHERE email = ?) AND (text LIKE 'Morning brief%' OR text LIKE 'Evening wrap%')", [em])
+    q("UPDATE ag_users SET last_wrap_date = NULL WHERE email = ?", [em])
+    if not any(m["role"] == "assistant" and str(m.get("text", "")).startswith("Evening wrap") for m in hist): raise AssertionError("evening wrap not in chat history")
+    if not cr.get("ok") or cr.get("briefs") != 1 or cr.get("errors"): raise AssertionError("job runner: %s" % cr)
+    if not brief or "lender" not in brief[-1]["text"].lower(): raise AssertionError("brief missing or does not mention the to-do: %s" % (brief[-1]["text"][:200] if brief else None))
+    q("UPDATE ag_users SET last_brief_date = NULL WHERE email = ?", [em])
+    # Phase 1 step 3: Outlook connect flow is wired to the Entra app (no real sign-in here)
+    c = call("GET", "/api/connect/microsoft", cookie=cookie)
+    loc = c.headers.get("Location") or c.headers.get("location") or ""
+    if c.status != 302 or not loc.startswith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?") or "client_id=" not in loc or "redirect_uri=https%3A%2F%2Fapp.nrgtech.ca%2Fapi%2Fconnect%2Fmicrosoft%2Fcallback" not in loc or "Files.Read.All" not in loc: raise AssertionError("connect redirect: %d %s" % (c.status, loc[:140]))
+    cb = call("GET", "/api/connect/microsoft/callback?state=bogus&code=x", cookie=cookie)
+    if cb.status != 302 or "connect_error=" not in (cb.headers.get("Location") or cb.headers.get("location") or ""): raise AssertionError("callback should reject a bad state: %d" % cb.status)
+    g = call("GET", "/api/connect/google", cookie=cookie)
+    gloc = g.headers.get("Location") or g.headers.get("location") or ""
+    if g.status != 302 or not gloc.startswith("https://accounts.google.com/o/oauth2/v2/auth?") or "client_id=" not in gloc or "redirect_uri=https%3A%2F%2Fapp.nrgtech.ca%2Fapi%2Fconnect%2Fgoogle%2Fcallback" not in gloc or "access_type=offline" not in gloc: raise AssertionError("google connect redirect: %d %s" % (g.status, gloc[:140]))
+    ml = call("GET", "/api/mail", cookie=cookie).json()
+    if not ml.get("ok") or ml.get("connected") is not False: raise AssertionError("mail list: %s" % ml)
+    call("POST", "/api/auth/logout", {}, cookie)
+    if call("GET", "/api/me", cookie=cookie).status != 401: raise AssertionError("session survived logout")
+    return "app.nrgtech.ca: shell + scripts OK, beta gate closed, code sign-in, Today, tenant %s, OIH = tenant 1, connections + sealed credentials OK, VAPID set, brief job ran, Outlook + Google connect wired, logout" % me["user"]["tenant"]["id"]
+step("NRG Agent app: sign-in and Today", agent_app)
+def agent_deals():
+    """Deals + forms Phase 1 (2026-11-20): save_deal and prefill_form through /api/tools/run as the journey account, the checklist,
+    the ag_forms row (Phase 2 columns empty), the deal sheet PDF row + bytes, /api/deals; every row made here is removed again."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em = "journey-test@nrgtech.ca"; code = "246813"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    # send_for_signature / signature_status are Phase 2: not tools yet
+    nt = call("POST", "/api/tools/run", {"name": "send_for_signature", "input": {}}, cookie=cookie)
+    if nt.status != 400 or "Unknown tool" not in nt.body: raise AssertionError("send_for_signature should not exist yet: HTTP %d %s" % (nt.status, nt.body[:120]))
+    sd = call("POST", "/api/tools/run", {"name": "save_deal", "input": {"kind": "buy", "property_address": "7 Journey Way", "property_city": "Ottawa", "price": 650000, "deposit_amount": 30000, "deposit_when": "upon acceptance", "chattels": ["fridge"], "exclusions": ["none"], "rentals": ["none"], "conditions": [{"type": "financing", "deadline": "2026-12-15"}], "parties": [{"role": "buyer", "name": "Journey Buyer", "address": "1 Test St, Ottawa", "email": "journey-buyer@nrgtech.ca"}, {"role": "seller", "name": "Journey Seller"}]}}, cookie=cookie).json()
+    res = sd.get("result") or {}
+    if not (sd.get("ok") and res.get("ok") and res.get("created") and res.get("parties") == 2 and res.get("status") == "draft"): raise AssertionError("save_deal: %s" % str(sd)[:300])
+    deal_id = res["deal_id"]
+    pf = call("POST", "/api/tools/run", {"name": "prefill_form", "input": {"form_type": "aps", "deal_id": deal_id}}, cookie=cookie).json()
+    res = pf.get("result") or {}
+    try:
+        if not (pf.get("ok") and res.get("ok") and res.get("form_type") == "aps" and len(res.get("fields") or []) >= 20 and res.get("document_id") and "never sign" in (res.get("reply_rule") or "")): raise AssertionError("prefill_form: %s" % str(pf)[:300])
+        missing = res.get("missing") or []
+        for want in ("Legal description", "Irrevocable until (date and time)", "Completion date", "RECO registration number"):
+            if want not in missing: raise AssertionError("missing list lacks %r: %s" % (want, missing))
+        for notwant in ("Deposit amount", "Chattels included", "Buyer(s), full legal names", "Purchase price"):
+            if notwant in missing: raise AssertionError("missing list wrongly has %r" % notwant)
+        fm = q("SELECT * FROM ag_forms WHERE id = ? AND user_id = ?", [res["form_id"], uid])
+        if not fm or fm[0]["form_type"] != "aps" or fm[0]["source"] != "nrg" or fm[0]["esign_status"] != "draft" or fm[0]["document_id"] != res["document_id"] or fm[0]["filled_key"] or fm[0]["envelope_id"] or fm[0]["signed_key"]: raise AssertionError("ag_forms row: %s" % fm)
+        if json.loads(fm[0]["field_map_json"]).get("buyer_names") != "Journey Buyer": raise AssertionError("field map buyer_names: %s" % fm[0]["field_map_json"][:200])
+        dr = q("SELECT kind, format, size FROM ag_documents WHERE id = ? AND user_id = ?", [res["document_id"], uid])
+        if not dr or dr[0]["kind"] != "deal" or dr[0]["format"] != "pdf" or dr[0]["size"] < 1500: raise AssertionError("deal sheet row: %s" % dr)
+        f = call("GET", "/api/documents/%d/file" % res["document_id"], cookie=cookie)
+        if f.status != 200 or "application/pdf" not in (f.headers.get("Content-Type") or f.headers.get("content-type") or "") or not f.body.startswith("%PDF-"): raise AssertionError("deal sheet file: HTTP %d %s" % (f.status, f.body[:40]))
+        ls = call("GET", "/api/deals?filter=active", cookie=cookie).json()
+        mine = [d for d in ls.get("deals") or [] if d["id"] == deal_id]
+        if not (ls.get("ok") and mine and mine[0]["forms"] and mine[0]["forms"][0]["document_id"] == res["document_id"] and mine[0]["forms"][0]["missing"] == len(missing) and mine[0]["status_label"] == "Draft" and "next_line" in mine[0] and "never signs or sends an offer by itself" in (ls.get("guard") or "") and ls["counts"]["active"] >= 1): raise AssertionError("/api/deals: %s" % str(ls)[:300])
+        one = call("GET", "/api/deals/%d" % deal_id, cookie=cookie).json()
+        if not (one.get("ok") and one["deal"]["price"] == 650000 and len(one["deal"]["parties"]) == 2 and one["deal"]["conditions"][0]["type"] == "financing" and one["next"]["actions"][0]["action"] == "fill" and [g["group"] for g in one["facts"]][:3] == ["Parties", "Property", "Money"] and len(one["tasks"]) == 1 and one["tasks"][0]["due_date"] == "2026-12-15"): raise AssertionError("/api/deals/<id>: %s" % str(one)[:300])
+        # the fill page's API + status: facts land, the mirrored to-dos follow, a collision by bare address returns candidates instead of touching anything
+        fx = call("POST", "/api/deals/%d/facts" % deal_id, {"facts": {"legal_description": "LOT 1, PLAN 4M-1, CITY OF OTTAWA", "completion_date": "2027-02-26", "hst": "included in the price"}}, cookie=cookie).json()
+        if not (fx.get("ok") and "Legal description" not in fx["missing"] and "Completion date" not in fx["missing"]): raise AssertionError("facts: %s" % str(fx)[:200])
+        tk = q("SELECT title, due_date, status FROM ag_tasks WHERE user_id = ? AND source = ? ORDER BY due_date", [uid, "deal:%d" % deal_id])
+        if len(tk) != 2 or tk[1]["due_date"] != "2027-02-26" or not tk[1]["title"].startswith("Completion"): raise AssertionError("mirrored to-dos: %s" % tk)
+        sd2 = call("POST", "/api/tools/run", {"name": "save_deal", "input": {"kind": "buy", "property_address": "7 Journey Way Unit 2", "property_city": "Ottawa", "price": 1}}, cookie=cookie).json()
+        amb = call("POST", "/api/tools/run", {"name": "save_deal", "input": {"property_address": "7 Journey", "price": 2}}, cookie=cookie).json()
+        if not (sd2["result"].get("ok") and amb["result"].get("error") and amb["result"].get("candidates") and len(amb["result"]["candidates"]) == 2): raise AssertionError("collision guard: %s" % str(amb)[:200])
+        if q("SELECT price FROM ag_deals WHERE id = ?", [deal_id])[0]["price"] != 650000: raise AssertionError("ambiguous save changed a deal")
+        st = call("POST", "/api/deals/%d/status" % deal_id, {"status": "closed"}, cookie=cookie).json()
+        if not (st.get("ok") and st["status_label"] == "Closed") or q("SELECT COUNT(*) AS c FROM ag_tasks WHERE user_id = ? AND source = ? AND status = 'open'", [uid, "deal:%d" % deal_id])[0]["c"] != 0: raise AssertionError("status → closed should finish the deal to-dos")
+    finally:
+        # cleanup: the deal sheet (R2 object + row) through the API, the deal rows directly
+        if res.get("document_id"): call("POST", "/api/documents/%d/delete" % res["document_id"], {}, cookie=cookie)
+        q("DELETE FROM ag_forms WHERE user_id = ?", [uid])
+        q("DELETE FROM ag_deal_parties WHERE deal_id IN (SELECT id FROM ag_deals WHERE user_id = ?)", [uid])
+        q("DELETE FROM ag_deals WHERE user_id = ?", [uid])
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source LIKE 'deal:%'", [uid])
+        q("DELETE FROM ag_events WHERE user_id = ? AND type IN ('deal_saved', 'deal_updated', 'deal_facts', 'deal_status', 'form_prefilled', 'document')", [uid])
+        call("POST", "/api/auth/logout", {}, cookie)
+    if q("SELECT COUNT(*) AS c FROM ag_deals WHERE user_id = ?", [uid])[0]["c"] != 0 or q("SELECT COUNT(*) AS c FROM ag_tasks WHERE user_id = ? AND source LIKE 'deal:%'", [uid])[0]["c"] != 0: raise AssertionError("deal or task rows left behind")
+    return "save_deal + prefill_form aps: %d fields, %d missing (legal description, irrevocable, completion, RECO), ag_forms draft row, deal sheet PDF %s, /api/deals filter + counts, deal page (facts, next step, key dates), facts + status API, collision guard; all rows removed" % (len(res.get("fields") or []), len(res.get("missing") or []), "%d KB" % (len(f.body) // 1024))
+step("NRG Agent deals: save_deal + prefill_form + deal sheet", agent_deals)
+def agent_showings():
+    """Seller automations (2026-11-25, chat 3, src/b0_showings.js; scripts/showings_hooks.md H15): as the journey account, turn feedback notes on
+    for 7 Journey Way (report off), record a showing that started 3 h ago, run the journey-only cron with its clock (H16), expect exactly one
+    waiting feedback-note approval (email, showing_feedback, ref showing), then a dry report preview (no Sonnet, no PDF). Nothing is sent.
+    Passes at any hour (at night the note is due at 08:00 and the override moves the clock there). Every row made here is removed again."""
+    import hashlib
+    from zoneinfo import ZoneInfo
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=90); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em = "journey-test@nrgtech.ca"; code = "531864"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    # probe first (rule 5, DEPLOY-LOCK.md): builds without b0_showings.js answer the signed-in GET with 404 "Not found."; skip, never fail, on those
+    if call("GET", "/api/showings/listings", cookie=cookie).status == 404:
+        call("POST", "/api/auth/logout", {}, cookie); return "skipped: showings routes not live"
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    tables = ["ag_showings", "ag_seller_listings", "ag_showing_agents", "ag_seller_reports", "ag_showing_mail"]
+    def cleanup():
+        for t in tables: q("DELETE FROM " + t + " WHERE user_id = ?", [uid])
+        q("DELETE FROM ag_approvals WHERE user_id = ? AND (ref_kind IS NOT NULL OR lead_source IN ('showing_feedback', 'showing_reminder', 'seller_report'))", [uid])
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source LIKE 'show%'", [uid])
+        q("DELETE FROM ag_events WHERE user_id = ? AND type IN ('seller_updates', 'showing_conflict')", [uid])
+    cleanup()  # a row left by an interrupted earlier run must not change the counts
+    run = lambda name, inp: call("POST", "/api/tools/run", {"name": name, "input": inp}, cookie=cookie).json()
+    try:
+        su = run("set_seller_updates", {"address": "7 Journey Way", "city": "Ottawa", "feedback": "on", "report": "off"})
+        listing = ((su.get("result") or {}).get("listing") or {})
+        if not su.get("ok") or not listing.get("id"): raise AssertionError("set_seller_updates: %s" % json.dumps(su)[:240])
+        ago = datetime.datetime.now(ZoneInfo("America/Toronto")) - datetime.timedelta(hours=3)
+        rs = run("record_showing", {"address": "7 Journey Way", "date": ago.strftime("%Y-%m-%d"), "time": ago.strftime("%H:%M"), "agent_name": "Journey Agent", "agent_email": "journey-showing-agent@nrgtech.ca"})
+        sh = ((rs.get("result") or {}).get("showing") or {})
+        if sh.get("feedback_state") != "due" or not sh.get("feedback_due_at"): raise AssertionError("record_showing: %s" % json.dumps(rs)[:240])
+        cr = call("POST", "/api/cron/run", {"showings_now": sh["feedback_due_at"]}, cookie)
+        if cr.status != 200: raise AssertionError("cron run HTTP %d: %s" % (cr.status, cr.body[:200]))
+        aps = q("SELECT kind, lead_source, ref_kind, status FROM ag_approvals WHERE user_id = ? AND (ref_kind IS NOT NULL OR lead_source LIKE 'showing%' OR lead_source = 'seller_report')", [uid])
+        if len(aps) != 1 or aps[0] != {"kind": "email", "lead_source": "showing_feedback", "ref_kind": "showing", "status": "waiting"}: raise AssertionError("want exactly one waiting feedback-note approval, got %s" % json.dumps(aps)[:300])
+        pv = call("POST", "/api/showings/report/preview", {"listing_id": listing["id"], "dry": True, "include_today": True}, cookie).json()
+        facts = pv.get("facts") or {}
+        # no feed connection (the live journey tenant) -> feed_pending_chat1; a connected feed and no MLS number -> feed_no_mls
+        if facts.get("showing_count") != 1 or not ({"feed_pending_chat1", "feed_no_mls"} & set(facts.get("warnings") or [])): raise AssertionError("dry preview: showing_count %s, warnings %s, error %s" % (facts.get("showing_count"), facts.get("warnings"), pv.get("error")))
+        return "feedback on, showing 3 h ago (due %s), cron drafted 1 waiting note, dry preview counts 1 showing (%s); nothing sent" % (sh["feedback_due_at"], ", ".join(facts.get("warnings") or []))
+    finally:
+        cleanup()
+        left = sum(q("SELECT COUNT(*) AS c FROM " + t + " WHERE user_id = ?", [uid])[0]["c"] for t in tables) + q("SELECT COUNT(*) AS c FROM ag_approvals WHERE user_id = ? AND (ref_kind IS NOT NULL OR lead_source LIKE 'showing%' OR lead_source = 'seller_report')", [uid])[0]["c"] + q("SELECT COUNT(*) AS c FROM ag_tasks WHERE user_id = ? AND source LIKE 'show%'", [uid])[0]["c"]
+        call("POST", "/api/auth/logout", {}, cookie)
+        if left: raise AssertionError("%d showings rows left behind" % left)
+step("NRG Agent seller automations: feedback note drafted, dry report preview", agent_showings)
+def agent_team():
+    """Team + hand-over + archive (2026-11-24, src/b0_team.js): staff sets the journey tenant to team (Admin → Customers form),
+    the owner invites + renames journey-member@nrgtech.ca (no email for journey-* addresses), a client made on the Clients screen
+    is handed to the member and back, Team scope lists it, a mail row is archived and restored (no Outlook on the journey account),
+    /app.js carries the same build as /api/health. Every client / mail row made here is removed again; the member row stays as a fixture."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    def signin(em, code):
+        q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+        v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+        ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+        if v.status != 200 or not ck: raise AssertionError("sign-in %s failed: HTTP %d %s" % (em, v.status, v.body[:160]))
+        return "ag_session=" + ck.group(1)
+    def j(r, status=200):
+        if "application/json" not in (r.headers.get("Content-Type") or r.headers.get("content-type") or ""): raise AssertionError("not JSON (HTTP %d): %s" % (r.status, r.body[:160]))
+        if r.status != status: raise AssertionError("HTTP %d, want %d: %s" % (r.status, status, r.body[:200]))
+        return r.json()
+    em, mem = "journey-test@nrgtech.ca", "journey-member@nrgtech.ca"
+    owner = signin(em, "975310")
+    # probe first (Rome, 2026-11-24): the deploy gate runs this file from the working tree, so other chats deploy builds
+    # without b0_team.js; on those the new routes 404 and the whole step is skipped instead of rolling their deploy back.
+    # The new rename answers 400 "Enter a name." to an empty body; a build without it answers 404 "Not found.".
+    if call("POST", "/api/setup/team/rename", {}, cookie=owner).status == 404: return "skipped: team routes not live"
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    tid = j(call("GET", "/api/me", cookie=owner))["user"]["tenant"]["id"]
+    if tid == 1: raise AssertionError("journey account must never sit on tenant 1")
+    # plan size: the staff form on Admin → Customers (live), a direct row update on the local stand-in
+    if LOCAL: q("UPDATE ag_tenants SET segment = 'team' WHERE id = ?", [tid])
+    else:
+        sg = http("POST", "/api/admin/agent/tenants/%d/segment" % tid, AD, raw=b"segment=team", ctype="application/x-www-form-urlencoded")
+        if sg.status != 303 or "feed=ok" not in (sg.headers.get("Location") or sg.headers.get("location") or ""): raise AssertionError("segment form: HTTP %d %s" % (sg.status, sg.headers.get("Location")))
+    if q("SELECT segment FROM ag_tenants WHERE id = ?", [tid])[0]["segment"] != "team": raise AssertionError("journey tenant is not team")
+    inv = j(call("POST", "/api/setup/team/invite", {"email": mem, "name": "Journey Member"}, cookie=owner))
+    if not inv.get("ok"): raise AssertionError("invite: %s" % inv)
+    member = signin(mem, "975311")
+    mid = q("SELECT id FROM ag_users WHERE email = ?", [mem])[0]["id"]
+    j(call("GET", "/api/me", cookie=member))
+    rn = j(call("POST", "/api/setup/team/rename", {"user_id": mid, "name": "Journey Member Renamed"}, cookie=owner))
+    if not rn.get("ok") or q("SELECT name FROM ag_users WHERE id = ?", [mid])[0]["name"] != "Journey Member Renamed": raise AssertionError("rename: %s" % rn)
+    j(call("POST", "/api/setup/team/rename", {"user_id": mid, "name": "Journey Member"}, cookie=owner))
+    if call("POST", "/api/setup/team/rename", {"user_id": uid, "name": "x"}, cookie=member).status != 403: raise AssertionError("a member could rename")
+    q("DELETE FROM ag_clients WHERE user_id IN (?, ?) AND email = 'journey-handover@nrgtech.ca'", [uid, mid])
+    cn = j(call("POST", "/api/clients/new", {"name": "Journey Handover", "email": "journey-handover@nrgtech.ca", "kind": "buyer"}, cookie=owner))
+    cid = cn["client"]["id"]
+    try:
+        a = j(call("POST", "/api/clients/%d/assign" % cid, {"user_id": mid}, cookie=owner))
+        if not a.get("ok") or q("SELECT user_id FROM ag_clients WHERE id = ?", [cid])[0]["user_id"] != mid: raise AssertionError("hand-over: %s" % a)
+        team = j(call("GET", "/api/clients?scope=team", cookie=owner))
+        if not any(c["id"] == cid and (c.get("holder") or {}).get("id") == mid for c in team.get("clients", [])): raise AssertionError("Team scope misses the client")
+        if call("GET", "/api/clients?scope=team", cookie=member).status != 403: raise AssertionError("a member saw the Team scope")
+        td = j(call("GET", "/api/today", cookie=member))
+        if not any(x["id"] == cid for x in td.get("assigned", [])): raise AssertionError("member's Today has no Assigned line: %s" % td.get("assigned"))
+        back = j(call("POST", "/api/clients/%d/assign" % cid, {"user_id": uid}, cookie=member))
+        if not back.get("ok") or q("SELECT user_id FROM ag_clients WHERE id = ?", [cid])[0]["user_id"] != uid: raise AssertionError("hand back: %s" % back)
+    finally:
+        q("DELETE FROM ag_tasks WHERE client_id = ?", [cid]); q("DELETE FROM ag_notes WHERE client_id = ?", [cid]); q("DELETE FROM ag_clients WHERE id = ?", [cid])
+    mail_id = "journey-archive-" + uuid.uuid4().hex[:8]; now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    q("INSERT INTO ag_mail (id, user_id, received_at, from_name, from_email, subject, preview, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)", [mail_id, uid, now, "Journey", "journey-test@nrgtech.ca", "Journey archive", "x", "new", now, now])
+    try:
+        ar = j(call("POST", "/api/mail/%s/archive" % mail_id, {}, cookie=owner))
+        if not ar.get("ok") or ar.get("archived") != 1 or q("SELECT status FROM ag_mail WHERE id = ?", [mail_id])[0]["status"] != "archived": raise AssertionError("archive: %s" % ar)
+        un = j(call("POST", "/api/mail/unarchive", {"ids": [mail_id]}, cookie=owner))
+        if un.get("restored") != 1 or q("SELECT status FROM ag_mail WHERE id = ?", [mail_id])[0]["status"] != "new": raise AssertionError("unarchive: %s" % un)
+        if call("POST", "/api/mail/archive", {"ids": []}, cookie=owner).status != 400: raise AssertionError("empty bulk archive accepted")
+    finally:
+        q("DELETE FROM ag_mail WHERE id = ?", [mail_id])
+    js = call("GET", "/app.js").body; hb = json.loads(call("GET", "/api/health").body).get("build")  # health answers 503 when the cron is stale; the build is in the body either way
+    if not js.startswith('var AG_APP_BUILD = "%s";' % hb): raise AssertionError("app.js build stamp %r vs health %s" % (js[:50], hb))
+    sw = call("GET", "/sw.js").body
+    if "nrg:push" not in sw or "nrg-agent-shell-v3" not in sw: raise AssertionError("service worker lacks the refresh message / v3 cache")
+    return "tenant %d team, invite + rename member, client handed over + back (Team scope, Assigned on Today), mail archived + restored, build %s stamped" % (tid, hb)
+step("NRG Agent team: plan size, rename, hand-over, archive, build stamp", agent_team)
+def agent_accuracy():
+    """Narges's feedback B1-B6 (2026-11-24, chat 1). Live: the journey tenant has no MLS feed (Rome decision 2), so it checks the
+    feed-less search answer, the B5 documents bridge (lead key, list + file, 400/401/404) and B6 (a pasted /api/documents link becomes an
+    attachment) on a deal-sheet PDF made without AI. --local-agent adds the mock-feed checks: sold and pending counts with a window and the
+    CMA twice with identical comps. Every row made here is removed again."""
+    import hashlib, secrets
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=90); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    # deploy-order guard (rule 5, DEPLOY-LOCK.md): chat 1's routes answer a keyless call with "Unknown lead key."; older live builds fall through to "Please sign in again."
+    if "Unknown lead key" not in call("GET", "/api/leads/documents").body: return "skipped: accuracy fixes not live"
+    em = "journey-test@nrgtech.ca"; code = "864209"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    me = q("SELECT id, tenant_id FROM ag_users WHERE email = ?", [em])[0]; uid, tid = me["id"], me["tenant_id"]
+    run = lambda name, inp: call("POST", "/api/tools/run", {"name": name, "input": inp}, cookie=cookie).json()
+    done = []
+    if LOCAL:
+        call("POST", "/api/setup/feed", {"key": "mock-key", "secret": "mock-secret"}, cookie=cookie)
+        sold = run("search_listings", {"status": "sold", "days": 1})["result"]
+        if not (sold.get("status") == "sold" and (sold.get("window") or {}).get("label") == "last 24 h" and sold.get("count", 0) >= 1 and "truncated" in sold): raise AssertionError("sold count with a window: %s" % str(sold)[:300])
+        pend = run("search_listings", {"status": "pending", "days": 1})["result"]
+        if pend.get("status") != "pending" or any(l.get("status") == "Active" for l in pend.get("listings", [])): raise AssertionError("pending: %s" % str(pend)[:200])
+        c1 = call("POST", "/api/documents/cma", {"address": "251 Tofino Private, Ottawa, ON"}, cookie=cookie).json()
+        c2 = call("POST", "/api/documents/cma", {"address": "251 Tofino Private, Ottawa, ON", "area": "Orleans"}, cookie=cookie).json()
+        if not (c1.get("ok") and c2.get("ok") and c1["stats"] == c2["stats"] and c1["comps_used"] == c2["comps_used"] and c1["selection"]["district"] == "Kanata - Bridlewood"): raise AssertionError("CMA twice: %s / %s" % (str(c1)[:200], str(c2)[:200]))
+        rv = call("POST", "/api/documents/%d/revise" % c1["doc"]["id"], {"changes": [{"op": "set_price_range", "low": 700000, "high": 740000}]}, cookie=cookie)
+        if rv.status != 404:
+            rj = rv.json()
+            if not (rj.get("ok") and rj.get("version") == 2 and rj.get("parent_id") == c1["doc"]["id"] and rj["stats"] == c1["stats"]): raise AssertionError("CMA revise: %s" % str(rj)[:300])
+            if call("GET", "/api/documents/%d/file" % c1["doc"]["id"], cookie=cookie).status != 200: raise AssertionError("CMA revise: the old version must be kept")
+            call("POST", "/api/documents/%d/delete" % rj["doc"]["id"], {}, cookie=cookie)
+        for d in (c1, c2): call("POST", "/api/documents/%d/delete" % d["doc"]["id"], {}, cookie=cookie)
+        done.append("sold %d + pending %d in the last 24 h, CMA twice identical (%d comps, %s)" % (sold["count"], pend["count"], c1["comps"], c1["selection"]["reach_label"]))
+    else:
+        nf = run("search_listings", {"status": "sold", "days": 1})
+        if not (nf.get("ok") and "No MLS" in (nf["result"].get("error") or "")): raise AssertionError("feed-less search should explain, got %s" % str(nf)[:200])
+        done.append("feed-less search explains itself")
+    sd = run("save_deal", {"kind": "buy", "property_address": "8 Journey Accuracy Way", "property_city": "Ottawa", "price": 640000, "parties": [{"role": "buyer", "name": "Journey Buyer"}]})
+    deal_id = (sd.get("result") or {}).get("deal_id")
+    doc_id = None; key = "nrgl_" + secrets.token_hex(16); conn_id = None
+    try:
+        if not deal_id: raise AssertionError("save_deal: %s" % str(sd)[:200])
+        pf = run("prefill_form", {"form_type": "aps", "deal_id": deal_id})
+        doc_id = (pf.get("result") or {}).get("document_id")
+        if not doc_id: raise AssertionError("prefill_form: %s" % str(pf)[:200])
+        dm = run("draft_message", {"channel": "email", "to": "journey-client@example.com", "subject": "Your deal sheet", "body": "Hi,\n\nHere it is: https://app.nrgtech.ca/api/documents/%d/file?dl=1\n\nJourney" % doc_id})["result"]
+        if not (dm.get("ok") and len(dm.get("attached") or []) == 1 and not dm.get("dropped_document_ids")): raise AssertionError("B6 link -> attachment: %s" % str(dm)[:200])
+        if LOCAL:
+            q("INSERT INTO ag_connections (tenant_id, user_id, kind, status, account, scopes, meta_json, connected_at, created_at, updated_at) VALUES (?, NULL, 'website', 'connected', 'journey-accuracy', ?, '{}', ?, ?, ?)", [tid, hashlib.sha256(("lead:" + key).encode()).hexdigest(), started, started, started])
+            conn_id = q("SELECT id FROM ag_connections WHERE tenant_id = ? AND kind = 'website' ORDER BY id DESC LIMIT 1", [tid])[0]["id"]
+        else:
+            mk = http("POST", "/api/admin/agent/tenants/%d/website" % tid, AD, raw=b"label=journey-site", ctype="application/x-www-form-urlencoded")
+            km = re.search(r"nrgl_[a-f0-9]{32}", urllib.parse.unquote(mk.headers.get("Location") or mk.headers.get("location") or ""))
+            if mk.status != 303 or not km: raise AssertionError("make lead key: HTTP %d" % mk.status)
+            key = km.group(0)
+        auth = {"Authorization": "Bearer " + key}
+        ls = None
+        for attempt in range(6):
+            ls = call("GET", "/api/leads/documents?email=%s&address=%s" % (urllib.parse.quote(em), urllib.parse.quote("8 Journey Accuracy Way")), cookie="", headers=auth)
+            if ls.status == 200: break
+            time.sleep(5)
+        mine = [d for d in (ls.json().get("documents") or []) if d["id"] == doc_id] if ls.status == 200 else []
+        if not mine or set(mine[0].keys()) != {"id", "title", "kind", "clientEmail", "clientName", "address", "oihInquiryId", "createdAt", "contentType", "bytes"} or mine[0]["contentType"] != "application/pdf" or mine[0]["oihInquiryId"] is not None: raise AssertionError("B5 list: HTTP %d %s" % (ls.status, ls.body[:300]))
+        f = call("GET", "/api/leads/documents/%d/file?download=1" % doc_id, cookie="", headers=auth)
+        if f.status != 200 or not f.body.startswith("%PDF-") or "attachment" not in (f.headers.get("Content-Disposition") or f.headers.get("content-disposition") or ""): raise AssertionError("B5 file: HTTP %d" % f.status)
+        if call("GET", "/api/leads/documents", cookie="", headers=auth).status != 400: raise AssertionError("B5 without email/address should be 400")
+        al = call("GET", "/api/leads/documents?all=1&limit=2", cookie="", headers=auth)
+        if al.status == 200:
+            aj = al.json(); adocs = aj.get("documents") or []
+            if not (aj.get("ok") and "next_before" in aj and 1 <= len(adocs) <= 2 and all("version" in d and "parent_id" in d for d in adocs) and all(adocs[i]["id"] > adocs[i + 1]["id"] for i in range(len(adocs) - 1))): raise AssertionError("B5 all=1: %s" % al.body[:300])
+            if aj.get("next_before"):
+                a2 = call("GET", "/api/leads/documents?all=1&limit=2&before=%d" % aj["next_before"], cookie="", headers=auth).json()
+                if any(d["id"] >= aj["next_before"] for d in (a2.get("documents") or [])): raise AssertionError("B5 all=1 paging overlaps: %s" % str(a2)[:200])
+        if call("GET", "/api/leads/documents?email=x%40example.com", cookie="", headers={"Authorization": "Bearer nrgl_" + "f" * 32}).status != 401: raise AssertionError("B5 unknown key should be 401")
+        other = q("SELECT id FROM ag_documents WHERE tenant_id <> ? ORDER BY id LIMIT 1", [tid])
+        if other and call("GET", "/api/leads/documents/%d/file" % other[0]["id"], cookie="", headers=auth).status != 404: raise AssertionError("B5 another tenant's document must be 404")
+        done.append("B6 link -> attachment, B5 bridge list + file + 400/401/404")
+    finally:
+        if doc_id: call("POST", "/api/documents/%d/delete" % doc_id, {}, cookie=cookie)
+        if deal_id:
+            q("DELETE FROM ag_forms WHERE user_id = ? AND deal_id = ?", [uid, deal_id])
+            q("DELETE FROM ag_deal_parties WHERE deal_id = ?", [deal_id])
+            q("DELETE FROM ag_deals WHERE id = ? AND user_id = ?", [deal_id, uid])
+            q("DELETE FROM ag_tasks WHERE user_id = ? AND source = ?", [uid, "deal:%d" % deal_id])
+        if conn_id: q("DELETE FROM ag_connections WHERE id = ?", [conn_id])
+        q("DELETE FROM ag_events WHERE (user_id = ? AND type IN ('deal_saved', 'deal_updated', 'form_prefilled', 'document')) OR (type = 'docs_bridge' AND detail LIKE ?)", [uid, "% tenant " + str(tid) + " %"])
+        call("POST", "/api/auth/logout", {}, cookie)
+    return "; ".join(done) + "; rows removed"
+step("NRG Agent accuracy: counts, CMA, attachments, documents bridge", agent_accuracy)
+def agent_market_archive():
+    """Narges's list 2026-11-29 (items 1-3, 10, 18). Live: the journey tenant has no MLS feed, so market_summary must explain itself in one
+    line; a journey client is archived (leaves the list, shows under Archived), restored, archived again and deleted with an explicit
+    confirmation (refused without it). --local-agent adds the mock-feed table: Active (whole inventory) > New, conditional never counted.
+    Skips when the archive route isn't live (another chat's build). Every row made here is removed again."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie=""):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(A + path, data=data, method=method, headers={"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie})
+        try:
+            r = OPENER.open(req, timeout=90); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em = "journey-test@nrgtech.ca"; code = "864231"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    # deploy-order guard: a build without the archive route answers the router's "Not found."; this build answers "That client isn't on your account."
+    if "isn't on your account" not in call("POST", "/api/clients/0/archive", {}, cookie=cookie).body: return "skipped: client archive not live"
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    run = lambda name, inp: call("POST", "/api/tools/run", {"name": name, "input": inp}, cookie=cookie).json()
+    done = []
+    if LOCAL:
+        call("POST", "/api/setup/feed", {"key": "mock-key", "secret": "mock-secret"}, cookie=cookie)
+        m = run("market_summary", {})["result"]
+        if not (m.get("active", {}).get("count", 0) > m.get("new", {}).get("count", 0) >= 1 and "not in this MLS" in str(m.get("sold_conditional")) and "Market Watch" in m.get("reply_rule", "")): raise AssertionError("market_summary: %s" % str(m)[:300])
+        done.append("market table: %d active, %d new, %d sold, conditional not counted" % (m["active"]["count"], m["new"]["count"], m["sold"]["count"]))
+    else:
+        nf = run("market_summary", {})
+        if not (nf.get("ok") and "No MLS" in (nf["result"].get("error") or "")): raise AssertionError("feed-less market_summary should explain, got %s" % str(nf)[:200])
+        done.append("feed-less market_summary explains itself")
+    q("DELETE FROM ag_clients WHERE user_id = ? AND email = 'journey-archive@nrgtech.ca'", [uid])
+    cn = call("POST", "/api/clients/new", {"name": "Journey Archive", "email": "journey-archive@nrgtech.ca", "kind": "buyer"}, cookie=cookie).json()
+    cid = (cn.get("client") or {}).get("id")
+    if not cid: raise AssertionError("new client: %s" % str(cn)[:200])
+    try:
+        a = call("POST", "/api/clients/%d/archive" % cid, {}, cookie=cookie).json()
+        lst = call("GET", "/api/clients?scope=mine", cookie=cookie).json(); arc = call("GET", "/api/clients?scope=mine&archived=1", cookie=cookie).json()
+        if not (a.get("ok") and not any(c["id"] == cid for c in lst.get("clients", [])) and any(c["id"] == cid for c in arc.get("clients", [])) and lst.get("counts", {}).get("archived", 0) >= 1): raise AssertionError("archive: %s" % str(a)[:200])
+        u = call("POST", "/api/clients/%d/unarchive" % cid, {}, cookie=cookie).json()
+        if not (u.get("ok") and any(c["id"] == cid for c in call("GET", "/api/clients?scope=mine", cookie=cookie).json().get("clients", []))): raise AssertionError("restore: %s" % str(u)[:200])
+        call("POST", "/api/clients/%d/archive" % cid, {}, cookie=cookie)
+        if call("POST", "/api/clients/%d/delete" % cid, {}, cookie=cookie).status != 400: raise AssertionError("delete without confirm accepted")
+        d = call("POST", "/api/clients/%d/delete" % cid, {"confirm": True}, cookie=cookie).json()
+        if not (d.get("ok") and not q("SELECT id FROM ag_clients WHERE id = ?", [cid])): raise AssertionError("delete: %s" % str(d)[:200])
+        done.append("client archived, listed under Archived, restored, deleted only with confirm")
+    finally:
+        q("DELETE FROM ag_tasks WHERE client_id = ?", [cid]); q("DELETE FROM ag_notes WHERE client_id = ?", [cid]); q("DELETE FROM ag_clients WHERE id = ?", [cid])
+        q("DELETE FROM ag_events WHERE user_id = ? AND type IN ('client_created', 'client_archived', 'client_restored', 'client_deleted')", [uid])
+        call("POST", "/api/auth/logout", {}, cookie)
+    return "; ".join(done) + "; rows removed"
+step("NRG Agent market + archive: table without cards, client archive/restore/delete", agent_market_archive)
+def agent_product_gaps():
+    """2026-11-30 product-gaps bundle (Tech): CASL refusal, ZIP export, Google scopes + label, calendar card, admin MLS flag, privacy copy.
+    Safe live: nothing is sent (the CASL refusal happens before any mail call and the journey account has no mailbox connected),
+    nothing is written to a calendar or to Stripe. Probes first and reports "skipped" when the bundle isn't live (DEPLOY-LOCK rule 5).
+    The one test client (journey-casl@nrgtech.ca) is removed in finally."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", headers=None, raw=False):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=60); b = r.read(); return Resp(r.status, b if raw else b.decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    probe = call("GET", "/api/casl/unsubscribe?t=zz.000000000000000000000000", headers={"Origin": ""})
+    if probe.status != 404 or "This link no longer works" not in probe.body: return "skipped (bundle not live: unsubscribe route answered HTTP %d)" % probe.status
+    em = "journey-test@nrgtech.ca"; code = "357911"; test_email = "journey-casl@nrgtech.ca"; done = []
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    try:
+        q("DELETE FROM ag_clients WHERE user_id = ? AND email = ?", [uid, test_email])
+        q("INSERT INTO ag_clients (user_id, name, email, kind, stage, consent_type, consent_note, created_at, updated_at, source) VALUES (?,?,?,?,?,?,?,?,?,?)", [uid, "Journey CASL", test_email, "lead", "new", "none", "journey test row", started, started, "journey"])
+        ms = call("POST", "/api/mail/send", {"to": test_email, "subject": "Journey CASL check", "body": "Not sent: consent none."}, cookie=cookie)
+        if ms.status != 400 or ms.json().get("code") != "casl_opted_out": raise AssertionError("CEM to a consent-none client should be refused before sending: HTTP %d %s" % (ms.status, ms.body[:160]))
+        done.append("CASL refusal before send")
+        dr = call("POST", "/api/tools/run", {"name": "draft_message", "input": {"channel": "email", "to": test_email, "subject": "x", "body": "y"}}, cookie=cookie).json()
+        if not (dr.get("ok") and (dr.get("result") or {}).get("casl_note")): raise AssertionError("draft to an opted-out client is not flagged: %s" % str(dr)[:200])
+        zp = call("GET", "/api/account/export?format=zip", cookie=cookie, raw=True)
+        ctype = zp.headers.get("Content-Type") or zp.headers.get("content-type") or ""
+        if zp.status != 200 or "application/zip" not in ctype or not zp.body[:2] == b"PK" or b"clients.csv" not in zp.body or b"README.txt" not in zp.body: raise AssertionError("ZIP export: HTTP %d %s" % (zp.status, ctype))
+        done.append("ZIP export %d KB" % (len(zp.body) // 1024))
+        g = call("GET", "/api/connect/google", cookie=cookie)
+        gl = urllib.parse.unquote(g.headers.get("Location") or g.headers.get("location") or "")
+        if g.status != 302 or "calendar.events.owned" not in gl or "gmail.send" not in gl or "auth/calendar.events " in gl + " ": raise AssertionError("Google scopes: %s" % gl[:300])
+        cx = call("GET", "/api/connections", cookie=cookie).json()
+        gc = [c for c in cx.get("connections", []) if c["kind"] == "google"]
+        if not gc or gc[0]["label"] != "Google Calendar and Gmail sending": raise AssertionError("Google label: %s" % gc)
+        done.append("Google scopes + label")
+        ce = call("POST", "/api/tools/run", {"name": "calendar_event", "input": {"title": "Journey showing", "date": "2030-01-02", "start": "10:00"}}, cookie=cookie).json()
+        res = ce.get("result") or {}
+        if not ce.get("ok") or not (res.get("not_added_yet") or "No calendar is connected" in str(res.get("error", ""))): raise AssertionError("calendar_event: %s" % str(ce)[:200])
+        if call("POST", "/api/calendar/events", {"provider": "google", "title": "Journey", "date": "2030-01-02", "start": "10:00"}, cookie=cookie).status != 400: raise AssertionError("calendar add without a connected calendar should be 400")
+        done.append("calendar card, no write")
+        expect_page(http("GET", "/admin/customers", AD), must=["data-mls-open-alerts", "MLS® cover alerts to handle"])
+        pv = http("GET", "/privacy", "")
+        if pv.status != 200 or "gmail.send" not in pv.body or "calendar.events.owned" not in pv.body: raise AssertionError("privacy page copy missing")
+        if scripts_ok(pv.body): raise AssertionError("privacy page script broken")
+        done.append("admin MLS flag + privacy copy")
+    finally:
+        q("DELETE FROM ag_clients WHERE user_id = ? AND email = ?", [uid, test_email])
+        call("POST", "/api/auth/logout", {}, cookie)
+    return "; ".join(done) + "; test client removed"
+step("NRG Agent product gaps: CASL, export, Google, calendar, MLS flag, privacy", agent_product_gaps)
+def agent_clients_list():
+    """Part 8 (2026-11-30): Clients vs newsletter subscribers. One subscriber row journey-sub@nrgtech.ca (inserted, like a Mailchimp import) on the
+    journey account: hidden from the default list, present in ?view=subscribers and in a search (marked), a linked to-do makes it a client,
+    paging fields present. Probes first ("view" in the reply) and skips while the change isn't live. Rows are removed in finally."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie=""):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(A + path, data=data, method=method, headers={"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie})
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em = "journey-test@nrgtech.ca"; code = "468024"; sub_email = "journey-sub@nrgtech.ca"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    try:
+        probe = call("GET", "/api/clients", cookie=cookie).json()
+        if "view" not in probe: return "skipped (clients list change not live yet)"
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source = 'journey-sub'", [uid])
+        q("DELETE FROM ag_clients WHERE user_id = ? AND email = ?", [uid, sub_email])
+        q("INSERT INTO ag_clients (user_id, name, email, kind, stage, tags, consent_type, consent_note, source, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [uid, "Journey Sub", sub_email, "subscriber", "nurture", "Newsletter", "express", "journey test row", "mailchimp", started, datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")])
+        sid = q("SELECT id FROM ag_clients WHERE user_id = ? AND email = ?", [uid, sub_email])[0]["id"]
+        d = call("GET", "/api/clients", cookie=cookie).json()
+        if any(c["id"] == sid for c in d["clients"]) or (d.get("counts") or {}).get("subscribers", 0) < 1 or "more" not in d: raise AssertionError("default view: %s" % str(d.get("counts"))[:160])
+        sv = call("GET", "/api/clients?view=subscribers", cookie=cookie).json()
+        if not any(c["id"] == sid and c.get("subscriber") is True for c in sv["clients"]): raise AssertionError("subscribers view missing the row")
+        sq = call("GET", "/api/clients?q=" + urllib.parse.quote("Journey Sub"), cookie=cookie).json()
+        hits = [c for c in sq["clients"] if c["id"] == sid]
+        if not hits or hits[0].get("subscriber") is not True: raise AssertionError("search: %s" % str(sq["clients"])[:200])
+        if call("GET", "/api/clients?q=journey-sub%40nrg", cookie=cookie).json()["clients"][0]["id"] != sid: raise AssertionError("email search")
+        q("INSERT INTO ag_tasks (user_id, title, client_id, status, source, created_at) VALUES (?,?,?,?,?,?)", [uid, "Journey sub to-do", sid, "open", "journey-sub", started])
+        d2 = call("GET", "/api/clients", cookie=cookie).json()
+        if not any(c["id"] == sid and not c.get("subscriber") for c in d2["clients"]): raise AssertionError("a linked to-do should make it a client")
+        dup = call("GET", "/api/clients/%d/duplicates" % sid, cookie=cookie)
+        if dup.status != 200 or not dup.json().get("ok"): raise AssertionError("duplicates route: HTTP %d" % dup.status)
+        if call("POST", "/api/clients/%d/merge" % sid, {"other_id": sid}, cookie=cookie).status != 400: raise AssertionError("merge without confirm should be 400")
+        return "default hides subscribers, subscribers view + search mark them, to-do makes a client, duplicates/merge routes answer; rows removed"
+    finally:
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source = 'journey-sub'", [uid])
+        q("DELETE FROM ag_clients WHERE user_id = ? AND email = ?", [uid, sub_email])
+        call("POST", "/api/auth/logout", {}, cookie)
+step("NRG Agent clients list: subscribers folder, search, paging, duplicates", agent_clients_list)
+def agent_whatsapp():
+    """Part 7 WhatsApp (bundle after the 2026-11-30 product gaps r3). Live-safe: unsigned webhook posts must be refused (403) and nothing is sent;
+    the journey account's tenant has no WhatsApp sender, so the API and the draft card say so. Probes first and skips while not live."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", form=None):
+        data = json.dumps(body).encode() if body is not None else (form.encode() if form is not None else None)
+        hdrs = {"User-Agent": UA, "content-type": "application/x-www-form-urlencoded" if form is not None else "application/json", "Cookie": cookie}
+        if form is None: hdrs["Origin"] = A
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    fake = "MessageSid=SMjourney&AccountSid=ACjourney&From=whatsapp%3A%2B16135550100&To=whatsapp%3A%2B13434594450&Body=journey"
+    p1 = call("POST", "/api/whatsapp/twilio", form=fake)
+    if p1.status == 401: return "skipped (WhatsApp routes not live yet)"
+    if p1.status not in (403, 503): raise AssertionError("unsigned WhatsApp webhook should be refused: HTTP %d" % p1.status)
+    if call("POST", "/api/whatsapp/status", form=fake + "&MessageStatus=delivered").status not in (403, 503): raise AssertionError("unsigned status callback should be refused")
+    if call("POST", "/api/sms/twilio", form=fake).status not in (403, 503): raise AssertionError("unsigned post to the SMS webhook should be refused")
+    em = "journey-test@nrgtech.ca"; code = "579135"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d" % v.status)
+    cookie = "ag_session=" + ck.group(1)
+    try:
+        wa = call("GET", "/api/whatsapp", cookie=cookie).json()
+        if not wa.get("ok") or "connected" not in wa: raise AssertionError("GET /api/whatsapp: %s" % str(wa)[:160])
+        if wa.get("connected"): return "journey tenant has a WhatsApp sender; send checks skipped (no real sends from the journey)"
+        sd = call("POST", "/api/whatsapp/send", {"to": "+16135550100", "body": "journey"}, cookie=cookie)
+        if sd.status != 400 or sd.json().get("code") != "wa_not_connected": raise AssertionError("send without a sender should be refused: HTTP %d %s" % (sd.status, sd.body[:120]))
+        dr = call("POST", "/api/tools/run", {"name": "draft_message", "input": {"channel": "whatsapp", "to": "+16135550100", "body": "hi"}}, cookie=cookie).json()
+        if not dr.get("ok") or (dr.get("result") or {}).get("can_send") is not False or "isn't set up" not in (dr.get("result") or {}).get("reply_rule", ""): raise AssertionError("whatsapp draft card: %s" % str(dr)[:200])
+        expect_page(http("GET", "/admin/customers", AD), must=["NRG Agent WhatsApp senders"])
+        return "webhooks refuse unsigned posts, API + draft card without a sender, Admin WhatsApp card; nothing sent"
+    finally:
+        call("POST", "/api/auth/logout", {}, cookie)
+step("NRG Agent WhatsApp: webhooks signed-only, no sender = no send, Admin card", agent_whatsapp)
+def no_exceptions():
+    rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])
+    if rows: raise AssertionError("%d request_exception logged: %s" % (len(rows), rows[0]["meta"][:200]))
+    return "none"
+step("no server exceptions logged during the run", no_exceptions)
+
+if "--keep" not in sys.argv and not LOCAL: reset()
+fails = [r for r in results if not r[0]]
+print("JOURNEY TEST: %s (%d/%d passed)" % ("PASS" if not fails else "FAIL", len(results) - len(fails), len(results)))
+sys.exit(1 if fails else 0)

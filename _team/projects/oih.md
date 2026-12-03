@@ -15,7 +15,7 @@
 - Local preview: `admin-mobile-preview` (:8765) serves `_checks/preview/`.
 
 ## Programs and collateral
-- **Ideal Buyer Program** (LIVE 2026-11-10/11): $2,000 Welcome Home Gift in gift cards; $500k minimum; BRA by 31 Mar 2027; docs v3.1 (`OIH/Marketing/Ideal-Buyer-Program/`: proposal, 360 plan, terms, BRA Schedule B, lender note, Buyer Guide builder, Google Ads copy `ad_copy.py` + validator). Vendor quote pack unsent; `/360plan` not updated.
+- **Ideal Buyer Program** (LIVE 2026-11-10/11): $2,000 Welcome Home Gift in gift cards; $500k minimum; BRA by 31 Mar 2027; docs v3.1 (`OIH/Marketing/Ideal-Buyer-Program/`: proposal, 360 plan, terms, BRA Schedule B, lender note, Buyer Guide builder, Google Ads copy `ad_copy.py` + validator + `completion` mode → `Google-Ads/COMPLETION-GUIDE.md`; campaign 24463414043 fully built in the account but PAUSED pending 7 fixes + conversion actions, 2026-12-01). IBP launch email (Mailchimp HTML, drafts) in `Ideal-Buyer-Program/Email-Campaign/` with SEND-GUIDE + consent table (2026-12-01). Vendor quote pack unsent; `/360plan` not updated; `/buyers/terms` still carries broker bracket placeholders.
 - **Print kit 2027** `OIH/Print-Marketing/` (card, tri-fold, postcard, thank-you, calendar, magnet, imprints, gift tag, door hanger; `_source/build.py`, `check_print.py`). Photos `OIH/Photos/2026-10-brand-shoot`, videos `OIH/Videos/2026-10-brand-shoot`, logo/favicons/social icons folders. NAIGES docs `OIH/NAIGES/`.
 - Ottawa Guide (10-page PDF + page + form), 7 hub checklist PDFs (7/16 done; `checklist_pdf_lib.py`), CMA PDF per Home Evaluation.
 
@@ -41,3 +41,8 @@ feedback_oih_working_rules (standing rules), project_oih_open_items, project_adm
 - Voice: ElevenLabs is the only voice in Video Studio (HeyGen gets our audio via `audio_url`; HeyGen's own clones unused, Persian unconfirmed). Recommendation keep ElevenLabs; add a HeyGen-voice fallback. `_team/reports/2026-11-24-elevenlabs-vs-heygen.md`.
 
 - 2026-11-25 chat 6 close-out: add-ons 1 and 2 LIVE (d145b45b): Person.award "Sales Achievement Award, Royal LePage (2022)", openingHoursSpecification Mo–Fr 09:00–19:00, "Monday to Friday, 9 am–7 pm" everywhere, PerPalate/Crema House on /narges, no renovation ROI chart or unsourced resale percentages, Video Studio persona without the team Red Diamond award. Patch order: remove add-on 2, then add-on 1, before re-running chat 4's vis/hygiene scripts. /fa page + Persian FAQ still waiting on Narges. Re-measure 2026-12-09. Report `_team/reports/2026-11-25-chat6-closeout.md`.
+
+- 2026-11-30: Admin redesign complete and live (da0f528e). Open: rate-limit /api/chat.
+- 2026-12-02: Today-page follow-ups live a56d4c59 (Roozbeh deployed): Inbox pins "Needs you" inquiries + chip, Today deep-links to the single inquiry, blog row = 30-day count, FUB "Active buyer" tag counts as an active-buyer signal (own script `_checks/patch_admin_buyers_fub_tag.py`). Content to sign off 4 new strings + "Marketing this week" title vs 30-day row. Contact-tags patch (other session) rebases on a56d4c59.
+- 2026-12-02: Admin round 2 phase L Transactions & Conditions LIVE f95f91f9 (Roozbeh deployed; Rome verified). Next N Goals & GCI, then M Listings & Showings. Narges should reload the admin once.
+- 2026-12-02: Admin round 2 phase N Goals & GCI LIVE 9dfc4e09 (QA fast fix included). Next: phase M Listings & Showings. Open: plaintext API tokens in memory files need cleanup + rotation (Roozbeh's go-ahead).

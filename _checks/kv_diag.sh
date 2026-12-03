@@ -5,7 +5,7 @@
 #   3. Cron CPU + exceededResources, last 24 h (every cron run, exact, from workersInvocationsScheduled)
 #   4. Workers plan / CPU limit as far as the saved token can read it, plus the cron schedule
 # Optional: KV_DIAG_END=2026-11-23T05:00:00Z zsh _checks/kv_diag.sh  -> sections 1-3 for the 24 h before that time.
-# Same token lookup as deploy.sh / d1_select.sh. The token is read inside Python and never printed.
+# Token: OIH_CF_API_TOKEN in ~/.config/nrgtech/credentials.env. The token is read inside Python and never printed.
 # Nothing here writes anything: GraphQL queries and GET requests only.
 # History: 2026-11-03 first version. 2026-11-24 rewrite: Cloudflare renamed the GraphQL dataset
 # workersInvocationsAdaptiveGroups -> workersInvocationsAdaptive (dimension eventType = fetch/cron),
@@ -18,14 +18,14 @@ import json, re, os, sys, datetime as dt, urllib.request, urllib.error
 ACC = "bba261f11dc077c63d4f202002ae133a"
 KV = "bdd4f000d31e434d9c31dd839ef6c441"
 SCRIPT = "oih-ai-search"
-MEM = os.path.expanduser("~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/project_admin_crm_panel.md")
+CRED = os.path.expanduser("~/.config/nrgtech/credentials.env")  # OIH_CF_API_TOKEN lives only here (2026-12-03)
 try:
-    m = re.search(r"cfut_[A-Za-z0-9_-]{30,}", open(MEM).read())
+    m = re.search(r"^OIH_CF_API_TOKEN=[\"']?([^\"'\s]+)", open(CRED).read(), re.M)
 except OSError:
     m = None
 if not m:
     print("No Cloudflare token found in the usual place; nothing checked."); sys.exit(1)
-TOK = m.group(0)
+TOK = m.group(1)
 API = "https://api.cloudflare.com/client/v4"
 
 def call(path, body=None):

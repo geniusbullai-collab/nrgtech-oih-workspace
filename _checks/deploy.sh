@@ -6,7 +6,7 @@ ROOT="/Users/roozbeh/NRGTech Website-Code-Claude"; C="$ROOT/_checks"
 ACC=bba261f11dc077c63d4f202002ae133a
 node "$C/smoke.cjs" "$ROOT/worker.js" || { echo "SMOKE FAILED — not deploying"; exit 1; }
 [ -f "$C/SMOKE_OK" ] || { echo "no SMOKE_OK — not deploying"; exit 1; }
-TOK=$(grep -hoE "cfut_[A-Za-z0-9_-]{30,}" ~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/project_admin_crm_panel.md | head -1)
+TOK=$(sed -n 's/^OIH_CF_API_TOKEN=//p' ~/.config/nrgtech/credentials.env | tr -d "\"'" | head -1)
 OUT=$(mktemp)
 code=$(curl -s -o "$OUT" -w "%{http_code}" -X PUT "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/oih-ai-search" -H "Authorization: Bearer $TOK" -F "metadata=@$C/deploy_metadata.json;type=application/json" -F "worker.js=@$ROOT/worker.js;type=application/javascript+module")
 echo "deploy HTTP $code success=$(python3 -c "import json;print(json.load(open('$OUT')).get('success'))")"

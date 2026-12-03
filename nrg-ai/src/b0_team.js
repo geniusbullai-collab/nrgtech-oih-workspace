@@ -26,12 +26,45 @@ async function agTeamEnsureColumns(env) {
   for (const col of [["outlook_id", "TEXT"], ["outlook_folder", "TEXT"], ["archived_from", "TEXT"], ["archived_at", "TEXT"]])
     if (mc.indexOf(col[0]) < 0) await add("ag_mail", col[0], col[1]);
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS ag_clients_push ON ag_clients (fub_push, mc_push)").run();
+  /* Part B (2026-11-30): a merged-away client's email / phone / fub_id, so importers find the survivor instead of re-creating the loser */
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ag_client_aliases (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (client_id, kind, value))").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS ag_client_aliases_value ON ag_client_aliases (kind, value)").run();
+}
+
+/* ---------- Clients vs newsletter subscribers (spec 2026-11-29, Parts A + B approved 2026-11-30) ----------
+   Subscriber-only = kind 'subscriber' with no FUB link, never contacted, and no deal, party, note, to-do, text or seller listing.
+   Everything else is a client. The one predicate every list, count, search, assistant window and Today list uses. */
+function agSubOnlySql(alias) {
+  const p = (alias || "c") + ".";
+  const none = function(t) { return " AND NOT EXISTS (SELECT 1 FROM " + t + " x WHERE x.client_id = " + p + "id)"; };
+  return "(" + p + "kind = 'subscriber' AND " + p + "fub_id IS NULL AND " + p + "last_contact_at IS NULL" + none("ag_deals") + none("ag_deal_parties") + none("ag_notes") + none("ag_tasks") + none("ag_sms") + none("ag_seller_listings")
+    + none("ag_listing_alerts") + none("ag_documents") + none("ag_cal_events") + " AND NOT EXISTS (SELECT 1 FROM ag_approvals x WHERE x.client_id = " + p + "id AND x.status = 'sent')" + ")"; /* QA part 8 #4: alerts, documents, events and sent messages are activity too */
+}
+let agSubTablesReady = false;
+async function agSubEnsure(env) { /* the predicate reads tables two other modules create; make sure they exist on a fresh database */
+  if (agSubTablesReady) return;
+  if (typeof agShowEnsureTables === "function") { try { await agShowEnsureTables(env); } catch (e) { /* listings table optional */ } }
+  if (typeof agCalEnsure === "function") { try { await agCalEnsure(env); } catch (e) { /* events table optional */ } }
+  try { await env.DB.prepare("SELECT 1 FROM ag_seller_listings LIMIT 1").first(); } catch (e) { await env.DB.prepare("CREATE TABLE IF NOT EXISTS ag_seller_listings (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, user_id INTEGER NOT NULL, client_id INTEGER, address TEXT NOT NULL DEFAULT '', address_key TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')").run(); }
+  agSubTablesReady = true;
+}
+/* A phone number belongs to one person only when it is on one row in the tenant (brokerage switchboards are on dozens). */
+async function agPhoneUnique(env, tenantId, userId, digits) {
+  const n = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE " + agTeamScope() + " AND phone IS NOT NULL AND " + AG_PHONE10_SQL + " = ?").bind(userId, tenantId, digits).first();
+  return !!(n && n.c === 1);
+}
+/* The client an alias (merged-away email / phone / fub_id) now points at, within the tenant. */
+async function agAliasClient(env, tenantId, userId, kind, value) {
+  if (!value) return null;
+  try { return await env.DB.prepare("SELECT c.* FROM ag_client_aliases a JOIN ag_clients c ON c.id = a.client_id WHERE a.kind = ? AND a.value = ? AND " + agTeamScope("c") + " ORDER BY c.id LIMIT 1").bind(kind, String(value).toLowerCase(), userId, tenantId).first(); } catch (e) { return null; }
 }
 
 /* ---------- matching across the tenant ---------- */
 async function agTeamMatchClient(env, tenantId, userId, email, phone) {
   let row = email ? await env.DB.prepare("SELECT * FROM ag_clients WHERE " + agTeamScope() + " AND lower(email) = ? ORDER BY id LIMIT 1").bind(userId, tenantId, String(email).toLowerCase()).first() : null;
-  if (!row && phone && agDigits(phone).length === 10) row = await env.DB.prepare("SELECT * FROM ag_clients WHERE " + agTeamScope() + " AND phone IS NOT NULL AND " + AG_PHONE10_SQL + " = ? ORDER BY id LIMIT 1").bind(userId, tenantId, agDigits(phone)).first();
+  if (!row && email) row = await agAliasClient(env, tenantId, userId, "email", email); /* Part B: a merged-away address finds the survivor */
+  if (!row && phone && agDigits(phone).length === 10 && await agPhoneUnique(env, tenantId, userId, agDigits(phone))) /* Part A: never attach to a shared office line */
+    row = await env.DB.prepare("SELECT * FROM ag_clients WHERE " + agTeamScope() + " AND phone IS NOT NULL AND " + AG_PHONE10_SQL + " = ? ORDER BY id LIMIT 1").bind(userId, tenantId, agDigits(phone)).first();
   return row || null;
 }
 async function agTeamMembers(env, tenantId) {
@@ -85,20 +118,31 @@ async function agClientsScoped(env, user, url) {
   const q = agClip(url.searchParams.get("q"), 80), scope = url.searchParams.get("scope") === "team" ? "team" : "mine";
   const tenant = await agTenantFor(env, user);
   const owner = agIsOwner(tenant, user);
+  await agSubEnsure(env);
   const size = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
   const teamSize = (size && size.c) || 1;
   if (scope === "team" && !owner) return agJson({ ok: false, error: "Only the account owner sees the whole team's clients." }, 403);
   const arch = url.searchParams.get("archived") === "1"; /* archived clients are listed only on request (2026-11-29) */
-  const like = (arch ? " AND c.archived_at IS NOT NULL" : " AND c.archived_at IS NULL") + (q ? " AND (c.name LIKE ? OR c.areas LIKE ? OR c.kind LIKE ?)" : ""), likeArgs = q ? ["%" + q + "%", "%" + q + "%", "%" + q + "%"] : [];
+  const view = !arch && url.searchParams.get("view") === "subscribers" ? "subscribers" : "clients"; /* spec 2026-11-29 §3: subscribers have their own view */
+  const offset = Math.max(0, Math.min(100000, parseInt(url.searchParams.get("offset") || "0", 10) || 0)), PAGE = 200;
+  const SUB = agSubOnlySql("c"), digits = q.replace(/\D/g, "");
+  const qSql = q ? " AND (c.name LIKE ? OR c.email LIKE ? OR c.tags LIKE ? OR c.areas LIKE ? OR c.kind LIKE ?" + (digits.length >= 4 ? " OR replace(replace(replace(replace(replace(c.phone, '-', ''), ' ', ''), '(', ''), ')', ''), '.', '') LIKE ?" : "") + ")" : "";
+  const qArgs = q ? ["%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%"].concat(digits.length >= 4 ? ["%" + digits + "%"] : []) : [];
+  const viewSql = arch ? "" : view === "subscribers" ? " AND " + SUB : (q ? "" : " AND NOT " + SUB); /* default view: clients only; a search finds both, clients first */
+  const where = (arch ? " AND c.archived_at IS NOT NULL" : " AND c.archived_at IS NULL") + viewSql + qSql;
+  const order = " ORDER BY " + (arch ? "c.archived_at DESC" : (q && view === "clients" ? "subscriber ASC, " : "") + "c.updated_at DESC") + ", c.id DESC LIMIT " + (PAGE + 1) + " OFFSET " + offset;
   let st;
-  if (scope === "team") { st = env.DB.prepare("SELECT c.*, u.name AS holder_name, u.email AS holder_email FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ?" + like + " ORDER BY " + (arch ? "c.archived_at" : "c.updated_at") + " DESC LIMIT 200"); st = st.bind.apply(st, [tenant.id, user.id].concat(likeArgs)); }
-  else { st = env.DB.prepare("SELECT c.* FROM ag_clients c WHERE c.user_id = ?" + like + " ORDER BY " + (arch ? "c.archived_at" : "c.updated_at") + " DESC LIMIT 200"); st = st.bind.apply(st, [user.id].concat(likeArgs)); }
-  const rows = (((await st.all()).results) || []).map(function(r) { if (scope === "team") { r.holder = { id: r.user_id, name: r.holder_name || r.holder_email, first: agTeamFirst({ name: r.holder_name, email: r.holder_email }) }; delete r.holder_name; delete r.holder_email; } return r; });
-  const counts = { mine: ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND archived_at IS NULL").bind(user.id).first()) || {}).c || 0 };
-  if (owner && teamSize > 1) counts.team = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NULL").bind(tenant.id, user.id).first()) || {}).c || 0;
+  if (scope === "team") { st = env.DB.prepare("SELECT c.*, " + SUB + " AS subscriber, u.name AS holder_name, u.email AS holder_email FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ?" + where + order); st = st.bind.apply(st, [tenant.id, user.id].concat(qArgs)); }
+  else { st = env.DB.prepare("SELECT c.*, " + SUB + " AS subscriber FROM ag_clients c WHERE c.user_id = ?" + where + order); st = st.bind.apply(st, [user.id].concat(qArgs)); }
+  let rows = ((await st.all()).results) || [];
+  const more = rows.length > PAGE; if (more) rows = rows.slice(0, PAGE);
+  rows = rows.map(function(r) { r.subscriber = !!r.subscriber; if (scope === "team") { r.holder = { id: r.user_id, name: r.holder_name || r.holder_email, first: agTeamFirst({ name: r.holder_name, email: r.holder_email }) }; delete r.holder_name; delete r.holder_email; } return r; });
+  const counts = { mine: ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND NOT " + SUB).bind(user.id).first()) || {}).c || 0 };
+  counts.subscribers = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND " + SUB).bind(user.id).first()) || {}).c || 0;
+  if (owner && teamSize > 1) counts.team = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NULL AND NOT " + SUB).bind(tenant.id, user.id).first()) || {}).c || 0;
   counts.archived = scope === "team" ? ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NOT NULL").bind(tenant.id, user.id).first()) || {}).c || 0
     : ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND archived_at IS NOT NULL").bind(user.id).first()) || {}).c || 0;
-  return agJson({ ok: true, scope: scope, archived: arch, clients: rows, counts: counts, team_size: teamSize, owner: owner });
+  return agJson({ ok: true, scope: scope, archived: arch, view: view, offset: offset, more: more, clients: rows, counts: counts, team_size: teamSize, owner: owner });
 }
 
 /* The owner opening a teammate's client: the client row and its holder, or null. */
@@ -131,10 +175,11 @@ async function agTeamFindExtra(env, user, q, out) {
   try {
     const tenant = await agTenantFor(env, user);
     if (!agIsOwner(tenant, user)) return out;
-    const st = q ? env.DB.prepare("SELECT c.*, u.name AS holder_name, u.email AS holder_email FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NULL AND (c.name LIKE ? OR c.areas LIKE ? OR c.kind LIKE ? OR c.stage LIKE ? OR c.details LIKE ?) ORDER BY c.updated_at DESC LIMIT 10").bind(tenant.id, user.id, "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%") : null;
+    await agSubEnsure(env);
+    const st = q ? env.DB.prepare("SELECT c.*, " + agSubOnlySql("c") + " AS subscriber, u.name AS holder_name, u.email AS holder_email FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NULL AND (c.name LIKE ? OR c.areas LIKE ? OR c.kind LIKE ? OR c.stage LIKE ? OR c.details LIKE ?) ORDER BY subscriber ASC, c.updated_at DESC LIMIT 10").bind(tenant.id, user.id, "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%") : null;
     const rows = st ? (((await st.all()).results) || []) : [];
     if (!rows.length) return out;
-    out.team_clients = rows.map(function(c) { return { id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, holder: c.holder_name || c.holder_email, read_only: true }; });
+    out.team_clients = rows.map(function(c) { return { id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, holder: c.holder_name || c.holder_email, read_only: true, subscriber: !!c.subscriber || undefined }; });
     out.team_note = "team_clients belong to teammates (holder). You can read them and answer questions about them; you cannot change them, add notes or draft to them. To act on one, the owner hands it back under Clients → Team → Change.";
   } catch (e) { /* the agent's own results stand */ }
   return out;
@@ -315,7 +360,7 @@ async function agClientArchive(env, user, id, on) {
 }
 /* Why a client can't be deleted, or null. */
 async function agClientDeleteBlock(env, c) {
-  if (c.source === "fub" || c.fub_id) return c.name + " comes from Follow Up Boss, so the next sync would bring them back. Archive them instead; Follow Up Boss stays as it is.";
+  if (c.source === "fub" || c.fub_id) return c.name + " is linked to Follow Up Boss, so the next sync would bring them back. Archive them instead; Follow Up Boss stays as it is.";
   if (c.source === "mailchimp") return c.name + " comes from Mailchimp, so the next sync would bring them back. Archive them instead.";
   const deals = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_deals WHERE client_id = ?").bind(c.id).first().catch(function() { return null; });
   const parties = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_deal_parties WHERE client_id = ?").bind(c.id).first().catch(function() { return null; });
@@ -338,6 +383,8 @@ async function agClientDelete(env, user, id, confirm) {
   await run("UPDATE ag_sms SET client_id = NULL WHERE client_id = ?");
   await run("UPDATE ag_approvals SET client_id = NULL WHERE client_id = ?");
   await run("UPDATE ag_clients SET co_client_id = NULL WHERE co_client_id = ?");
+  await run("DELETE FROM ag_client_aliases WHERE client_id = ?"); /* QA part 8 #2: aliases and the merge snapshot go with the client */
+  await env.DB.prepare("DELETE FROM ag_events WHERE type = 'client_merged' AND (json_extract(detail, '$.kept') = ? OR json_extract(detail, '$.merged') = ?)").bind(c.id, c.id).run().catch(function() { return null; });
   await env.DB.prepare("DELETE FROM ag_clients WHERE id = ?").bind(c.id).run();
   await agLog(env, user.id, "client_deleted", JSON.stringify({ client_id: c.id, source: c.source || "app" })); /* no name: the person asked to be forgotten */
   return { status: 200, body: { ok: true, deleted: true, client_id: c.id, text: c.name + " was deleted. Their to-dos and documents stay, without the link to them." } };
@@ -351,20 +398,35 @@ async function agClientArchiveApi(request, env, user, path) {
   const r = m[2] === "delete" ? await agClientDelete(env, user, id, b.confirm === true) : await agClientArchive(env, user, id, m[2] === "archive");
   return agJson(r.body, r.status);
 }
-/* The chat tool archive_client {name, action}. Matches one client (exact name or email first); several matches = ask which. */
+/* Chat requests to delete / remove / archive a client get an app note on that turn only (not stored), so the model calls archive_client
+   instead of copying an old "I can't delete" reply from the history (Narges 2026-12-01, "Delete G smith in my contact"). Returns "" when the
+   message is about something else (a to-do, note, document, email, event, alert, deal or a field of the client). */
+function agClientDeleteNote(message) {
+  const t = String(message || "").toLowerCase().replace(/\u2019/g, "'");
+  if (!/\b(delete|deleting|erase|wipe|remove|removing|get rid of|archive|unarchive|restore)\b/.test(t)) return "";
+  if (/\b(to-?dos?|tasks?|reminders?|notes?|documents?|docs?|files?|pdfs?|cmas?|e-?mails?|mails?|drafts?|messages?|texts?|sms|whatsapp|events?|appointments?|meetings?|showings?|alerts?|memory|signature|logo|deals?|listings?|photos?|attachments?|inbox|calendar|phone|numbers?|address|areas?|budget|tags?|stage|details|birthday|occasions?|subscribers?|newsletter|mailchimp|account)\b/.test(t)) return "";
+  const action = /\b(unarchive|restore|bring back)\b/.test(t) ? "restore" : /\b(delete|deleting|erase|wipe|get rid of)\b|permanent/.test(t) ? "delete" : "archive";
+  return "(App note: if this asks to " + (action === "restore" ? "restore" : action === "delete" ? "delete" : "remove or archive") + " a client or contact (their NRG Agent clients, not the phone's contacts), call archive_client now with action " + action + " and the name as written; never reply that you can't delete or remove clients, whatever an earlier reply said.)";
+}
+/* The chat tool archive_client {name, action}. Matches one client (exact name or email first, then part of the name, then every word of it); several matches = ask which. */
 async function agClientArchiveTool(env, user, input, cards) {
-  const n = agClip(String(input.name || "").trim(), 120), action = ["restore", "delete"].indexOf(input.action) >= 0 ? input.action : "archive";
+  const n = agClip(String(input.name || "").trim().replace(/^(my |the )?(client|contact|lead)s? /i, "").replace(/\s+(from|in|on|off)\s+(my |the )?(client|contact|lead)s?(\s+list)?$/i, "").replace(/'s$/i, "").trim(), 120), action = ["restore", "delete"].indexOf(input.action) >= 0 ? input.action : "archive";
   if (!n) return { error: "Say which client." };
   const tenant = await agTenantFor(env, user), scope = agIsOwner(tenant, user) ? agTeamScope() : "(user_id = ? AND ? > 0)";
   let rows = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE " + scope + " AND (lower(name) = lower(?) OR lower(email) = lower(?)) ORDER BY (archived_at IS NOT NULL), updated_at DESC LIMIT 5").bind(user.id, tenant.id || 1, n, n).all()).results) || [];
   if (!rows.length) rows = ((await env.DB.prepare("SELECT * FROM ag_clients WHERE " + scope + " AND lower(name) LIKE lower(?) ORDER BY (archived_at IS NOT NULL), updated_at DESC LIMIT 5").bind(user.id, tenant.id || 1, "%" + n + "%").all()).results) || [];
+  const words = n.toLowerCase().split(/[\s.,]+/).filter(Boolean).slice(0, 4);
+  if (!rows.length && words.length > 1) { /* "G. Smith", "smith g": every word starts a word of the name */
+    const ws = env.DB.prepare("SELECT * FROM ag_clients WHERE " + scope + words.map(function() { return " AND (' ' || lower(name)) LIKE ?"; }).join("") + " ORDER BY (archived_at IS NOT NULL), updated_at DESC LIMIT 5");
+    rows = ((await ws.bind.apply(ws, [user.id, tenant.id || 1].concat(words.map(function(w) { return "% " + w + "%"; }))).all()).results) || [];
+  }
   if (action === "restore") rows = rows.filter(function(c) { return c.archived_at; }).concat(rows.filter(function(c) { return !c.archived_at; }));
-  if (!rows.length) return { error: "No client called " + n + ". Use find_clients to check the name." };
+  if (!rows.length) return { error: "No client called " + n + ".", reply_rule: "Say in one sentence that no client called " + n + " is on their list, and offer to look the name up (find_clients). Never say you can't delete clients." };
   if (rows.length > 1 && String(rows[0].name).toLowerCase() !== n.toLowerCase()) return { error: "More than one client matches. Ask which one, naming them.", matches: rows.map(function(c) { return { name: c.name, email: c.email, kind: c.kind, archived: !!c.archived_at }; }) };
   const c = rows[0];
   if (action === "delete") {
     const block = await agClientDeleteBlock(env, c);
-    if (block) return { error: block, can_archive: !c.archived_at, reply_rule: "Say why in one sentence and offer to archive instead (archive keeps everything and can be undone). Do not archive unless the agent says yes." };
+    if (block) return { error: block, can_archive: !c.archived_at, reply_rule: "In one or two short sentences give this reason as a fact about the record (e.g. 'G Smith is linked to Follow Up Boss, so deleting here wouldn't stick: the next sync brings them back'), then ask whether to archive instead (keeps everything, can be undone). Never word it as 'I can't delete'. Do not archive unless the agent says yes." };
     cards.push({ type: "client_delete", title: "Delete " + c.name + "?", client: { id: c.id, name: c.name } });
     return { ok: true, waiting_for_tap: true, reply_rule: "Nothing is deleted yet: the card asks the agent to confirm with a tap. Say that in one short sentence, and that archiving instead would keep their history." };
   }
@@ -459,4 +521,97 @@ async function agAdminSetSegment(request, env, tenantId, session) {
   await agLog(env, tenant.owner_user_id || null, "tenant_segment", JSON.stringify({ tenant_id: tenant.id, from: tenant.segment, to: seg, by: by }));
   const s = OFFER_2027.segments[seg];
   return back(true, tenant.name + " is now " + seg + (s ? " (" + s.seatsIncluded + " seats included, up to " + s.maxAgents + ")" : "") + ".");
+}
+
+/* ---------- Part A: Make a client · Part B: duplicates and merge (spec 2026-11-29 §4; approved 2026-11-30) ----------
+   POST /api/clients/<id>/kind {kind}            a subscriber (or anyone) becomes a client of that kind, stage new
+   GET  /api/clients/<id>/duplicates             same full name (2+ words), different email; same phone too = "likely"; phone alone never
+   POST /api/clients/<id>/merge {other_id, confirm: true}   explicit tap only; one D1 batch; Mailchimp and FUB are never changed */
+const AG_CLIENT_KINDS = ["lead", "buyer", "seller", "buyer and seller", "landlord", "tenant", "investor", "past client", "sphere"];
+function agNameKey(n) { const k = String(n || "").toLowerCase().replace(/[^a-zÀ-ɏ' -]/g, " ").replace(/\s+/g, " ").trim(); return k.split(" ").length >= 2 ? k : ""; }
+async function agDupCandidates(env, user, c) {
+  const tenant = await agTenantFor(env, user), owner = agIsOwner(tenant, user), key = agNameKey(c.name);
+  if (!key) return [];
+  await agSubEnsure(env);
+  const scope = owner ? agTeamScope("c") : "(c.user_id = ? AND ? > 0)";
+  const rows = ((await env.DB.prepare("SELECT c.*, " + agSubOnlySql("c") + " AS subscriber FROM ag_clients c WHERE " + scope + " AND c.id <> ? AND c.archived_at IS NULL AND lower(trim(c.name)) = ? LIMIT 10").bind(user.id, tenant.id || 1, c.id, key).all()).results) || [];
+  const self = await env.DB.prepare("SELECT " + agSubOnlySql("c") + " AS subscriber FROM ag_clients c WHERE c.id = ?").bind(c.id).first();
+  const myDigits = agDigits(c.phone || "").slice(-10);
+  return rows.filter(function(r) { return !(c.email && r.email && String(c.email).toLowerCase() === String(r.email).toLowerCase()); }).map(function(r) {
+    const samePhone = myDigits.length === 10 && agDigits(r.phone || "").slice(-10) === myDigits;
+    const bothFub = c.fub_id && r.fub_id && String(c.fub_id) !== String(r.fub_id);
+    return { id: r.id, name: r.name, email: r.email, phone: r.phone, kind: r.kind, source: r.source, subscriber: !!r.subscriber, strength: samePhone ? "likely" : "possible",
+      suggest: !(self && self.subscriber && r.subscriber), blocked: bothFub ? "These are two contacts in Follow Up Boss. Merge them there; the next sync follows." : null };
+  });
+}
+function agConsentRank(t) { return t === "express" ? 3 : t === "implied" ? 2 : t ? 1 : 0; }
+async function agClientMerge(env, user, idA, idB, confirm) {
+  if (confirm !== true) return { status: 400, body: { ok: false, error: "Merging needs a confirmation tap." } };
+  if (!idB || idA === idB) return { status: 400, body: { ok: false, error: "Pick the other client to merge with." } };
+  const a = await agClientReach(env, user, idA), b = await agClientReach(env, user, idB);
+  if (!a || !b) return { status: 404, body: { ok: false, error: "That client isn't on your account." } };
+  if (a.fub_id && b.fub_id && String(a.fub_id) !== String(b.fub_id)) return { status: 409, body: { ok: false, error: "These are two contacts in Follow Up Boss. Merge them there; the next sync follows." } };
+  await agSubEnsure(env);
+  const sub = async function(id) { const r = await env.DB.prepare("SELECT " + agSubOnlySql("c") + " AS s FROM ag_clients c WHERE c.id = ?").bind(id).first(); return !!(r && r.s); };
+  const aSub = await sub(a.id), bSub = await sub(b.id);
+  /* survivor: a real client over a subscriber, then FUB-linked, then the older id */
+  const rank = function(c, s) { return (s ? 0 : 4) + (c.fub_id ? 2 : 0); };
+  let keep = a, lose = b;
+  if (rank(b, bSub) > rank(a, aSub) || (rank(b, bSub) === rank(a, aSub) && b.id < a.id)) { keep = b; lose = a; }
+  const now = agNow(), today = now.slice(0, 10);
+  const words = function(n) { return String(n || "").trim().split(/\s+/).filter(Boolean).length; };
+  const name = words(keep.name) < 2 && words(lose.name) >= 2 ? lose.name : keep.name;
+  let consent = keep.consent_type, cNote = keep.consent_note, cAt = keep.consent_at;
+  if (lose.consent_type === "none" && keep.consent_type !== "none") { consent = "none"; cNote = lose.consent_note; cAt = lose.consent_at; } /* none wins from either side */
+  else if (keep.consent_type !== "none" && agConsentRank(lose.consent_type) > agConsentRank(keep.consent_type)) { consent = lose.consent_type; cNote = lose.consent_note; cAt = lose.consent_at; }
+  const tags = Array.from(new Set(String(keep.tags || "").split(",").concat(String(lose.tags || "").split(",")).map(function(t) { return t.trim(); }).filter(Boolean))).join(", ") || null;
+  const details = agClip([keep.details, lose.details, "Merged from " + lose.name + " on " + today].filter(Boolean).join("\n"), 4000);
+  const last = [keep.last_contact_at, lose.last_contact_at].filter(Boolean).sort().pop() || null;
+  const created = [keep.created_at, lose.created_at].filter(Boolean).sort()[0] || keep.created_at;
+  const stmts = [];
+  for (const t of ["ag_deals", "ag_deal_parties", "ag_notes", "ag_tasks", "ag_documents", "ag_sms", "ag_approvals", "ag_listing_alerts", "ag_seller_listings", "ag_showings", "ag_cal_events"]) { /* only tables that exist and carry client_id, so the batch can't fail on a missing one */
+    let cols = []; try { cols = (((await env.DB.prepare("PRAGMA table_info(" + t + ")").all()).results) || []).map(function(c) { return c.name; }); } catch (e) { cols = []; }
+    if (cols.indexOf("client_id") >= 0) stmts.push(env.DB.prepare("UPDATE " + t + " SET client_id = ? WHERE client_id = ?").bind(keep.id, lose.id));
+  }
+  stmts.push(env.DB.prepare("UPDATE ag_clients SET co_client_id = ? WHERE co_client_id = ?").bind(keep.id, lose.id));
+  stmts.push(env.DB.prepare("UPDATE ag_client_aliases SET client_id = ? WHERE client_id = ?").bind(keep.id, lose.id));
+  const alias = function(kind, v) { if (v) stmts.push(env.DB.prepare("INSERT OR IGNORE INTO ag_client_aliases (client_id, kind, value, created_at) VALUES (?,?,?,?)").bind(keep.id, kind, String(v).toLowerCase(), now)); };
+  if (lose.email && (!keep.email || String(keep.email).toLowerCase() !== String(lose.email).toLowerCase())) alias("email", lose.email);
+  if (lose.phone && keep.phone && agDigits(lose.phone).slice(-10) !== agDigits(keep.phone).slice(-10)) alias("phone", agDigits(lose.phone).slice(-10));
+  if (lose.fub_id && keep.fub_id && String(lose.fub_id) !== String(keep.fub_id)) alias("fub_id", lose.fub_id);
+  stmts.push(env.DB.prepare("DELETE FROM ag_clients WHERE id = ?").bind(lose.id));
+  let ccols = []; try { ccols = (((await env.DB.prepare("PRAGMA table_info(ag_clients)").all()).results) || []).map(function(x) { return x.name; }); } catch (e) { ccols = []; }
+  const fill = ["areas", "budget", "legal_name", "address", "dob", "lawyer_name", "lawyer_firm", "lawyer_email"].filter(function(k) { return ccols.indexOf(k) >= 0 && lose[k] != null && lose[k] !== ""; }); /* QA part 8 #3: blanks filled from the loser */
+  if (fill.length) { const fst = env.DB.prepare("UPDATE ag_clients SET " + fill.map(function(k) { return k + " = COALESCE(NULLIF(" + k + ", ''), ?)"; }).join(", ") + " WHERE id = ?"); stmts.push(fst.bind.apply(fst, fill.map(function(k) { return lose[k]; }).concat([keep.id]))); }
+  stmts.push(env.DB.prepare("UPDATE ag_clients SET name = ?, email = COALESCE(email, ?), phone = COALESCE(phone, ?), fub_id = COALESCE(fub_id, ?), consent_type = ?, consent_note = ?, consent_at = ?, tags = ?, details = ?, last_contact_at = ?, created_at = ?, updated_at = ? WHERE id = ?")
+    .bind(name, lose.email || null, lose.phone || null, lose.fub_id || null, consent || null, cNote || null, cAt || null, tags, details || null, last, created, now, keep.id));
+  await env.DB.batch(stmts);
+  const snap = {}; Object.keys(lose).forEach(function(k) { if (k === "fub_json") return; const v = lose[k]; snap[k] = typeof v === "string" ? v.slice(0, k === "details" ? 1500 : 300) : v; }); /* QA part 8 #2: fields capped, the JSON is never cut */
+  try { await env.DB.prepare("INSERT INTO ag_events (user_id, type, detail, created_at) VALUES (?,?,?,?)").bind(user.id, "client_merged", JSON.stringify({ kept: keep.id, merged: lose.id, loser: snap }), now).run(); } catch (e) { /* the merge stands */ }
+  return { status: 200, body: { ok: true, kept_id: keep.id, merged_id: lose.id, name: name, consent: consent || null, text: lose.name + " was merged into " + name + "." } };
+}
+async function agClientsMoreApi(request, env, user, path) {
+  const m = path.match(/^\/api\/clients\/(\d+)\/(kind|duplicates|merge)$/);
+  if (!m) return null;
+  await agTeamEnsureColumns(env);
+  const id = parseInt(m[1], 10);
+  if (m[2] === "duplicates") {
+    if (request.method !== "GET") return null;
+    const c = await agClientReach(env, user, id);
+    if (!c) return agJson({ ok: false, error: "That client isn't on your account." }, 404);
+    return agJson({ ok: true, client_id: c.id, candidates: await agDupCandidates(env, user, c) });
+  }
+  if (request.method !== "POST") return null;
+  let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+  if (m[2] === "kind") {
+    const kind = String(b.kind || "").toLowerCase();
+    if (AG_CLIENT_KINDS.indexOf(kind) < 0) return agJson({ ok: false, error: "Pick a kind: " + AG_CLIENT_KINDS.join(", ") + "." }, 400);
+    const c = await agClientReach(env, user, id);
+    if (!c) return agJson({ ok: false, error: "That client isn't on your account." }, 404);
+    await env.DB.prepare("UPDATE ag_clients SET kind = ?, stage = 'new', updated_at = ? WHERE id = ?").bind(kind, agNow(), c.id).run();
+    await agLog(env, user.id, "client_kind", JSON.stringify({ client_id: c.id, from: c.kind, to: kind }));
+    return agJson({ ok: true, client_id: c.id, kind: kind, text: c.name + " is now in your clients as a " + kind + "." });
+  }
+  const r = await agClientMerge(env, user, id, parseInt(b.other_id, 10) || 0, b.confirm === true);
+  return agJson(r.body, r.status);
 }

@@ -449,6 +449,8 @@ async function routeA5Admin(request, env, session, path) {
   if (mct && request.method === "GET") return agAdminTestMailchimp(request, env, parseInt(mct[1], 10));
   const wb = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/website$/);
   if (wb && request.method === "POST") return agAdminSetWebsite(request, env, parseInt(wb[1], 10));
+  const wam = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/whatsapp$/); /* part 7: WhatsApp sender per tenant */
+  if (wam && request.method === "POST" && typeof agAdminSetWhatsApp === "function") return agAdminSetWhatsApp(request, env, parseInt(wam[1], 10));
   const sm = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/sms$/);
   if (sm && request.method === "POST") return agAdminSetSms(request, env, parseInt(sm[1], 10));
   const sg = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/segment$/); /* plan size, staff only (2026-11-24) */

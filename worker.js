@@ -1226,14 +1226,22 @@ async function sendVowRegistrationLead(env, { name, email, phone }) {
   });
 }
 
+// VOW-Q1:BEGIN stamp
+// VOW Q1 "any email counts" (2026-11-30) is applied by _checks/patch_vow_q1_inbound.py inside the VOW-HYGIENE
+// blocks below. Re-running _checks/patch_vow_hygiene.py rebuilds those blocks and drops Q1; re-run the Q1 script after.
+// VOW-Q1:END stamp
 // VOW-HYGIENE:BEGIN server
 // --- VOW hygiene (2026-11-29; spec OIH/Admin-Redesign/ux/2026-11-29-vow-hygiene-spec.md) ------------------
 // PropTx VOW Policy para 7(a): an email must be verified before any VOW (sold) data is shown. One shared check for
 // every sold path: signed in -> email confirmed -> password under 90 days. The confirmed flag, the link tokens and the
 // rate counters all live in D1 app_state; nothing here writes KV except the account record when a client corrects a
 // mistyped address (the account itself lives in KV).
-// Q1 (Roozbeh): does an email the client sent to Narges's mailbox prove the address? false until he answers.
-const VOW_INBOUND_EMAIL_PROVES_ADDRESS = false;
+// VOW-Q1:BEGIN q1-switch
+// Q1 (Roozbeh, 2026-11-30): yes, "any email counts". An email the client sent to Narges's Inbox (matched to an inquiry)
+// confirms the address for sold data and the Home Evaluation estimate. It never opens the client portal: that needs
+// the emailed link, the Home Evaluation link or an emailed reset (vowRecordOpensPortal). QA 2026-11-30 F1-F4.
+const VOW_INBOUND_EMAIL_PROVES_ADDRESS = true;
+// VOW-Q1:END q1-switch
 // Q2 (Roozbeh): Home Evaluation confirm email could not be sent -> "no_estimate" (uiux: show nothing until confirmed;
 // the visitor is told Narges has the request) or "reveal" (the old fall-through: estimate on screen).
 const HOME_EVAL_EMAIL_FAIL_MODE = "no_estimate";
@@ -1293,7 +1301,13 @@ async function vowVerifiedRecord(env, email) {
   } catch (err) { /* no activity table yet */ }
   if (VOW_INBOUND_EMAIL_PROVES_ADDRESS) {
     try {
-      const mail = await env.OIH_DB.prepare("SELECT id FROM mailbox_messages WHERE direction = 'inbound' AND lower(counterpart_email) = ? LIMIT 1").bind(e).first();
+      // VOW-Q1:BEGIN inbox-only
+      // Only real Inbox mail counts (QA F3/F4): the Inbox folder as the Graph sync stores it, matched to an inquiry.
+      const mail = await env.OIH_DB.prepare("SELECT id FROM mailbox_messages WHERE direction = 'inbound' AND folder = 'inbox' AND matched = 1 AND lower(counterpart_email) = ? LIMIT 1").bind(e).first();
+      // VOW-Q1:END inbox-only
+      // VOW-Q1-KNOWN:BEGIN gate
+      if (mail && !(await vowKnownBeforeEmail(env, e))) return null;
+      // VOW-Q1-KNOWN:END gate
       if (mail) return await vowMarkVerified(env, e, "inbound_email") ? { at: Date.now(), via: "inbound_email" } : null;
     } catch (err) { /* no mailbox table */ }
   }
@@ -1302,15 +1316,71 @@ async function vowVerifiedRecord(env, email) {
 async function vowEmailVerified(env, email) {
   try { return !!(await vowVerifiedRecord(env, email)); } catch (err) { return false; }
 }
+// VOW-Q1:BEGIN helpers
+// VOW Q1: which proofs open the client portal. An email to Narges ({via:"inbound_email", portal:false}) unlocks sold
+// data only; a link, a Home Evaluation link or an emailed reset (portal:true, or any record made before Q1) opens it.
+function vowRecordOpensPortal(rec) {
+  return !!rec && rec.via !== "inbound_email" && rec.portal !== false;
+}
+async function vowVerifiedRecordSafe(env, email) {
+  try { return await vowVerifiedRecord(env, email); } catch (err) { return null; }
+}
+async function vowPortalVerified(env, email) {
+  return vowRecordOpensPortal(await vowVerifiedRecordSafe(env, email));
+}
+// A client-portal write (favourite, recurring search) from a locked account: nothing is written or echoed back.
+function vowPortalLockedResponse(vowUser) {
+  return jsonResponse({ error: "portal_locked", portalLocked: true, maskedEmail: vowMaskEmail(vowUser.email), sendUrl: "/api/vow/verify/send" }, 403, { "cache-control": "no-store" });
+}
+// Content 2026-11-30 (OIH/Admin-Redesign/copy/2026-11-30-vow-q1-portal-microcopy.md): activity lines and the sold-only email.
+const VOW_Q1_COPY = {"log_sold_only": "Sold prices unlocked, because this client has emailed Narges from this address. Their Client Portal opens after they tap the confirmation link.", "log_portal_open_link": "Client Portal opened. The client confirmed this address with the confirmation link.", "log_portal_open_home_eval_link": "Client Portal opened. The client confirmed this address with the Home Evaluation link.", "log_portal_open_password_reset": "Client Portal opened. The client confirmed this address by resetting their password from an emailed link.", "mail_subject_portal": "Confirm your email to open your reports", "mail_preheader_portal": "Confirm once and your reports on ottawaidealhomes.ca are ready.", "mail_body_portal": "Tap the button below to confirm this is your email address. Your reports and messages on ottawaidealhomes.ca open as soon as you do.", "mail_ignore_portal": "Didn’t create an account? Please tap the button anyway. It signs out anyone else using this address and lets you choose your own password."};
+// VOW-Q1:END helpers
+// VOW-Q1-KNOWN:BEGIN helper
+// VOW Q1 option (a+) (QA F2, Rome 2026-11-30): inbound mail counts only from an address Narges knew before BOTH this
+// account and that email: a non-VOW inquiry or a subscriber row created before the account's createdAt and at or before
+// the email's received_at. (Sign-up writes a vow_registration inquiry, and any public form can create a contact for any
+// address; the hourly rematch then marks older mail matched. Neither predates the mail.) FUB has no cheap first-seen
+// date, so it is not used. No account or no createdAt: not known.
+async function vowKnownBeforeEmail(env, email) {
+  const e = String(email || "").trim().toLowerCase();
+  if (!e || !env.OIH_DB || !env.BLOG_KV) return false;
+  let before = 0;
+  try { const u = JSON.parse((await env.BLOG_KV.get("vow:user:" + e)) || "null"); before = u && Number(u.createdAt) > 0 ? Number(u.createdAt) : 0; } catch (err) { before = 0; }
+  if (!before) return false;
+  let first = 0;
+  const earliest = async (sql) => {
+    try { const r = await env.OIH_DB.prepare(sql).bind(e, before).first(); const t = r ? Number(r.t) : 0; if (t > 0 && (!first || t < first)) first = t; } catch (err) { /* table may not exist */ }
+  };
+  await earliest("SELECT MIN(created_at) AS t FROM inquiries WHERE lower(email) = ? AND category != 'vow_registration' AND created_at < ?");
+  await earliest("SELECT MIN(created_at) AS t FROM subscribers WHERE lower(email) = ? AND created_at < ?");
+  if (!first) return false;
+  try {
+    return !!(await env.OIH_DB.prepare("SELECT id FROM mailbox_messages WHERE direction = 'inbound' AND folder = 'inbox' AND matched = 1 AND lower(counterpart_email) = ? AND received_at >= ? LIMIT 1").bind(e, first).first());
+  } catch (err) { return false; }
+}
+// VOW-Q1-KNOWN:END helper
 const VOW_VERIFIED_VIA_TEXT = { link: "with the emailed confirmation link", home_eval_link: "with the Home Evaluation confirmation link", password_reset: "earlier, by resetting the password with an emailed link", inbound_email: "earlier, by emailing Narges from this address" };
 async function vowMarkVerified(env, email, via) {
   const e = String(email || "").trim().toLowerCase();
   if (!e) return false;
-  if (await appStateGet(env, "vow:verified:" + e)) return true;
-  const ok = await appStateSet(env, "vow:verified:" + e, JSON.stringify({ at: Date.now(), via }));
-  if (ok) {
-    try { await logInquiryActivity(env, { email: e, type: "vow_email_verified", detail: "Email confirmed for sold-price access " + (VOW_VERIFIED_VIA_TEXT[via] || "(" + via + ")") + ".", actor: "Website" }); } catch (err) { /* best-effort */ }
+  // VOW-Q1:BEGIN mark-upgrade
+  // VOW Q1: a sold-only record (an email to Narges) is upgraded by a link, a Home Evaluation link or an emailed reset;
+  // every other existing record stays as it is.
+  const vowQ1Cur = await appStateGet(env, "vow:verified:" + e);
+  let vowQ1Prev = null;
+  if (vowQ1Cur) {
+    try { vowQ1Prev = JSON.parse(vowQ1Cur); } catch (err) { vowQ1Prev = null; }
+    if (via === "inbound_email" || vowRecordOpensPortal(vowQ1Prev || { via: "unknown" })) return true;
   }
+  const ok = await appStateSet(env, "vow:verified:" + e, JSON.stringify(vowQ1Prev ? { at: Date.now(), via, portal: true, firstVia: vowQ1Prev.via, firstAt: vowQ1Prev.at || null } : { at: Date.now(), via, portal: via !== "inbound_email" }));
+  if (ok) {
+    // One line per event for Narges: sold-only, portal opened (an upgrade), or the usual confirmation line.
+    const vowQ1Detail = via === "inbound_email" ? VOW_Q1_COPY.log_sold_only
+      : vowQ1Prev ? (VOW_Q1_COPY["log_portal_open_" + via] || VOW_Q1_COPY.log_portal_open_link)
+      : "Email confirmed for sold-price access " + (VOW_VERIFIED_VIA_TEXT[via] || "(" + via + ")") + ".";
+    try { await logInquiryActivity(env, { email: e, type: "vow_email_verified", detail: vowQ1Detail, actor: "Website" }); } catch (err) { /* best-effort */ }
+  }
+  // VOW-Q1:END mark-upgrade
   return ok;
 }
 // QA 2026-11-29 finding 1 (account pre-hijack). Session tokens now carry their issue time ("t<ms>.<random>"); an
@@ -1487,18 +1557,26 @@ function vowSoldRefusal(access, redirect) {
 async function vowVerifyKey(token) {
   return "vow:verify:" + (await sha256Hex(new TextEncoder().encode(String(token))));
 }
-async function sendVowVerifyEmail(env, { to, name, token }) {
-  const link = SITE_URL + "/vow-access/verify?token=" + token;
+// VOW-Q1:BEGIN mail-sig
+async function sendVowVerifyEmail(env, { to, name, token, soldOnly }) {
+  const link = SITE_URL + "/vow-access/verify?token=" + token + (soldOnly ? "&p=1" : "");
+// VOW-Q1:END mail-sig
   const first = String(name || "").trim().split(" ")[0];
   const M = VOW_HYGIENE_MAIL;
   return sendBrandedEmail(env, {
     to,
-    subject: M.subject,
+    // VOW-Q1:BEGIN mail-head
+    subject: soldOnly ? VOW_Q1_COPY.mail_subject_portal : M.subject,
     heading: M.heading,
-    preheader: M.preheader,
+    preheader: soldOnly ? VOW_Q1_COPY.mail_preheader_portal : M.preheader,
+    // VOW-Q1:END mail-head
     bodyHtml: '<p style="margin:0 0 12px 0;">' + (first ? "Hi " + escapeHtml(first) + "," : "Hi,") + "</p>"
-      + '<p style="margin:0 0 12px 0;">' + escapeHtml(M.body) + "</p>"
-      + '<p style="margin:0 0 12px 0;">' + escapeHtml(M.expiry) + " " + escapeHtml(M.ignore) + "</p>"
+      // VOW-Q1:BEGIN mail-body
+      + '<p style="margin:0 0 12px 0;">' + escapeHtml(soldOnly ? VOW_Q1_COPY.mail_body_portal : M.body) + "</p>"
+      // VOW-Q1:END mail-body
+      // VOW-Q1:BEGIN mail-ignore
+      + '<p style="margin:0 0 12px 0;">' + escapeHtml(M.expiry) + " " + escapeHtml(soldOnly ? VOW_Q1_COPY.mail_ignore_portal : M.ignore) + "</p>"
+      // VOW-Q1:END mail-ignore
       + '<p style="margin:0;font-size:13px;color:#6e6e73;word-break:break-all;">' + escapeHtml(M.fallback) + '<br /><a href="' + link + '" style="color:#1d1d1f;">' + link + "</a></p>",
     ctaText: M.cta,
     ctaUrl: link,
@@ -1540,7 +1618,10 @@ async function vowIssueVerifyLink(request, env, { email, name, redirect, account
   const now = Date.now();
   const stored = await appStateSet(env, await vowVerifyKey(token), JSON.stringify({ email: String(email).toLowerCase(), redirect: vowSafeRedirect(redirect, "/search"), sid: sid || "", createdAt: now, exp: now + VOW_VERIFY_LINK_TTL_MS }), { expirationTtl: VOW_VERIFY_RECORD_TTL_SECONDS });
   if (!stored) return { ok: false, reason: "send_failed" };
-  const sent = await sendVowVerifyEmail(env, { to: email, name, token });
+  // VOW-Q1:BEGIN mail-call
+  const vowQ1Mail = await vowVerifiedRecordSafe(env, email);
+  const sent = await sendVowVerifyEmail(env, { to: email, name, token, soldOnly: !!vowQ1Mail && !vowRecordOpensPortal(vowQ1Mail) });
+  // VOW-Q1:END mail-call
   if (!sent.ok) console.error("[vow-hygiene] verification email not sent: " + sent.error);
   return sent.ok ? { ok: true } : { ok: false, reason: "send_failed" };
 }
@@ -1567,7 +1648,10 @@ async function handleVowVerifySend(request, env) {
   if (!user) return jsonResponse({ error: "sign_in_required" }, 401);
   let body = {};
   try { body = await request.json(); } catch (err) { body = {}; }
-  if (await vowEmailVerified(env, user.email)) return jsonResponse({ ok: true, already: true, verified: true });
+  // VOW-Q1:BEGIN send-portal
+  // VOW Q1: "already" only when the portal is open too; an address confirmed by an email to Narges still gets the link.
+  if (await vowPortalVerified(env, user.email)) return jsonResponse({ ok: true, already: true, verified: true });
+  // VOW-Q1:END send-portal
   const r = await vowResendForAccount(request, env, user, { redirect: body && body.redirect, context: body && body.context });
   if (r.ok) return jsonResponse({ ok: true, sent: true, maskedEmail: vowMaskEmail(user.email), cooldown: 60 });
   if (r.reason === "rate_limited") return jsonResponse({ error: "rate_limited", retryAfter: r.retryAfter || 60, retryAfterMinutes: Math.max(1, Math.ceil((r.retryAfter || 60) / 60)) }, 429);
@@ -1602,7 +1686,13 @@ async function handleVowVerify(request, env) {
   if (!rec || !rec.email) return invalid();
   const redirect = vowSafeRedirect(rec.redirect, "/search");
   const noStore = { "cache-control": "no-store" };
-  if (await vowEmailVerified(env, rec.email)) {
+  // VOW-Q1:BEGIN verify-portal
+  // VOW Q1 (QA F2): confirmed only by an email to Narges -> not "already": the link runs the full vowConfirmAddress path
+  // below (every other session ends; another browser must choose a password), then the portal opens.
+  const vowQ1Rec = await vowVerifiedRecordSafe(env, rec.email);
+  const vowQ1SoldOnly = !!vowQ1Rec && !vowRecordOpensPortal(vowQ1Rec);
+  if (vowRecordOpensPortal(vowQ1Rec)) {
+  // VOW-Q1:END verify-portal
     // Already confirmed. If the owner opened it elsewhere and has not chosen a password yet, the link (still in date)
     // offers that step again; it never signs anyone in.
     let setToken = null;
@@ -1620,7 +1710,7 @@ async function handleVowVerify(request, env) {
   if (!conf.ok) return conf.reason === "no_account" ? invalid() : jsonResponse({ state: "error" }, 503);
   try { await env.OIH_DB.prepare("UPDATE app_state SET value = ?, updated_at = ? WHERE key = ? AND value = ?").bind(JSON.stringify({ ...rec, usedAt: Date.now() }), Date.now(), key, raw).run(); } catch (err) { /* confirmed already; the token simply stays unspent */ }
   if (conf.locked) return jsonResponse({ state: "set_password", setToken: conf.setToken || null, redirect }, 200, noStore);
-  return new Response(JSON.stringify({ state: "ok", redirect, signedIn: !!conf.cookie }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store", ...(conf.cookie ? { "Set-Cookie": conf.cookie } : {}) } });
+  return new Response(/* VOW-Q1:BEGIN verify-ok-portal */JSON.stringify({ state: "ok", redirect, signedIn: !!conf.cookie, ...(vowQ1SoldOnly ? { portal: true } : {}) })/* VOW-Q1:END verify-ok-portal */, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store", ...(conf.cookie ? { "Set-Cookie": conf.cookie } : {}) } });
 }
 // POST /api/vow/change-email {newEmail}: only while unconfirmed (spec V6). Moves the account and this session,
 // spends the old links, moves a pending Home Evaluation, updates the account's leads from the last 24 h, logs why,
@@ -1634,7 +1724,11 @@ async function handleVowChangeEmail(request, env) {
   try { body = await request.json(); } catch (err) { body = {}; }
   const oldEmail = String(user.email || "").toLowerCase();
   const newEmail = String((body && body.newEmail) || "").trim().toLowerCase();
-  if (await vowEmailVerified(env, oldEmail)) return jsonResponse({ error: "verified" }, 409);
+  // VOW-Q1:BEGIN change-sold-only
+  // VOW Q1: a sold-only address (an email to Narges) can't be changed here either; its own answer (Content: err_sold_only).
+  const vowQ1Chg = await vowVerifiedRecordSafe(env, oldEmail);
+  if (vowQ1Chg) return jsonResponse({ error: vowRecordOpensPortal(vowQ1Chg) ? "verified" : "sold_only" }, 409);
+  // VOW-Q1:END change-sold-only
   if (newEmail && newEmail === oldEmail) return jsonResponse({ error: "same" }, 400);
   if (!newEmail || newEmail.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(newEmail)) return jsonResponse({ error: "invalid" }, 400);
   if (await env.BLOG_KV.get("vow:user:" + newEmail)) return jsonResponse({ error: "taken", signInUrl: "/vow-access?tab=signin" }, 409);
@@ -1691,6 +1785,332 @@ ${chrome.footer}
 </html>`;
 }
 // VOW-HYGIENE:END server
+// VOW-TERMS-PRIVACY:BEGIN server
+// --- VOW terms + privacy + activity log (2026-11-30; _checks/patch_vow_terms_privacy.py) --------------------------
+// PropTx VOW Policy (Article 8): para 7(c) terms opened and accepted, 7(c)(ix) privacy consent, 19 audit trail. Review
+// pack _team/reports/2026-11-29-vow-terms-review-pack/ (03, 04 P3/P5/P7). New state is D1 only: vow_activity_log and
+// app_state vow:terms:<email> / vow:terms:declined:<email>. The account record (KV) is written only where it already
+// was (sign-up), never by a cron or a poller.
+const VOW_TERMS_VERSION = "draft-2026-08-17";
+// The broker-approved version. "" = the re-accept flow is OFF. When set and different from an account's accepted
+// version, every sold path waits behind the re-accept sheet (terms first, then the confirm-email card); new sign-ups
+// record it directly. Change the terms text (vowTermsBodyHtml) in the same deploy.
+const VOW_TERMS_FINAL_VERSION = "";
+const VOW_TERMS_FINAL_UPDATED = "";   // optional "Updated {date}" line on the sheet, e.g. "January 15, 2027"
+// Para 19 audit trail. Keep in step with the Privacy Policy wording (patch script RETENTION_TEXT).
+const VOW_ACTIVITY_RETENTION_DAYS = 730;
+const VOW_ACTIVITY_EXPORT_MAX = 10000;
+const VOW_ACTIVITY_DEDUPE_MS = 10 * 60 * 1000;   // QA F7: an identical row inside 10 minutes is not written again
+const VOW_ACTIVITY_DAILY_CAP = 500;              // QA F7: rows per email per 24 h
+// Admin sessions are not consumers: a sold view unlocked by the admin session writes no row. Logged actions:
+// sold_search, sold_listing, sold_listing_photos, hai_sold_search, hai_home_history, home_eval_sold_comps.
+const VOW_ACTIVITY_PATHS = ["/search/api/results", "/search/api/listing", "/search/api/listing-photos"];
+const VOW_TERMS_COPY = {"toggle_closed":"Read the Terms of Use","toggle_open":"Hide the Terms of Use","he_check":"I have read and agree to the Terms of Use, and I consent to the collection and use of my information as described in the Privacy Policy.","err_unopened":"Please open and read the Terms of Use first.","err_unticked":"Please accept the Terms of Use to continue.","p3_check":"I have read and agree to the Terms of Use above, and I consent to the collection and use of my information as described in the Privacy Policy.","p3_privacy_note":"Our Privacy Policy explains how we collect, use and protect your information.","reaccept_title":"Please review our updated terms","reaccept_body":"We’ve updated our Terms of Use, and real estate board rules ask you to accept the new version before you see sold prices again.","reaccept_updated":"Updated {date}","reaccept_check":"I have read and agree to the updated Terms of Use, and I consent to the collection and use of my information as described in the Privacy Policy.","reaccept_accept":"Accept and continue","reaccept_later":"Not now","reaccept_declined":"That’s fine. You can keep browsing active listings. Sold prices stay hidden until you accept the updated terms.","gate_body":"Accept the updated Terms of Use to see sold prices.","gate_btn":"Review the terms","log_accepted_signin":"Accepted Terms of Use v{version} at sign-in.","log_accepted_signup":"Accepted Terms of Use v{version} at sign-up.","log_declined":"Did not accept Terms of Use v{version} yet. Sold prices are hidden for this account.","reaccept_err_save":"We couldn’t save your acceptance just now. Please try again.","he_withheld":"We’ve updated our Terms of Use, and an estimate needs sold prices. Sign in again at ottawaidealhomes.ca/vow-access to accept them, then run your evaluation again."};
+const VOW_TERMS_HAI_REACCEPT = "The visitor is signed in, but they haven’t accepted the updated Terms of Use for sold data yet, and real estate board rules require that before sold data can be shown. Do not give, guess, hint at, estimate or round any sold or leased price, and do not say whether a specific home has sold. Reply warmly and briefly, in one or two sentences: the Terms of Use were updated, they need to accept them once, and they can do that by signing in again at /vow-access, where the updated terms open right after sign-in. Sold prices unlock as soon as they accept. Then offer to help with something you can show now, such as active listings in the same area. Don’t summarise or interpret the terms yourself; the visitor reads them on that page.";
+const VOW_TERMS_PANEL_JS = "(function () {\n  if (window.__oihTermsPanel) return;\n  window.__oihTermsPanel = true;\n  var C = {\"open\":\"Hide the Terms of Use\",\"closed\":\"Read the Terms of Use\",\"err\":\"Please open and read the Terms of Use first.\"};\n  function wrapOf(n) {\n    while (n && n !== document) { if (n.hasAttribute && n.hasAttribute('data-vow-terms-wrap')) return n; n = n.parentNode; }\n    return null;\n  }\n  function sync(d) {\n    var s = d.querySelector('[data-vow-terms-label]'); if (s) s.textContent = d.open ? C.open : C.closed;\n    var c = d.querySelector('[data-vow-terms-chev]'); if (c) c.style.transform = d.open ? 'rotate(180deg)' : '';\n  }\n  function openPanel(w, noScroll) {\n    var d = w.querySelector('details[data-vow-terms]'); if (!d) return null;\n    d.setAttribute('data-opened', '1'); d.open = true; sync(d);\n    if (!noScroll) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* old browsers */ } }\n    return d;\n  }\n  document.addEventListener('toggle', function (e) {\n    var d = e.target;\n    if (!d || !d.hasAttribute || !d.hasAttribute('data-vow-terms')) return;\n    if (d.open) d.setAttribute('data-opened', '1');\n    sync(d);\n  }, true);\n  document.addEventListener('click', function (e) {\n    var t = e.target;\n    if (!t || !t.hasAttribute) return;\n    var w = wrapOf(t); if (!w) return;\n    var sm = t.closest ? t.closest('summary') : null;\n    if (sm && sm.parentNode && sm.parentNode.hasAttribute('data-vow-terms')) { sm.parentNode.setAttribute('data-opened', '1'); return; }\n    var er = w.querySelector('[data-vow-terms-err]');\n    if (t.hasAttribute('data-vow-terms-open')) { e.preventDefault(); openPanel(w); if (er) er.style.display = 'none'; return; }\n    if (!t.hasAttribute('data-vow-terms-check')) return;\n    var d = w.querySelector('details[data-vow-terms]');\n    if (d && d.getAttribute('data-opened') !== '1') {\n      e.preventDefault(); t.checked = false; openPanel(w, true);\n      if (er) { er.textContent = C.err; er.style.display = ''; }\n      // QA F4: on a phone the opened panel pushes the box below the fold; bring the error (and box) into view.\n      setTimeout(function () { try { (er || t).scrollIntoView({ block: 'center' }); } catch (x) { /* old browsers */ } }, 80);\n    } else if (er) { er.style.display = 'none'; }\n  }, true);\n})();";
+const VOW_TERMS_CLIENT_JS = "(function () {\n  if (window.__oihTerms) return;\n  var C = {\"reaccept_title\":\"Please review our updated terms\",\"reaccept_body\":\"We’ve updated our Terms of Use, and real estate board rules ask you to accept the new version before you see sold prices again.\",\"reaccept_updated\":\"Updated {date}\",\"reaccept_accept\":\"Accept and continue\",\"reaccept_later\":\"Not now\",\"reaccept_declined\":\"That’s fine. You can keep browsing active listings. Sold prices stay hidden until you accept the updated terms.\",\"gate_body\":\"Accept the updated Terms of Use to see sold prices.\",\"gate_btn\":\"Review the terms\",\"err_unticked\":\"Please accept the Terms of Use to continue.\",\"reaccept_err_save\":\"We couldn’t save your acceptance just now. Please try again.\"};\n  var T = { on: true, cleared: false };\n  window.__oihTerms = T;\n  var FONT = 'font-family:Inter,-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif;';\n  var PILL = 'display:inline-flex;align-items:center;justify-content:center;min-height:48px;border:none;border-radius:980px;background:#1d1d1f;color:#ffffff;padding:0 28px;font-size:16px;font-weight:500;cursor:pointer;' + FONT;\n  function el(tag, style, text) { var e = document.createElement(tag); if (style) e.setAttribute('style', style); if (text) e.textContent = text; return e; }\n  function post(decision, version) {\n    return fetch('/api/vow/terms/accept', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: decision, version: version || '' }) })\n      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d || {} }; }); });\n  }\n  T.sheet = function (info, done) {\n    info = info || {};\n    var old = document.getElementById('oih-terms-sheet'); if (old && old.parentNode) old.parentNode.removeChild(old);\n    var wide = false; try { wide = window.matchMedia('(min-width: 640px)').matches; } catch (x) { wide = false; }\n    var wrap = el('div', 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483000;background:rgba(0,0,0,0.45);display:flex;justify-content:center;align-items:' + (wide ? 'center' : 'flex-end') + ';');\n    wrap.id = 'oih-terms-sheet';\n    wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-labelledby', 'oih-terms-title');\n    var card = el('div', 'background:#ffffff;color:#1d1d1f;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;box-sizing:border-box;padding:24px 20px 20px 20px;border-radius:' + (wide ? '20px' : '20px 20px 0 0') + ';' + FONT);\n    var h = el('h2', 'margin:0 0 10px 0;font-size:21px;font-weight:600;letter-spacing:-0.01em;line-height:1.3;', C.reaccept_title); h.id = 'oih-terms-title'; h.tabIndex = -1;\n    card.appendChild(h);\n    card.appendChild(el('p', 'margin:0 0 6px 0;font-size:15px;line-height:1.6;color:#3a3a3c;', C.reaccept_body));\n    if (info.updated) card.appendChild(el('p', 'margin:0 0 6px 0;font-size:13px;color:#6e6e73;', C.reaccept_updated.split('{date}').join(info.updated)));\n    var panel = el('div', 'margin:16px 0 0 0;'); panel.innerHTML = info.panelHtml || ''; card.appendChild(panel);\n    var err = el('p', 'display:none;margin:0 0 10px 0;color:#c0392b;font-size:13px;line-height:1.5;'); err.setAttribute('role', 'alert'); card.appendChild(err);\n    var accept = el('button', PILL + 'width:100%;margin:6px 0 0 0;', C.reaccept_accept); accept.type = 'button'; card.appendChild(accept);\n    var later = el('button', 'display:block;width:100%;min-height:44px;margin:6px 0 0 0;border:none;background:none;color:#1d1d1f;font-size:15px;text-decoration:underline;cursor:pointer;' + FONT, C.reaccept_later); later.type = 'button'; card.appendChild(later);\n    wrap.appendChild(card);\n    var prevOverflow = document.body.style.overflow;\n    function close(outcome) {\n      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);\n      document.body.style.overflow = prevOverflow;\n      document.removeEventListener('keydown', onKey, true);\n      T.cleared = true;\n      if (done) done(outcome);\n    }\n    function onKey(e) { if (e.key === 'Escape') close('dismissed'); }\n    accept.addEventListener('click', function () {\n      var cb = card.querySelector('[data-vow-terms-check]');\n      if (!cb || !cb.checked) { err.textContent = C.err_unticked; err.style.display = ''; return; }\n      accept.disabled = true; err.style.display = 'none';\n      post('accept', info.version).then(function (res) {\n        if (res.ok) { close('accepted'); return; }\n        accept.disabled = false; err.textContent = C.reaccept_err_save; err.style.display = '';\n      }).catch(function () { accept.disabled = false; err.textContent = C.reaccept_err_save; err.style.display = ''; });\n    });\n    later.addEventListener('click', function () { post('decline', info.version).catch(function () { return null; }); close('declined'); });\n    document.addEventListener('keydown', onKey, true);\n    document.body.appendChild(wrap);\n    document.body.style.overflow = 'hidden';\n    try { h.focus(); } catch (x) { /* no focus */ }\n  };\n  T.beforeContinue = function (cb) {\n    if (T.cleared) { cb(); return; }\n    fetch('/api/vow/terms/status', { credentials: 'same-origin', cache: 'no-store' })\n      .then(function (r) { return r.json(); })\n      .then(function (s) { if (s && s.required) T.sheet(s, function () { cb(); }); else { T.cleared = true; cb(); } })\n      .catch(function () { T.cleared = true; cb(); });\n  };\n  T.gateCard = function (box, info, done) {\n    if (!box) return;\n    box.innerHTML = '';\n    var card = el('div', 'max-width:520px;margin:0 auto;padding:28px 16px;text-align:center;' + FONT);\n    card.appendChild(el('p', 'font-size:16px;font-weight:600;margin:0 0 16px 0;line-height:1.5;color:#1d1d1f;', C.gate_body));\n    var note = el('p', 'display:none;font-size:14px;color:#6e6e73;line-height:1.6;margin:0 0 16px 0;'); note.setAttribute('role', 'status');\n    card.appendChild(note);\n    var b = el('button', PILL, C.gate_btn); b.type = 'button'; card.appendChild(b);\n    box.appendChild(card);\n    function after(o) { if (o === 'accepted') { if (done) done('accepted'); } else { note.textContent = C.reaccept_declined; note.style.display = ''; } }\n    b.addEventListener('click', function () { T.sheet(info, after); });\n    T.sheet(info, after);\n  };\n  // Signed in already and on /vow-access (where HAI and Home Evaluation send people to accept): the sheet opens on\n  // load; accepting returns to ?redirect= (same-site paths only). Signed out: nothing here; the sheet follows sign-in.\n  T.onAccessPage = function () {\n    fetch('/api/vow/terms/status', { credentials: 'same-origin', cache: 'no-store' })\n      .then(function (r) { return r.json(); })\n      .then(function (s) {\n        if (!s || !s.required) return;\n        T.sheet(s, function (o) {\n          if (o !== 'accepted') return;\n          var to = ''; try { to = new URLSearchParams(window.location.search).get('redirect') || ''; } catch (x) { to = ''; }\n          if (!to) return;\n          // QA F2: resolve like the browser does and go only to this site (no '/%5Cevil.com', '/%09/evil.com', '//x').\n          var u = null; try { u = new URL(to, window.location.href); } catch (x) { u = null; }\n          if (u && u.origin === window.location.origin) window.location.href = u.pathname + u.search + u.hash;\n        });\n      })\n      .catch(function () { return null; });\n  };\n  if (window.location && window.location.pathname === '/vow-access') T.onAccessPage();\n})();\n(function () {\n  if (window.__oihTermsPanel) return;\n  window.__oihTermsPanel = true;\n  var C = {\"open\":\"Hide the Terms of Use\",\"closed\":\"Read the Terms of Use\",\"err\":\"Please open and read the Terms of Use first.\"};\n  function wrapOf(n) {\n    while (n && n !== document) { if (n.hasAttribute && n.hasAttribute('data-vow-terms-wrap')) return n; n = n.parentNode; }\n    return null;\n  }\n  function sync(d) {\n    var s = d.querySelector('[data-vow-terms-label]'); if (s) s.textContent = d.open ? C.open : C.closed;\n    var c = d.querySelector('[data-vow-terms-chev]'); if (c) c.style.transform = d.open ? 'rotate(180deg)' : '';\n  }\n  function openPanel(w, noScroll) {\n    var d = w.querySelector('details[data-vow-terms]'); if (!d) return null;\n    d.setAttribute('data-opened', '1'); d.open = true; sync(d);\n    if (!noScroll) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* old browsers */ } }\n    return d;\n  }\n  document.addEventListener('toggle', function (e) {\n    var d = e.target;\n    if (!d || !d.hasAttribute || !d.hasAttribute('data-vow-terms')) return;\n    if (d.open) d.setAttribute('data-opened', '1');\n    sync(d);\n  }, true);\n  document.addEventListener('click', function (e) {\n    var t = e.target;\n    if (!t || !t.hasAttribute) return;\n    var w = wrapOf(t); if (!w) return;\n    var sm = t.closest ? t.closest('summary') : null;\n    if (sm && sm.parentNode && sm.parentNode.hasAttribute('data-vow-terms')) { sm.parentNode.setAttribute('data-opened', '1'); return; }\n    var er = w.querySelector('[data-vow-terms-err]');\n    if (t.hasAttribute('data-vow-terms-open')) { e.preventDefault(); openPanel(w); if (er) er.style.display = 'none'; return; }\n    if (!t.hasAttribute('data-vow-terms-check')) return;\n    var d = w.querySelector('details[data-vow-terms]');\n    if (d && d.getAttribute('data-opened') !== '1') {\n      e.preventDefault(); t.checked = false; openPanel(w, true);\n      if (er) { er.textContent = C.err; er.style.display = ''; }\n      // QA F4: on a phone the opened panel pushes the box below the fold; bring the error (and box) into view.\n      setTimeout(function () { try { (er || t).scrollIntoView({ block: 'center' }); } catch (x) { /* old browsers */ } }, 80);\n    } else if (er) { er.style.display = 'none'; }\n  }, true);\n})();\n";
+function vowTermsCurrentVersion() { return VOW_TERMS_FINAL_VERSION || VOW_TERMS_VERSION; }
+function vowTermsFill(text, version) { return String(text).split("{version}").join(String(version || "")); }
+// The Terms of Use body: ONE source for /vow-access, both Home Evaluation sign-up steps and the re-accept sheet.
+function vowTermsBodyHtml() {
+  return `<span class="terms-draft-tag">DRAFT — PENDING BROKERAGE REVIEW</span>
+<p>By creating this account, you confirm you are a genuine prospective buyer or seller and are establishing a client relationship with Narges Shahsavarani / ${SITE_NAME} in order to view sold (closed) property listing data, in accordance with the applicable real estate board's Virtual Office Website (VOW) policy.</p>
+<p>Sold price data shown through this account is for your personal, non-commercial use only. You agree not to copy, redistribute, scrape, resell, or otherwise share this data with any third party or system.</p>
+<p>Only historic sold prices are shown &mdash; never pending or in-progress sale prices. Data is believed accurate but not warranted and should not be relied on as a substitute for a formal appraisal.</p>
+<p>Your account access and password will expire periodically per board rules, and Narges (as the supervising brokerage) retains oversight and accountability for this access as required by the VOW policy.</p>`;
+}
+// "Terms of Use" in a checkbox line opens the panel (no new tab); "Privacy Policy" opens /privacy-policy in a new tab
+// so the Home Evaluation wizard is not lost.
+function vowTermsCheckLabelHtml(text) {
+  return escapeHtml(text)
+    .replace(/Terms of Use([,.]?)/, '<span style="white-space:nowrap;"><button type="button" data-vow-terms-open style="display:inline;border:none;background:none;padding:0;margin:0;font:inherit;color:#1d1d1f;text-decoration:underline;cursor:pointer;">Terms of Use</button>$1</span>')
+    .replace(/Privacy Policy([,.]?)/, '<span style="white-space:nowrap;"><a href="/privacy-policy" target="_blank" rel="noopener" style="color:#1d1d1f;text-decoration:underline;">Privacy Policy</a>$1</span>');
+}
+// The expandable terms panel + the consent box + its error line. The box cannot be ticked until the panel was opened
+// (VOW_TERMS_PANEL_JS); script:true adds that script inline (server-rendered pages; the Home Evaluation widget is
+// built with innerHTML, so its copy of the script rides in HOME_EVAL_WIDGET_JS instead).
+function vowTermsPanelHtml({ checkAttrs, checkText, labelClass, script }) {
+  const label = labelClass ? ` class="${labelClass}"` : ' style="display:flex;align-items:flex-start;gap:10px;font-size:13.5px;line-height:1.5;color:#1d1d1f;margin:0 0 8px 0;cursor:pointer;"';
+  return `<div data-vow-terms-wrap class="vow-terms-wrap" style="margin:0 0 14px 0;min-width:0;">
+<style>.vow-terms-panel summary{list-style:none}.vow-terms-panel summary::-webkit-details-marker{display:none}.vow-terms-panel summary:focus-visible{outline:2px solid #1d1d1f;outline-offset:2px;border-radius:10px}.vow-terms-body .terms-draft-tag{display:inline-block;background:#fff3cd;color:#8a6100;font-size:11px;font-weight:700;letter-spacing:0.04em;border-radius:6px;padding:3px 8px;margin-bottom:10px}.vow-terms-wrap .vow-terms-body p{margin:0 0 10px 0;font-size:12.5px;line-height:1.6;color:#6e6e73}.vow-terms-wrap .vow-terms-body p:last-child{margin-bottom:0}.vow-terms-wrap button[data-vow-terms-open]{display:inline;width:auto;min-height:0;border:none;background:none;padding:0;margin:0;font:inherit;color:#1d1d1f;text-decoration:underline;cursor:pointer;border-radius:0;box-shadow:none}</style>
+<details data-vow-terms class="vow-terms-panel" style="border:1px solid #d2d2d7;border-radius:12px;background:#ffffff;margin:0 0 12px 0;">
+<summary style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 14px;cursor:pointer;font-size:14px;font-weight:600;color:#1d1d1f;"><span data-vow-terms-label>${escapeHtml(VOW_TERMS_COPY.toggle_closed)}</span><span data-vow-terms-chev aria-hidden="true" style="display:inline-flex;flex-shrink:0;transition:transform .2s;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="#1d1d1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary>
+<div class="vow-terms-body" style="max-height:240px;overflow-y:auto;padding:2px 14px 14px 14px;font-size:12.5px;line-height:1.6;color:#6e6e73;overflow-wrap:anywhere;text-align:left;">${vowTermsBodyHtml()}</div>
+</details>
+<label${label}><input type="checkbox" ${checkAttrs} data-vow-terms-check /> <span>${vowTermsCheckLabelHtml(checkText)}</span></label>
+<p data-vow-terms-err role="status" aria-live="polite" style="display:none;margin:0 0 4px 0;color:#c0392b;font-size:12.5px;line-height:1.5;"></p>
+</div>${script ? "<script>" + VOW_TERMS_PANEL_JS + "</script>" : ""}`;
+}
+
+// ---- dormant re-accept ---------------------------------------------------------------------------------------------
+// true = this account must accept VOW_TERMS_FINAL_VERSION before sold data. Off (no I/O) while the final is "".
+// D1 first (a re-acceptance), then the account's own version (sign-up). No account (a Home Evaluation lead token):
+// nothing to re-accept. A read failure fails closed (sold data waits for the sheet).
+async function vowTermsNeedReaccept(env, email) {
+  if (!VOW_TERMS_FINAL_VERSION) return false;
+  const e = String(email || "").trim().toLowerCase();
+  if (!e) return false;
+  try {
+    const d1 = await appStateGet(env, "vow:terms:" + e);
+    if (d1) { try { if (JSON.parse(d1).version === VOW_TERMS_FINAL_VERSION) return false; } catch (err) { /* re-read the account */ } }
+    const raw = env.BLOG_KV ? await env.BLOG_KV.get("vow:user:" + e) : null;
+    if (!raw) return false;
+    const u = JSON.parse(raw);
+    return String(u.termsAcceptedVersion || u.termsVersion || "") !== VOW_TERMS_FINAL_VERSION;
+  } catch (err) {
+    return true;
+  }
+}
+function vowTermsReacceptPayload() {
+  return {
+    error: "terms_reaccept_required", required: true, sold: true, version: VOW_TERMS_FINAL_VERSION, updated: VOW_TERMS_FINAL_UPDATED,
+    panelHtml: vowTermsPanelHtml({ checkAttrs: 'id="oih-terms-reaccept-check"', checkText: VOW_TERMS_COPY.reaccept_check, labelClass: "" }),
+  };
+}
+function vowTermsReacceptResponse(path) {
+  const body = vowTermsReacceptPayload();
+  if (path === "/search/api/listing-photos") body.photos = [];
+  return new Response(JSON.stringify(body), { status: 403, headers: { "content-type": "application/json; charset=utf-8", "x-oih-terms": "reaccept", ...VOW_SOLD_NO_STORE } });
+}
+// GET /api/vow/terms/status: { required:false } | the re-accept payload. Used right after sign-in on /vow-access.
+async function handleVowTermsStatus(request, env) {
+  const noStore = { "cache-control": "no-store" };
+  if (!VOW_TERMS_FINAL_VERSION) return jsonResponse({ required: false }, 200, noStore);
+  const user = await getVowSessionUser(request, env);
+  if (!user) return jsonResponse({ required: false, signedIn: false }, 200, noStore);
+  if (!(await vowTermsNeedReaccept(env, user.email))) return jsonResponse({ required: false, version: VOW_TERMS_FINAL_VERSION }, 200, noStore);
+  return jsonResponse(vowTermsReacceptPayload(), 200, noStore);
+}
+// POST /api/vow/terms/accept {version, decision:"accept"|"decline"}. Accept records the version in D1 and logs it;
+// "Not now" logs once per version and changes nothing else (still signed in, active listings only).
+async function handleVowTermsAccept(request, env) {
+  if (!vowSameOriginJson(request)) return jsonResponse({ error: "bad_request" }, 403);
+  const user = await getVowSessionUser(request, env);
+  if (!user) return jsonResponse({ error: "sign_in_required" }, 401);
+  if (!VOW_TERMS_FINAL_VERSION) return jsonResponse({ error: "not_required" }, 409);
+  let body = {};
+  try { body = await request.json(); } catch (err) { body = {}; }
+  if (String((body && body.version) || "") !== VOW_TERMS_FINAL_VERSION) return jsonResponse({ error: "version_mismatch", version: VOW_TERMS_FINAL_VERSION }, 409);
+  const email = String(user.email || "").toLowerCase();
+  if (body.decision === "decline") {
+    const key = "vow:terms:declined:" + email;
+    if ((await appStateGet(env, key)) !== VOW_TERMS_FINAL_VERSION) {
+      await appStateSet(env, key, VOW_TERMS_FINAL_VERSION);
+      await logInquiryActivity(env, { email, type: "vow_terms_declined", detail: vowTermsFill(VOW_TERMS_COPY.log_declined, VOW_TERMS_FINAL_VERSION), actor: "Website" });
+    }
+    return jsonResponse({ ok: true, declined: true });
+  }
+  if (body.decision !== "accept") return jsonResponse({ error: "bad_request" }, 400);
+  const ok = await appStateSet(env, "vow:terms:" + email, JSON.stringify({ version: VOW_TERMS_FINAL_VERSION, at: Date.now() }));
+  if (!ok) return jsonResponse({ error: "unavailable" }, 503);
+  await logInquiryActivity(env, { email, type: "vow_terms_accepted", detail: vowTermsFill(VOW_TERMS_COPY.log_accepted_signin, VOW_TERMS_FINAL_VERSION), actor: "Website" });
+  return jsonResponse({ ok: true, version: VOW_TERMS_FINAL_VERSION });
+}
+
+// ---- VOW activity log (para 19) -------------------------------------------------------------------------------------
+let vowActivityTableReady = false;
+async function ensureVowActivityTable(env) {
+  if (vowActivityTableReady || !env.OIH_DB) return;
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS vow_activity_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, email TEXT NOT NULL, action TEXT NOT NULL, detail TEXT, ip_hash TEXT)").run();
+  await env.OIH_DB.prepare("CREATE INDEX IF NOT EXISTS vow_activity_log_at ON vow_activity_log (at)").run();
+  await env.OIH_DB.prepare("CREATE INDEX IF NOT EXISTS vow_activity_log_email_at ON vow_activity_log (email, at)").run();
+  vowActivityTableReady = true;
+}
+// request -> ctx (for waitUntil) and request -> the sold gate's answer for a VOW session. WeakMaps keyed by the
+// request object, so concurrent requests in one isolate never see each other's entries.
+const VOW_ACTIVITY_CTX = new WeakMap();
+const VOW_ACTIVITY_ACCESS = new WeakMap();
+const VOW_ACTIVITY_PEEK = new WeakMap();   // request -> the Home Evaluation link token of a confirm tap (POST body)
+// Before routing: the confirm tap carries its token in the JSON body, which the handler reads; keep a copy.
+async function vowActivityPeek(request) {
+  try {
+    if (request.method !== "POST" || new URL(request.url).pathname !== "/api/home-evaluation/confirm") return;
+    const b = await request.clone().json();
+    if (b && typeof b.token === "string") VOW_ACTIVITY_PEEK.set(request, b.token.slice(0, 200));
+  } catch (err) { /* the handler answers the bad body itself */ }
+}
+// The emailed Home Evaluation link revealed an evaluation with sold comps (tap, or a later open): one row for the
+// account the evaluation belongs to (the pending record keeps the email; the answer does not echo it).
+async function vowActivityHomeEvalConfirm(request, env, url, response) {
+  if (!response || response.status !== 200 || !env.BLOG_KV) return;
+  let j = null;
+  try { j = await response.clone().json(); } catch (err) { j = null; }
+  if (!j || j.vowAuthenticated !== true || !Array.isArray(j.soldComps) || !j.soldComps.length) return;
+  const token = request.method === "POST" ? VOW_ACTIVITY_PEEK.get(request) : url.searchParams.get("token");
+  if (!token) return;
+  let rec = null;
+  try { rec = JSON.parse((await env.BLOG_KV.get("home_eval_pending:" + token)) || "null"); } catch (err) { rec = null; }
+  if (!rec || !rec.email) return;
+  await vowActivityRecord(request, env, { email: rec.email, action: "home_eval_sold_comps", detail: vowActivityDetail({ address: String(j.address || rec.address || "").slice(0, 120) }, "soldComps=" + j.soldComps.length + "; via=emailed link") });
+}
+function vowActivityNote(request, access) {
+  try { if (request && typeof request === "object") VOW_ACTIVITY_ACCESS.set(request, access); } catch (err) { /* never blocks the gate */ }
+  return access;
+}
+async function vowActivityIpHash(env, ip) {
+  if (!ip) return null;
+  const secret = env.UNSUBSCRIBE_SECRET || env.RESEND_API_KEY || "oih-vow-activity";
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("vow-ip:" + String(ip))));
+  return Array.from(sig.slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function vowActivityWrite(env, request, { email, action, detail }) {
+  if (!env.OIH_DB || !email) return false;
+  try {
+    await ensureVowActivityTable(env);
+    const e = String(email).trim().toLowerCase();
+    const d = String(detail || "").slice(0, 300);
+    const now = Date.now();
+    // QA F7: no row identical to one written in the last 10 minutes (same email, action, detail), and at most
+    // VOW_ACTIVITY_DAILY_CAP rows per email in 24 h. One indexed read; if it fails, the row is written anyway.
+    try {
+      const c = await env.OIH_DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN action = ? AND detail = ? AND at >= ? THEN 1 ELSE 0 END) AS dup FROM vow_activity_log WHERE email = ? AND at >= ?")
+        .bind(action, d, now - VOW_ACTIVITY_DEDUPE_MS, e, now - 86400000).first();
+      if (c && Number(c.dup) > 0) return "duplicate";
+      if (c && Number(c.n) >= VOW_ACTIVITY_DAILY_CAP) { if (Number(c.n) === VOW_ACTIVITY_DAILY_CAP) console.error("[vow-activity] daily cap reached for one account"); return "capped"; }
+    } catch (err) { /* best-effort: write the row */ }
+    const ipHash = await vowActivityIpHash(env, request && request.headers ? request.headers.get("CF-Connecting-IP") : null);
+    await env.OIH_DB.prepare("INSERT INTO vow_activity_log (at, email, action, detail, ip_hash) VALUES (?, ?, ?, ?, ?)")
+      .bind(now, e, action, d, ipHash).run();
+    return true;
+  } catch (err) {
+    console.error("[vow-activity] not written: " + String((err && err.message) || err));
+    return false;
+  }
+}
+// Best-effort: through ctx.waitUntil when fetch() registered one for this request, else awaited. Never throws.
+async function vowActivityRecord(request, env, row) {
+  let p = null;
+  try { p = vowActivityWrite(env, request, row); } catch (err) { return; }
+  let c = null;
+  try { c = request ? VOW_ACTIVITY_CTX.get(request) : null; } catch (err) { c = null; }
+  if (c && typeof c.waitUntil === "function") {
+    try { c.waitUntil(p.catch(() => false)); return; } catch (err) { /* fall back to awaiting */ }
+  }
+  try { await p; } catch (err) { /* best-effort */ }
+}
+function vowActivityDetail(obj, extra) {
+  const parts = [];
+  for (const k of Object.keys(obj || {})) {
+    const v = obj[k];
+    if (v === undefined || v === null || v === "" || typeof v === "object") continue;
+    parts.push(k + "=" + String(v).slice(0, 80));
+    if (parts.length >= 14) break;
+  }
+  if (extra) parts.push(extra);
+  return parts.join("; ").slice(0, 300) || "(no criteria)";
+}
+const VOW_ACTIVITY_SEARCH_KEYS = ["area", "propertyType", "minPrice", "maxPrice", "beds", "baths", "near", "radiusKm", "sortBy", "basement", "garage", "fireplace", "minLotSqft", "maxCondoFee", "greenSpace", "waterfront", "parking"];
+function vowActivitySearchDetail(url) {
+  const o = {};
+  for (const k of VOW_ACTIVITY_SEARCH_KEYS) { const v = url.searchParams.get(k); if (v) o[k] = v; }
+  return vowActivityDetail(o);
+}
+// Runs after every fetch() answer: the re-accept client on /search and /vow-access (only while the final version is
+// set), the re-accept answer on the three sold paths, and one log row when the gate passed a VOW session (not admin)
+// and the answer carried sold data. Never throws; a log failure never changes the answer.
+async function vowTermsAfterResponse(request, env, ctx, response) {
+  try {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    if (VOW_TERMS_FINAL_VERSION && (path === "/search" || path === "/vow-access")) return await vowTermsInjectClient(response);
+    if (path === "/api/home-evaluation/confirm") { await vowActivityHomeEvalConfirm(request, env, url, response); return response; }
+    if (!VOW_ACTIVITY_PATHS.includes(path)) return response;
+    const note = VOW_ACTIVITY_ACCESS.get(request);
+    if (!note) return response;
+    if (note.reason === "terms_reaccept_required") return vowTermsReacceptResponse(path);
+    if (!note.ok || note.via !== "vow" || !note.email || !response || response.status !== 200) return response;
+    if (path === "/search/api/results") {
+      if (url.searchParams.get("transactionType") !== "sold") return response;
+      await vowActivityRecord(request, env, { email: note.email, action: "sold_search", detail: vowActivitySearchDetail(url) });
+    } else if (path === "/search/api/listing") {
+      let j = null;
+      try { j = await response.clone().json(); } catch (err) { j = null; }
+      if (!j || j.sold !== true || !j.listing) return response;
+      await vowActivityRecord(request, env, { email: note.email, action: "sold_listing", detail: vowActivityDetail({ mlsId: url.searchParams.get("mlsId"), mls: j.listing.id || "" }) });
+    } else {
+      await vowActivityRecord(request, env, { email: note.email, action: "sold_listing_photos", detail: vowActivityDetail({ mlsId: url.searchParams.get("mlsId") }) });
+    }
+  } catch (err) {
+    console.error("[vow-activity] after-response: " + String((err && err.message) || err));
+  }
+  return response;
+}
+async function vowTermsInjectClient(response) {
+  try {
+    const ct = (response && response.headers.get("content-type")) || "";
+    if (!response || response.status !== 200 || !ct.includes("text/html")) return response;
+    const html = await response.text();
+    const tag = "<script>" + VOW_TERMS_CLIENT_JS + "</script>";
+    const at = html.lastIndexOf("</body>");
+    const out = at === -1 ? html + tag : html.slice(0, at) + tag + html.slice(at);
+    const headers = new Headers(response.headers);
+    headers.delete("content-length");
+    headers.delete("content-encoding");
+    return new Response(out, { status: response.status, headers });
+  } catch (err) {
+    return response;
+  }
+}
+// Retention: once a day (the 08:00-08:09 UTC ticks of the 5-minute cron, about 3 am in Ottawa). No state needed; a
+// missed day is caught up the next day.
+async function vowActivityPrune(env, now) {
+  if (!env.OIH_DB) return 0;
+  await ensureVowActivityTable(env);
+  const r = await env.OIH_DB.prepare("DELETE FROM vow_activity_log WHERE at < ?").bind((now || Date.now()) - VOW_ACTIVITY_RETENTION_DAYS * 86400000).run();
+  return (r && r.meta && r.meta.changes) || 0;
+}
+async function vowActivityPruneTick(env, now) {
+  const d = new Date(now || Date.now());
+  if (d.getUTCHours() !== 8 || d.getUTCMinutes() >= 10) return null;
+  try { return await vowActivityPrune(env, now); } catch (err) { console.error("[vow-activity] prune failed: " + String((err && err.message) || err)); return null; }
+}
+// GET /api/admin/vow-activity?email=&from=&to=[&format=csv] (admin only). from/to: YYYY-MM-DD (UTC days, to is
+// inclusive) or epoch milliseconds. Oldest first, at most VOW_ACTIVITY_EXPORT_MAX rows (truncated:true past that).
+function vowActivityTime(v, endOfDay) {
+  const s = String(v || "").trim();
+  if (!s) return null;
+  if (/^\d{10,13}$/.test(s)) return Number(s);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) { const t = Date.parse(s + "T00:00:00Z"); return Number.isNaN(t) ? NaN : t + (endOfDay ? 86400000 - 1 : 0); }
+  return NaN;
+}
+function vowActivityCsvCell(v) {
+  let s = v == null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;   // spreadsheet formula injection
+  return '"' + s.split('"').join('""') + '"';
+}
+async function handleAdminVowActivity(request, env) {
+  const noStore = { "cache-control": "no-store" };
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401, noStore);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503, noStore);
+  const url = new URL(request.url);
+  const email = (url.searchParams.get("email") || "").trim().toLowerCase();
+  const from = vowActivityTime(url.searchParams.get("from"), false);
+  const to = vowActivityTime(url.searchParams.get("to"), true);
+  if (Number.isNaN(from) || Number.isNaN(to)) return jsonResponse({ error: "bad_request", reason: "from and to take YYYY-MM-DD or epoch milliseconds" }, 400, noStore);
+  const where = [];
+  const binds = [];
+  if (email) { where.push("email = ?"); binds.push(email); }
+  if (from != null) { where.push("at >= ?"); binds.push(from); }
+  if (to != null) { where.push("at <= ?"); binds.push(to); }
+  let rows = [];
+  try {
+    await ensureVowActivityTable(env);
+    const r = await env.OIH_DB.prepare("SELECT id, at, email, action, detail, ip_hash FROM vow_activity_log" + (where.length ? " WHERE " + where.join(" AND ") : "") + " ORDER BY at ASC, id ASC LIMIT ?").bind(...binds, VOW_ACTIVITY_EXPORT_MAX + 1).all();
+    rows = (r && r.results) || [];
+  } catch (err) {
+    return jsonResponse({ error: "unavailable" }, 503, noStore);
+  }
+  const truncated = rows.length > VOW_ACTIVITY_EXPORT_MAX;
+  const out = rows.slice(0, VOW_ACTIVITY_EXPORT_MAX).map((r) => ({ id: r.id, at: Number(r.at), time: new Date(Number(r.at)).toISOString(), email: r.email, action: r.action, detail: r.detail || "", ipHash: r.ip_hash || "" }));
+  if (url.searchParams.get("format") === "csv") {
+    const lines = ["time_utc,email,action,detail,ip_hash"].concat(out.map((r) => [r.time, r.email, r.action, r.detail, r.ipHash].map(vowActivityCsvCell).join(",")));
+    return new Response(lines.join("\r\n") + "\r\n", { status: 200, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="vow-activity-' + new Date().toISOString().slice(0, 10) + '.csv"', ...noStore } });
+  }
+  return jsonResponse({ rows: out, count: out.length, truncated, retentionDays: VOW_ACTIVITY_RETENTION_DAYS, filters: { email: email || null, from, to } }, 200, noStore);
+}
+// VOW-TERMS-PRIVACY:END server
 async function handleVowRegister(request, env) {
   // VOW-HYGIENE:BEGIN register-csrf
   if (!vowSameOriginJson(request)) return jsonResponse({ error: "bad_request" }, 403);
@@ -1746,10 +2166,16 @@ async function handleVowRegister(request, env) {
     passwordSalt: salt,
     passwordSetAt: now,
     createdAt: now,
-    termsVersion: "draft-2026-08-17",
+    // VOW-TERMS-PRIVACY:BEGIN register-version
+    termsVersion: vowTermsCurrentVersion(),
     termsAgreedAt: now,
+    termsAcceptedVersion: vowTermsCurrentVersion(),
+    termsAcceptedAt: now,
   };
   await env.BLOG_KV.put(`vow:user:${email}`, JSON.stringify(user));
+  // VOW terms (P6): the version this person accepted (and the Privacy Policy consent on the same box), dated.
+  await logInquiryActivity(env, { email, type: "vow_terms_accepted", detail: vowTermsFill(VOW_TERMS_COPY.log_accepted_signup, vowTermsCurrentVersion()), actor: "Website" });
+    // VOW-TERMS-PRIVACY:END register-version
 
   try {
     await sendVowRegistrationLead(env, { name, email, phone });
@@ -1873,7 +2299,11 @@ async function handleVowResetPassword(request, env) {
 async function handleVowSessionCheck(request, env) {
   const user = await getVowSessionUser(request, env);
   // VOW-HYGIENE:BEGIN session
-  return jsonResponse(user ? { loggedIn: true, name: user.name, email: user.email, emailVerified: await vowEmailVerified(env, user.email), maskedEmail: vowMaskEmail(user.email) } : { loggedIn: false, ...((await vowSessionWasRevoked(request, env)) ? { signedOut: "password_changed" } : {}) }, 200, { "cache-control": "no-store" });
+  // VOW-Q1:BEGIN session
+  // VOW Q1: emailVerified = sold data unlocked (an email to Narges counts); portalVerified = the client portal is open.
+  const vowQ1Rec = user ? await vowVerifiedRecordSafe(env, user.email) : null;
+  return jsonResponse(user ? { loggedIn: true, name: user.name, email: user.email, emailVerified: !!vowQ1Rec, portalVerified: vowRecordOpensPortal(vowQ1Rec), maskedEmail: vowMaskEmail(user.email) } : { loggedIn: false, ...((await vowSessionWasRevoked(request, env)) ? { signedOut: "password_changed" } : {}) }, 200, { "cache-control": "no-store" });
+  // VOW-Q1:END session
   // VOW-HYGIENE:END session
 }
 
@@ -2415,7 +2845,9 @@ ${cta}
 <tr><td style="padding:24px 40px 32px 40px;">
   ${emailSignatureHtml({ topMargin: 0 })}
   <p style="margin:20px 0 0 0;font-family:Inter,Arial,Helvetica,sans-serif;font-size:11.5px;color:#a3a3a8;line-height:1.7;">
-    Serving Ottawa, Kanata, Nepean, Barrhaven, Orleans &amp; Gatineau.<br />
+    <!-- VOW-TERMS-PRIVACY:BEGIN email-footer -->
+    Serving Ottawa, including Kanata, Nepean, Barrhaven and Orl&eacute;ans.<br />
+    <!-- VOW-TERMS-PRIVACY:END email-footer -->
     ${unsubscribeUrl
       ? `You're receiving this because you asked Narges for updates. <a href="${unsubscribeUrl}" style="color:#6e6e73;">Unsubscribe</a>`
       : `You're receiving this because you submitted this request on ${SITE_URL.replace("https://", "")}.`}
@@ -7366,6 +7798,3964 @@ async function handleAdminInquiryFolder(request, env) {
   return jsonResponse({ ok: true, moved: ids.length, folder });
 }
 
+// ADMIN-REDESIGN-B:BEGIN server
+// --- Today page (OIH admin redesign phase B, 2026-11-30) -------------------------------------------------------
+// One read-only route that gathers what the Today panel shows from data the admin already has. Each source has its
+// own timeout and its own failure state, so one slow or broken source never breaks the page. The answer is cached
+// 60 s in D1 app_state (never KV): the panel re-fetches on open and on visibilitychange, not on a timer.
+const TODAY_CACHE_KEY = "admin_today:v1";
+const TODAY_CACHE_TTL_S = 60;
+const TODAY_SOURCE_TIMEOUT_MS = 8000;
+const TODAY_REPLIED_MAX_ROWS = 3;
+const TODAY_STAGE_OF = {
+  new: "new", replied: "replied", report_sent: "replied", follow_up_sent: "replied", referred_lender: "replied", welcomed: "replied",
+  meeting_booked: "meeting", showing_booked: "meeting", waiting_client: "waiting",
+};
+
+// Ottawa calendar boundaries (ms) for "now": today, this week (Monday), this month, this year, last month's key.
+function todayZone(now) {
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(now))) parts[p.type] = p.value;
+  const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
+  const local = Date.UTC(y, m - 1, d, Number(parts.hour) % 24, Number(parts.minute), Number(parts.second));
+  const offset = Math.round((local - now) / 60000) * 60000;
+  const at = (yy, mm, dd) => Date.UTC(yy, mm, dd) - offset;
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const pm = m === 1 ? { y: y - 1, m: 12 } : { y, m: m - 1 };
+  return {
+    y, m, d, dayStart: at(y, m - 1, d), dayEnd: at(y, m - 1, d + 1), weekStart: at(y, m - 1, d - ((dow + 6) % 7)),
+    monthStart: at(y, m - 1, 1), yearStart: at(y, 0, 1), daysLeftInMonth: lastDay - d,
+    monthKey: y + "-" + String(m).padStart(2, "0"), prevMonthKey: pm.y + "-" + String(pm.m).padStart(2, "0"),
+  };
+}
+function todayFirstName(name) { const f = String(name || "").trim().split(" ")[0]; return f || null; }
+function todayTime(v) { const n = Number(v); if (Number.isFinite(n) && n > 0) return n; const t = Date.parse(v); return Number.isFinite(t) ? t : 0; }
+// Runs one source with its own deadline; a throw or a timeout becomes { ok:false } for that section only.
+function todaySafe(fn, ms) {
+  let timer = null;
+  const deadline = new Promise((res) => { timer = setTimeout(() => res({ ok: false, error: "timeout" }), ms); });
+  return Promise.race([Promise.resolve().then(fn), deadline]).then(
+    (v) => { clearTimeout(timer); return v && typeof v === "object" ? v : { ok: false, error: "error" }; },
+    () => { clearTimeout(timer); return { ok: false, error: "error" }; }
+  );
+}
+
+// Pure: inquiry rows -> number cards, stage strip, sources this month and the inquiry rows of "Needs you today"
+// (ranks 1, 2, 4, 5, 6 of the UX rule; one inquiry in one row only, at its highest rank). "Waiting on you" counts
+// exactly what the Inbox badge counts (handleAdminInboxNeedsAction): a waiting status, or a comparison stuck at
+// "needs MLS PDFs" / "report ready". VOW registrations are sign-ups, not inquiries: never counted as new.
+function todayInquiryView(rows, inbound, z, now) {
+  const DAY = 86400000;
+  const starts = { "7d": now - 7 * DAY, "30d": now - 30 * DAY, year: z.yearStart };
+  const cards = { newCount: { "7d": 0, "30d": 0, year: 0 }, notReplied: { "7d": 0, "30d": 0, year: 0 }, waiting: { count: 0, oldestAt: null } };
+  const stages = { new: 0, replied: 0, meeting: 0, waiting: 0, closedYear: 0 };
+  const src = {};
+  const g = { fresh: [], replied: [], ready: [], mls: [], other: [] };
+  for (const r of rows || []) {
+    const at = todayTime(r.created_at);
+    const status = r.status || "new";
+    const counted = r.category !== "vow_registration";
+    if (counted) {
+      for (const p of Object.keys(starts)) if (at >= starts[p]) { cards.newCount[p] += 1; if (status === "new") cards.notReplied[p] += 1; }
+      if (at >= z.monthStart) { const c = r.category || "other"; src[c] = (src[c] || 0) + 1; }
+    }
+    if (status === "closed") { if (at >= z.yearStart) stages.closedYear += 1; continue; }
+    if (status === "archived") continue;
+    if (TODAY_STAGE_OF[status]) stages[TODAY_STAGE_OF[status]] += 1;
+    let stage = null, homes = 0;
+    if (r.category === "home_valuation_compare") {
+      const d = cmpInquiryDetails(r) || {};
+      stage = d.stage || null;
+      homes = Array.isArray(d.homes) ? d.homes.length : 0;
+    }
+    const waiting = inquiryStatusNeedsAction(status) || stage === "awaiting_mls" || stage === "ready";
+    if (waiting) { cards.waiting.count += 1; if (!cards.waiting.oldestAt || at < cards.waiting.oldestAt) cards.waiting.oldestAt = at; }
+    const item = { id: r.id, name: r.name || r.email || null, email: String(r.email || "").trim().toLowerCase(), category: r.category || null, status, at, homes };
+    if (status === "new") g.fresh.push(item);
+    else if (status === "client_replied") g.replied.push(item);
+    else if (status === "report_ready" || stage === "ready") g.ready.push(item);
+    else if (status === "awaiting_mls" || stage === "awaiting_mls") g.mls.push(item);
+    else if (waiting) g.other.push(item);
+  }
+  const needs = [];
+  const refIds = [];
+  if (g.fresh.length) {
+    const cats = {};
+    g.fresh.forEach((i) => { const c = i.category || "other"; cats[c] = (cats[c] || 0) + 1; });
+    const list = Object.keys(cats).sort((a, b) => cats[b] - cats[a] || a.localeCompare(b));
+    /* INBOX-NEEDS-YOU:BEGIN today-new-id */needs.push({ kind: "new", rank: 1, tone: "red", n: g.fresh.length, inquiryId: g.fresh.length === 1 ? g.fresh[0].id : null, oldestAt: Math.min(...g.fresh.map((i) => i.at)), categories: list.slice(0, 3), moreCategories: Math.max(0, list.length - 3) });/* INBOX-NEEDS-YOU:END today-new-id */
+  }
+  const byClient = new Map();
+  for (const i of g.replied) {
+    const key = i.email || "id:" + i.id;
+    const item = Object.assign({}, i, { replyAt: (i.email && inbound && inbound[i.email]) || null });
+    const cur = byClient.get(key);
+    if (!cur || (item.replyAt || item.at) > (cur.replyAt || cur.at)) byClient.set(key, item);
+  }
+  const clients = Array.from(byClient.values()).sort((a, b) => (a.replyAt || a.at) - (b.replyAt || b.at));
+  if (clients.length > TODAY_REPLIED_MAX_ROWS) {
+    const latest = clients[clients.length - 1];
+    needs.push({ kind: "replied_group", rank: 2, tone: "red", n: clients.length, name: latest.name, replyAt: latest.replyAt || latest.at });
+  } else {
+    clients.forEach((c) => { needs.push({ kind: "replied", rank: 2, tone: "red", inquiryId: c.id, name: c.name, category: c.category, replyAt: c.replyAt }); refIds.push(c.id); });
+  }
+  g.ready.sort((a, b) => a.at - b.at).forEach((i) => { needs.push({ kind: "report", rank: 4, tone: "amber", inquiryId: i.id, name: i.name, homes: i.homes, at: i.at }); refIds.push(i.id); });
+  g.mls.sort((a, b) => a.at - b.at).forEach((i) => { needs.push({ kind: "mls", rank: 5, tone: "amber", inquiryId: i.id, name: i.name, homes: i.homes, at: i.at }); refIds.push(i.id); });
+  if (g.other.length) {
+    const labels = [];
+    g.other.forEach((i) => { const meta = INQUIRY_STATUS_META[i.status]; const l = meta ? meta.label : i.status; if (labels.indexOf(l) === -1) labels.push(l); });
+    /* INBOX-NEEDS-YOU:BEGIN today-other-id */needs.push({ kind: "other", rank: 6, tone: "grey", n: g.other.length, inquiryId: g.other.length === 1 ? g.other[0].id : null, statuses: labels });/* INBOX-NEEDS-YOU:END today-other-id */
+  }
+  const sources = Object.keys(src).map((c) => ({ category: c, n: src[c] })).sort((a, b) => b.n - a.n || a.category.localeCompare(b.category));
+  return { cards, stages, sources, needs, refIds };
+}
+
+// Rank 7: HAIPA drafts (grouped when 2 or more) before the Video Studio script; oldest first inside each.
+function todayWorkRows(haipa, video) {
+  const out = [];
+  if (haipa && haipa.ok && haipa.drafts && haipa.drafts.length) {
+    const d = haipa.drafts[0];
+    out.push({ kind: "haipa", rank: 7, tone: "grey", n: haipa.drafts.length, subject: d.subject || null, at: d.at });
+  }
+  if (video && video.ok && video.scripts && video.scripts.length) {
+    const s = video.scripts[0];
+    out.push({ kind: "video", rank: 7, tone: "grey", n: video.scripts.length, title: s.title || null, at: s.at });
+  }
+  return out;
+}
+// Stable sort by rank; within a rank the order each builder produced (its tie-break). "sort" lets the page slot in
+// the NRG Agent row (rank 7, after HAIPA and Video Studio) without re-ranking.
+function todayRankNeeds(rows) {
+  return rows.map((r, i) => [r, i]).sort((a, b) => (a[0].rank - b[0].rank) || (a[1] - b[1])).map((p, i) => Object.assign({}, p[0], { sort: p[0].rank * 1000 + i }));
+}
+
+async function todayLoadInquiries(env, z, now) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  let rows = null;
+  for (const useFolder of [true, false]) {
+    try {
+      if (useFolder) await ensureInquiryFolderColumn(env);
+      const sql = "SELECT id, category, name, email, status, created_at, CASE WHEN category = 'home_valuation_compare' THEN details_json END AS details_json FROM inquiries WHERE (status NOT IN ('closed', 'archived') OR created_at >= ?)" + (useFolder ? " AND " + INQUIRY_NOT_TEST_SQL : "") + " ORDER BY created_at DESC LIMIT 1500";
+      /* ADMIN-REDESIGN-E:BEGIN jan-window */rows = (await env.OIH_DB.prepare(sql).bind(Math.min(z.yearStart, now - 30 * 86400000)).all()).results || [];/* ADMIN-REDESIGN-E:END jan-window */
+      break;
+    } catch (err) { rows = null; }
+  }
+  if (!rows) return { ok: false, error: "error" };
+  const emails = Array.from(new Set(rows.filter((r) => r.status === "client_replied" && r.email).map((r) => String(r.email).trim().toLowerCase()))).slice(0, 50);
+  const inbound = {};
+  if (emails.length) {
+    try {
+      const q = await env.OIH_DB.prepare("SELECT lower(counterpart_email) AS e, MAX(received_at) AS t FROM mailbox_messages WHERE direction = 'inbound' AND lower(counterpart_email) IN (" + emails.map(() => "?").join(", ") + ") GROUP BY lower(counterpart_email)").bind(...emails).all();
+      for (const x of q.results || []) inbound[x.e] = todayTime(x.t) || null;
+    } catch (err) { /* reply ages are optional */ }
+  }
+  const view = todayInquiryView(rows, inbound, z, now);
+  // Full rows for the rows' buttons, so Reply / Review report / Add PDFs open the same sheet the Inbox opens.
+  const inquiries = {};
+  const ids = view.refIds.slice(0, 20);
+  if (ids.length) {
+    try {
+      const q = await env.OIH_DB.prepare("SELECT * FROM inquiries WHERE id IN (" + ids.map(() => "?").join(", ") + ")").bind(...ids).all();
+      for (const x of q.results || []) inquiries[x.id] = x;
+    } catch (err) { /* buttons fall back to the Inbox */ }
+  }
+  return { ok: true, cards: view.cards, stages: view.stages, sources: view.sources, needs: view.needs, inquiries };
+}
+async function todayLoadHaipa(env) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  await ensureHaipaDraftsTable(env);
+  const r = await env.OIH_DB.prepare("SELECT id, type, subject, created_at FROM haipa_drafts WHERE status = 'pending' ORDER BY created_at ASC LIMIT 50").all();
+  return { ok: true, drafts: (r.results || []).map((x) => ({ id: x.id, type: x.type, subject: x.subject || null, at: todayTime(x.created_at) })) };
+}
+async function todayLoadVideo(env) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  const waiting = Object.keys(VS_STATUS_META).filter((k) => VS_STATUS_META[k].waiting);
+  const r = await env.OIH_DB.prepare("SELECT id, title, status, created_at, updated_at FROM naiges_videos WHERE status IN (" + waiting.map(() => "?").join(", ") + ") ORDER BY updated_at ASC LIMIT 50").bind(...waiting).all();
+  const list = (r.results || []).map((x) => ({ id: x.id, title: x.title || null, status: x.status, at: todayTime(x.updated_at) || todayTime(x.created_at) }));
+  return { ok: true, waiting: list.length, scripts: list.filter((v) => v.status === "script_review") };
+}
+async function todayLoadSchedule(env, z) {
+  if (!env.CALENDLY_TOKEN) return { ok: false, error: "not_configured" };
+  const events = await fetchCalendlyEvents(env, { minTime: new Date(z.dayStart).toISOString(), maxTime: new Date(z.dayEnd).toISOString() });
+  return { ok: true, events: (events || []).map((e) => ({ start: todayTime(e.startTime), name: e.name || "", client: e.inviteeName || "" })).filter((e) => e.start).sort((a, b) => a.start - b.start) };
+}
+async function todayLoadListings(env, now) {
+  const DAY = 86400000;
+  const out = await Promise.all(MY_LISTINGS.map(async (m) => {
+    let live = null;
+    try { live = await fetchMyListingLive(env, m.mlsId); } catch (err) { live = null; }
+    const f = listingFacts(m, live);
+    if (!f.isActive) return null;
+    let days = live && live.daysOnMarket != null && Number.isFinite(Number(live.daysOnMarket)) ? Number(live.daysOnMarket) : null;
+    if (days == null && live && live.listDate) { const t = Date.parse(live.listDate); if (Number.isFinite(t)) days = Math.max(0, Math.floor((now - t) / DAY)); }
+    const comingSoon = (String(f.status || "") + " " + String(f.statusText || "")).toLowerCase().indexOf("coming") !== -1;
+    return { address: m.address, area: m.neighbourhood || m.city || "", listingId: m.listingId || f.id || null, days: comingSoon ? null : days, comingSoon, down: !live };
+  }));
+  const items = out.filter(Boolean);
+  return {
+    ok: true, items: items.map((i) => ({ address: i.address, area: i.area, listingId: i.listingId, days: i.days, comingSoon: i.comingSoon })),
+    feedDown: !env.SIMPLYRETS_API_KEY || items.some((i) => i.down), activeCount: items.length,
+    over30: items.filter((i) => i.days != null && i.days >= 30).length, daysKnown: items.every((i) => i.comingSoon || i.days != null),
+  };
+}
+// TODAY-BLOG-30D:BEGIN const
+// "Blog posts" on Today: published in the last TODAY_BLOG_WINDOW_DAYS days (today plus the days before it, Ottawa calendar).
+const TODAY_BLOG_WINDOW_DAYS = 30;
+// TODAY-BLOG-30D:END const
+async function todayLoadBlog(request, env, z) {
+  const res = await handleAdminBlogPosts(request, env);
+  if (!res.ok) return { ok: false, error: res.status === 409 ? "not_connected" : "error" };
+  const d = await res.json();
+  /* TODAY-BLOG-30D:BEGIN return */const since = z.dayStart - (TODAY_BLOG_WINDOW_DAYS - 1) * 86400000; return { ok: true, n: (d.posts || []).filter((p) => p.status === "publish" && todayTime(p.date) >= since).length, windowDays: TODAY_BLOG_WINDOW_DAYS, goal: null };/* TODAY-BLOG-30D:END return */
+}
+// The Market Update due now is last month's OREB figures: published once a record for that month (or later) is saved.
+async function todayLoadMarketUpdate(env, z) {
+  const cur = await loadMarketUpdate(env);
+  if (cur && !cur.isDefault && String(cur.month || "") >= z.prevMonthKey) return { ok: true, state: "published", month: cur.month };
+  return { ok: true, state: "none", month: z.prevMonthKey };
+}
+async function todayLoadAds(env) {
+  const google = !!(env.GOOGLE_ADS_DEVELOPER_TOKEN && env.GOOGLE_ADS_CLIENT_ID && env.GOOGLE_ADS_REFRESH_TOKEN);
+  const meta = !!metaConfigured(env);
+  if (!google && !meta) return { ok: false, error: "not_configured" };
+  let spend = 0, leads = 0;
+  if (google) {
+    const rows = await googleAdsQuery(env, "SELECT metrics.cost_micros, metrics.conversions FROM customer WHERE segments.date DURING LAST_7_DAYS");
+    for (const r of rows || []) { spend += Number((r.metrics && r.metrics.costMicros) || 0) / 1e6; leads += Number((r.metrics && r.metrics.conversions) || 0); }
+  }
+  if (meta) {
+    const ins = await metaGraph(env, "GET", env.META_AD_ACCOUNT_ID + "/insights", { fields: "spend,actions", date_preset: "last_7d" });
+    const t = (ins && ins.data && ins.data[0]) || {};
+    spend += Number(t.spend || 0);
+    for (const a of t.actions || []) if (a.action_type === "lead") leads += Number(a.value || 0);
+  }
+  return { ok: true, spend: Math.round(spend), leads: Math.round(leads) };
+}
+async function todayLoadTouch(env, ctx, z) {
+  if (!env.FUB_API_KEY) return { ok: false, error: "not_configured" };
+  const d = await fubUpcomingOccasions(env, { withinDays: 31, ctx });
+  const occ = (d && d.occasions) || [];
+  return {
+    ok: true, next7: occ.filter((o) => o.daysUntil <= 7).length,
+    birthdaysWeek: occ.filter((o) => o.kind === "birthday" && o.daysUntil <= 6).length,
+    anniversariesMonth: occ.filter((o) => o.kind === "anniversary" && o.daysUntil <= z.daysLeftInMonth).length,
+  };
+}
+
+// GET /api/admin/today[?fresh=1]
+async function handleAdminToday(request, env, ctx, opts) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  const o = opts || {};
+  const now = o.now || Date.now();
+  const head = { firstName: todayFirstName(admin.name) };
+  if (new URL(request.url).searchParams.get("fresh") !== "1") {
+    const raw = await appStateGet(env, TODAY_CACHE_KEY);
+    if (raw) {
+      try { const hit = JSON.parse(raw); if (hit && hit.v === 1) return jsonResponse(Object.assign(hit, { cached: true, admin: head })); } catch (err) { /* rebuild below */ }
+    }
+  }
+  const ms = o.timeoutMs || TODAY_SOURCE_TIMEOUT_MS;
+  const z = todayZone(now);
+  // ADMIN-REDESIGN-C:BEGIN today-start
+  const bxP = todaySafe(() => bxLoad(env, { z, now }), ms);
+  // ADMIN-REDESIGN-C:END today-start
+  // ADMIN-REDESIGN-D:BEGIN today-start
+/* ADMIN-REDESIGN-L:BEGIN today-start */  const clP = todaySafe(() => txLoad(env, { z }), ms);/* ADMIN-REDESIGN-L:END today-start */
+  // ADMIN-REDESIGN-D:END today-start
+  // ADMIN-REDESIGN-G:BEGIN today-start
+  const gP = todaySafe(() => gLoad(env, { z, now }), ms);
+  // ADMIN-REDESIGN-G:END today-start
+  // ADMIN-REDESIGN-N:BEGIN today-start
+  const gciP = todaySafe(() => gciLoad(env, { z }), ms);
+  // ADMIN-REDESIGN-N:END today-start
+  const [inq, haipa, video, schedule, listings, blog, mu, ads, touch] = await Promise.all([
+    todaySafe(() => todayLoadInquiries(env, z, now), ms),
+    todaySafe(() => todayLoadHaipa(env), ms),
+    todaySafe(() => todayLoadVideo(env), ms),
+    todaySafe(() => todayLoadSchedule(env, z), ms),
+    todaySafe(() => todayLoadListings(env, now), ms),
+    todaySafe(() => todayLoadBlog(request, env, z), ms),
+    todaySafe(() => todayLoadMarketUpdate(env, z), ms),
+    todaySafe(() => todayLoadAds(env), ms),
+    todaySafe(() => todayLoadTouch(env, ctx, z), ms),
+  ]);
+  const body = {
+    v: 1, ok: true, at: now,
+    inquiries: inq.ok ? { ok: true, cards: inq.cards, stages: inq.stages, sources: inq.sources } : { ok: false, error: inq.error },
+    needs: { ok: !!inq.ok, partial: !inq.ok || !haipa.ok || !video.ok, rows: todayRankNeeds((inq.ok ? inq.needs : []).concat(todayWorkRows(haipa, video))), inquiries: inq.ok ? inq.inquiries : {} },
+    schedule, listings, touch,
+    marketing: { blog, marketUpdate: mu, video: video.ok ? { ok: true, waiting: video.waiting } : { ok: false, error: video.error }, ads },
+  };
+  // ADMIN-REDESIGN-C:BEGIN today-merge
+  const bx = await bxP;
+  body.buyers = bx.ok ? bx.panel : { ok: false, error: bx.error || "error" };
+  if (bx.ok && body.schedule && body.schedule.ok && bx.showingsToday.length) body.schedule.events = body.schedule.events.concat(bx.showingsToday).sort((a, b) => a.start - b.start);
+  if (bx.ok && bx.needsRow) body.needs.rows = todayRankNeeds(body.needs.rows.concat([bx.needsRow]));
+  // ADMIN-REDESIGN-C:END today-merge
+  // ADMIN-REDESIGN-D:BEGIN today-merge
+  const cl = await clP;
+  body.closings = cl.ok ? cl.panel : { ok: false, error: cl.error || "error" };
+  if (cl.ok && cl.needs.length) body.needs.rows = todayRankNeeds(body.needs.rows.concat(cl.needs));
+  // ADMIN-REDESIGN-D:END today-merge
+  // ADMIN-REDESIGN-G:BEGIN today-merge
+  const gc = await gP;
+  body.counters = gc.ok ? gc : { ok: false, error: gc.error || "error" };
+  // ADMIN-REDESIGN-G:END today-merge
+  // ADMIN-REDESIGN-N:BEGIN today-merge
+  const gci = await gciP;
+  body.gci = gci.ok ? gci : { ok: false, error: gci.error || "error" };
+  // ADMIN-REDESIGN-N:END today-merge
+  await appStateSet(env, TODAY_CACHE_KEY, JSON.stringify(body), { expirationTtl: TODAY_CACHE_TTL_S });
+  return jsonResponse(Object.assign({}, body, { cached: false, admin: head }));
+}
+
+// Page script of the Today panel, injected into ADMIN_DASHBOARD_JS (inside its IIFE) below phase K's script. It uses
+// activatePanel and openInquiryDetail from the dashboard and reads phase K's #nrgk-nav-badge; nothing else.
+// Template-literal rules: no backslashes, backticks or dollar-brace in here.
+const TODAY_ADMIN_JS = `
+  // ---- Today (OIH admin redesign phase B) ----
+  // Every string on the page, word for word from OIH/Admin-Redesign/copy/2026-11-29-microcopy.md (keys match).
+  // The t.needs.nrg.* keys: microcopy file section "NRG Agent row (2026-11-30)", signed off by Content.
+  var TD_T = {
+    't.greet.morning': 'Good morning, {firstName}',
+    't.greet.afternoon': 'Good afternoon, {firstName}',
+    't.greet.evening': 'Good evening, {firstName}',
+    't.greet.noname': 'Good morning',
+    't.need.one': '1 thing needs you',
+    't.need.other': '{n} things need you',
+    't.need.zero': 'Nothing needs you right now',
+    't.period.label': 'Period for the numbers',
+    't.period.7d': '7 days',
+    't.period.30d': '30 days',
+    't.period.year': 'This year',
+    't.sample': 'SAMPLE DATA',
+    't.loading': 'Loading your day…',
+    't.error': 'Today couldn’t load. Check your connection and try again.',
+    't.retry': 'Try again',
+    't.section_error': 'This part couldn’t load.',
+    't.updated': 'Updated {time}',
+    't.card.new.title': 'New inquiries · {period}',
+    't.card.new.sub.other': '{n} not replied yet',
+    't.card.new.sub.zero': 'All replied',
+    't.card.new.sr': 'New inquiries in the last {period}: {n}. {m} not replied yet.',
+    't.card.wait.title': 'Waiting on you',
+    't.card.wait.sub': 'Oldest {age}',
+    't.card.wait.sub.zero': 'All clear',
+    't.card.occ.title': 'Birthdays & anniversaries',
+    't.card.occ.sub': 'Next 7 days',
+    't.card.occ.sub.zero': 'None in the next 7 days',
+    't.card.listings.title': 'Active listings',
+    't.card.listings.sub': '{n} on market 30+ days',
+    't.card.listings.sub.zero': 'All under 30 days',
+    't.needs.title': 'Needs you today',
+    't.needs.link': 'All inquiries',
+    't.tone.red': 'Urgent',
+    't.tone.amber': 'Today',
+    't.tone.grey': 'When you can',
+    't.needs.new.title.one': '1 new inquiry not replied yet',
+    't.needs.new.title.other': '{n} new inquiries not replied yet',
+    't.needs.new.sub': 'Oldest {age} · {categories}',
+    't.needs.new.cats_more': '+{k} more',
+    't.needs.new.btn': 'Open Inbox',
+    't.needs.replied.title': '{name} replied to your email',
+    't.needs.replied.title.other': '{n} clients replied to your emails',
+    't.needs.replied.sub': '{category} · {age} ago',
+    't.needs.replied.sub.other': 'Latest: {name} · {age} ago',
+    't.needs.replied.btn': 'Reply',
+    't.needs.replied.btn.other': 'Open Inbox',
+    't.needs.report.title.compare': 'Comparison report ready to send',
+    't.needs.report.sub.compare': '{name} · {n} homes',
+    't.needs.report.btn': 'Review report',
+    't.needs.mlspdf.title': 'Comparison needs MLS® PDFs',
+    't.needs.mlspdf.sub': '{name} · {n} homes · waiting {age}',
+    't.needs.mlspdf.btn': 'Add PDFs',
+    't.needs.haipa.title.one': 'HAIPA draft waiting for you',
+    't.needs.haipa.title.other': '{n} HAIPA drafts waiting for you',
+    't.needs.haipa.sub': '{subject} · drafted {age} ago',
+    't.needs.haipa.btn': 'Review',
+    't.needs.video.title': 'Video Studio script waiting for approval',
+    't.needs.video.sub': '{videoTitle} · HAIPA drafted it',
+    't.needs.video.btn': 'Review',
+    't.needs.other.title': '{n} more inquiries waiting on you',
+    't.needs.other.sub': '{statuses}',
+    't.needs.other.btn': 'Open Inbox',
+    't.needs.nrg.title.one': '1 new NRG Agent document',
+    't.needs.nrg.title.other': '{n} new NRG Agent documents',
+    't.needs.nrg.title.plus': '{n}+ new NRG Agent documents',
+    't.needs.nrg.sub': 'New since you last opened the NRG Agent tab',
+    't.needs.nrg.btn': 'Open NRG Agent',
+    't.needs.more': 'Show {n} more',
+    't.needs.empty.title': 'You’re all caught up.',
+    't.needs.empty.sub': 'New inquiries and client replies will show up here.',
+    't.sched.title': 'Today’s schedule',
+    't.sched.link': 'Calendar',
+    't.sched.row': '{eventType} · {client}',
+    't.sched.source': 'From your Calendly bookings.',
+    't.sched.empty.title': 'Nothing booked today.',
+    't.sched.empty.sub': 'Bookings from your Calendly page show up here.',
+    't.sched.error': 'Calendly couldn’t be reached. Your calendar is unchanged.',
+    't.stage.title': 'Inquiries by stage',
+    't.stage.link': 'Open Inbox',
+    't.stage.new': 'New',
+    't.stage.replied': 'Replied',
+    't.stage.meeting': 'Meeting booked',
+    't.stage.waiting': 'Waiting on client',
+    't.stage.closed': 'Closed this year',
+    't.stage.caption': 'Conditional and Firm aren’t tracked here yet.',
+    't.stage.sr': '{n} inquiries {stage}',
+    't.stage.empty': 'No inquiries yet. New ones land in your Inbox.',
+    't.listings.title': 'My listings',
+    't.listings.link': 'Sold Listings',
+    't.listings.mls': 'MLS® {listingId}',
+    't.listings.dom.one': '1 day',
+    't.listings.dom.other': '{n} days',
+    't.listings.review': '{n} days · price review',
+    't.listings.coming': 'Coming soon',
+    't.listings.empty.title': 'No active listings right now.',
+    't.listings.empty.sub': 'Your listings on the site show up here.',
+    't.listings.feed_down': 'Days on market are unavailable right now.',
+    't.sources.title': 'Where leads came from',
+    't.sources.period': 'This month',
+    't.sources.cat.home_evaluation': 'Home Evaluation',
+    't.sources.cat.home_valuation_compare': 'Home Comparison',
+    't.sources.cat.live_chat': 'Live chat',
+    't.sources.cat.listing_inquiry': 'Listing inquiries',
+    't.sources.cat.listing_alert': 'Listing alerts',
+    't.sources.cat.pre_approval_estimate': 'Pre-approval estimate',
+    't.sources.cat.contact': 'Contact form',
+    't.sources.cat.hai_report': 'HAI report requests',
+    't.sources.cat.ideal_buyer_program': 'Ideal Buyer Program',
+    't.sources.cat.ottawa_guide': 'Ottawa Guide',
+    't.sources.cat.guide_download': 'Guide downloads',
+    't.sources.cat.saved_homes': 'Saved homes',
+    't.sources.top': 'Most inquiries came from {category} this month.',
+    't.sources.empty': 'No new inquiries this month yet.',
+    't.mkt.title': 'Marketing this week',
+    't.mkt.link': 'Analytics',
+    't.mkt.blog': 'Blog posts',
+    // TODAY-BLOG-30D:BEGIN keys
+    't.mkt.blog_val': '{n} of {goal} in {days} days',
+    't.mkt.blog_val_nogoal': '{n} published in {days} days',
+    // TODAY-BLOG-30D:END keys
+    't.mkt.mu': '{Month} Market Update',
+    't.mkt.mu.published': 'Published',
+    't.mkt.mu.none': 'Not started',
+    't.mkt.video': 'Video Studio',
+    't.mkt.video_val': '{n} waiting',
+    't.mkt.video_val_zero': 'Nothing waiting',
+    't.mkt.ads': 'Ads · Google + Meta',
+    't.mkt.ads_sub': 'Last 7 days',
+    't.mkt.ads_val': '{spend} · {n} leads',
+    't.mkt.ads_val_one': '{spend} · 1 lead',
+    't.mkt.ads_off': 'No ads running',
+    't.mkt.ads_err': 'Not available',
+    't.touch.title': 'Stay in touch',
+    't.touch.link': 'Occasions',
+    't.touch.bday': 'Birthdays this week',
+    't.touch.anniv': 'Home anniversaries this month',
+    't.touch.past': 'Past clients not contacted in 90 days',
+    't.touch.past_val': 'Later',
+    /* ADMIN-REDESIGN-C:BEGIN touch-past-sub */'t.touch.past_sub': 'Not tracked here yet',/* ADMIN-REDESIGN-C:END touch-past-sub */
+    't.touch.btn': 'Draft check-ins with HAIPA',
+    't.touch.empty': 'No birthdays or home anniversaries coming up.',
+    'age.now': 'just now',
+    'age.min': '{n} min',
+    'age.h': '{n} h',
+    'age.day': '1 day',
+    'age.days': '{n} days',
+    'age.weeks': '{n} weeks'
+  };
+  var TD_TZ = 'America/Toronto';
+  var TD_CAP_PHONE = 5, TD_CAP_DESK = 6, TD_STALE_MS = 60000;
+  var TD_ALERT = '<svg class="td-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6v4.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.2" r="1" fill="currentColor"/></svg>';
+  var tdState = { data: null, loadedAt: 0, loading: false, failed: false, period: '7d', expanded: false, watching: false };
+
+  function tdT(key, vars) {
+    var s = TD_T[key];
+    if (s == null) return '';
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  function tdEsc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;').split("'").join('&#39;'); }
+  function tdParts(ms) {
+    var o = {};
+    try { new Intl.DateTimeFormat('en-US', { timeZone: TD_TZ, hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; }); } catch (e) {}
+    return o;
+  }
+  function tdHour(ms) { var h = parseInt(tdParts(ms).hour, 10); return isFinite(h) ? h % 24 : new Date(ms).getHours(); }
+  // 12-hour clock without am/pm, as in the approved preview: 10:00, 1:30.
+  function tdClock(ms) {
+    var p = tdParts(ms), h = parseInt(p.hour, 10);
+    if (!isFinite(h)) return '';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + (p.minute || '00');
+  }
+  function tdLongDate(ms) { try { return new Date(ms).toLocaleDateString('en-US', { timeZone: TD_TZ, weekday: 'long', month: 'long', day: 'numeric' }); } catch (e) { return new Date(ms).toDateString(); } }
+  function tdMonthName(key) {
+    var p = String(key || '').split('-'), y = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    if (!isFinite(y) || !isFinite(m)) return '';
+    try { return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' }); } catch (e) { return ''; }
+  }
+  function tdAge(ms, now) {
+    var min = Math.floor(Math.max(0, (now || Date.now()) - (ms || 0)) / 60000);
+    if (min < 1) return tdT('age.now');
+    if (min < 60) return tdT('age.min', { n: min });
+    var h = Math.floor(min / 60);
+    if (h < 24) return tdT('age.h', { n: h });
+    var days = Math.floor(h / 24);
+    if (days === 1) return tdT('age.day');
+    if (days < 14) return tdT('age.days', { n: days });
+    return tdT('age.weeks', { n: Math.floor(days / 7) });
+  }
+  function tdPeriodWord(p) { return p === 'year' ? tdT('t.period.year').toLowerCase() : tdT('t.period.' + p); }
+  function tdCat(c) { return TD_T['t.sources.cat.' + c] || String(c || '').split('_').join(' '); }
+  function tdMoney(n) { return '$' + Math.round(n || 0).toLocaleString('en-CA'); }
+  function tdIsPhone() { try { return window.matchMedia('(max-width: 860px)').matches; } catch (e) { return false; } }
+  function tdIsActive() { var p = document.querySelector('.admin-panel[data-panel-content="today"]'); return !!(p && p.classList.contains('active')); }
+
+  // The NRG Agent row reuses the number phase K's badge already shows (one cached badge call serves both);
+  // Today never calls NRG Agent itself.
+  function tdNrgBadge() {
+    var el = document.getElementById('nrgk-nav-badge');
+    if (!el) return null;
+    var t = String(el.textContent || '').trim();
+    var n = parseInt(t, 10);
+    return { n: isFinite(n) && n > 0 ? n : 0, plus: t.length > 0 && t.charAt(t.length - 1) === '+' };
+  }
+  function tdNeedsRows(d, nrg) {
+    var rows = ((d && d.needs && d.needs.rows) || []).slice();
+    if (nrg && nrg.n > 0) rows.push({ kind: 'nrg', rank: 7, tone: 'grey', n: nrg.n, plus: !!nrg.plus, sort: 7 * 1000 + 900 });
+    rows.sort(function (a, b) { return (a.sort != null ? a.sort : a.rank * 1000) - (b.sort != null ? b.sort : b.rank * 1000); });
+    return rows;
+  }
+  // Title, sub-line, button and action of one Needs-you row.
+  function tdNeedText(r, now) {
+    var k = r.kind;
+    if (k === 'new') {
+      var cats = (r.categories || []).map(tdCat).join(', ');
+      if (r.moreCategories) cats += ', ' + tdT('t.needs.new.cats_more', { k: r.moreCategories });
+      return { title: r.n === 1 ? tdT('t.needs.new.title.one') : tdT('t.needs.new.title.other', { n: r.n }), sub: tdT('t.needs.new.sub', { age: tdAge(r.oldestAt, now), categories: cats }), /* INBOX-NEEDS-YOU:BEGIN today-new-act */btn: tdT('t.needs.new.btn'), act: r.n === 1 && r.inquiryId ? 'inbox:' + r.inquiryId : 'inbox:needs' };/* INBOX-NEEDS-YOU:END today-new-act */
+    }
+    if (k === 'replied') return { title: tdT('t.needs.replied.title', { name: r.name || '' }), sub: r.replyAt ? tdT('t.needs.replied.sub', { category: tdCat(r.category), age: tdAge(r.replyAt, now) }) : tdCat(r.category), btn: tdT('t.needs.replied.btn'), act: 'inq:' + r.inquiryId };
+    if (k === 'replied_group') return { title: tdT('t.needs.replied.title.other', { n: r.n }), sub: tdT('t.needs.replied.sub.other', { name: r.name || '', age: tdAge(r.replyAt, now) }), /* INBOX-NEEDS-YOU:BEGIN today-replied-act */btn: tdT('t.needs.replied.btn.other'), act: 'inbox:needs' };/* INBOX-NEEDS-YOU:END today-replied-act */
+    if (k === 'report') return { title: tdT('t.needs.report.title.compare'), sub: tdT('t.needs.report.sub.compare', { name: r.name || '', n: r.homes || 2 }), btn: tdT('t.needs.report.btn'), act: 'inq:' + r.inquiryId };
+    if (k === 'mls') return { title: tdT('t.needs.mlspdf.title'), sub: tdT('t.needs.mlspdf.sub', { name: r.name || '', n: r.homes || 2, age: tdAge(r.at, now) }), btn: tdT('t.needs.mlspdf.btn'), act: 'inq:' + r.inquiryId };
+    if (k === 'other') return { title: tdT('t.needs.other.title', { n: r.n }), sub: tdT('t.needs.other.sub', { statuses: (r.statuses || []).join(', ') }), /* INBOX-NEEDS-YOU:BEGIN today-other-act */btn: tdT('t.needs.other.btn'), act: r.n === 1 && r.inquiryId ? 'inbox:' + r.inquiryId : 'inbox:needs' };/* INBOX-NEEDS-YOU:END today-other-act */
+    if (k === 'haipa') return { title: r.n === 1 ? tdT('t.needs.haipa.title.one') : tdT('t.needs.haipa.title.other', { n: r.n }), sub: r.subject ? tdT('t.needs.haipa.sub', { subject: r.subject, age: tdAge(r.at, now) }) : '', btn: tdT('t.needs.haipa.btn'), act: 'haipa' };
+    if (k === 'video') return { title: tdT('t.needs.video.title'), sub: r.title ? tdT('t.needs.video.sub', { videoTitle: r.title }) : '', btn: tdT('t.needs.video.btn'), act: 'video' };
+    if (k === 'nrg') return { title: r.plus ? tdT('t.needs.nrg.title.plus', { n: r.n }) : (r.n === 1 ? tdT('t.needs.nrg.title.one') : tdT('t.needs.nrg.title.other', { n: r.n })), sub: tdT('t.needs.nrg.sub'), btn: tdT('t.needs.nrg.btn'), act: 'nrg' };
+    // ADMIN-REDESIGN-L:BEGIN needs-text
+    if (k === 'cond' && typeof txNeedText === 'function') return txNeedText(r);
+    if (k === 'closing' && typeof txClosingNeedText === 'function') return txClosingNeedText(r);
+    // ADMIN-REDESIGN-L:END needs-text
+    // ADMIN-REDESIGN-D:BEGIN needs-text
+    if (k === 'closing') return clNeedText(r);
+    // ADMIN-REDESIGN-D:END needs-text
+    // ADMIN-REDESIGN-C:BEGIN needs-text
+    if (k === 'buyers') return bxNeedText(r);
+    // ADMIN-REDESIGN-C:END needs-text
+    return null;
+  }
+
+  function tdLink(text, act) { return '<button type="button" class="td-link" data-td-act="' + act + '">' + tdEsc(text) + '</button>'; }
+  function tdCard(cls, title, right, body) { return '<section class="td-card ' + cls + '"><div class="td-ch"><h2>' + tdEsc(title) + '</h2>' + (right || '') + '</div>' + body + '</section>'; }
+  function tdEmpty(title, sub) { return '<div class="td-empty"><b>' + tdEsc(title) + '</b>' + (sub ? '<span>' + tdEsc(sub) + '</span>' : '') + '</div>'; }
+  function tdSectionErr() { return '<p class="td-err">' + tdEsc(tdT('t.section_error')) + ' ' + tdLink(tdT('t.retry'), 'retry') + '</p>'; }
+
+  function tdHeadHtml(d, rows, now) {
+    var first = d.admin && d.admin.firstName, h = tdHour(now);
+    var greet = !first ? tdT('t.greet.noname') : tdT(h >= 5 && h < 12 ? 't.greet.morning' : (h >= 12 && h < 17 ? 't.greet.afternoon' : 't.greet.evening'), { firstName: first });
+    // When the inquiries could not be read, the count would be a guess: leave it out rather than say "Nothing needs you".
+    var unknown = !rows.length && !!(d.needs && d.needs.ok === false);
+    var need = rows.length === 0 ? tdT('t.need.zero') : (rows.length === 1 ? tdT('t.need.one') : tdT('t.need.other', { n: rows.length }));
+    var period = ['7d', '30d', 'year'].map(function (p) { return '<button type="button" data-td-act="period:' + p + '" aria-pressed="' + (tdState.period === p ? 'true' : 'false') + '">' + tdEsc(tdT('t.period.' + p)) + '</button>'; }).join('');
+    return '<div class="td-head"><div><h1 class="td-h1">' + tdEsc(greet) + '</h1><p class="td-date">' + tdEsc(tdLongDate(now)) + (unknown ? '' : ' · <strong>' + tdEsc(need) + '</strong>') + '</p></div>' +
+      '<div class="td-head-r">' + (d.sample ? '<span class="td-sample">' + tdEsc(tdT('t.sample')) + '</span>' : '') +
+      '<div class="td-period" role="group" aria-label="' + tdEsc(tdT('t.period.label')) + '">' + /* ADMIN-REDESIGN-L:BEGIN head-hide */period + '</div>' + (typeof txHideHtml === 'function' ? txHideHtml('td') : '') + '</div></div>';/* ADMIN-REDESIGN-L:END head-hide */
+  }
+  function tdKpi(label, value, sub, subCls, sr) {
+    return '<div class="td-kpi" role="group"' + (sr ? ' aria-label="' + tdEsc(sr) + '"' : '') + '><span class="td-k">' + tdEsc(label) + '</span><b>' + tdEsc(value) + '</b>' + (sub ? '<span class="td-s' + (subCls ? ' ' + subCls : '') + '">' + sub + '</span>' : '') + '</div>';
+  }
+  // Only cards with data (PLAN 2.3): a source that failed or isn't connected drops its card.
+  function tdCardsHtml(d, now) {
+    var out = [], inq = d.inquiries || {}, p = tdState.period;
+    if (inq.ok && inq.cards) {
+      var n = (inq.cards.newCount || {})[p] || 0, m = (inq.cards.notReplied || {})[p] || 0, pw = tdPeriodWord(p);
+      out.push(tdKpi(tdT('t.card.new.title', { period: pw }), String(n), m ? tdEsc(tdT('t.card.new.sub.other', { n: m })) : tdEsc(tdT('t.card.new.sub.zero')), m ? 'td-red' : '', tdT('t.card.new.sr', { period: pw, n: n, m: m })));
+      var w = inq.cards.waiting || {};
+      out.push(tdKpi(tdT('t.card.wait.title'), String(w.count || 0), w.count ? tdEsc(tdT('t.card.wait.sub', { age: tdAge(w.oldestAt, now) })) : tdEsc(tdT('t.card.wait.sub.zero')), ''));
+      // ADMIN-REDESIGN-G:BEGIN kpi
+      var gk = gReplyKpiHtml(d); if (gk) out.push(gk);
+      // ADMIN-REDESIGN-G:END kpi
+    }
+    var t = d.touch || {};
+    if (t.ok) out.push(tdKpi(tdT('t.card.occ.title'), String(t.next7 || 0), tdEsc(t.next7 ? tdT('t.card.occ.sub') : tdT('t.card.occ.sub.zero')), ''));
+    // ADMIN-REDESIGN-C:BEGIN kpi
+    var bxk = bxKpiHtml(d); if (bxk) out.push(bxk);
+    // ADMIN-REDESIGN-C:END kpi
+    var l = d.listings || {};
+    if (l.ok && l.activeCount) {
+      var sub = l.over30 ? TD_ALERT + tdEsc(tdT('t.card.listings.sub', { n: l.over30 })) : (l.daysKnown && !l.feedDown ? tdEsc(tdT('t.card.listings.sub.zero')) : '');
+      out.push(tdKpi(tdT('t.card.listings.title'), String(l.activeCount), sub, l.over30 ? 'td-warn' : ''));
+    }
+    // ADMIN-REDESIGN-D:BEGIN kpi
+    var clk = clKpiHtml(d); if (clk) out.push(clk);
+    // ADMIN-REDESIGN-D:END kpi
+    if (!out.length) return '';
+/* ADMIN-REDESIGN-G:BEGIN footnote */    return '<div class="td-kpis" style="--td-n:' + out.length + '">' + out.join('') + '</div>' + gFootnoteHtml(d);/* ADMIN-REDESIGN-G:END footnote */
+  }
+  function tdNeedsHtml(d, rows, phone, now) {
+    var needs = d.needs || {}, body = '';
+    var cap = phone ? TD_CAP_PHONE : TD_CAP_DESK;
+    var shown = tdState.expanded ? rows : rows.slice(0, cap);
+    var TONE = { red: ['td-tone-r', 't.tone.red'], amber: ['td-tone-a', 't.tone.amber'], grey: ['td-tone-g', 't.tone.grey'] };
+    shown.forEach(function (r) {
+      var x = tdNeedText(r, now), tone = TONE[r.tone] || TONE.grey;
+      if (!x) return;
+      body += '<div class="td-need ' + tone[0] + '"><span class="td-lvl"><i aria-hidden="true"></i>' + tdEsc(tdT(tone[1])) + '</span>' +
+        '<div class="td-t"><b>' + tdEsc(x.title) + '</b>' + (x.sub ? '<span>' + tdEsc(x.sub) + '</span>' : '') + '</div>' +
+        '<button type="button" class="td-pill' + (r.tone === 'grey' ? ' td-ghost' : '') + '" data-td-act="' + tdEsc(x.act) + '">' + tdEsc(x.btn) + '</button></div>';
+    });
+    if (!rows.length && needs.ok !== false) body = tdEmpty(tdT('t.needs.empty.title'), tdT('t.needs.empty.sub'));
+    if (rows.length > shown.length) body += '<button type="button" class="td-more" data-td-act="more">' + tdEsc(tdT('t.needs.more', { n: rows.length - shown.length })) + '</button>';
+    if (needs.partial || needs.ok === false) body += tdSectionErr();
+    return tdCard('td-needs', tdT('t.needs.title'), tdLink(tdT('t.needs.link'), 'inbox'), '<div class="td-needlist">' + body + '</div>');
+  }
+  function tdSchedHtml(d) {
+    var s = d.schedule || {}, body;
+    if (!s.ok) body = '<p class="td-err">' + tdEsc(tdT('t.sched.error')) + '</p>';
+    else if (!(s.events || []).length) body = tdEmpty(tdT('t.sched.empty.title'), tdT('t.sched.empty.sub'));
+    else {
+      body = '<ol class="td-sched">' + s.events.map(function (e) {
+        var title = e.client ? tdT('t.sched.row', { eventType: e.name, client: e.client }) : e.name;
+        return /* ADMIN-REDESIGN-C:BEGIN sched-sub */'<li><time>' + tdEsc(tdClock(e.start)) + '</time><div class="td-t"><b>' + tdEsc(title) + '</b>' + bxSchedSub(e) + '</div></li>';/* ADMIN-REDESIGN-C:END sched-sub */
+      }).join('') + '</ol><p class="td-cap">' + tdEsc(tdT('t.sched.source')) + '</p>';
+    }
+    return tdCard('td-schedule', tdT('t.sched.title'), tdLink(tdT('t.sched.link'), 'calendar'), body);
+  }
+/* ADMIN-REDESIGN-L:BEGIN stages */  function tdStagesHtml(d) { if (typeof txStagesHtml === 'function') return txStagesHtml(d);/* ADMIN-REDESIGN-L:END stages */
+    var inq = d.inquiries || {}, body;
+    if (!inq.ok) body = tdSectionErr();
+    else {
+      var st = inq.stages || {};
+      var tiles = [['new', 't.stage.new'], ['replied', 't.stage.replied'], ['meeting', 't.stage.meeting'], ['waiting', 't.stage.waiting'], ['closedYear', 't.stage.closed']];
+      var total = tiles.reduce(function (a, t) { return a + (st[t[0]] || 0); }, 0);
+      if (!total) body = '<p class="td-cap td-cap0">' + tdEsc(tdT('t.stage.empty')) + '</p>';
+      else body = '<ul class="td-stages">' + tiles.map(function (t) {
+        var n = st[t[0]] || 0, label = tdT(t[1]);
+        return '<li aria-label="' + tdEsc(tdT('t.stage.sr', { n: n, stage: label.toLowerCase() })) + '"><b aria-hidden="true">' + n + '</b><span aria-hidden="true">' + tdEsc(label) + '</span></li>';
+      }).join('') + '</ul><p class="td-cap">' + tdEsc(tdT('t.stage.caption')) + '</p>';
+    }
+    return tdCard('td-stage', tdT('t.stage.title'), tdLink(tdT('t.stage.link'), 'inbox'), body);
+  }
+  function tdListingsHtml(d) {
+    var l = d.listings || {}, body;
+    if (!l.ok) body = tdSectionErr();
+    else if (!(l.items || []).length) body = tdEmpty(tdT('t.listings.empty.title'), tdT('t.listings.empty.sub'));
+    else {
+      body = (l.feedDown ? '<p class="td-cap td-cap0">' + tdEsc(tdT('t.listings.feed_down')) + '</p>' : '') + '<ul class="td-rows">' + l.items.map(function (i) {
+        var right = '', cls = '';
+        if (i.comingSoon) right = tdEsc(tdT('t.listings.coming'));
+        else if (i.days != null && i.days >= 30) { right = TD_ALERT + tdEsc(tdT('t.listings.review', { n: i.days })); cls = ' td-warn'; }
+        else if (i.days != null) { right = tdEsc(i.days === 1 ? tdT('t.listings.dom.one') : tdT('t.listings.dom.other', { n: i.days })); cls = ' td-ink'; }
+        var addr = i.address + (i.area ? ', ' + i.area : '');
+        return '<li><div class="td-t"><b>' + tdEsc(addr) + '</b>' + (i.listingId ? '<span class="td-mls">' + tdEsc(tdT('t.listings.mls', { listingId: i.listingId })) + '</span>' : '') + '</div>' + (right ? '<span class="td-v' + cls + '">' + right + '</span>' : '') + '</li>';
+      }).join('') + '</ul>';
+    }
+    return tdCard('td-listings', tdT('t.listings.title'), tdLink(tdT('t.listings.link'), 'sold'), body);
+  }
+  function tdSourcesHtml(d) {
+    var inq = d.inquiries || {}, body;
+    if (!inq.ok) body = tdSectionErr();
+    else {
+      var src = inq.sources || [];
+/* ADMIN-REDESIGN-G:BEGIN hai-line-empty */      if (!src.length) body = '<p class="td-cap td-cap0">' + tdEsc(tdT('t.sources.empty')) + '</p>' + gHaiHtml(d);/* ADMIN-REDESIGN-G:END hai-line-empty */
+      else {
+        var max = src[0].n || 1;
+        body = '<ul class="td-bars">' + src.map(function (s) {
+          var pct = Math.max(4, Math.round((s.n / max) * 100));
+          return '<li><span>' + tdEsc(tdCat(s.category)) + '</span><i aria-hidden="true"><span class="td-fill" style="width:' + pct + '%"></span></i><b>' + s.n + '</b></li>';
+        }).join('') + /* ADMIN-REDESIGN-G:BEGIN hai-line */'</ul>' + gHaiHtml(d) + '<p class="td-top">' + tdEsc(tdT('t.sources.top', { category: tdCat(src[0].category) })) + '</p>';/* ADMIN-REDESIGN-G:END hai-line */
+      }
+    }
+    return tdCard('td-sources', tdT('t.sources.title'), '<span class="td-per">' + tdEsc(tdT('t.sources.period')) + '</span>', body);
+  }
+  function tdRow(label, value, opts) {
+    var o = opts || {};
+    return '<li' + (o.dim ? ' class="td-dim"' : '') + '><div class="td-t"><b>' + tdEsc(label) + '</b>' + (o.sub ? '<span>' + tdEsc(o.sub) + '</span>' : '') + '</div><span class="td-v' + (o.cls ? ' ' + o.cls : '') + '">' + value + '</span></li>';
+  }
+  function tdMktHtml(d) {
+    var m = d.marketing || {}, err = tdEsc(tdT('t.mkt.ads_err')), rows = '';
+    var b = m.blog || {};
+    /* TODAY-BLOG-30D:BEGIN render */rows += tdRow(tdT('t.mkt.blog'), b.ok ? tdEsc(b.goal ? tdT('t.mkt.blog_val', { n: b.n || 0, goal: b.goal, days: b.windowDays || 30 }) : tdT('t.mkt.blog_val_nogoal', { n: b.n || 0, days: b.windowDays || 30 })) : err, { cls: b.ok ? 'td-ink' : '' });/* TODAY-BLOG-30D:END render */
+    var mu = m.marketUpdate || {};
+    rows += tdRow(tdT('t.mkt.mu', { Month: tdMonthName(mu.month) }), mu.ok ? tdEsc(mu.state === 'published' ? tdT('t.mkt.mu.published') : tdT('t.mkt.mu.none')) : err, { cls: mu.ok ? 'td-ink' : '' });
+    var v = m.video || {};
+    rows += tdRow(tdT('t.mkt.video'), v.ok ? tdEsc(v.waiting ? tdT('t.mkt.video_val', { n: v.waiting }) : tdT('t.mkt.video_val_zero')) : err, { cls: v.ok ? 'td-ink' : '' });
+    var a = m.ads || {}, av = err;
+    if (a.ok) av = tdEsc(!a.spend && !a.leads ? tdT('t.mkt.ads_off') : (a.leads === 1 ? tdT('t.mkt.ads_val_one', { spend: tdMoney(a.spend) }) : tdT('t.mkt.ads_val', { spend: tdMoney(a.spend), n: a.leads || 0 })));
+    rows += tdRow(tdT('t.mkt.ads'), av, { sub: tdT('t.mkt.ads_sub'), cls: a.ok ? 'td-ink' : '' });
+    return tdCard('td-mkt', tdT('t.mkt.title'), tdLink(tdT('t.mkt.link'), 'analytics'), '<ul class="td-rows">' + rows + '</ul>');
+  }
+  function tdTouchHtml(d) {
+    var t = d.touch || {}, body = '';
+    if (!t.ok) body = tdSectionErr();
+    else if (!t.birthdaysWeek && !t.anniversariesMonth) body = '<p class="td-cap td-cap0">' + tdEsc(tdT('t.touch.empty')) + '</p>';
+    var rows = '';
+    if (t.ok && (t.birthdaysWeek || t.anniversariesMonth)) {
+      rows += tdRow(tdT('t.touch.bday'), String(t.birthdaysWeek || 0), { cls: 'td-ink' });
+      rows += tdRow(tdT('t.touch.anniv'), String(t.anniversariesMonth || 0), { cls: 'td-ink' });
+    }
+    rows += tdRow(tdT('t.touch.past'), tdEsc(tdT('t.touch.past_val')), { sub: tdT('t.touch.past_sub'), dim: true });
+    body += '<ul class="td-rows">' + rows + '</ul><button type="button" class="td-pill td-wide" data-td-act="touch">' + tdEsc(tdT('t.touch.btn')) + '</button>';
+    return tdCard('td-touch', tdT('t.touch.title'), tdLink(tdT('t.touch.link'), 'occasions'), body);
+  }
+  // The whole page as one string, from the /api/admin/today answer (pure; the smoke test calls it with stubs).
+  function tdPageHtml(d, opts) {
+    var o = opts || {}, now = o.now || Date.now();
+    var rows = tdNeedsRows(d, o.nrg);
+    return '<div class="td">' + /* ADMIN-REDESIGN-N:BEGIN card */tdHeadHtml(d, rows, now) + (typeof gcCardHtml === 'function' ? gcCardHtml(d) : '') + tdCardsHtml(d, now)/* ADMIN-REDESIGN-N:END card */ +
+      '<div class="td-two">' + tdNeedsHtml(d, rows, !!o.phone, now) + tdSchedHtml(d) + '</div>' +
+      tdStagesHtml(d) +
+      /* ADMIN-REDESIGN-C:BEGIN layout */'<div class="td-grid2">' + bxPanelHtml(d, o) + tdListingsHtml(d) + '</div>' + /* ADMIN-REDESIGN-D:BEGIN layout */'<div class="td-grid2">' + clPanelHtml(d, o) + tdSourcesHtml(d) + '</div>' +/* ADMIN-REDESIGN-D:END layout *//* ADMIN-REDESIGN-C:END layout */
+      /* ADMIN-REDESIGN-C:BEGIN layout-tail *//* ADMIN-REDESIGN-D:BEGIN layout-tail */'<div class="td-grid2">' + tdMktHtml(d) + tdTouchHtml(d) + '</div>' +/* ADMIN-REDESIGN-D:END layout-tail *//* ADMIN-REDESIGN-C:END layout-tail */
+      (d.at ? '<p class="td-updated">' + tdEsc(tdT('t.updated', { time: tdClock(d.at) })) + '</p>' : '') + '</div>';
+  }
+  function tdRender() {
+    var root = document.getElementById('td-root');
+    if (!root) return;
+    if (!tdState.data) {
+      root.innerHTML = tdState.failed
+        ? '<div class="td"><div class="td-fail"><p>' + tdEsc(tdT('t.error')) + '</p><button type="button" class="td-pill" data-td-act="retry">' + tdEsc(tdT('t.retry')) + '</button></div></div>'
+        : '<div class="td"><div class="td-loading">' + tdEsc(tdT('t.loading')) + '</div></div>';
+      return;
+    }
+    root.innerHTML = tdPageHtml(tdState.data, { now: Date.now(), nrg: tdNrgBadge(), phone: tdIsPhone() });
+  }
+  function tdLoad(fresh) {
+    if (tdState.loading || !document.getElementById('td-root')) return null;
+    tdState.loading = true;
+    if (!tdState.data) tdRender();
+    return fetch('/api/admin/today' + (fresh ? '?fresh=1' : ''))
+      .then(function (r) { if (!r.ok) throw new Error('today ' + r.status); return r.json(); })
+      .then(function (d) { if (!d || !d.ok) throw new Error('today'); tdState.data = d; tdState.loadedAt = Date.now(); tdState.failed = false; })
+      .catch(function () { tdState.failed = true; })
+      .then(function () { tdState.loading = false; tdRender(); });
+  }
+  // Re-render when phase K's badge number changes, so the NRG Agent row follows it.
+  function tdWatchNrg() {
+    if (tdState.watching || typeof MutationObserver === 'undefined') return;
+    var el = document.getElementById('nrgk-nav-badge');
+    if (!el) return;
+    tdState.watching = true;
+    new MutationObserver(function () { if (tdState.data && tdIsActive()) tdRender(); }).observe(el, { childList: true, characterData: true, subtree: true });
+  }
+  function todayOnOpen() {
+    tdWatchNrg();
+/* ADMIN-REDESIGN-E:BEGIN today-reread */    // E (QA B L1): always re-read on open; the last copy paints first so there is no blank flash.
+    if (tdState.data) tdRender();
+    tdLoad(false);/* ADMIN-REDESIGN-E:END today-reread */
+  }
+  function tdAct(a) {
+    // ADMIN-REDESIGN-L:BEGIN act
+    if (a && typeof txAct === 'function' && (a.indexOf('tx-') === 0 || a === 'cl-add' || a === 'cl-all' || a.indexOf('cl-edit:') === 0)) { txAct(a); return; }
+    // ADMIN-REDESIGN-L:END act
+    // ADMIN-REDESIGN-N:BEGIN act
+    if (a && typeof gcAct === 'function' && a.indexOf('gc-') === 0) { gcAct(a); return; }
+    // ADMIN-REDESIGN-N:END act
+    // INBOX-NEEDS-YOU:BEGIN td-act
+    if (a && a.indexOf('inbox:') === 0) { var nxTo = a.slice(6); nxOpenInbox(nxTo === 'needs' ? { chip: true } : { id: nxTo }); return; }
+    // INBOX-NEEDS-YOU:END td-act
+    // ADMIN-REDESIGN-D:BEGIN act
+    if (a && a.indexOf('cl-') === 0) { clAct(a); return; }
+    // ADMIN-REDESIGN-D:END act
+    // ADMIN-REDESIGN-C:BEGIN act
+    if (a && a.indexOf('bx-') === 0) { bxAct(a); return; }
+    // ADMIN-REDESIGN-C:END act
+    if (!a) return;
+    if (a === 'retry') { tdLoad(true); return; }
+    if (a === 'more') { tdState.expanded = true; tdRender(); return; }
+    if (a.indexOf('period:') === 0) { tdState.period = a.slice(7); tdRender(); return; }
+    if (a.indexOf('inq:') === 0) {
+      var row = tdState.data && tdState.data.needs && tdState.data.needs.inquiries && tdState.data.needs.inquiries[a.slice(4)];
+      if (row && typeof openInquiryDetail === 'function') { openInquiryDetail(row); return; }
+      activatePanel('inbox');
+      return;
+    }
+    var PANEL = { inbox: 'inbox', haipa: 'haipa', touch: 'haipa', video: 'videoStudio', nrg: 'nrgAgent', calendar: 'calendar', sold: 'soldListings', analytics: 'analytics', occasions: 'subscribers' };
+    if (PANEL[a]) activatePanel(PANEL[a]);
+  }
+  (function tdInit() {
+    var root = document.getElementById('td-root');
+    if (!root) return;
+    root.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-td-act]') : null;
+      if (b) tdAct(b.getAttribute('data-td-act'));
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && tdIsActive() && Date.now() - tdState.loadedAt > TD_STALE_MS) tdLoad(false);
+    });
+  })();
+`;
+// ADMIN-REDESIGN-B:END server
+// ADMIN-REDESIGN-C:BEGIN server
+// --- Active buyers (OIH admin redesign phase C, 2026-11-30) ------------------------------------------------------
+// PLAN 4.3: no Follow Up Boss stage or tag. Signals: Narges's switch (D1 oih_active_buyers), buyer-type inquiries in
+// the last 60 days, Calendly bookings in the last 30 days or upcoming, ShowingTime confirmations in the synced mailbox.
+// Everything is read-only except the switch; nothing touches KV.
+const BX_INQUIRY_DAYS = 60;
+const BX_EVENT_DAYS = 30;
+const BUYER_NO_TOUCH_DAYS = 10;
+const BX_NEW_DAYS = 7;            // "New this week": first signal under 7 days ago
+const BX_PREAPPROVAL_DAYS = 14;   // no pre-approval 14+ days after the first signal: "Needs pre-approval"
+const BX_BUYER_CATEGORIES = ["listing_inquiry", "pre_approval_estimate", "ideal_buyer_program", "guide_download", "hai_report"];
+const BX_TOUCH_ACTIVITY_TYPES = ["draft_sent", "follow_up_email"];
+const BX_EMAIL_RE = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,24}$/i;
+const BX_DAY = 86400000;
+const BX_IN_CHUNK = 90;           // under D1's 100 bound parameters per statement
+const BX_MAX_PEOPLE = 1000;
+const BX_CALENDLY_PAGE = 50;      // fetchCalendlyEvents asks Calendly for count=50
+
+let bxTableReady = false;
+async function ensureBxTable(env) {
+  if (bxTableReady || !env.OIH_DB) return;
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS oih_active_buyers (email TEXT PRIMARY KEY, name TEXT, on_state INTEGER, note TEXT, set_at INTEGER NOT NULL, set_by TEXT)").run();
+  bxTableReady = true;
+}
+
+// A buyer-type inquiry (PLAN 4.3 rule 2). A guide download counts when it is the buyer guide; a HAI report when it
+// shows buy intent. Home Evaluation (seller) never counts.
+function bxIsBuyerInquiry(row) {
+  const c = row && row.category;
+  if (BX_BUYER_CATEGORIES.indexOf(c) === -1) return false;
+  if (c === "guide_download" || c === "hai_report") return /buy/i.test(String(row.details_json || "") + " " + String(row.message || ""));
+  return true;
+}
+
+// Ottawa wall-clock time -> epoch ms (handles EST/EDT through Intl).
+function bxLocalToMs(y, mo, d, h, mi) {
+  const guess = Date.UTC(y, mo - 1, d, h, mi);
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess))) parts[p.type] = p.value;
+  const local = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour) % 24, Number(parts.minute));
+  return guess - (local - guess);
+}
+
+// ShowingTime subject lines (real OREB samples R03-R07, ported from nrg-ai/src/b0_showings.js):
+//   "SHOWING CONFIRMED | <street>, <city>, ON <postal> <Ddd>, <mm/dd> <h:mm> PM"
+//   "SHOWING RESCHEDULED | ..." / "SHOWING REQUESTED | ..." (same shape)
+//   "DECLINED: RESCHEDULE REQUIRED | Showing | <address> | <Ddd>, <mm/dd> <time>"
+//   "SHOWING CANCELLED | ..." (no sample yet; read the same way)
+// -> { event, address, start } or null. The year comes from the email's received time.
+const BX_SHOW_SUBJECT_RE = /^\s*(?:(?:re|fw|fwd)\s*:\s*)*(showing confirmed|showing rescheduled|showing requested|showing cancell?ed|cancell?ed|declined\s*:\s*reschedule required)\s*\|\s*(.+)$/i;
+const BX_SHOW_TIME_RE = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})\s*([ap])\.?\s*m\.?\s*$/i;
+function bxParseShowingSubject(subject, receivedAt) {
+  const m = BX_SHOW_SUBJECT_RE.exec(String(subject || "").slice(0, 300));
+  if (!m) return null;
+  const head = m[1].toLowerCase();
+  const event = head.indexOf("confirmed") !== -1 ? "confirmed" : head.indexOf("rescheduled") !== -1 ? "rescheduled" : head.indexOf("requested") !== -1 ? "requested" : head.indexOf("declined") !== -1 ? "declined" : "cancelled";
+  let rest = m[2].replace(/^\s*showing\s*\|\s*/i, "").trim();
+  let start = null;
+  const t = BX_SHOW_TIME_RE.exec(rest);
+  if (t) {
+    rest = rest.slice(0, t.index).replace(/[\s|,]+$/, "").trim();
+    const mo = Number(t[2]), d = Number(t[3]), h12 = Number(t[4]), mi = Number(t[5]);
+    let h = h12 % 12; if (t[6].toLowerCase() === "p") h += 12;
+    const rec = new Date(Number(receivedAt) || Date.now());
+    let y = rec.getUTCFullYear();
+    if (mo < rec.getUTCMonth() + 1 - 6) y += 1; else if (mo > rec.getUTCMonth() + 1 + 6) y -= 1;
+    // Impossible dates and times (13/45, 2/30, 9:99 PM) leave the showing without a time, so it never counts (QA C5).
+    const real = new Date(Date.UTC(y, mo - 1, d));
+    const valid = mo >= 1 && mo <= 12 && d >= 1 && real.getUTCMonth() === mo - 1 && real.getUTCDate() === d && h12 >= 1 && h12 <= 12 && mi >= 0 && mi <= 59;
+    if (valid) start = bxLocalToMs(y, mo, d, h, mi);
+  }
+  const address = rest.replace(/\s*\|.*$/, "").trim();
+  return address ? { event, address, start } : null;
+}
+function bxAddrKey(s) { return String(s || "").toLowerCase().split(",")[0].replace(/[^a-z0-9]+/g, " ").trim(); }
+// "listing" when the notice is about one of Narges's own listings (someone else's buyer), else "showing".
+function bxShowingRole(body, address) {
+  const b = String(body || "");
+  if (/\bLA\s+[A-Z]{2,4}\s+[A-Z]{2,4}\b/.test(b) || /buyer'?s agent details/i.test(b)) return "listing";
+  const key = bxAddrKey(address);
+  if (MY_LISTINGS.some((l) => bxAddrKey(l.address) === key)) return "listing";
+  return "showing";
+}
+// Mailbox rows (oldest first) -> confirmed showings, latest notice per address wins: a later reschedule, decline or
+// cancellation takes a confirmed showing off until a new confirmation arrives.
+function bxShowingsFromMail(rows) {
+  const byAddr = new Map();
+  for (const r of rows || []) {
+    if (r.counterpart_email != null && !bxIsShowingSender(r.counterpart_email)) continue;
+    const p = bxParseShowingSubject(r.subject, todayTime(r.received_at));
+    if (!p) continue;
+    if (bxShowingRole(r.body_text, p.address) !== "showing") continue;
+    const key = bxAddrKey(p.address);
+    if (p.event === "confirmed" && p.start) byAddr.set(key, { address: p.address, start: p.start, body: String(r.body_text || ""), receivedAt: todayTime(r.received_at) });
+    else if (p.event !== "requested") byAddr.delete(key);
+  }
+  return Array.from(byAddr.values());
+}
+
+function bxDetails(row) { try { return row && row.details_json ? JSON.parse(row.details_json) : {}; } catch (err) { return {}; } }
+function bxInList(list) { return list.map(() => "?").join(", "); }
+function bxChunks(list, size) { const out = []; for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size)); return out; }
+// ShowingTime's own domains only (QA C2): an exact @showingtime.com / .net or a dot-subdomain of them, never a look-alike.
+function bxIsShowingSender(email) { return /@([a-z0-9-]+\.)*showingtime\.(com|net)$/.test(String(email || "").trim().toLowerCase()); }
+// Calendly answers at most 50 events per call (fetchCalendlyEvents does not page). A full answer may have dropped later
+// events, so the window is halved and both halves read again, down to about 2 days (QA C4/C5: today's and upcoming
+// bookings are never dropped). Busy windows cost more calls; quiet ones stay at one.
+async function bxCalendlyEvents(env, minMs, maxMs, depth) {
+  const events = (await fetchCalendlyEvents(env, { minTime: new Date(minMs).toISOString(), maxTime: new Date(maxMs).toISOString() })) || [];
+  if (events.length < BX_CALENDLY_PAGE || (depth || 0) >= 5 || maxMs - minMs < 2 * BX_DAY) return events;
+  const mid = Math.floor((minMs + maxMs) / 2);
+  const [a, b] = await Promise.all([bxCalendlyEvents(env, minMs, mid, (depth || 0) + 1), bxCalendlyEvents(env, mid, maxMs, (depth || 0) + 1)]);
+  const seen = new Set();
+  return a.concat(b).filter((e) => { const k = e.id || (e.startTime + "|" + e.inviteeEmail); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+// Pure: people + signals -> rows with one status word each, sorted (UX C4), the card numbers and the rank-8 row.
+function bxBuildPanel(people, z, now) {
+  const rows = [];
+  for (const p of people) {
+    const base = p.lastTouch || p.addedAt || now;
+    const quietDays = Math.floor(Math.max(0, now - base) / BX_DAY);
+    const firstAge = Math.max(0, now - (p.addedAt || now));
+    let word, pri;
+    if (p.showingToday) { word = { key: "showing", time: p.showingToday }; pri = 1; }
+    else if (p.meetingToday) { word = { key: "meeting", time: p.meetingToday }; pri = 2; }
+    else if (quietDays >= BUYER_NO_TOUCH_DAYS) { word = { key: "notouch", n: quietDays }; pri = 3; }
+    else if (p.preApproval) { word = p.area ? { key: "preapproved_area", area: p.area } : { key: "preapproved" }; pri = 4; }
+    // No pre-approval: the 14-day rule (Roozbeh, 2026-11-30), counted from the first signal (addedAt).
+    else if (firstAge < BX_NEW_DAYS * BX_DAY) { word = { key: "new" }; pri = 5; }
+    // Never contacted: say how long ago they first appeared instead of a "Last contact" that never happened (QA C3).
+    else if (firstAge < BX_PREAPPROVAL_DAYS * BX_DAY) { word = p.lastTouch ? { key: "lastcontact", n: quietDays } : { key: "added", n: Math.floor(firstAge / BX_DAY) }; pri = 6; }
+    else { word = { key: "needs_preapproval" }; pri = 7; }
+    rows.push({ email: p.email, name: p.name || p.email, word, tone: pri === 3 ? "amber" : "plain", pri, manual: p.manual, lastTouch: p.lastTouch || null, addedAt: p.addedAt || null, quietDays });
+  }
+  rows.sort((a, b) => (a.pri - b.pri)
+    || ((a.pri <= 2) ? (a.word.time - b.word.time) : 0)
+    || ((a.pri === 3) ? (b.quietDays - a.quietDays) : ((a.lastTouch || a.addedAt || 0) - (b.lastTouch || b.addedAt || 0)))
+    || String(a.name).localeCompare(String(b.name)));
+  const quiet = rows.filter((r) => r.pri === 3);
+  return {
+    rows: rows.map((r) => ({ email: r.email, name: r.name, word: r.word, tone: r.tone, manual: r.manual })),
+    count: rows.length,
+    addedThisMonth: people.filter((p) => p.addedAt && p.addedAt >= z.monthStart).length,
+    needsRow: quiet.length ? { kind: "buyers", rank: 8, tone: "grey", n: quiet.length, name: quiet[0].name, days: quiet[0].quietDays } : null,
+  };
+}
+
+async function bxLoad(env, { z, now }) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  await ensureBxTable(env);
+  await ensureInquiryFolderColumn(env);
+  const db = env.OIH_DB;
+  const [toggles, inq, mail, cal] = await Promise.all([
+    db.prepare("SELECT email, name, on_state, set_at FROM oih_active_buyers").all().then((r) => r.results || []),
+    db.prepare("SELECT id, category, name, email, status, message, created_at, details_json FROM inquiries WHERE created_at >= ? AND status NOT IN ('closed', 'archived') AND " + INQUIRY_NOT_TEST_SQL + " AND email IS NOT NULL AND email != '' ORDER BY created_at DESC LIMIT 1000").bind(now - BX_INQUIRY_DAYS * BX_DAY).all().then((r) => r.results || []),
+    db.prepare("SELECT id, counterpart_email, subject, body_text, received_at FROM mailbox_messages WHERE direction = 'inbound' AND (lower(counterpart_email) LIKE '%@showingtime.com' OR lower(counterpart_email) LIKE '%.showingtime.com' OR lower(counterpart_email) LIKE '%@showingtime.net' OR lower(counterpart_email) LIKE '%.showingtime.net') AND received_at >= ? ORDER BY received_at ASC LIMIT 400").bind(now - (BX_EVENT_DAYS + 15) * BX_DAY).all().then((r) => (r.results || []).filter((m) => bxIsShowingSender(m.counterpart_email)), () => []),
+    env.CALENDLY_TOKEN
+      ? bxCalendlyEvents(env, now - BX_EVENT_DAYS * BX_DAY, now + BX_EVENT_DAYS * BX_DAY, 0).then((e) => ({ ok: true, events: e || [] }), () => ({ ok: false, events: [] }))
+      : Promise.resolve({ ok: false, events: [] }),
+  ]);
+  const people = new Map();
+  const person = (email, name) => {
+    const e = String(email || "").trim().toLowerCase();
+    if (!BX_EMAIL_RE.test(e)) return null;
+    if (!people.has(e)) people.set(e, { email: e, name: null, addedAt: null, manual: null });
+    const p = people.get(e);
+    if (name && !p.name) p.name = String(name).trim();
+    return p;
+  };
+  const added = (p, at) => { if (p && at && (!p.addedAt || at < p.addedAt)) p.addedAt = at; };
+  for (const r of inq) if (bxIsBuyerInquiry(r)) added(person(r.email, r.name), todayTime(r.created_at));
+  // BUYERS-FUB-TAG:BEGIN load
+  const fubTagged = await bxFubTaggedBuyers(env, now);
+  for (const t of fubTagged) { const p = person(t.email, t.name); if (p) { p.fubTag = true; added(p, t.at); } }
+  // BUYERS-FUB-TAG:END load
+  for (const ev of cal.events) {
+    const p = person(ev.inviteeEmail, ev.inviteeName);
+    if (!p) continue;
+    const start = todayTime(ev.startTime);
+    added(p, Math.min(start, now));
+    if (start >= z.dayStart && start < z.dayEnd && (!p.meetingToday || start < p.meetingToday)) p.meetingToday = start;
+  }
+  // Showings: match a person by an email address printed in the notice, else by a full name already known to OIH.
+  const showings = bxShowingsFromMail(mail).filter((s) => s.start >= now - BX_EVENT_DAYS * BX_DAY && s.start <= now + BX_EVENT_DAYS * BX_DAY);
+  let known = [];
+  if (showings.length) {
+    known = ((await db.prepare("SELECT lower(email) AS email, MAX(name) AS name FROM inquiries WHERE email IS NOT NULL AND email != '' AND " + INQUIRY_NOT_TEST_SQL + " GROUP BY lower(email) LIMIT 3000").all()).results || [])
+      .concat(Array.from(people.values()).map((p) => ({ email: p.email, name: p.name })), toggles.map((t) => ({ email: t.email, name: t.name })));
+  }
+  const showingsToday = [];
+  for (const s of showings) {
+    const text = s.body.toLowerCase();
+    let hit = known.find((k) => k.email && text.indexOf(String(k.email).toLowerCase()) !== -1);
+    if (!hit) hit = known.find((k) => { const n = String(k.name || "").trim(); return n.split(/\s+/).length >= 2 && n.length >= 6 && text.indexOf(n.toLowerCase()) !== -1; });
+    const p = hit ? person(hit.email, hit.name) : null;
+    if (p) { added(p, Math.min(s.start, s.receivedAt || s.start)); if (s.start >= z.dayStart && s.start < z.dayEnd && (!p.showingToday || s.start < p.showingToday)) p.showingToday = s.start; }
+    if (s.start >= z.dayStart && s.start < z.dayEnd) showingsToday.push({ start: s.start, name: "Showing", client: p ? (p.name || "") : "", address: s.address.split(",").slice(0, 2).join(",").trim() });
+  }
+  // The switch: on adds (or keeps) the person, off hides them whatever the signals say.
+  for (const t of toggles) {
+    const on = t.on_state === 1 || t.on_state === "1" ? true : (t.on_state === 0 || t.on_state === "0" ? false : null);
+    if (on === null) continue;
+    if (on) { const p = person(t.email, t.name); if (p) { p.manual = true; added(p, todayTime(t.set_at)); } }
+    else people.delete(String(t.email || "").toLowerCase());
+  }
+  const list = Array.from(people.values());
+  const emails = list.map((p) => p.email).slice(0, BX_MAX_PEOPLE);
+  if (emails.length) {
+    // D1 allows 100 bound parameters per statement: the email lists go in chunks of BX_IN_CHUNK (QA C1).
+    const chunked = (sqlOf, pre) => bxChunks(emails, BX_IN_CHUNK).reduce((p, part) => p.then((acc) => db.prepare(sqlOf(bxInList(part))).bind(...pre, ...part).all().then((r) => acc.concat(r.results || []), () => acc)), Promise.resolve([]));
+    const [pre, out, act] = await Promise.all([
+      chunked((ph) => "SELECT lower(email) AS e, MAX(created_at) AS t, MAX(details_json) AS d FROM inquiries WHERE category = 'pre_approval_estimate' AND lower(email) IN (" + ph + ") GROUP BY lower(email)", []),
+      chunked((ph) => "SELECT lower(counterpart_email) AS e, MAX(received_at) AS t FROM mailbox_messages WHERE direction = 'outbound' AND lower(counterpart_email) IN (" + ph + ") GROUP BY lower(counterpart_email)", []),
+      chunked((ph) => "SELECT lower(email) AS e, MAX(created_at) AS t FROM inquiry_activity WHERE type IN (" + bxInList(BX_TOUCH_ACTIVITY_TYPES) + ") AND lower(email) IN (" + ph + ") GROUP BY lower(email)", BX_TOUCH_ACTIVITY_TYPES),
+    ]);
+    const by = (rows) => { const m = {}; for (const x of rows) m[x.e] = todayTime(x.t); return m; };
+    const outBy = by(out), actBy = by(act);
+    const preBy = {}; for (const x of pre) preBy[x.e] = x;
+    for (const p of list) {
+      p.lastTouch = Math.max(outBy[p.email] || 0, actBy[p.email] || 0) || null;
+      if (preBy[p.email]) {
+        p.preApproval = true;
+        const d = bxDetails({ details_json: preBy[p.email].d });
+        const area = d.area || d.neighbourhood || d.city || d.location || null;
+        p.area = area ? String(area).slice(0, 40) : null;
+      }
+    }
+  }
+  const panel = bxBuildPanel(list, z, now);
+  return {
+    ok: true,
+    panel: { ok: true, count: panel.count, addedThisMonth: panel.addedThisMonth, rows: panel.rows, calendlyOk: cal.ok },
+    needsRow: panel.needsRow,
+    showingsToday: showingsToday.sort((a, b) => a.start - b.start),
+  };
+}
+
+// GET /api/admin/active-buyers?email=  -> { email, manual: true|false|null, auto }
+// POST /api/admin/active-buyers {email, on: true|false|null, name}: Narges's switch. null = back to automatic.
+// Nothing is deleted (filing, PLAN 4.3); a change clears the Today cache so the panel shows it at once.
+async function handleAdminActiveBuyers(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  await ensureBxTable(env);
+  if (request.method === "GET") {
+    const email = String(new URL(request.url).searchParams.get("email") || "").trim().toLowerCase();
+    if (!BX_EMAIL_RE.test(email)) return jsonResponse({ error: "bad_request" }, 400);
+    const row = await env.OIH_DB.prepare("SELECT on_state FROM oih_active_buyers WHERE email = ?").bind(email).first();
+    const manual = row && row.on_state != null ? Number(row.on_state) === 1 : null;
+    let auto = false;
+    try {
+      const r = await env.OIH_DB.prepare("SELECT id, category, message, details_json FROM inquiries WHERE lower(email) = ? AND created_at >= ? AND status NOT IN ('closed', 'archived') AND " + INQUIRY_NOT_TEST_SQL + " LIMIT 50").bind(email, Date.now() - BX_INQUIRY_DAYS * BX_DAY).all();
+      auto = (r.results || []).some(bxIsBuyerInquiry);
+      // BUYERS-FUB-TAG:BEGIN auto
+      if (!auto) auto = (await bxFubTaggedBuyers(env, Date.now())).some((t) => t.email === email);
+      // BUYERS-FUB-TAG:END auto
+    } catch (err) { auto = false; }
+    return jsonResponse({ ok: true, email, manual, auto });
+  }
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  const email = String((body && body.email) || "").trim().toLowerCase();
+  if (!BX_EMAIL_RE.test(email)) return jsonResponse({ error: "bad_request" }, 400);
+  const on = body.on === true ? 1 : body.on === false ? 0 : null;
+  const name = body.name ? String(body.name).trim().slice(0, 120) : null;
+  await env.OIH_DB.prepare("INSERT INTO oih_active_buyers (email, name, on_state, set_at, set_by) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET on_state = excluded.on_state, name = COALESCE(excluded.name, oih_active_buyers.name), set_at = excluded.set_at, set_by = excluded.set_by")
+    .bind(email, name, on, Date.now(), admin.email).run();
+  await appStateDelete(env, TODAY_CACHE_KEY);
+  return jsonResponse({ ok: true, email, manual: on === null ? null : on === 1 });
+}
+
+// Page script for Active buyers, injected below phase B's script (same IIFE). Uses B's tdT/tdEsc/tdCard/tdLink/tdKpi/
+// tdEmpty/tdSectionErr/tdClock/tdAge/tdIsPhone/tdIsActive/tdLoad and the dashboard's openInquiryDetail/activatePanel.
+// Template-literal rules: no backslashes, backticks or dollar-brace in here.
+const BX_ADMIN_JS = `
+  // ---- Active buyers (OIH admin redesign phase C) ----
+  // Strings: word for word from OIH/Admin-Redesign/copy/2026-11-29-microcopy.md, section "Phases C/D strings
+  // (2026-11-30)" (wins over 2.6), plus 2.2 and 2.6 where unchanged.
+  var BX_T = {
+    't.card.buyers.title': 'Active buyers',
+    't.card.buyers.sub.other': '{n} added this month',
+    't.card.buyers.sub.zero': 'None added this month',
+    't.buyers.title': 'Active buyers',
+    't.buyers.link': 'All',
+    't.buyers.st.preapproved_area': 'Pre-approved · {area}',
+    't.buyers.st.preapproved': 'Pre-approved',
+    't.buyers.st.showing': 'Showing today · {time}',
+    't.buyers.st.meeting': 'Meeting today · {time}',
+    't.buyers.st.notouch': 'No contact in {n} days',
+    't.buyers.st.needs_preapproval': 'Needs pre-approval',
+    't.buyers.st.new': 'New this week',
+    't.buyers.st.lastcontact.today': 'Last contact today',
+    't.buyers.st.lastcontact.one': 'Last contact yesterday',
+    't.buyers.st.lastcontact.other': 'Last contact {n} days ago',
+    't.buyers.st.added': 'Added {n} days ago',
+    't.buyers.more': '{n} more buyers',
+    't.buyers.empty.title': 'No active buyers right now.',
+    't.buyers.error': 'Active buyers couldn’t load.',
+    't.sched.row_sub': '{address} · MLS® {listingId}',
+    'bx.empty.sub': 'Buyers from inquiries, bookings and showings show up here.',
+    'bx.needs.title.one': '1 buyer not contacted in 10+ days',
+    'bx.needs.title.other': '{n} buyers not contacted in 10+ days',
+    'bx.needs.sub': 'Longest: {name} · {n} days',
+    'bx.needs.btn': 'See buyers',
+    'bx.all.note': 'Switch someone off to hide them from Active buyers. Nothing is deleted.',
+    'bx.close': 'Close',
+    'bx.switch.label': 'Active buyer',
+    'bx.switch.auto_on': 'On from their recent activity.',
+    'bx.switch.auto_off': 'Turn on to add them to your list.',
+    'bx.switch.manual_on': 'You turned this on.',
+    'bx.switch.manual_off': 'You turned this off.',
+    'bx.switch.err': 'Couldn’t save. Try again.',
+    'bx.loading': 'Loading…'
+  };
+  var BX_CAP_PHONE = 5, BX_CAP_DESK = 6;
+  var BX_CLOCK = '<svg class="td-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.4V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var bxState = { manual: {} };
+  function bxT(key, vars) {
+    var s = BX_T[key];
+    if (s == null) return '';
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  function bxWord(w, now) {
+    if (!w) return '';
+    if (w.key === 'showing' || w.key === 'meeting') return bxT('t.buyers.st.' + w.key, { time: tdClock(w.time) });
+    if (w.key === 'notouch') return bxT('t.buyers.st.notouch', { n: w.n });
+    if (w.key === 'added') return bxT('t.buyers.st.added', { n: w.n });
+    if (w.key === 'preapproved_area') return bxT('t.buyers.st.preapproved_area', { area: w.area });
+    if (w.key === 'lastcontact') return w.n === 0 ? bxT('t.buyers.st.lastcontact.today') : (w.n === 1 ? bxT('t.buyers.st.lastcontact.one') : bxT('t.buyers.st.lastcontact.other', { n: w.n }));
+    return bxT('t.buyers.st.' + w.key);
+  }
+  function bxWordHtml(r, now) {
+    var amber = r.tone === 'amber';
+    return '<span class="bx-word' + (amber ? ' bx-amber' : '') + (r.word && (r.word.key === 'showing' || r.word.key === 'meeting') ? ' bx-ink' : '') + '">' + (amber ? BX_CLOCK : '') + tdEsc(bxWord(r.word, now)) + '</span>';
+  }
+  // Number card, between Birthdays & anniversaries and Active listings (PLAN 2.3 order).
+  function bxKpiHtml(d) {
+    var b = d && d.buyers;
+    if (!b || !b.ok) return '';
+    return tdKpi(bxT('t.card.buyers.title'), String(b.count || 0), tdEsc(b.addedThisMonth ? bxT('t.card.buyers.sub.other', { n: b.addedThisMonth }) : bxT('t.card.buyers.sub.zero')), '');
+  }
+  function bxPanelHtml(d, o) {
+    var b = (d && d.buyers) || {}, now = (o && o.now) || Date.now(), body;
+    if (!b.ok) body = '<p class="td-err">' + tdEsc(bxT('t.buyers.error')) + ' ' + tdLink(tdT('t.retry'), 'retry') + '</p>';
+    else if (!(b.rows || []).length) body = tdEmpty(bxT('t.buyers.empty.title'), bxT('bx.empty.sub'));
+    else {
+      var cap = o && o.phone ? BX_CAP_PHONE : BX_CAP_DESK, rows = b.rows.slice(0, cap);
+      body = '<ul class="bx-rows">' + rows.map(function (r) {
+        return '<li><button type="button" class="bx-row" data-td-act="bx-open:' + tdEsc(r.email) + '"><span class="bx-name">' + tdEsc(r.name) + '</span>' + bxWordHtml(r, now) + '</button></li>';
+      }).join('') + '</ul>';
+      if (b.rows.length > rows.length) body += '<button type="button" class="td-more" data-td-act="bx-all">' + tdEsc(bxT('t.buyers.more', { n: b.rows.length - rows.length })) + '</button>';
+    }
+    return tdCard('bx-card', bxT('t.buyers.title'), b.ok ? tdLink(bxT('t.buyers.link'), 'bx-all') : '', body);
+  }
+  function bxNeedText(r) {
+    return { title: r.n === 1 ? bxT('bx.needs.title.one') : bxT('bx.needs.title.other', { n: r.n }), sub: r.name ? bxT('bx.needs.sub', { name: r.name, n: r.days }) : '', btn: bxT('bx.needs.btn'), act: 'bx-all' };
+  }
+  function bxSchedSub(e) {
+    if (!e || !e.address) return '';
+    return '<span>' + tdEsc(e.listingId ? bxT('t.sched.row_sub', { address: e.address, listingId: e.listingId }) : e.address) + '</span>';
+  }
+  function bxSwitchHtml(email, name, on, note) {
+    return '<button type="button" class="bx-switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + tdEsc(bxT('bx.switch.label') + ' · ' + (name || email)) + '" data-bx-switch="' + tdEsc(email) + '" data-bx-name="' + tdEsc(name || '') + '"><span class="bx-knob" aria-hidden="true"></span></button>';
+  }
+  // The full list ("All"): every active buyer with a switch. Off hides them (filing), it never deletes.
+  function bxAllHtml(d) {
+    var b = (d && d.buyers) || {}, now = Date.now();
+    var rows = (b.rows || []).map(function (r) {
+      var on = bxState.manual[r.email] == null ? true : bxState.manual[r.email];
+      return '<li class="bx-all-row' + (on ? '' : ' bx-off') + '"><button type="button" class="bx-row bx-row-all" data-td-act="bx-open:' + tdEsc(r.email) + '"><span class="bx-name">' + tdEsc(r.name) + '</span>' + bxWordHtml(r, now) + '</button>' + bxSwitchHtml(r.email, r.name, on) + '</li>';
+    }).join('');
+    return '<div class="bx-sheet-in" role="dialog" aria-modal="true" aria-labelledby="bx-sheet-h"><div class="bx-sheet-top"><h2 id="bx-sheet-h">' + tdEsc(bxT('t.buyers.title')) + ' · ' + (b.count || 0) + '</h2><button type="button" class="bx-close" data-bx-close="1">' + tdEsc(bxT('bx.close')) + '</button></div>' +
+      '<p class="bx-note">' + tdEsc(bxT('bx.all.note')) + '</p>' + (rows ? '<ul class="bx-all">' + rows + '</ul>' : tdEmpty(bxT('t.buyers.empty.title'), bxT('bx.empty.sub'))) + '</div>';
+  }
+  function bxOpenAll() {
+    var el = document.getElementById('bx-sheet');
+    if (!el) { el = document.createElement('div'); el.id = 'bx-sheet'; el.className = 'bx-sheet'; document.body.appendChild(el); }
+    el.innerHTML = bxAllHtml(tdState.data || {});
+    el.style.display = 'flex';
+    var c = el.querySelector('.bx-close'); if (c) c.focus();
+  }
+  function bxCloseAll() { var el = document.getElementById('bx-sheet'); if (el) el.style.display = 'none'; if (bxState.dirty && tdIsActive()) { bxState.dirty = false; tdLoad(true); } }
+  function bxOpenPerson(email) {
+    fetch('/api/admin/inquiries-by-email?email=' + encodeURIComponent(email)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var it = j && j.inquiries && j.inquiries[0];
+      if (it && typeof openInquiryDetail === 'function') openInquiryDetail(it); else activatePanel('inbox');
+    }).catch(function () { activatePanel('inbox'); });
+  }
+  function bxAct(a) {
+    if (a === 'bx-all') { bxOpenAll(); return; }
+    if (a.indexOf('bx-open:') === 0) { bxOpenPerson(a.slice(8)); return; }
+  }
+  // The switch inside the inquiry detail sheet: a placeholder now, filled once the state is read.
+  function bxToggleHtml(it) {
+    var email = it && it.email ? String(it.email).trim().toLowerCase() : '';
+    if (!email || email.indexOf('@') === -1) return '';
+    setTimeout(function () { bxLoadToggle(email, it.name || ''); }, 0);
+    return '<div class="bx-toggle" data-bx-toggle="' + tdEsc(email) + '"><div class="bx-toggle-t"><b>' + tdEsc(bxT('bx.switch.label')) + '</b><span class="bx-toggle-s">' + tdEsc(bxT('bx.loading')) + '</span></div>' + bxSwitchHtml(email, it.name || '', false) + '</div>';
+  }
+  function bxToggleNote(manual, auto) {
+    if (manual === true) return bxT('bx.switch.manual_on');
+    if (manual === false) return bxT('bx.switch.manual_off');
+    return auto ? bxT('bx.switch.auto_on') : bxT('bx.switch.auto_off');
+  }
+  function bxPaintToggle(email, manual, auto) {
+    var box = document.querySelector('[data-bx-toggle="' + email + '"]');
+    if (!box) return;
+    var on = manual == null ? !!auto : manual;
+    var sw = box.querySelector('.bx-switch'), s = box.querySelector('.bx-toggle-s');
+    if (sw) { sw.setAttribute('aria-checked', on ? 'true' : 'false'); sw.setAttribute('data-bx-auto', auto ? '1' : '0'); }
+    if (s) s.textContent = bxToggleNote(manual, auto);
+  }
+  function bxLoadToggle(email) {
+    fetch('/api/admin/active-buyers?email=' + encodeURIComponent(email)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && j.ok) bxPaintToggle(email, j.manual, j.auto);
+    }).catch(function () {});
+  }
+  function bxFlip(sw) {
+    var email = sw.getAttribute('data-bx-switch'), name = sw.getAttribute('data-bx-name') || '';
+    var next = sw.getAttribute('aria-checked') !== 'true';
+    sw.setAttribute('aria-checked', next ? 'true' : 'false');
+    sw.disabled = true;
+    fetch('/api/admin/active-buyers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: email, on: next, name: name }) })
+      .then(function (r) { if (!r.ok) throw new Error('save'); return r.json(); })
+      .then(function () {
+        bxState.manual[email] = next; bxState.dirty = true; tdState.loadedAt = 0;
+        var li = sw.closest ? sw.closest('.bx-all-row') : null; if (li) li.classList.toggle('bx-off', !next);
+        bxPaintToggle(email, next, sw.getAttribute('data-bx-auto') === '1');
+      })
+      .catch(function () {
+        sw.setAttribute('aria-checked', next ? 'false' : 'true');
+        var box = sw.closest ? sw.closest('[data-bx-toggle]') : null, s = box && box.querySelector('.bx-toggle-s');
+        if (s) s.textContent = bxT('bx.switch.err'); else alert(bxT('bx.switch.err'));
+      })
+      .then(function () { sw.disabled = false; });
+  }
+  (function bxInit() {
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      var sw = t && t.closest ? t.closest('[data-bx-switch]') : null;
+      if (sw) { e.preventDefault(); bxFlip(sw); return; }
+      var close = t && t.closest ? t.closest('[data-bx-close]') : null;
+      if (close || (t && t.id === 'bx-sheet')) { bxCloseAll(); return; }
+      var act = t && t.closest ? t.closest('#bx-sheet [data-td-act]') : null;
+      if (act) { bxCloseAll(); bxAct(act.getAttribute('data-td-act')); }
+    });
+    document.addEventListener('keydown', function (e) { var el = document.getElementById('bx-sheet'); if (e.key === 'Escape' && el && el.style.display === 'flex') bxCloseAll(); });
+  })();
+`;
+// ADMIN-REDESIGN-C:END server
+// BUYERS-FUB-TAG:BEGIN server
+// --- Active buyers signal 5: the Follow Up Boss "Active buyer" tag (2026-12-01) ----------------------------------------
+// Read from the contact cache the Contacts/Occasions code keeps in KV (raw FUB people, 15 min fresh, 7 day TTL); never a
+// FUB call, never a KV write. Tag match: letters only, so "Active buyer", "Active Buyer", "active-buyer" all count.
+const BX_FUB_TAG = "activebuyer";
+function bxIsActiveBuyerTag(tag) { return String(tag || "").toLowerCase().replace(/[^a-z]/g, "") === BX_FUB_TAG; }
+// Pure: the cached raw answer ({ people, defs } or null) -> [{ email, name, at, tags }] for the tagged contacts.
+function bxFubTaggedFromRaw(raw, now) {
+  const out = [];
+  for (const p of (raw && raw.people) || []) {
+    const tags = Array.isArray(p && p.tags) ? p.tags : [];
+    if (!tags.some(bxIsActiveBuyerTag)) continue;
+    const emails = (p.emails || []).filter((e) => e && e.value);
+    const email = String(((emails.find((e) => e.isPrimary) || emails[0] || {}).value) || "").trim().toLowerCase();
+    if (!BX_EMAIL_RE.test(email)) continue;
+    const created = todayTime(p.created);
+    out.push({ email, name: p.name || [p.firstName, p.lastName].filter(Boolean).join(" ") || "", at: created ? Math.min(created, now) : now, tags });
+  }
+  return out;
+}
+async function bxFubTaggedBuyers(env, now) {
+  try {
+    const cached = await contactCacheRead(env, FUB_CONTACTS_CACHE_KEY);
+    return bxFubTaggedFromRaw(cached && cached.data, now || Date.now());
+  } catch (err) { return []; }
+}
+// BUYERS-FUB-TAG:END server
+// ADMIN-REDESIGN-D:BEGIN server
+// --- Closing soon (OIH admin redesign phase D, 2026-11-30) ---------------------------------------------------------
+// Narges's own short list of deals closing soon, in D1 oih_closings (never KV). No sale prices (Rome, 2026-11-30).
+// Removing is a soft delete (removed_at); "Fell through" and "Mark as closed" are outcomes, also kept.
+const CL_STATUSES = ["conditional", "inspection", "firm", "lawyer"];
+const CL_OPEN_CONDITIONS = ["conditional", "inspection"];
+const CLOSING_KEEP_DAYS = 7;
+const CL_NEEDS_DAYS = 3;
+const CL_DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
+let clTableReady = false;
+async function ensureClTable(env) {
+  if (clTableReady || !env.OIH_DB) return;
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS oih_closings (id INTEGER PRIMARY KEY AUTOINCREMENT, client_name TEXT NOT NULL, address TEXT, close_date TEXT NOT NULL, status TEXT NOT NULL, inquiry_id INTEGER, outcome TEXT, removed_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, created_by TEXT, updated_by TEXT)").run();
+  clTableReady = true;
+}
+// A real calendar date only: 2026-02-31 fails the round trip through Date.UTC (QA D2).
+function clRealDate(ymd) {
+  if (!CL_DATE_RE.test(String(ymd || ""))) return false;
+  const p = ymd.split("-").map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  return d.getUTCFullYear() === p[0] && d.getUTCMonth() === p[1] - 1 && d.getUTCDate() === p[2];
+}
+// D1 caps a LIKE pattern at 50 bytes: the term is trimmed so "%term%" fits in UTF-8 (QA D3).
+const CL_LIKE_MAX_BYTES = 50;
+function clLikeTerm(q) {
+  let t = String(q || "").toLowerCase().replace(/[%_]/g, "");
+  const enc = new TextEncoder();
+  while (t && enc.encode("%" + t + "%").length > CL_LIKE_MAX_BYTES) t = Array.from(t).slice(0, -1).join("");
+  return t;
+}
+function clDayNum(ymd) { const p = String(ymd || "").split("-").map(Number); return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000); }
+function clTodayYmd(z) { return z.y + "-" + String(z.m).padStart(2, "0") + "-" + String(z.d).padStart(2, "0"); }
+function clRow(r) {
+  return { id: r.id, client: r.client_name, address: r.address || null, closeDate: r.close_date, status: r.status, inquiryId: r.inquiry_id || null, outcome: r.outcome || null };
+}
+// Pure: D1 rows -> Today's panel rows (UX D2 order), the card numbers and the rank-3 Needs-you rows (UX D4).
+function clBuildPanel(rows, today) {
+  const t = clDayNum(today);
+  const live = rows.filter((r) => !r.removed_at && r.outcome !== "fell_through" && clDayNum(r.close_date) >= t - CLOSING_KEEP_DAYS);
+  const isPast = (r) => r.outcome === "closed" || clDayNum(r.close_date) < t;
+  const upcoming = live.filter((r) => !isPast(r)).sort((a, b) => (a.close_date < b.close_date ? -1 : a.close_date > b.close_date ? 1 : a.id - b.id));
+  const past = live.filter(isPast).sort((a, b) => (a.close_date < b.close_date ? 1 : a.close_date > b.close_date ? -1 : b.id - a.id));
+  const in30 = upcoming.filter((r) => clDayNum(r.close_date) - t <= 30);
+  const needs = upcoming.filter((r) => clDayNum(r.close_date) - t <= CL_NEEDS_DAYS).map((r) => {
+    const days = clDayNum(r.close_date) - t;
+    return { kind: "closing", rank: 3, tone: days <= 1 && CL_OPEN_CONDITIONS.indexOf(r.status) !== -1 ? "red" : "amber", closingId: r.id, client: r.client_name, address: r.address || null, status: r.status, days };
+  });
+  return {
+    rows: upcoming.map((r) => Object.assign(clRow(r), { past: false })).concat(past.map((r) => Object.assign(clRow(r), { past: true }))),
+    count30: in30.length, next: in30.length ? in30[0].close_date : null, needs,
+  };
+}
+async function clLoad(env, { z }) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  await ensureClTable(env);
+  const rows = (await env.OIH_DB.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL ORDER BY close_date ASC LIMIT 500").all()).results || [];
+  const today = clTodayYmd(z);
+  const p = clBuildPanel(rows, today);
+  return { ok: true, panel: { ok: true, today, rows: p.rows, count30: p.count30, next: p.next }, needs: p.needs };
+}
+function clClean(body) {
+  const s = (v, n) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, n) : "");
+  const client = s(body.client, 40), address = s(body.address, 80), closeDate = s(body.closeDate, 10), status = s(body.status, 20);
+  const errors = [];
+  if (!client) errors.push("client");
+  if (!clRealDate(closeDate)) errors.push("date");
+  if (CL_STATUSES.indexOf(status) === -1) errors.push("status");
+  const inq = parseInt(body.inquiryId, 10);
+  return { errors, client, address: address || null, closeDate, status, inquiryId: inq > 0 ? inq : null };
+}
+// GET  /api/admin/closings            -> { rows } every closing not removed (All closings), newest date last
+// GET  /api/admin/closings?q=<name>   -> { inquiries } this client's inquiries (last 12 months) for the link select
+// POST /api/admin/closings {action: "save", id?, client, address, closeDate, status, inquiryId}
+//                          {action: "outcome", id, outcome: "closed" | "fell_through" | null}
+//                          {action: "remove", id}   soft delete
+// Every change clears the Today cache. Admin session only.
+async function handleAdminClosings(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  await ensureClTable(env);
+  const db = env.OIH_DB;
+  if (request.method === "GET") {
+    const q = String(new URL(request.url).searchParams.get("q") || "").trim().slice(0, 40);
+    if (q) {
+      if (q.length < 2) return jsonResponse({ ok: true, inquiries: [] });
+      const term = clLikeTerm(q);
+      if (term.length < 2) return jsonResponse({ ok: true, inquiries: [] });
+      const like = "%" + term + "%";
+      let r;
+      try {
+        await ensureInquiryFolderColumn(env);
+        r = await db.prepare("SELECT id, name, email, category, created_at, details_json FROM inquiries WHERE (lower(name) LIKE ? OR lower(email) LIKE ?) AND created_at >= ? AND " + INQUIRY_NOT_TEST_SQL + " ORDER BY created_at DESC LIMIT 8").bind(like, like, Date.now() - 365 * 86400000).all();
+      } catch (err) { return jsonResponse({ ok: true, inquiries: [] }); }
+      return jsonResponse({ ok: true, inquiries: (r.results || []).map((x) => { let d = {}; try { d = x.details_json ? JSON.parse(x.details_json) : {}; } catch (err) { d = {}; } return { id: x.id, name: x.name || x.email, category: x.category, createdAt: todayTime(x.created_at), address: d.address || null }; }) });
+    }
+    const r = await db.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL ORDER BY close_date ASC LIMIT 500").all();
+    return jsonResponse({ ok: true, rows: (r.results || []).map(clRow) });
+  }
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  const now = Date.now(), id = parseInt(body && body.id, 10) || null;
+  let result;
+  if (body && body.action === "save") {
+    const c = clClean(body);
+    if (c.errors.length) return jsonResponse({ ok: false, errors: c.errors }, 400);
+    if (id) {
+      const r = await db.prepare("UPDATE oih_closings SET client_name = ?, address = ?, close_date = ?, status = ?, inquiry_id = ?, updated_at = ?, updated_by = ? WHERE id = ? AND removed_at IS NULL").bind(c.client, c.address, c.closeDate, c.status, c.inquiryId, now, admin.email, id).run();
+      if (!r.meta || !r.meta.changes) return jsonResponse({ ok: false, error: "not_found" }, 404);
+      result = { ok: true, id };
+    } else {
+      const r = await db.prepare("INSERT INTO oih_closings (client_name, address, close_date, status, inquiry_id, created_at, updated_at, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(c.client, c.address, c.closeDate, c.status, c.inquiryId, now, now, admin.email, admin.email).run();
+      result = { ok: true, id: (r.meta && r.meta.last_row_id) || null };
+    }
+  } else if (body && body.action === "outcome" && id) {
+    const outcome = body.outcome === "closed" || body.outcome === "fell_through" ? body.outcome : null;
+    const r = await db.prepare("UPDATE oih_closings SET outcome = ?, updated_at = ?, updated_by = ? WHERE id = ? AND removed_at IS NULL").bind(outcome, now, admin.email, id).run();
+    if (!r.meta || !r.meta.changes) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    result = { ok: true, id, outcome };
+  } else if (body && body.action === "remove" && id) {
+    const r = await db.prepare("UPDATE oih_closings SET removed_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND removed_at IS NULL").bind(now, now, admin.email, id).run();
+    if (!r.meta || !r.meta.changes) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    result = { ok: true, id, removed: true };
+  } else return jsonResponse({ error: "bad_request" }, 400);
+  await appStateDelete(env, TODAY_CACHE_KEY);
+  return jsonResponse(result);
+}
+
+// Page script for Closing soon, below phase C's (same IIFE). Uses B's td* helpers. Template-literal rules apply.
+const CL_ADMIN_JS = `
+  // ---- Closing soon (OIH admin redesign phase D) ----
+  // Word for word from OIH/Admin-Redesign/copy/2026-11-29-microcopy.md: 2.2, 2.3, 2.8 and "Phases C/D strings
+  // (2026-11-30)" D.1. No price anywhere (Rome, 2026-11-30).
+  var CL_T = {
+    't.card.closing.title': 'Closing in 30 days',
+    't.card.closing.sub': 'Next: {date}',
+    't.card.closing.sub.zero': 'None booked',
+    't.needs.closing.title.today': '{client} closes today',
+    't.needs.closing.title.tomorrow': '{client} closes tomorrow',
+    't.needs.closing.title.days': '{client} closes in {n} days',
+    't.needs.closing.sub': '{address} · {status}',
+    't.needs.closing.btn': 'Open',
+    't.closing.title': 'Closing soon',
+    't.closing.add': 'Add',
+    't.closing.row': '{date} · {client}',
+    't.closing.row_today': 'Today · {client}',
+    't.closing.row_closed': 'Closed',
+    't.closing.more': '{n} more closings',
+    't.closing.empty.title': 'No closings coming up.',
+    't.closing.empty.sub': 'Add a deal’s close date to keep it in view here.',
+    't.closing.empty.btn': 'Add a closing',
+    't.closing.st.conditional': 'Conditional',
+    't.closing.st.inspection': 'Inspection pending',
+    't.closing.st.firm': 'Firm',
+    't.closing.st.lawyer': 'Lawyer docs sent',
+    't.sheet.title.add': 'Add a closing',
+    't.sheet.title.edit': 'Edit closing',
+    't.sheet.client': 'Client',
+    't.sheet.client_ph': 'First name or initials',
+    't.sheet.client_hint': 'This list shows on your phone, so a first name is enough.',
+    't.sheet.address': 'Property address',
+    't.sheet.address_ph': '123 Example St, Kanata',
+    't.sheet.date': 'Close date',
+    't.sheet.status': 'Status',
+    't.sheet.inquiry': 'Linked inquiry (optional)',
+    't.sheet.inquiry_none': 'None',
+    't.sheet.inquiry_opt': '{name} · {category} · {date}',
+    't.sheet.save': 'Save',
+    't.sheet.cancel': 'Cancel',
+    't.sheet.remove': 'Remove from list',
+    't.sheet.remove_confirm': 'Remove this closing from the list? This can’t be undone.',
+    't.sheet.remove_yes': 'Remove',
+    't.sheet.remove_no': 'Keep it',
+    't.sheet.err.client': 'Add the client’s name.',
+    't.sheet.err.date': 'Pick a close date.',
+    't.sheet.err.status': 'Choose a status.',
+    't.sheet.err.save': 'Couldn’t save. Check your connection and try again.',
+    't.sheet.saved': 'Closing saved.',
+    't.sheet.removed': 'Closing removed.',
+    't.sheet.note': 'Only you see this list. It isn’t sent to anyone.',
+    'cl.all.title': 'All closings',
+    'cl.close': 'Close',
+    'cl.saving': 'Saving…',
+    'cl.mark_closed': 'Mark as closed',
+    'cl.fell_through': 'Fell through',
+    'cl.fell_through_sr': 'Mark as fell through',
+    'cl.undo_outcome': 'Move back to upcoming',
+    'cl.toast.closed': 'Marked as closed.',
+    'cl.toast.fell': 'Moved to Fell through.',
+    'cl.toast.undo': 'Back on your upcoming list.',
+    'cl.when.today': 'Today',
+    'cl.when.tomorrow': 'Tomorrow',
+    'cl.when.in': '{weekday} · in {n} days',
+    'cl.when.ago': '{weekday} · {n} days ago',
+    'cl.when.past_note': 'This will show as Closed.'
+  };
+  var CL_CAP_PHONE = 5, CL_CAP_DESK = 6, CL_STATUSES = ['conditional', 'inspection', 'firm', 'lawyer'], CL_AMBER = ['conditional', 'inspection'];
+  var CL_CHECK = '<svg class="td-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CL_PLUS = '<svg class="td-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  var clState = { rows: null, sheet: null, inquiries: [], timer: null };
+  function clT(key, vars) {
+    var s = CL_T[key];
+    if (s == null) return '';
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  function clDay(ymd) { var p = String(ymd || '').split('-'); return Math.round(Date.UTC(+p[0], (+p[1] || 1) - 1, +p[2] || 1) / 86400000); }
+  // "Dec 1", or "Jan 8, 2027" when not this year (UX D2).
+  function clShort(ymd, today) {
+    var p = String(ymd || '').split('-'); if (p.length !== 3) return '';
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12));
+    var o = { month: 'short', day: 'numeric', timeZone: 'UTC' };
+    if (String(today || '').slice(0, 4) !== p[0]) o.year = 'numeric';
+    try { return d.toLocaleDateString('en-US', o); } catch (e) { return ymd; }
+  }
+  function clWeekday(ymd) { var p = String(ymd || '').split('-'); try { return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], 12)).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }); } catch (e) { return ''; } }
+  function clToday() { var c = tdState.data && tdState.data.closings; if (c && c.today) return c.today; var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+  function clStatusWord(r) { return clT('t.closing.st.' + r.status) || r.status; }
+/* ADMIN-REDESIGN-L:BEGIN kpi */  function clKpiHtml(d) { if (typeof txKpiHtml === 'function') return txKpiHtml(d);/* ADMIN-REDESIGN-L:END kpi */
+    var c = d && d.closings;
+    if (!c || !c.ok) return '';
+    return tdKpi(clT('t.card.closing.title'), String(c.count30 || 0), tdEsc(c.next ? clT('t.card.closing.sub', { date: clShort(c.next, c.today) }) : clT('t.card.closing.sub.zero')), '');
+  }
+  function clRowHtml(r, today) {
+    var left = r.closeDate === today && !r.past ? clT('t.closing.row_today', { client: r.client }) : clT('t.closing.row', { date: clShort(r.closeDate, today), client: r.client });
+    var right, cls = '';
+    if (r.outcome === 'fell_through') { right = tdEsc(clT('cl.fell_through')); cls = ' cl-past'; }
+    else if (r.past) { right = CL_CHECK + tdEsc(clT('t.closing.row_closed')); cls = ' cl-past'; }
+    else { right = tdEsc(clStatusWord(r)); if (CL_AMBER.indexOf(r.status) !== -1) cls = ' cl-amber'; }
+    return '<li><button type="button" class="cl-row' + (r.past || r.outcome ? ' cl-row-past' : '') + '" data-td-act="cl-edit:' + r.id + '"><span class="cl-left">' + tdEsc(left) + '</span><span class="cl-word' + cls + '">' + right + '</span></button></li>';
+  }
+/* ADMIN-REDESIGN-L:BEGIN panel-fn */  function clPanelHtml(d, o) { if (typeof txPanelHtml === 'function') return txPanelHtml(d, o);/* ADMIN-REDESIGN-L:END panel-fn */
+    var c = (d && d.closings) || {}, body;
+    var add = '<button type="button" class="cl-add" data-td-act="cl-add">' + CL_PLUS + tdEsc(clT('t.closing.add')) + '</button>';
+    if (!c.ok) body = tdSectionErr();
+    else if (!(c.rows || []).length) body = tdEmpty(clT('t.closing.empty.title'), clT('t.closing.empty.sub')) + '<button type="button" class="td-pill td-wide" data-td-act="cl-add">' + tdEsc(clT('t.closing.empty.btn')) + '</button>';
+    else {
+      var cap = o && o.phone ? CL_CAP_PHONE : CL_CAP_DESK, rows = c.rows.slice(0, cap);
+      body = '<ul class="cl-rows">' + rows.map(function (r) { return clRowHtml(r, c.today); }).join('') + '</ul>';
+      if (c.rows.length > rows.length) body += '<button type="button" class="td-more" data-td-act="cl-all">' + tdEsc(clT('t.closing.more', { n: c.rows.length - rows.length })) + '</button>';
+    }
+    return tdCard('cl-card', clT('t.closing.title'), add, body);
+  }
+  function clNeedText(r) {
+    var title = r.days <= 0 ? clT('t.needs.closing.title.today', { client: r.client }) : (r.days === 1 ? clT('t.needs.closing.title.tomorrow', { client: r.client }) : clT('t.needs.closing.title.days', { client: r.client, n: r.days }));
+    var st = clT('t.closing.st.' + r.status) || r.status;
+    return { title: title, sub: r.address ? clT('t.needs.closing.sub', { address: r.address, status: st }) : st, btn: clT('t.needs.closing.btn'), act: 'cl-edit:' + r.closingId };
+  }
+  function clFindRow(id) {
+    var lists = [(clState.rows || []), ((tdState.data && tdState.data.closings && tdState.data.closings.rows) || [])];
+    for (var i = 0; i < lists.length; i++) for (var j = 0; j < lists[i].length; j++) if (String(lists[i][j].id) === String(id)) return lists[i][j];
+    return null;
+  }
+  function clWhen(ymd) {
+    if (!ymd) return '';
+    var n = clDay(ymd) - clDay(clToday());
+    if (n === 0) return clT('cl.when.today');
+    if (n === 1) return clT('cl.when.tomorrow');
+    if (n > 1) return clT('cl.when.in', { weekday: clWeekday(ymd), n: n });
+    return clT('cl.when.ago', { weekday: clWeekday(ymd), n: -n }) + ' ' + clT('cl.when.past_note');
+  }
+  function clInquiryOptions(sel) {
+    if (!clState.inquiries.length) return '';
+    var opts = '<option value="">' + tdEsc(clT('t.sheet.inquiry_none')) + '</option>' + clState.inquiries.map(function (q) {
+      var dt = q.createdAt ? new Date(q.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Toronto' }) : '';
+      return '<option value="' + q.id + '"' + (String(sel || '') === String(q.id) ? ' selected' : '') + '>' + tdEsc(clT('t.sheet.inquiry_opt', { name: q.name, category: tdCat(q.category), date: dt })) + '</option>';
+    }).join('');
+    return '<label class="cl-f"><span class="cl-l">' + tdEsc(clT('t.sheet.inquiry')) + '</span><select id="cl-inquiry">' + opts + '</select></label>';
+  }
+  // The add/edit sheet (UX D3): full screen on phone, a centred modal on desktop. No price field.
+  function clSheetHtml(row) {
+    var r = row || {}, edit = !!r.id;
+    var chips = CL_STATUSES.map(function (s) { return '<button type="button" class="cl-chip" role="radio" aria-checked="' + (r.status === s ? 'true' : 'false') + '" data-cl-status="' + s + '">' + tdEsc(clT('t.closing.st.' + s)) + '</button>'; }).join('');
+    var h = '<div class="cl-sheet-in" role="dialog" aria-modal="true" aria-labelledby="cl-sheet-h">' +
+      '<div class="cl-head"><h2 id="cl-sheet-h">' + tdEsc(clT(edit ? 't.sheet.title.edit' : 't.sheet.title.add')) + '</h2><button type="button" class="cl-x" data-cl-cancel="1" aria-label="' + tdEsc(clT('t.sheet.cancel')) + '">×</button></div>' +
+      '<div class="cl-body">' +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(clT('t.sheet.client')) + ' *</span><input id="cl-client" type="text" maxlength="40" autocomplete="off" value="' + tdEsc(r.client || '') + '" placeholder="' + tdEsc(clT('t.sheet.client_ph')) + '"><span class="cl-hint">' + tdEsc(clT('t.sheet.client_hint')) + '</span><span class="cl-err" id="cl-err-client"></span></label>' +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(clT('t.sheet.address')) + '</span><input id="cl-address" type="text" maxlength="80" autocomplete="off" value="' + tdEsc(r.address || '') + '" placeholder="' + tdEsc(clT('t.sheet.address_ph')) + '"></label>' +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(clT('t.sheet.date')) + ' *</span><input id="cl-date" type="date" value="' + tdEsc(r.closeDate || '') + '"><span class="cl-hint" id="cl-when">' + tdEsc(clWhen(r.closeDate)) + '</span><span class="cl-err" id="cl-err-date"></span></label>' +
+      '<div class="cl-f"><span class="cl-l" id="cl-status-l">' + tdEsc(clT('t.sheet.status')) + ' *</span><div class="cl-chips" role="radiogroup" aria-labelledby="cl-status-l">' + chips + '</div><span class="cl-err" id="cl-err-status"></span></div>' +
+      '<div id="cl-inq-wrap">' + clInquiryOptions(r.inquiryId) + '</div>' +
+      '<p class="cl-note">' + tdEsc(clT('t.sheet.note')) + '</p>' +
+      (edit ? '<div class="cl-edit-acts">' + (r.outcome
+          ? '<button type="button" class="cl-text" data-cl-outcome="">' + tdEsc(clT('cl.undo_outcome')) + '</button>'
+          : '<button type="button" class="cl-text" data-cl-outcome="closed">' + tdEsc(clT('cl.mark_closed')) + '</button><button type="button" class="cl-text" data-cl-outcome="fell_through" aria-label="' + tdEsc(clT('cl.fell_through_sr')) + '">' + tdEsc(clT('cl.fell_through')) + '</button>') +
+        '<button type="button" class="cl-text cl-slate" data-cl-remove="1">' + tdEsc(clT('t.sheet.remove')) + '</button></div>' +
+        '<div class="cl-confirm" id="cl-confirm" hidden><p>' + tdEsc(clT('t.sheet.remove_confirm')) + '</p><button type="button" class="td-pill td-ghost" data-cl-remove-no="1">' + tdEsc(clT('t.sheet.remove_no')) + '</button><button type="button" class="td-pill" data-cl-remove-yes="1">' + tdEsc(clT('t.sheet.remove_yes')) + '</button></div>' : '') +
+      '</div>' +
+      '<p class="cl-err cl-err-save" id="cl-err-save"></p>' +
+      '<div class="cl-foot"><button type="button" class="td-pill cl-save" data-cl-save="1">' + tdEsc(clT('t.sheet.save')) + '</button><button type="button" class="td-pill td-ghost" data-cl-cancel="1">' + tdEsc(clT('t.sheet.cancel')) + '</button></div></div>';
+    return h;
+  }
+  function clEl(id) { return document.getElementById(id); }
+  function clOverlay(id) {
+    var el = clEl(id);
+    if (!el) { el = document.createElement('div'); el.id = id; el.className = 'cl-sheet'; document.body.appendChild(el); }
+    return el;
+  }
+  function clOpenSheet(row) {
+    clState.sheet = row ? { id: row.id, status: row.status } : { id: null, status: null };
+    clState.inquiries = [];
+    var el = clOverlay('cl-sheet');
+    el.innerHTML = clSheetHtml(row);
+    el.style.display = 'flex';
+    var first = clEl('cl-client'); if (first && !row) first.focus();
+    if (row && row.client) clSuggest(row.client, row.inquiryId);
+  }
+  function clCloseSheet() { var el = clEl('cl-sheet'); if (el) el.style.display = 'none'; clState.sheet = null; }
+  // This client's inquiries for the optional link (D1 only); choosing one pre-fills an empty address.
+  function clSuggest(q, sel) {
+    if (!q || q.length < 2) { clState.inquiries = []; var w0 = clEl('cl-inq-wrap'); if (w0) w0.innerHTML = ''; return; }
+    fetch('/api/admin/closings?q=' + encodeURIComponent(q)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      clState.inquiries = (j && j.inquiries) || [];
+      var w = clEl('cl-inq-wrap'); if (w) w.innerHTML = clInquiryOptions(sel);
+    }).catch(function () {});
+  }
+  function clToast(text) {
+    var t = clEl('cl-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'cl-toast'; t.className = 'cl-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = text; t.style.display = 'block';
+    setTimeout(function () { t.style.display = 'none'; }, 3000);
+  }
+  function clSetErr(id, text) { var e = clEl(id); if (e) e.textContent = text || ''; }
+  function clAfterChange(msg) { clCloseSheet(); var a = clEl('cl-all'); if (a) a.style.display = 'none'; clToast(msg); tdState.loadedAt = 0; if (tdIsActive()) tdLoad(true); }
+  function clPost(payload) {
+    return fetch('/api/admin/closings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j && j.ok, j: j }; }); });
+  }
+  function clSave() {
+    var client = (clEl('cl-client') || {}).value || '', date = (clEl('cl-date') || {}).value || '', status = clState.sheet && clState.sheet.status;
+    clSetErr('cl-err-client', client.trim() ? '' : clT('t.sheet.err.client'));
+    clSetErr('cl-err-date', date ? '' : clT('t.sheet.err.date'));
+    clSetErr('cl-err-status', status ? '' : clT('t.sheet.err.status'));
+    clSetErr('cl-err-save', '');
+    if (!client.trim() || !date || !status) { var f = !client.trim() ? clEl('cl-client') : (!date ? clEl('cl-date') : document.querySelector('.cl-chip')); if (f) f.focus(); return; }
+    var btn = document.querySelector('[data-cl-save]'); if (btn) { btn.disabled = true; btn.textContent = clT('cl.saving'); }
+    clPost({ action: 'save', id: clState.sheet.id, client: client, address: (clEl('cl-address') || {}).value || '', closeDate: date, status: status, inquiryId: (clEl('cl-inquiry') || {}).value || null })
+      .then(function (r) { if (!r.ok) throw new Error('save'); clAfterChange(clT('t.sheet.saved')); })
+      .catch(function () { clSetErr('cl-err-save', clT('t.sheet.err.save')); if (btn) { btn.disabled = false; btn.textContent = clT('t.sheet.save'); } });
+  }
+  function clOutcome(outcome) {
+    if (!clState.sheet || !clState.sheet.id) return;
+    var o = outcome === 'closed' || outcome === 'fell_through' ? outcome : null;
+    var msg = o === 'closed' ? clT('cl.toast.closed') : (o === 'fell_through' ? clT('cl.toast.fell') : clT('cl.toast.undo'));
+    clPost({ action: 'outcome', id: clState.sheet.id, outcome: o }).then(function (r) { if (!r.ok) throw new Error('x'); clAfterChange(msg); }).catch(function () { clSetErr('cl-err-save', clT('t.sheet.err.save')); });
+  }
+  function clRemove() {
+    if (!clState.sheet || !clState.sheet.id) return;
+    clPost({ action: 'remove', id: clState.sheet.id }).then(function (r) { if (!r.ok) throw new Error('x'); clAfterChange(clT('t.sheet.removed')); }).catch(function () { clSetErr('cl-err-save', clT('t.sheet.err.save')); });
+  }
+  // All closings: upcoming, then past, then fell through (UX D2); each row opens the edit sheet.
+  function clAllHtml(rows, today) {
+    var t = clDay(today);
+    var up = rows.filter(function (r) { return !r.outcome && clDay(r.closeDate) >= t; });
+    var past = rows.filter(function (r) { return r.outcome === 'closed' || (!r.outcome && clDay(r.closeDate) < t); }).map(function (r) { return Object.assign({}, r, { past: true }); }).reverse();
+    var fell = rows.filter(function (r) { return r.outcome === 'fell_through'; });
+    return '<div class="cl-sheet-in" role="dialog" aria-modal="true" aria-labelledby="cl-all-h"><div class="cl-head"><h2 id="cl-all-h">' + tdEsc(clT('cl.all.title')) + '</h2><button type="button" class="cl-x" data-cl-all-close="1" aria-label="' + tdEsc(clT('cl.close')) + '">×</button></div>' +
+      '<div class="cl-body"><ul class="cl-rows">' + up.concat(past, fell).map(function (r) { return clRowHtml(r, today); }).join('') + '</ul></div></div>';
+  }
+  function clOpenAll() {
+    var el = clOverlay('cl-all');
+    el.innerHTML = '<div class="cl-sheet-in"><p class="td-loading">' + tdEsc(tdT('t.loading')) + '</p></div>';
+    el.style.display = 'flex';
+    fetch('/api/admin/closings').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      clState.rows = (j && j.rows) || [];
+      el.innerHTML = clAllHtml(clState.rows, clToday());
+    }).catch(function () { el.innerHTML = '<div class="cl-sheet-in">' + tdSectionErr() + '</div>'; });
+  }
+  function clAct(a) {
+    if (a === 'cl-add') { clOpenSheet(null); return; }
+    if (a === 'cl-all') { clOpenAll(); return; }
+    if (a.indexOf('cl-edit:') === 0) { var row = clFindRow(a.slice(8)); var all = clEl('cl-all'); if (all) all.style.display = 'none'; if (row) clOpenSheet(row); return; }
+  }
+  (function clInit() {
+    document.addEventListener('click', function (e) {
+      var t = e.target, c = function (sel) { return t && t.closest ? t.closest(sel) : null; };
+      var chip = c('[data-cl-status]');
+      if (chip && clState.sheet) { clState.sheet.status = chip.getAttribute('data-cl-status'); Array.prototype.forEach.call(document.querySelectorAll('.cl-chip'), function (x) { x.setAttribute('aria-checked', x === chip ? 'true' : 'false'); }); clSetErr('cl-err-status', ''); return; }
+      if (c('[data-cl-save]')) { clSave(); return; }
+      if (c('[data-cl-cancel]') || (t && t.id === 'cl-sheet')) { clCloseSheet(); return; }
+      if (c('[data-cl-all-close]') || (t && t.id === 'cl-all')) { var a = clEl('cl-all'); if (a) a.style.display = 'none'; return; }
+      var oc = c('[data-cl-outcome]'); if (oc) { clOutcome(oc.getAttribute('data-cl-outcome')); return; }
+      if (c('[data-cl-remove]')) { var cf = clEl('cl-confirm'); if (cf) cf.hidden = false; return; }
+      if (c('[data-cl-remove-no]')) { var cf2 = clEl('cl-confirm'); if (cf2) cf2.hidden = true; return; }
+      if (c('[data-cl-remove-yes]')) { clRemove(); return; }
+      var act = c('#cl-all [data-td-act]'); if (act) { clAct(act.getAttribute('data-td-act')); return; }
+    });
+    document.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t && t.id === 'cl-date') { var w = clEl('cl-when'); if (w) w.textContent = clWhen(t.value); clSetErr('cl-err-date', ''); }
+      if (t && t.id === 'cl-client') { clSetErr('cl-err-client', ''); clearTimeout(clState.timer); var v = t.value.trim(); clState.timer = setTimeout(function () { clSuggest(v); }, 300); }
+    });
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t && t.id === 'cl-inquiry') { var q = clState.inquiries.filter(function (x) { return String(x.id) === t.value; })[0]; var ad = clEl('cl-address'); if (q && q.address && ad && !ad.value) ad.value = q.address; }
+    });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var s = clEl('cl-sheet'); if (s && s.style.display === 'flex') clCloseSheet(); var a = clEl('cl-all'); if (a && a.style.display === 'flex') a.style.display = 'none'; });
+  })();
+`;
+// ADMIN-REDESIGN-D:END server
+// ADMIN-REDESIGN-L:BEGIN server
+// --- Transactions & Conditions (OIH admin redesign phase L, 2026-12-02) -------------------------------------------
+// Phase D's oih_closings grows in place (nullable columns, no row rewrite). A deal's stage is derived at read time (UX
+// spec 1.4); `status` keeps being written with the derived word. D1 only (never KV); every change clears the Today cache.
+const TX_COND_TYPES = ["financing", "inspection", "status_certificate", "sale_of_property", "insurance", "lawyer_review", "other"];
+const TX_COND_STATES = ["open", "fulfilled", "waived"];
+const TX_SIDES = ["buyer", "seller", "both"];
+const TX_MAX_CONDITIONS = 10;
+const TX_NEEDS_PER_DEAL = 3;
+const TX_UNDO_WINDOW_MS = 60000;
+const TX_PRICE_MAX = 99999999;
+// Open questions (Rome's defaults, 2026-12-02). N1: conditions are tracked by calendar date only (no time of day).
+const TX_CONDITION_DATE_ONLY = true;
+// N2: seller-side deals track the buyer's conditions the same way (Today tells her to chase the buyer's agent).
+const TX_SELLER_TRACKS_CONDITIONS = true;
+const TX_COLUMNS = [
+  ["side", "TEXT"], ["accepted_date", "TEXT"], ["conditions_json", "TEXT"], ["firm_date", "TEXT"], ["firm_date_manual", "INTEGER"],
+  ["lawyer_sent", "INTEGER"], ["sale_price", "INTEGER"], ["commission_pct", "REAL"], ["commission_amount", "INTEGER"], ["notes", "TEXT"],
+  ["fub_person_id", "TEXT"], ["prev_json", "TEXT"], ["prev_at", "INTEGER"],
+];
+let txColumnsReady = false;
+async function txEnsure(env) {
+  await ensureClTable(env);
+  if (txColumnsReady || !env.OIH_DB) return;
+  let have = [];
+  try { have = ((await env.OIH_DB.prepare("SELECT name FROM pragma_table_info('oih_closings')").all()).results || []).map((r) => r.name); } catch (err) { have = []; }
+  const missing = TX_COLUMNS.filter(([col]) => have.indexOf(col) === -1);
+  for (const [col, type] of missing) {
+    try { await env.OIH_DB.prepare("ALTER TABLE oih_closings ADD COLUMN " + col + " " + type).run(); } catch (err) { /* added meanwhile, or a transient error */ }
+  }
+  if (missing.length) {
+    try { have = ((await env.OIH_DB.prepare("SELECT name FROM pragma_table_info('oih_closings')").all()).results || []).map((r) => r.name); } catch (err) { have = []; }
+  }
+  // QA nit: only remember "ready" once all 13 columns are confirmed; otherwise the next request tries again.
+  txColumnsReady = TX_COLUMNS.every(([col]) => have.indexOf(col) !== -1);
+}
+function txConds(r) {
+  let a = [];
+  try { a = r && r.conditions_json ? JSON.parse(r.conditions_json) : []; } catch (err) { a = []; }
+  return Array.isArray(a) ? a.filter((c) => c && TX_COND_TYPES.indexOf(c.type) !== -1 && typeof c.id === "string") : [];
+}
+// Spec 1.4: outcome, then open conditions, then cleared conditions or a firm date, then the legacy status word.
+function txStageOf(r, conds) {
+  if (r.outcome === "closed" || r.outcome === "fell_through") return r.outcome;
+  const c = conds || txConds(r);
+  if (c.some((x) => x.state === "open")) return "conditional";
+  if (c.length || r.firm_date) return "firm";
+  return r.status === "firm" || r.status === "lawyer" ? "firm" : "conditional";
+}
+function txNextDue(conds, today) {
+  const open = conds.filter((c) => c.state === "open");
+  const dated = open.filter((c) => c.due).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  const c = dated[0] || open[0];
+  if (!c) return null;
+  return { id: c.id, type: c.type, label: c.label || null, due: c.due || null, days: c.due ? clDayNum(c.due) - clDayNum(today) : null };
+}
+function txRow(r, today) {
+  const conds = txConds(r), stage = txStageOf(r, conds);
+  // Legacy = conditions never recorded (a phase D row, or a legacy conditional row saved without conditions, QA B2).
+  const legacy = r.conditions_json == null;
+  return Object.assign(clRow(r), {
+    side: TX_SIDES.indexOf(r.side) !== -1 ? r.side : null, acceptedDate: r.accepted_date || null, conditions: conds,
+    firmDate: r.firm_date || null, firmDateManual: !!r.firm_date_manual, lawyerSent: !!r.lawyer_sent || (legacy && r.side == null && r.status === "lawyer"),
+    salePrice: r.sale_price == null ? null : Number(r.sale_price), commissionPct: r.commission_pct == null ? null : Number(r.commission_pct),
+    commissionAmount: r.commission_amount == null ? null : Number(r.commission_amount), notes: r.notes || null,
+    stage, nextDue: stage === "conditional" ? txNextDue(conds, today) : null, legacy, updatedAt: Number(r.updated_at) || null,
+  });
+}
+// Today: D's panel (order, 7-day keep, rank-3 closing rows) with the deal fields, the strip counts, the 30-day volume and
+// the condition rows of Needs you (spec 4.1): open, dated, overdue or due within CL_NEEDS_DAYS; max 3 per deal.
+function txBuildToday(rows, today, year) {
+  const t = clDayNum(today);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const p = clBuildPanel(rows, today);
+  const panelRows = p.rows.map((x) => Object.assign(txRow(byId.get(x.id), today), { past: x.past }));
+  const all = rows.filter((r) => !r.removed_at).map((r) => txRow(r, today));
+  const stageCounts = { conditional: 0, firm: 0 };
+  let closedYear = 0;
+  // "Closed this year" (tile here, group on the page, one rule, QA S2): outcome closed AND closing date in this calendar
+  // year. A deal marked closed early whose closing date is next year counts in its closing year, in both places.
+  for (const r of all) {
+    if (r.stage === "conditional" || r.stage === "firm") stageCounts[r.stage] += 1;
+    if (r.stage === "closed" && String(r.closeDate).slice(0, 4) === String(year)) closedYear += 1;
+  }
+  const in30 = panelRows.filter((r) => !r.past && !r.outcome && clDayNum(r.closeDate) - t <= 30);
+  const priced = in30.filter((r) => r.salePrice != null);
+  const cond = [];
+  for (const r of all) {
+    if (r.stage !== "conditional" || (r.side === "seller" && !TX_SELLER_TRACKS_CONDITIONS)) continue;
+    const due = r.conditions.filter((c) => c.state === "open" && c.due && clDayNum(c.due) - t <= CL_NEEDS_DAYS)
+      .sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+    const shown = due.slice(0, TX_NEEDS_PER_DEAL);
+    shown.forEach((c, i) => {
+      const days = clDayNum(c.due) - t;
+      cond.push({ kind: "cond", rank: days <= 0 ? 2.5 : 3.5, tone: days <= 0 ? "red" : "amber", closingId: r.id, conditionId: c.id, type: c.type, label: c.label || null,
+        client: r.client, address: r.address, side: r.side, due: c.due, days, more: i === shown.length - 1 ? due.length - shown.length : 0 });
+    });
+  }
+  cond.sort((a, b) => (a.rank - b.rank) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) || String(a.client).localeCompare(String(b.client)));
+  return {
+    panel: { ok: true, today, rows: panelRows, count30: p.count30, next: p.next, stageCounts, closedYear,
+      volume30: priced.reduce((s, r) => s + r.salePrice, 0), priced30: priced.length, unpriced30: in30.length - priced.length },
+    needs: p.needs.concat(cond),
+  };
+}
+async function txLoad(env, { z }) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  await txEnsure(env);
+  const rows = (await env.OIH_DB.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL ORDER BY close_date ASC LIMIT 500").all()).results || [];
+  const b = txBuildToday(rows, clTodayYmd(z), z.y);
+  return { ok: true, panel: b.panel, needs: b.needs };
+}
+function txDateIn(v) { const s = typeof v === "string" ? v.trim() : ""; if (!s) return null; return clRealDate(s) ? s : false; }
+function txNewCondId() { return "c_" + crypto.randomUUID().split("-").join("").slice(0, 8); }
+// Spec 3.5. Errors are field keys; condition errors carry their index ("cond_date:1").
+function txClean(body, prevConds, now) {
+  const s = (v, n) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, n) : "");
+  const errors = [];
+  const client = s(body.client, 40); if (!client) errors.push("client");
+  const side = TX_SIDES.indexOf(body.side) !== -1 ? body.side : null; if (!side) errors.push("side");
+  const closeDate = txDateIn(body.closeDate); if (!closeDate) errors.push("date");
+  const acceptedDate = txDateIn(body.acceptedDate); if (acceptedDate === false) errors.push("accepted");
+  const firmDate = txDateIn(body.firmDate); if (firmDate === false) errors.push("firm_date");
+  const raw = Array.isArray(body.conditions) ? body.conditions : [];
+  if (raw.length > TX_MAX_CONDITIONS) errors.push("conditions");
+  const old = new Map((prevConds || []).map((c) => [c.id, c]));
+  const conditions = [], seen = {};
+  raw.slice(0, TX_MAX_CONDITIONS).forEach((c, i) => {
+    c = c || {};
+    if (TX_COND_TYPES.indexOf(c.type) === -1) { errors.push("cond_type:" + i); return; }
+    const state = TX_COND_STATES.indexOf(c.state) !== -1 ? c.state : "open";
+    const label = c.type === "other" ? s(c.label, 24) : "";
+    if (c.type === "other" && !label) errors.push("cond_other:" + i);
+    const due = txDateIn(c.due); if (due === false) errors.push("cond_date:" + i);
+    let id = typeof c.id === "string" && /^c_[a-z0-9]{4,12}$/.test(c.id) && !seen[c.id] ? c.id : txNewCondId();
+    seen[id] = true;
+    const was = old.get(id);
+    const stateAt = state === "open" ? null : (was && was.state === state && was.state_at ? was.state_at : now);
+    conditions.push({ id, type: c.type, label: label || null, due: due || null, state, state_at: stateAt });
+  });
+  const num = (v) => { if (v === null || v === undefined || v === "") return null; const n = typeof v === "number" ? v : Number(String(v).replace(/[\s,$]/g, "")); return Number.isFinite(n) ? n : NaN; };
+  const price = num(body.salePrice);
+  if (price !== null && (!Number.isInteger(price) || price < 0 || price > TX_PRICE_MAX)) errors.push("price");
+  let pct = num(body.commissionPct), amount = num(body.commissionAmount);
+  // Exactly one of percent / amount (spec 1.1): the chosen mode wins; without a mode a typed amount wins (copy 2.1).
+  if (body.commissionMode === "pct") amount = null; else if (body.commissionMode === "amount" || amount !== null) pct = null;
+  if (pct !== null && (Number.isNaN(pct) || pct < 0 || pct > 10 || Math.abs(Math.round(pct * 100) - pct * 100) > 1e-9)) errors.push("pct");
+  if (amount !== null && (!Number.isInteger(amount) || amount < 0 || amount > TX_PRICE_MAX || (Number.isInteger(price) && amount > price))) errors.push("commission");
+  const notesRaw = typeof body.notes === "string" ? body.notes.trim() : "";
+  if (notesRaw.length > 280) errors.push("notes");
+  const firmOffer = !!body.firmOffer;
+  if (firmOffer && conditions.length) errors.push("firm_offer");
+  const inq = parseInt(body.inquiryId, 10);
+  return {
+    errors, client, side, address: s(body.address, 80) || null, closeDate, acceptedDate: acceptedDate || null, firmDate: firmDate || null,
+    firmDateManual: !!body.firmDateManual && !!firmDate, firmOffer, conditions, salePrice: price, commissionPct: pct, commissionAmount: amount,
+    notes: notesRaw || null, lawyerSent: body.lawyerSent ? 1 : 0, inquiryId: inq > 0 ? inq : null,
+  };
+}
+// Spec 1.3: a typed firm date wins; "Firm offer, no conditions" = the accepted date (or today); otherwise the date sets
+// itself the day the last open condition clears (an earlier automatic date is kept) and empties when one reopens.
+function txFirm(conds, firmDate, manual, today, opts) {
+  const o = opts || {};
+  if (manual && firmDate) return { firmDate, manual: 1 };
+  if (o.firmOffer) return { firmDate: o.acceptedDate || today, manual: 0 };
+  if (conds.length && !conds.some((c) => c.state === "open")) return { firmDate: firmDate || today, manual: 0 };
+  return { firmDate: null, manual: 0 };
+}
+function txPrevOf(cur) {
+  return { conditionsJson: cur.conditions_json == null ? null : cur.conditions_json, firmDate: cur.firm_date || null, firmDateManual: cur.firm_date_manual ? 1 : 0, outcome: cur.outcome || null, status: cur.status };
+}
+function txPrevOut(prev) { return { conditions: txConds({ conditions_json: prev.conditionsJson }), firmDate: prev.firmDate, firmDateManual: prev.firmDateManual, outcome: prev.outcome }; }
+// GET  /api/admin/closings              -> { today, rows } every deal not removed, with conditions, stage, nextDue
+// GET  /api/admin/closings?year=2025    -> { year, rows } deals closed that year ("Show earlier years")
+// GET  /api/admin/closings?q=<name>     -> phase D's inquiry type-ahead, unchanged
+// POST {action:"save", id?, client, side, address, acceptedDate, closeDate, firmDate, firmDateManual, firmOffer, lawyerSent,
+//       conditions[], salePrice, commissionMode, commissionPct, commissionAmount, notes, inquiryId} -> { ok, id, row }
+// POST {action:"condition", id, conditionId, state} -> { ok, row, prev }       one tap from the list
+// POST {action:"outcome", id, outcome}             -> { ok, outcome, row, prev }
+// POST {action:"restore", id, at}                  -> { ok, row } puts back the snapshot of the last one-tap (at = its undoAt); 409 after 60 s or superseded
+// POST {action:"remove", id}                       -> soft delete, as phase D
+async function handleAdminTransactions(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  const url = new URL(request.url);
+  if (request.method === "GET" && url.searchParams.get("q") !== null) return handleAdminClosings(request, env);
+  await txEnsure(env);
+  const db = env.OIH_DB, now = Date.now(), today = clTodayYmd(todayZone(now));
+  if (request.method === "GET") {
+    const year = String(url.searchParams.get("year") || "");
+    if (year) {
+      if (!/^20[0-9]{2}$/.test(year)) return jsonResponse({ error: "bad_request" }, 400);
+      const r = await db.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL AND outcome = 'closed' AND substr(close_date, 1, 4) = ? ORDER BY close_date DESC LIMIT 500").bind(year).all();
+      return jsonResponse({ ok: true, year: Number(year), today, rows: (r.results || []).map((x) => txRow(x, today)) });
+    }
+    const r = await db.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL ORDER BY close_date ASC LIMIT 500").all();
+    return jsonResponse({ ok: true, today, rows: (r.results || []).map((x) => txRow(x, today)) });
+  }
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  body = body && typeof body === "object" ? body : {};
+  // QA nit: strict integer ids ("2abc" is a 400, not deal 2).
+  if (body.id != null && body.id !== "" && !/^[0-9]+$/.test(String(body.id))) return jsonResponse({ error: "bad_request" }, 400);
+  const id = parseInt(body.id, 10) || null;
+  const load = async (x) => (x ? db.prepare("SELECT * FROM oih_closings WHERE id = ? AND removed_at IS NULL").bind(x).first() : null);
+  const out = async (x) => { const row = await db.prepare("SELECT * FROM oih_closings WHERE id = ?").bind(x).first(); return row ? txRow(row, today) : null; };
+  let result;
+  if (body.action === "save") {
+    const cur = await load(id);
+    if (id && !cur) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    const c = txClean(body, cur ? txConds(cur) : [], now);
+    if (c.errors.length) return jsonResponse({ ok: false, errors: c.errors }, 400);
+    const f = txFirm(c.conditions, c.firmDate, c.firmDateManual, today, { firmOffer: c.firmOffer, acceptedDate: c.acceptedDate });
+    // Stage on save (Rome, 2026-12-02, QA B2): a deal with zero conditions is Firm, so a legacy firm/lawyer row stays Firm
+    // on every save. The one exception: a legacy conditional/inspection row (conditions never recorded) saved with zero
+    // conditions keeps its old word and stays Conditional "no dates" (conditions_json stays NULL) until she adds conditions.
+    const keepLegacy = !c.conditions.length && !c.firmOffer && !!cur && cur.conditions_json == null && (cur.status === "conditional" || cur.status === "inspection");
+    const status = keepLegacy ? cur.status : (c.conditions.length ? txStageOf({ status: "conditional", firm_date: f.firmDate }, c.conditions) : "firm");
+    const condJson = keepLegacy ? null : JSON.stringify(c.conditions);
+    const vals = [c.client, c.address, c.closeDate, status, c.inquiryId, c.side, c.acceptedDate, condJson, f.firmDate, f.manual, c.lawyerSent, c.salePrice, c.commissionPct, c.commissionAmount, c.notes];
+    let newId = id;
+    if (id) {
+      const r = await db.prepare("UPDATE oih_closings SET client_name = ?, address = ?, close_date = ?, status = ?, inquiry_id = ?, side = ?, accepted_date = ?, conditions_json = ?, firm_date = ?, firm_date_manual = ?, lawyer_sent = ?, sale_price = ?, commission_pct = ?, commission_amount = ?, notes = ?, prev_json = NULL, prev_at = NULL, updated_at = ?, updated_by = ? WHERE id = ? AND removed_at IS NULL").bind(...vals, now, admin.email, id).run();
+      if (!r.meta || !r.meta.changes) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    } else {
+      const r = await db.prepare("INSERT INTO oih_closings (client_name, address, close_date, status, inquiry_id, side, accepted_date, conditions_json, firm_date, firm_date_manual, lawyer_sent, sale_price, commission_pct, commission_amount, notes, created_at, updated_at, created_by, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(...vals, now, now, admin.email, admin.email).run();
+      newId = (r.meta && r.meta.last_row_id) || null;
+    }
+    result = { ok: true, id: newId, row: newId ? await out(newId) : null };
+  } else if (body.action === "condition" && id) {
+    const cur = await load(id);
+    if (!cur) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    if (TX_COND_STATES.indexOf(body.state) === -1) return jsonResponse({ error: "bad_request" }, 400);
+    const conds = txConds(cur), c = conds.filter((x) => x.id === body.conditionId)[0];
+    if (!c) return jsonResponse({ ok: false, error: "condition_not_found" }, 404);
+    // QA B1: a repeat tap (state already the one asked for) changes nothing and keeps the Undo snapshot of the first tap.
+    if (c.state === body.state) return jsonResponse({ ok: true, id, unchanged: true, row: await out(id) });
+    const prev = txPrevOf(cur);
+    c.state = body.state; c.state_at = body.state === "open" ? null : now;
+    const f = txFirm(conds, cur.firm_date || null, !!cur.firm_date_manual, today, {});
+    const status = txStageOf({ status: "conditional", firm_date: f.firmDate }, conds);
+    await db.prepare("UPDATE oih_closings SET conditions_json = ?, firm_date = ?, firm_date_manual = ?, status = ?, prev_json = ?, prev_at = ?, updated_at = ?, updated_by = ? WHERE id = ?").bind(JSON.stringify(conds), f.firmDate, f.manual, status, JSON.stringify(prev), now, now, admin.email, id).run();
+    result = { ok: true, id, row: await out(id), prev: txPrevOut(prev), undoAt: now };
+  } else if (body.action === "outcome" && id) {
+    const cur = await load(id);
+    if (!cur) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    // "closed" / "fell_through" set it; null, "" or "reopen" clear it; anything else is a 400 (QA nit).
+    if (["closed", "fell_through", "reopen", "", null].indexOf(body.outcome === undefined ? "undefined" : body.outcome) === -1) return jsonResponse({ error: "bad_request" }, 400);
+    const outcome = body.outcome === "closed" || body.outcome === "fell_through" ? body.outcome : null;
+    const prev = txPrevOf(cur);
+    await db.prepare("UPDATE oih_closings SET outcome = ?, prev_json = ?, prev_at = ?, updated_at = ?, updated_by = ? WHERE id = ?").bind(outcome, JSON.stringify(prev), now, now, admin.email, id).run();
+    result = { ok: true, id, outcome, row: await out(id), prev: txPrevOut(prev), undoAt: now };
+  } else if (body.action === "restore" && id) {
+    const cur = await load(id);
+    if (!cur) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    let prev = null; try { prev = cur.prev_json ? JSON.parse(cur.prev_json) : null; } catch (err) { prev = null; }
+    // Only the newest one-tap can be undone (its toast carries undoAt), and only within TX_UNDO_WINDOW_MS.
+    if (!prev || !cur.prev_at || now - Number(cur.prev_at) > TX_UNDO_WINDOW_MS) return jsonResponse({ ok: false, error: "too_late" }, 409);
+    if (body.at != null && Number(body.at) !== Number(cur.prev_at)) return jsonResponse({ ok: false, error: "superseded" }, 409);
+    await db.prepare("UPDATE oih_closings SET conditions_json = ?, firm_date = ?, firm_date_manual = ?, outcome = ?, status = ?, prev_json = NULL, prev_at = NULL, updated_at = ?, updated_by = ? WHERE id = ?").bind(prev.conditionsJson, prev.firmDate, prev.firmDateManual, prev.outcome, prev.status, now, admin.email, id).run();
+    result = { ok: true, id, row: await out(id) };
+  } else if (body.action === "remove" && id) {
+    const r = await db.prepare("UPDATE oih_closings SET removed_at = ?, updated_at = ?, updated_by = ? WHERE id = ? AND removed_at IS NULL").bind(now, now, admin.email, id).run();
+    if (!r.meta || !r.meta.changes) return jsonResponse({ ok: false, error: "not_found" }, 404);
+    result = { ok: true, id, removed: true };
+  } else return jsonResponse({ error: "bad_request" }, 400);
+  await appStateDelete(env, TODAY_CACHE_KEY);
+  return jsonResponse(result);
+}
+
+// Page script for Transactions & Conditions, after phase G's (same IIFE). Uses B's td*, D's cl* helpers and CL_T.
+// Template-literal rules apply: no backslashes, backticks or dollar-brace in here.
+const TX_ADMIN_JS = `
+  // ---- Transactions & Conditions (OIH admin redesign phase L) ----
+  // Strings word for word from OIH/Admin-Redesign/copy/2026-12-02-phase-l-microcopy.md and, for the keys the spec needed
+  // beyond it, 2026-12-02-phase-l-placeholder-final.md (Content, final). Keys match one to one.
+  var TX_T = {
+    's.nav.transactions': 'Transactions & Conditions',
+    'tx.nav_short': 'Transactions',
+    'tx.title': 'Transactions & Conditions',
+    'tx.sub': 'Your deals, their conditions and closing dates. Only you see this page.',
+    'tx.add': 'Add a deal',
+    'tx.group.conditional': 'Conditional', 'tx.group.firm': 'Firm', 'tx.group.closed': 'Closed this year', 'tx.group.fell': 'Fell through',
+    'tx.group.closed_year': 'Closed {year}',
+    'tx.group.earlier': 'Show earlier years',
+    'tx.group.sr': '{group}: {n} deals',
+    'tx.side.buyer': 'Buyer', 'tx.side.seller': 'Seller', 'tx.side.both': 'Both sides',
+    'tx.empty.title': 'No deals yet.',
+    'tx.empty.sub': 'Add a deal when an offer is accepted. Its conditions and closing date will show here and on Today.',
+    'tx.empty.btn': 'Add a deal',
+    'tx.empty.conditional': 'No open conditions.', 'tx.empty.firm': 'Nothing firm right now.', 'tx.empty.closed': 'Nothing closed this year.',
+    'tx.loading': 'Loading your deals…',
+    'tx.error': 'Transactions couldn’t load. Check your connection and try again.',
+    'tx.retry': 'Try again',
+    'tx.row.closes': 'Closes {Mon D}',
+    'tx.due.nodate': 'No due dates',
+    'tx.due.legacy': 'Conditional · no dates',
+    'tx.cond.short.financing': 'Financing', 'tx.cond.short.inspection': 'Inspection', 'tx.cond.short.status_certificate': 'Status cert.',
+    'tx.cond.short.sale_of_property': 'Home sale', 'tx.cond.short.insurance': 'Insurance', 'tx.cond.short.lawyer_review': 'Lawyer review', 'tx.cond.short.other': 'Other',
+    'tx.sheet.title.add': 'Add a deal', 'tx.sheet.title.edit': 'Edit deal',
+    'tx.sheet.sec.deal': 'Deal', 'tx.sheet.sec.closing': 'Closing', 'tx.sheet.sec.money': 'Price & commission (optional)',
+    'tx.sheet.client': 'Client', 'tx.sheet.client_ph': 'First name or initials',
+    'tx.sheet.client_hint': 'Shows on your phone and on Today, so a first name is enough.',
+    'tx.sheet.address': 'Property address', 'tx.sheet.address_ph': '123 Example St, Kanata',
+    'tx.sheet.side': 'You represent',
+    'tx.sheet.accepted': 'Offer accepted', 'tx.sheet.accepted_hint': 'The day both sides signed. Condition dates count from here.',
+    'tx.sheet.closing': 'Closing date',
+    'tx.sheet.closing_hint': '{Weekday, Mon D} · in {n} days', 'tx.sheet.closing_hint_today': '{Weekday, Mon D} · today', 'tx.sheet.closing_hint_past': '{Weekday, Mon D} · {n} days ago',
+    'tx.sheet.firm': 'Firm date (optional)',
+    'tx.sheet.firm_hint': 'Fills in when the last condition is cleared. Change it if the paperwork says another day.',
+    'tx.sheet.firm_auto_set': 'Set automatically on {Mon D}.',
+    'tx.sheet.firm_change': 'Change',
+    'tx.sheet.firm_legacy': 'When did it go firm?',
+    'tx.sheet.firm_switch': 'Firm offer, no conditions',
+    'tx.sheet.firm_switch_hint': 'Remove the conditions first.',
+    'tx.sheet.lawyer': 'Documents sent to the lawyer',
+    'tx.sheet.price': 'Sale price (optional)', 'tx.sheet.price_ph': 'Dollars, no cents',
+    'tx.sheet.price_hint': 'Only you see this. It feeds the volume and GCI numbers on Today.',
+    'tx.sheet.commission': 'Your commission (optional)', 'tx.sheet.commission_pct': 'Percent', 'tx.sheet.commission_amt': 'Amount',
+    'tx.sheet.commission_pct_ph': 'Percent of the sale price', 'tx.sheet.commission_amt_ph': 'Dollars, no cents',
+    // R1 (Rome's default 2026-12-02: her gross side before the brokerage split): this one string is the definition.
+    'tx.sheet.commission_hint': 'Before splits and tax, the way you track it. A typed amount wins over the percent.',
+    'tx.sheet.commission_calc': 'About {commission} on this price',
+    'tx.sheet.money_show': 'Show', 'tx.sheet.money_hide': 'Hide', 'tx.sheet.money_filled': 'Filled in',
+    'tx.sheet.notes': 'Notes (optional)', 'tx.sheet.notes_ph': 'Anything you want to remember about this deal',
+    'tx.sheet.notes_count': '{n} of 280',
+    'tx.sheet.note': 'Only you see this. Nothing here is sent to anyone.',
+    'tx.sheet.save': 'Save', 'tx.sheet.cancel': 'Cancel',
+    'tx.sheet.discard': 'Discard your changes?', 'tx.sheet.discard_yes': 'Discard', 'tx.sheet.discard_no': 'Keep editing',
+    'tx.sheet.mark_closed': 'Mark closed', 'tx.sheet.fell': 'Fell through', 'tx.sheet.fell_sr': 'Mark this deal as fell through',
+    'tx.sheet.fell_confirm': 'Mark this deal as fell through? It leaves Today and its conditions stop counting.',
+    'tx.sheet.fell_yes': 'Fell through', 'tx.sheet.fell_no': 'Keep it', 'tx.sheet.reopen': 'Move back to open',
+    'tx.sheet.remove': 'Remove this deal', 'tx.sheet.remove_confirm': 'Remove this deal and its conditions? This can’t be undone.',
+    'tx.sheet.remove_yes': 'Remove', 'tx.sheet.remove_no': 'Keep it',
+    'tx.cond.title': 'Conditions', 'tx.cond.none': 'No conditions. Leave it empty if the deal is firm.',
+    'tx.cond.legacy_hint': 'Add each condition and its due date.',
+    'tx.cond.add': 'Add a condition', 'tx.cond.due': 'Due date',
+    'tx.cond.due_hint': '{Weekday, Mon D} · in {n} days',
+    'tx.cond.due_hint_tomorrow': '{Weekday, Mon D} · tomorrow', 'tx.cond.due_hint_yesterday': '{Weekday, Mon D} · yesterday',
+    'tx.cond.due_empty': 'Add the due date',
+    'tx.cond.other_ph': 'A short word or two', 'tx.cond.other_add': 'Add',
+    'tx.cond.row_waived': '{type} · waived {Mon D}', 'tx.cond.row_fulfilled': '{type} · fulfilled {Mon D}',
+    'tx.cond.remove_sr': 'Remove {type} condition',
+    'tx.cond.all_clear': 'All conditions cleared · Firm', 'tx.cond.open_count.one': '1 condition still open', 'tx.cond.open_count.other': '{n} conditions still open',
+    'tx.cond.type.financing': 'Financing', 'tx.cond.type.inspection': 'Inspection', 'tx.cond.type.status_cert': 'Status certificate',
+    'tx.cond.type.sale_of_home': 'Sale of buyer’s home', 'tx.cond.type.insurance': 'Insurance', 'tx.cond.type.lawyer': 'Lawyer review', 'tx.cond.type.other': 'Other…',
+    'tx.cond.st.open': 'Open', 'tx.cond.st.waived': 'Waived', 'tx.cond.st.fulfilled': 'Fulfilled',
+    'tx.cond.waive': 'Waived', 'tx.cond.fulfil': 'Fulfilled',
+    'tx.qa.fulfil_sr': 'Mark {type} condition fulfilled for {client}', 'tx.qa.waive_sr': 'Mark {type} condition waived for {client}',
+    'tx.qa.closed_sr': 'Mark the deal for {client} closed',
+    'tx.err.client': 'Add the client’s name.', 'tx.err.closing': 'Pick a closing date.',
+    'tx.err.side': 'Choose who you represent.',
+    'tx.err.date_impossible': 'That date doesn’t exist. Check the day and month.',
+    'tx.err.accepted_future': 'The offer can’t be accepted in the future.',
+    'tx.err.cond_other': 'Name the condition.',
+    'tx.err.price': 'Enter the price as a number, no letters or symbols.',
+    'tx.err.commission_amt': 'Enter the commission as a number, no letters or symbols.',
+    'tx.err.commission_pct': 'Enter a percent between 0 and 10.',
+    'tx.err.commission_over': 'Commission can’t be more than the price.',
+    'tx.err.save': 'Couldn’t save. Check your connection and try again.',
+    'tx.toast.saved': 'Deal saved.', 'tx.toast.waived': '{type} waived.', 'tx.toast.fulfilled': '{type} fulfilled.',
+    'tx.toast.firm': '{type} {state}. All conditions cleared · Firm.', 'tx.toast.removed': 'Deal removed.',
+    'tx.toast.closed': 'Marked closed.', 'tx.toast.fell': 'Moved to Fell through.', 'tx.toast.back_open': 'Moved back to open.',
+    'tx.toast.undo': 'Undo', 'tx.toast.undone': 'Put back.', 'tx.toast.undo_failed': 'Couldn’t undo. Open the deal to put it back.',
+    't.closing.link': 'All deals',
+    't.closing.more.one': '1 more closing', // singular of phase D's t.closing.more (QA N6)
+    't.due.days': '{type} due in {n} days', 't.due.tomorrow': '{type} due tomorrow', 't.due.today': '{type} due today',
+    't.due.overdue.one': '{type} overdue 1 day', 't.due.overdue.other': '{type} overdue {n} days',
+    't.closes.days': 'Closes in {n} days', 't.closes.tomorrow': 'Closes tomorrow', 't.closes.today': 'Closes today',
+    't.closes.passed': 'Closing date passed · mark it closed', 't.closed.date': 'Closed {Mon D}', 't.fell.date': 'Fell through {Mon D}',
+    't.when.today': 'today', 't.when.tomorrow': 'tomorrow', 't.when.days': 'in {n} days', 't.when.overdue.one': 'overdue 1 day', 't.when.overdue.other': 'overdue {n} days',
+    't.needs.cond.title': '{type} condition due {when} · {client}', 't.needs.cond.title_overdue': '{type} condition {when} · {client}',
+    't.needs.cond.sub.financing': 'Check with the lender, send the waiver or amendment',
+    't.needs.cond.sub.inspection': 'Confirm the inspector, send the waiver',
+    't.needs.cond.sub.status_cert': 'Chase the condo corporation, then the lawyer’s review',
+    't.needs.cond.sub.sale_of_home': 'Check the buyer’s listing status',
+    't.needs.cond.sub.insurance': 'Confirm the insurer’s binder',
+    't.needs.cond.sub.lawyer': 'Chase the lawyer',
+    't.needs.cond.sub.other': 'Open the deal to see what’s due',
+    // Seller-side what-to-do lines (spec 4.2, N2: she chases the buyer's agent); placeholder-final.md section 5.
+    'tx.todo.seller.financing': 'Ask the buyer’s agent for the waiver or an extension',
+    'tx.todo.seller.inspection': 'Ask the buyer’s agent for the waiver or any amendment',
+    'tx.todo.seller.status_cert': 'Check the buyer has the certificate, then ask for the waiver',
+    'tx.todo.seller.sale_of_home': 'Ask the buyer’s agent if their home has sold',
+    'tx.todo.seller.insurance': 'Ask the buyer’s agent for the waiver',
+    'tx.todo.seller.lawyer': 'Ask the buyer’s agent for the waiver',
+    'tx.todo.seller.other': '{label}: check with the buyer’s agent',
+    't.needs.cond.sub_overdue_prefix': 'Was due {Mon D}',
+    't.needs.cond.btn': 'Open deal',
+    'tx.needs.more_cond': '+{n} more due',
+    't.needs.closing.sub.deadline': '{address} · {deadline}',
+    't.stage.conditional': 'Conditional', 't.stage.firm': 'Firm',
+    't.stage.caption': 'Conditional and Firm come from your Transactions.', 't.stage.caption_link': 'Open Transactions',
+    't.stage.deal_sr': '{n} deals {stage}',
+    't.card.closing.sub.volume': '{volume} volume', 't.card.closing.sub.volume_partial': '{volume} volume · {k} unpriced',
+    't.hide.label': 'Hide amounts', 't.hide.aria': 'Hide sale prices and commission on this device',
+    't.hide.help_on': 'Prices and commission are hidden on this device, in case a client is looking at your screen.',
+    't.hide.help_off': 'Prices and commission show on this device. Turn this on before a client looks at your screen.',
+    't.hide.toast_on': 'Amounts hidden on this device.', 't.hide.toast_off': 'Amounts showing again.'
+  };
+  // Phase D keys that only change value in phase L (microcopy 2.6): same keys, new words, nothing renamed.
+  var TX_D_VALUES = {
+    't.sheet.title.add': 'Add a deal', 't.sheet.title.edit': 'Edit deal', 't.closing.empty.sub': 'Add a deal to keep its conditions and closing date in view.',
+    't.closing.empty.btn': 'Add a deal', 't.sheet.remove': 'Remove this deal', 't.sheet.remove_confirm': 'Remove this deal and its conditions? This can’t be undone.',
+    't.sheet.saved': 'Deal saved.', 't.sheet.removed': 'Deal removed.'
+  };
+  Object.keys(TX_D_VALUES).forEach(function (k) { CL_T[k] = TX_D_VALUES[k]; });
+  // One switch each (Rome's defaults 2026-12-02): Hide amounts starts hidden; the strip's last tile counts closed deals.
+  var TX_HIDE_KEY = 'oih_admin_hide_amounts', TX_HIDE_DEFAULT = true, TX_CLOSED_TILE_FROM_DEALS = true;
+  var TX_MAX_CONDITIONS = 10, TX_UNDO_MS = 8000, TX_NOTES_COUNT_AT = 240;
+  var TX_TYPES = ['financing', 'inspection', 'status_certificate', 'sale_of_property', 'insurance', 'lawyer_review', 'other'];
+  var TX_TYPE_KEY = { financing: 'financing', inspection: 'inspection', status_certificate: 'status_cert', sale_of_property: 'sale_of_home', insurance: 'insurance', lawyer_review: 'lawyer', other: 'other' };
+  var TX_STATES = ['open', 'fulfilled', 'waived'];
+  var TX_CLOCK = '<svg class="td-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.8V8l2.2 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+  var TX_EYE = '<svg class="tx-eye" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.8 10s3-5.6 8.2-5.6 8.2 5.6 8.2 5.6-3 5.6-8.2 5.6S1.8 10 1.8 10z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+  var TX_EYE_OFF = '<svg class="tx-eye" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.8 10s3-5.6 8.2-5.6 8.2 5.6 8.2 5.6-3 5.6-8.2 5.6S1.8 10 1.8 10z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 17L17 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  var TX_CHEV = '<svg class="tx-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var txState = { rows: null, today: null, loading: false, failed: false, fellOpen: false, years: [], yearRows: {}, hideMem: null, sheet: null, opener: null };
+
+  function txT(key, vars) {
+    var s = TX_T[key];
+    if (s == null) s = CL_T[key];
+    if (s == null) s = TD_T[key];
+    if (s == null) return '';
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  // Safe default = hidden: a missing key, a blocked store or a thrown read all resolve to hidden (spec 5).
+  function txHidden() {
+    if (txState.hideMem !== null) return txState.hideMem;
+    try { var v = window.localStorage.getItem(TX_HIDE_KEY); if (v === '1') return true; if (v === '0') return false; return TX_HIDE_DEFAULT; } catch (e) { return true; }
+  }
+  function txSetHidden(on) {
+    txState.hideMem = !!on;
+    try { window.localStorage.setItem(TX_HIDE_KEY, on ? '1' : '0'); } catch (e) { /* this page view only */ }
+    txRenderAll();
+    txToast(txT(on ? 't.hide.toast_on' : 't.hide.toast_off'), null, 2000);
+  }
+  function txHideHtml(where) {
+    var on = txHidden(), act = where === 'td' ? ' data-td-act="tx-hide"' : ' data-tx-hide="1"';
+    return '<button type="button" class="tx-hide" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + tdEsc(txT('t.hide.aria')) + '"' + act + '>' + (on ? TX_EYE_OFF : TX_EYE) +
+      '<span class="tx-hide-l" aria-hidden="true">' + tdEsc(txT('t.hide.label')) + '</span><span class="tx-sw" aria-hidden="true"><span class="tx-knob"></span></span></button>';
+  }
+  function txToday() { return txState.today || clToday(); }
+  function txDays(ymd) { return clDay(ymd) - clDay(txToday()); }
+  function txShortMs(ms) { try { return new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: TD_TZ }); } catch (e) { return ''; } }
+  function txTypeWord(c, short) {
+    if (!c) return '';
+    if (c.type === 'other') { var l = c.label || txT('tx.cond.short.other'); return short && l.length > 14 ? l.slice(0, 13) + '…' : l; }
+    return short ? txT('tx.cond.short.' + c.type) : txT('tx.cond.type.' + TX_TYPE_KEY[c.type]);
+  }
+  function txIsOpen(c) { return c && c.state === 'open'; }
+  // Same rules as the server's txStageOf / txNextDue (spec 1.4), for the optimistic one-tap re-render.
+  function txDerive(r) {
+    var conds = r.conditions || [], open = conds.filter(txIsOpen);
+    if (r.outcome) r.stage = r.outcome;
+    else if (open.length) r.stage = 'conditional';
+    else if (conds.length || r.firmDate) r.stage = 'firm';
+    else r.stage = r.status === 'firm' || r.status === 'lawyer' ? 'firm' : 'conditional';
+    r.nextDue = null;
+    if (r.stage === 'conditional' && open.length) {
+      var dated = open.filter(function (c) { return !!c.due; }).sort(function (a, b) { return a.due < b.due ? -1 : (a.due > b.due ? 1 : 0); });
+      var c = dated[0] || open[0];
+      r.nextDue = { id: c.id, type: c.type, label: c.label || null, due: c.due || null, days: c.due ? txDays(c.due) : null };
+    }
+    return r;
+  }
+  // The deadline word of a deal (spec 2.4): the nearest open condition, else the closing countdown, else the outcome.
+  function txWord(r) {
+    var t = txToday();
+    if (r.outcome === 'fell_through') return { text: txT('t.fell.date', { 'Mon D': r.updatedAt ? txShortMs(r.updatedAt) : clShort(r.closeDate, t) }), tone: 'slate' };
+    if (r.outcome === 'closed') return { text: txT('t.closed.date', { 'Mon D': clShort(r.closeDate, t) }), tone: 'slate', check: true };
+    if (r.stage === 'conditional') {
+      var nd = r.nextDue;
+      if (!nd || !nd.due) {
+        if (r.legacy && r.status === 'inspection') return { text: txT('t.closing.st.inspection'), tone: 'amber' };
+        return { text: txT(r.legacy ? 'tx.due.legacy' : 'tx.due.nodate'), tone: 'slate' };
+      }
+      var n = txDays(nd.due), w = txTypeWord(nd, true);
+      if (n < 0) return { text: txT(n === -1 ? 't.due.overdue.one' : 't.due.overdue.other', { type: w, n: -n }), tone: 'red', clock: true };
+      if (n === 0) return { text: txT('t.due.today', { type: w }), tone: 'red', clock: true };
+      if (n === 1) return { text: txT('t.due.tomorrow', { type: w }), tone: 'amber' };
+      return { text: txT('t.due.days', { type: w, n: n }), tone: n <= 3 ? 'amber' : 'slate' };
+    }
+    var d = txDays(r.closeDate);
+    if (d < 0) return { text: txT('t.closes.passed'), tone: 'amber' };
+    if (d === 0) return { text: txT('t.closes.today'), tone: 'amber' };
+    if (d === 1) return { text: txT('t.closes.tomorrow'), tone: 'amber' };
+    return { text: txT('t.closes.days', { n: d }), tone: 'ink' };
+  }
+  function txWordHtml(w, cls) { return '<span class="' + cls + ' tx-' + w.tone + '">' + (w.clock ? TX_CLOCK : (w.check ? CL_CHECK : '')) + tdEsc(w.text) + '</span>'; }
+  function txCalc(r) {
+    if (r.commissionAmount != null) return r.commissionAmount;
+    if (r.commissionPct != null && r.salePrice != null) return Math.round(r.salePrice * r.commissionPct / 100);
+    return null;
+  }
+  function txPctWord(p) { return String(Math.round(p * 100) / 100) + '%'; }
+  // Line 3 of a row. Not rendered at all while amounts are hidden (spec 5).
+  function txMoneyLine(r) {
+    if (txHidden()) return '';
+    var parts = [];
+    if (r.salePrice != null) parts.push(tdMoney(r.salePrice));
+    if (r.commissionAmount != null) parts.push(tdMoney(r.commissionAmount));
+    else if (r.commissionPct != null) parts.push(txPctWord(r.commissionPct) + (r.salePrice != null ? ' ≈ ' + tdMoney(txCalc(r)) : ''));
+    return parts.join(' · ');
+  }
+  function txCompact(n) { return n >= 1000000 ? '$' + (Math.round(n / 10000) / 100) + 'M' : tdMoney(n); }
+  function txQaTarget(r) {
+    if (r.stage !== 'conditional') return null;
+    var open = (r.conditions || []).filter(txIsOpen);
+    if (!open.length) return null;
+    var nd = r.nextDue && open.filter(function (c) { return c.id === r.nextDue.id; })[0];
+    return nd || open[0];
+  }
+  function txQaHtml(r) {
+    var c = txQaTarget(r);
+    if (c) {
+      var ty = txTypeWord(c).toLowerCase();
+      return '<div class="tx-qa"><button type="button" class="tx-qa-b" data-tx-qa="fulfilled" data-tx-deal="' + r.id + '" data-tx-cond="' + tdEsc(c.id) + '" aria-label="' + tdEsc(txT('tx.qa.fulfil_sr', { type: ty, client: r.client })) + '">' + CL_CHECK + tdEsc(txT('tx.cond.fulfil')) + '</button>' +
+        '<button type="button" class="tx-qa-b" data-tx-qa="waived" data-tx-deal="' + r.id + '" data-tx-cond="' + tdEsc(c.id) + '" aria-label="' + tdEsc(txT('tx.qa.waive_sr', { type: ty, client: r.client })) + '">' + tdEsc(txT('tx.cond.waive')) + '</button></div>';
+    }
+    if (r.stage === 'firm' && !r.outcome && txDays(r.closeDate) <= 0) return '<div class="tx-qa tx-qa1"><button type="button" class="tx-qa-b" data-tx-qa="closed" data-tx-deal="' + r.id + '" aria-label="' + tdEsc(txT('tx.qa.closed_sr', { client: r.client })) + '">' + CL_CHECK + tdEsc(txT('tx.sheet.mark_closed')) + '</button></div>';
+    return '';
+  }
+  function txRowHtml(r) {
+    var t = txToday(), w = txWord(r), money = txMoneyLine(r), bits = [];
+    if (r.address) bits.push(tdEsc(r.address));
+    if (r.side) bits.push(tdEsc(txT('tx.side.' + r.side)));
+    if (r.lawyerSent && !r.outcome) bits.push(tdEsc(txT('t.closing.st.lawyer')));
+    var sub = bits.join(' · ');
+    if (!r.outcome) sub += '<span class="tx-sub-close">' + (bits.length ? ' · ' : '') + tdEsc(txT('tx.row.closes', { 'Mon D': clShort(r.closeDate, t) })) + '</span>';
+    return '<li class="tx-li' + (r.outcome ? ' tx-li-past' : '') + '"><button type="button" class="tx-row" data-tx-edit="' + r.id + '">' +
+      '<span class="tx-client">' + tdEsc(r.client) + '</span>' + txWordHtml(w, 'tx-word') +
+      '<span class="tx-sub">' + sub + '</span><span class="tx-date">' + tdEsc(clShort(r.closeDate, t)) + '</span>' +
+      (money ? '<span class="tx-amt">' + tdEsc(money) + '</span>' : '') + '</button>' + txQaHtml(r) + '</li>';
+  }
+  function txSortBy(list, fn) { return list.slice().sort(fn); }
+  function txGroups(rows) {
+    var y = txToday().slice(0, 4), g = { conditional: [], firm: [], closed: [], fell: [], earlier: [], later: {} };
+    rows.forEach(function (r) {
+      if (r.outcome === 'fell_through') g.fell.push(r);
+      // Same rule as the Today tile (server txBuildToday): closed AND closing date in this calendar year; an early-closed
+      // deal whose closing date is next year shows under "Closed {year}" of that year, never in this year's group.
+      else if (r.outcome === 'closed') { var ry = String(r.closeDate).slice(0, 4); if (ry < y) { if (g.earlier.indexOf(ry) === -1) g.earlier.push(ry); } else if (ry > y) { (g.later[ry] = g.later[ry] || []).push(r); } else g.closed.push(r); }
+      else if (r.stage === 'conditional') g.conditional.push(r);
+      else g.firm.push(r);
+    });
+    // Conditional: next due date first (overdue on top), undated last, then the closing date (spec 2.3).
+    g.conditional = txSortBy(g.conditional, function (a, b) {
+      var da = a.nextDue && a.nextDue.due, db = b.nextDue && b.nextDue.due;
+      if (da && db && da !== db) return da < db ? -1 : 1;
+      if (!!da !== !!db) return da ? -1 : 1;
+      return a.closeDate < b.closeDate ? -1 : (a.closeDate > b.closeDate ? 1 : a.id - b.id);
+    });
+    g.firm = txSortBy(g.firm, function (a, b) { return a.closeDate < b.closeDate ? -1 : (a.closeDate > b.closeDate ? 1 : a.id - b.id); });
+    g.closed = txSortBy(g.closed, function (a, b) { return a.closeDate < b.closeDate ? 1 : (a.closeDate > b.closeDate ? -1 : b.id - a.id); });
+    g.fell = txSortBy(g.fell, function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    g.earlier.sort().reverse();
+    return g;
+  }
+  function txGroupHtml(key, title, rows, empty, extra) {
+    if (!rows.length && !empty) return extra || '';
+    return '<section class="td-card tx-group" aria-labelledby="tx-g-' + key + '"><h2 class="tx-gh" id="tx-g-' + key + '">' + tdEsc(title) + ' <span class="tx-n">· ' + rows.length + '</span></h2>' +
+      (rows.length ? '<ul class="tx-rows">' + rows.map(txRowHtml).join('') + '</ul>' : '<p class="tx-empty">' + tdEsc(empty) + '</p>') + (extra || '') + '</section>';
+  }
+  function txHeadHtml() {
+    var hidden = txHidden();
+    return '<div class="tx-head"><div class="tx-head-l"><h1 class="tx-h1">' + tdEsc(txT('tx.title')) + '</h1><p class="tx-subl">' + tdEsc(txT('tx.sub')) + '</p></div>' +
+      '<div class="tx-head-r"><button type="button" class="td-pill tx-add" data-tx-add="1">' + CL_PLUS + tdEsc(txT('tx.add')) + '</button>' + txHideHtml('tx') + '</div></div>' +
+      '<p class="tx-hint">' + tdEsc(txT(hidden ? 't.hide.help_on' : 't.hide.help_off')) + '</p>';
+  }
+  // The whole page from the GET answer (pure; the smoke test calls it).
+  function txPageHtml(o) {
+    var s = o || txState, h = '<div class="td tx">' + txHeadHtml();
+    if (!s.rows) {
+      h += s.failed ? '<div class="td-fail"><p>' + tdEsc(txT('tx.error')) + '</p><button type="button" class="td-pill" data-tx-retry="1">' + tdEsc(txT('tx.retry')) + '</button></div>' : '<div class="td-loading">' + tdEsc(txT('tx.loading')) + '</div>';
+      return h + '</div>';
+    }
+    if (!s.rows.length) return h + '<section class="td-card">' + tdEmpty(txT('tx.empty.title'), txT('tx.empty.sub')) + '<button type="button" class="td-pill td-wide" data-tx-add="1">' + tdEsc(txT('tx.empty.btn')) + '</button></section></div>';
+    var g = txGroups(s.rows), years = s.years || [], yr = s.yearRows || {};
+    var left = g.earlier.filter(function (y) { return years.indexOf(y) === -1; });
+    var earlier = years.map(function (y) { return txGroupHtml('y' + y, txT('tx.group.closed_year', { year: y }), (yr[y] || []), txT('tx.empty.closed'), ''); }).join('') +
+      (left.length ? '<button type="button" class="cl-text tx-earlier" data-tx-earlier="' + left[0] + '">' + tdEsc(txT('tx.group.earlier')) + '</button>' : '');
+    h += txGroupHtml('conditional', txT('tx.group.conditional'), g.conditional, txT('tx.empty.conditional')) +
+      txGroupHtml('firm', txT('tx.group.firm'), g.firm, txT('tx.empty.firm')) +
+      Object.keys(g.later).sort().map(function (ly) { return txGroupHtml('n' + ly, txT('tx.group.closed_year', { year: ly }), g.later[ly], '', ''); }).join('') +
+      txGroupHtml('closed', txT('tx.group.closed'), g.closed, '', '') + earlier;
+    if (g.fell.length) {
+      var open = !!s.fellOpen;
+      h += '<section class="td-card tx-group tx-fell" aria-labelledby="tx-g-fell"><h2 class="tx-gh" id="tx-g-fell"><button type="button" class="tx-fell-b" data-tx-fell="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="tx-fell-list">' +
+        tdEsc(txT('tx.group.fell')) + ' <span class="tx-n">· ' + g.fell.length + '</span>' + TX_CHEV + '</button></h2>' +
+        '<ul class="tx-rows" id="tx-fell-list"' + (open ? '' : ' hidden') + '>' + (open ? g.fell.map(txRowHtml).join('') : '') + '</ul></section>';
+    }
+    return h + '</div>';
+  }
+  function txRender() { var root = document.getElementById('tx-root'); if (root) root.innerHTML = txPageHtml(); }
+  function txRenderAll() { if (tdState.data && tdIsActive()) tdRender(); txRender(); }
+  function txLoad() {
+    if (txState.loading || !document.getElementById('tx-root')) return null;
+    txState.loading = true;
+    if (!txState.rows) txRender();
+    return fetch('/api/admin/closings').then(function (r) { if (!r.ok) throw new Error('tx ' + r.status); return r.json(); })
+      .then(function (j) { txState.rows = (j && j.rows) || []; txState.today = (j && j.today) || null; txState.failed = false; })
+      .catch(function () { txState.failed = true; })
+      .then(function () { txState.loading = false; txRender(); });
+  }
+  function txOnOpen() { txRender(); txLoad(); }
+  function txLoadYear(y) {
+    return fetch('/api/admin/closings?year=' + encodeURIComponent(y)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      txState.yearRows[y] = (j && j.rows) || []; if (txState.years.indexOf(y) === -1) txState.years.push(y); txRender();
+    }).catch(function () { txToast(txT('tx.err.save'), null); });
+  }
+
+  // ---- Today pieces (called from guarded swaps in B's and D's page code) ----
+  function txStagesHtml(d) {
+    var inq = d.inquiries || {}, cl = d.closings || {}, st = inq.stages || {}, sc = cl.stageCounts || {};
+    var fromDeals = TX_CLOSED_TILE_FROM_DEALS && cl.ok;
+    var v = function (ok, n) { return ok ? (n || 0) : null; };
+    var tiles = [
+      ['t.stage.new', v(inq.ok, st.new), 'inbox', false], ['t.stage.replied', v(inq.ok, st.replied), 'inbox', false], ['t.stage.meeting', v(inq.ok, st.meeting), 'inbox', false], ['t.stage.waiting', v(inq.ok, st.waiting), 'inbox', false],
+      ['t.stage.conditional', v(cl.ok, sc.conditional), 'tx-page', true], ['t.stage.firm', v(cl.ok, sc.firm), 'tx-page', true],
+      ['t.stage.closed', fromDeals ? (cl.closedYear || 0) : v(inq.ok, st.closedYear), fromDeals ? 'tx-page' : 'inbox', fromDeals]
+    ];
+    var body;
+    if (!inq.ok && !cl.ok) body = tdSectionErr();
+    else if (!tiles.some(function (t) { return t[1]; })) body = '<p class="td-cap td-cap0">' + tdEsc(tdT('t.stage.empty')) + '</p>';
+    else {
+      body = '<ul class="td-stages tx-stages">' + tiles.map(function (t) {
+        var label = txT(t[0]), n = t[1] == null ? '–' : String(t[1]);
+        var sr = t[3] ? txT('t.stage.deal_sr', { n: n, stage: label.toLowerCase() }) : tdT('t.stage.sr', { n: n, stage: label.toLowerCase() });
+        return '<li><button type="button" class="tx-tile" data-td-act="' + t[2] + '" aria-label="' + tdEsc(sr) + '"><b aria-hidden="true">' + n + '</b><span aria-hidden="true">' + tdEsc(label) + '</span></button></li>';
+      }).join('') + '</ul><p class="td-cap">' + tdEsc(txT('t.stage.caption')) + ' ' + tdLink(txT('t.stage.caption_link'), 'tx-page') + '</p>' + (!inq.ok || !cl.ok ? tdSectionErr() : '');
+    }
+    return tdCard('td-stage', tdT('t.stage.title'), tdLink(tdT('t.stage.link'), 'inbox'), body);
+  }
+  // Closing in 30 days: the volume when amounts are shown and at least one deal has a price, else "Next: {date}" (spec 4.4).
+  function txKpiHtml(d) {
+    var c = d && d.closings;
+    if (!c || !c.ok) return '';
+    var sub;
+    if (!txHidden() && c.priced30 > 0) sub = c.unpriced30 && !tdIsPhone() ? txT('t.card.closing.sub.volume_partial', { volume: txCompact(c.volume30), k: c.unpriced30 }) : txT('t.card.closing.sub.volume', { volume: txCompact(c.volume30) });
+    else sub = c.next ? clT('t.card.closing.sub', { date: clShort(c.next, c.today) }) : clT('t.card.closing.sub.zero');
+    return tdKpi(clT('t.card.closing.title'), String(c.count30 || 0), tdEsc(sub), '');
+  }
+  // Closing soon panel (phase D) with the deadline words, the amounts line and an "All deals" link (spec 4.5).
+  function txPanelHtml(d, o) {
+    var c = (d && d.closings) || {}, body, rows = c.rows || [];
+    var right = '<span class="tx-cl-r">' + tdLink(txT('t.closing.link'), 'tx-page') + '<button type="button" class="cl-add" data-td-act="cl-add">' + CL_PLUS + tdEsc(clT('t.closing.add')) + '</button></span>';
+    if (!c.ok) body = tdSectionErr();
+    else if (!rows.length) body = tdEmpty(clT('t.closing.empty.title'), clT('t.closing.empty.sub')) + '<button type="button" class="td-pill td-wide" data-td-act="cl-add">' + tdEsc(clT('t.closing.empty.btn')) + '</button>';
+    else {
+      var cap = o && o.phone ? CL_CAP_PHONE : CL_CAP_DESK, shown = rows.slice(0, cap);
+      body = '<ul class="cl-rows">' + shown.map(function (r) {
+        var left = r.closeDate === c.today && !r.past ? clT('t.closing.row_today', { client: r.client }) : clT('t.closing.row', { date: clShort(r.closeDate, c.today), client: r.client });
+        var money = txMoneyLine(r);
+        return '<li><button type="button" class="cl-row tx-crow' + (r.outcome ? ' cl-row-past' : '') + '" data-td-act="tx-edit:' + r.id + '"><span class="cl-left">' + tdEsc(left) + '</span>' + txWordHtml(txWord(r), 'cl-word') +
+          (money ? '<span class="tx-cmoney">' + tdEsc(money) + '</span>' : '') + '</button></li>';
+      }).join('') + '</ul>';
+      if (rows.length > shown.length) body += '<button type="button" class="td-more" data-td-act="tx-page">' + tdEsc(rows.length - shown.length === 1 ? txT('t.closing.more.one') : clT('t.closing.more', { n: rows.length - shown.length })) + '</button>';
+    }
+    return tdCard('cl-card', clT('t.closing.title'), right, body);
+  }
+  function txTodo(r) {
+    var k = TX_TYPE_KEY[r.type] || 'other';
+    if (r.side === 'seller') return txT('tx.todo.seller.' + k, { label: r.label || txT('tx.cond.short.other') });
+    return txT('t.needs.cond.sub.' + k);
+  }
+  // A condition row of Needs you (spec 4.1): ranks 2.5 / 3.5 come from the server.
+  function txNeedText(r) {
+    var ty = txTypeWord({ type: r.type, label: r.label }), n = r.days;
+    var when = n < 0 ? (n === -1 ? txT('t.when.overdue.one') : txT('t.when.overdue.other', { n: -n })) : (n === 0 ? txT('t.when.today') : (n === 1 ? txT('t.when.tomorrow') : txT('t.when.days', { n: n })));
+    var title = txT(n < 0 ? 't.needs.cond.title_overdue' : 't.needs.cond.title', { type: ty, when: when, client: r.client });
+    var parts = [];
+    if (n < 0) parts.push(txT('t.needs.cond.sub_overdue_prefix', { 'Mon D': clShort(r.due, txToday()) }));
+    if (r.address) parts.push(r.address);
+    parts.push(txTodo(r));
+    if (r.more) parts.push(txT('tx.needs.more_cond', { n: r.more }));
+    return { title: title, sub: parts.join(' · '), btn: txT('t.needs.cond.btn'), act: 'tx-edit:' + r.closingId + ':' + r.conditionId };
+  }
+  function txFindRow(id) {
+    var lists = [txState.rows || [], (tdState.data && tdState.data.closings && tdState.data.closings.rows) || []];
+    for (var i = 0; i < lists.length; i++) for (var j = 0; j < lists[i].length; j++) if (String(lists[i][j].id) === String(id)) return lists[i][j];
+    return null;
+  }
+  // Phase D's closing-day row, with the deadline word instead of the old status word (copy 4.1).
+  function txClosingNeedText(r) {
+    var x = clNeedText(r), deal = txFindRow(r.closingId);
+    if (deal) { var w = txWord(deal).text; x.sub = r.address ? txT('t.needs.closing.sub.deadline', { address: r.address, deadline: w }) : w; }
+    x.act = 'tx-edit:' + r.closingId;
+    return x;
+  }
+  function txReplaceRow(row) {
+    if (!row) return;
+    [txState.rows || [], (tdState.data && tdState.data.closings && tdState.data.closings.rows) || []].forEach(function (list) {
+      for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(row.id)) list[i] = Object.assign({ past: list[i].past }, row);
+    });
+  }
+  function txTodayStale() { tdState.loadedAt = 0; if (tdIsActive()) tdLoad(true); }
+  function txPost(payload) {
+    return fetch('/api/admin/closings', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j && j.ok, status: r.status, j: j || {} }; }); });
+  }
+
+  // ---- One-tap fulfil / waive / closed with Undo (spec 2.6, the phase J toast) ----
+  var txToasts = [], txToastSeq = 0;
+  function txToastBox() {
+    var box = document.getElementById('tx-toasts');
+    if (box) return box;
+    box = document.createElement('div'); box.id = 'tx-toasts'; box.className = 'jx-toasts';
+    document.body.appendChild(box);
+    box.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-tx-undo]') : null;
+      if (!b) return;
+      var t = txToasts.filter(function (x) { return String(x.id) === b.getAttribute('data-tx-undo'); })[0];
+      if (t) txRunUndo(t);
+    });
+    return box;
+  }
+  function txDrop(t) { clearTimeout(t.timer); txToasts = txToasts.filter(function (x) { return x !== t; }); if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el); }
+  function txPause(t) { if (!t.timer) return; clearTimeout(t.timer); t.timer = null; t.left = Math.max(1000, t.left - (Date.now() - t.started)); }
+  function txResume(t) { if (t.timer) return; t.started = Date.now(); t.timer = setTimeout(function () { txDrop(t); }, t.left); }
+  function txToast(text, undo, ms) {
+    var box = txToastBox();
+    var t = { id: ++txToastSeq, undo: undo || null, left: ms || TX_UNDO_MS, started: Date.now(), timer: null, el: document.createElement('div') };
+    t.el.className = 'jx-toast'; t.el.setAttribute('role', 'status'); t.el.setAttribute('aria-live', 'polite');
+    t.el.innerHTML = '<span class="jx-toast-t">' + tdEsc(text) + '</span>' + (undo ? '<button type="button" class="jx-undo" data-tx-undo="' + t.id + '">' + tdEsc(txT('tx.toast.undo')) + '</button>' : '');
+    ['mouseenter', 'focusin', 'touchstart'].forEach(function (ev) { t.el.addEventListener(ev, function () { txPause(t); }); });
+    ['mouseleave', 'focusout', 'touchend'].forEach(function (ev) { t.el.addEventListener(ev, function () { txResume(t); }); });
+    box.appendChild(t.el);
+    txToasts.push(t);
+    while (txToasts.length > 3) txDrop(txToasts[0]);
+    t.timer = setTimeout(function () { txDrop(t); }, t.left);
+    return t;
+  }
+  function txRunUndo(t) { if (!t.undo) return; var u = t.undo; t.undo = null; txDrop(t); u(); }
+  function txRestore(id, at) {
+    return txPost({ action: 'restore', id: id, at: at }).then(function (res) {
+      if (!res.ok) throw new Error(String(res.status));
+      txReplaceRow(res.j.row); txRenderAll(); txToast(txT('tx.toast.undone'), null, 2000); txTodayStale();
+    }).catch(function () { txToast(txT('tx.toast.undo_failed'), null); txLoad(); txTodayStale(); });
+  }
+  // QA B1: one quick action at a time. Every one-tap is ignored (all deals) until the save answers and at least
+  // TX_QA_LOCK_MS have passed; the tapped row stays where it is in a pending state, so no other deal's buttons can
+  // slide under the finger. The list re-draws only with the server's answer.
+  var TX_QA_LOCK_MS = 600, txQaBusy = false;
+  function txQuick(dealId, condId, action, li) {
+    if (txQaBusy) return;
+    var r = txFindRow(dealId);
+    if (!r) return;
+    var wasConditional = r.stage === 'conditional';
+    var c = condId ? (r.conditions || []).filter(function (x) { return x.id === condId; })[0] : null;
+    if (action !== 'closed' && !c) return;
+    txQaBusy = true;
+    var started = Date.now();
+    if (li && li.classList) { li.classList.add('tx-pending'); li.setAttribute('aria-busy', 'true'); }
+    var release = function (fn) { setTimeout(function () { txQaBusy = false; if (li && li.classList) { li.classList.remove('tx-pending'); li.removeAttribute('aria-busy'); } fn(); }, Math.max(0, TX_QA_LOCK_MS - (Date.now() - started))); };
+    var body = action === 'closed' ? { action: 'outcome', id: dealId, outcome: 'closed' } : { action: 'condition', id: dealId, conditionId: condId, state: action };
+    return txPost(body).then(function (res) {
+      if (!res.ok) throw new Error('save');
+      release(function () { txQuickDone(res, dealId, c, action, wasConditional); });
+    }).catch(function () { release(function () { txRenderAll(); txToast(txT('tx.err.save'), null); }); });
+  }
+  function txQuickDone(res, dealId, c, action, wasConditional) {
+      txReplaceRow(res.j.row); txRenderAll();
+      if (res.j.unchanged) return;
+      var ty = c ? txTypeWord(c) : '', msg;
+      if (action === 'closed') msg = txT('tx.toast.closed');
+      else if (wasConditional && res.j.row && res.j.row.stage === 'firm') msg = txT('tx.toast.firm', { type: ty, state: txT('tx.cond.st.' + action).toLowerCase() });
+      else msg = txT('tx.toast.' + action, { type: ty });
+      // An older toast for the same deal can no longer be undone (the server keeps one snapshot): drop it.
+      txToasts.filter(function (x) { return x.deal === String(dealId); }).forEach(txDrop);
+      var tt = txToast(msg, function () { txRestore(dealId, res.j.undoAt); }); tt.deal = String(dealId);
+      txTodayStale();
+  }
+
+  // ---- The add / edit sheet (spec 3) ----
+  function txNewId() { return 'c_' + (Math.random().toString(36).slice(2) + 'abcdefgh').slice(0, 8); }
+  function txDueHint(ymd) {
+    var n = txDays(ymd), wd = clWeekday(ymd) + ', ' + clShort(ymd, txToday()), v = { 'Weekday, Mon D': wd, n: Math.abs(n) };
+    if (n === 0) return txT('tx.sheet.closing_hint_today', v);
+    if (n === 1) return txT('tx.cond.due_hint_tomorrow', v);
+    if (n === -1) return txT('tx.cond.due_hint_yesterday', v);
+    return txT(n > 0 ? 'tx.cond.due_hint' : 'tx.sheet.closing_hint_past', v);
+  }
+  function txCloseHint(ymd) {
+    if (!ymd) return '';
+    var n = txDays(ymd), v = { 'Weekday, Mon D': clWeekday(ymd) + ', ' + clShort(ymd, txToday()), n: Math.abs(n) };
+    return txT(n === 0 ? 'tx.sheet.closing_hint_today' : (n > 0 ? 'tx.sheet.closing_hint' : 'tx.sheet.closing_hint_past'), v);
+  }
+  function txSheetState(row, condId) {
+    var r = row || null, conds = r ? JSON.parse(JSON.stringify(r.conditions || [])) : [];
+    var s = { id: r ? r.id : null, row: r, client: r ? r.client : '', address: r ? (r.address || '') : '', side: r ? r.side : null,
+      accepted: r ? (r.acceptedDate || '') : txToday(), close: r ? r.closeDate : '', firm: r ? (r.firmDate || '') : '', firmManual: !!(r && r.firmDateManual),
+      lawyer: !!(r && r.lawyerSent), price: r && r.salePrice != null ? String(r.salePrice) : '', mode: r && r.commissionAmount != null ? 'amount' : 'pct',
+      comm: r ? (r.commissionAmount != null ? String(r.commissionAmount) : (r.commissionPct != null ? String(r.commissionPct) : '')) : '',
+      notes: r ? (r.notes || '') : '', inquiryId: r ? r.inquiryId : null, conds: conds, errs: {}, picker: false, pickOther: false, other: '', confirm: null,
+      firmOffer: !!(r && !r.legacy && !(r.conditions || []).length && r.firmDate), focusCond: condId || null };
+    if (r && r.legacy && r.status === 'inspection' && !conds.length) conds.push({ id: txNewId(), type: 'inspection', label: null, due: null, state: 'open', state_at: null });
+    s.money = !txHidden();
+    return s;
+  }
+  function txErr(s, k) { return '<span class="cl-err" id="tx-err-' + k + '">' + tdEsc(s.errs[k] || '') + '</span>'; }
+  function txCondCard(s, c, i) {
+    var ty = txTypeWord(c), hint;
+    if (c.state !== 'open') hint = txT(c.state === 'fulfilled' ? 'tx.cond.row_fulfilled' : 'tx.cond.row_waived', { type: ty, 'Mon D': txShortMs(c.state_at || Date.now()) });
+    else hint = c.due ? txDueHint(c.due) : txT('tx.cond.due_empty');
+    return '<div class="tx-cond' + (s.focusCond === c.id ? ' tx-hl' : '') + '" id="tx-cond-' + tdEsc(c.id) + '"><div class="tx-cond-h"><b>' + tdEsc(ty) + '</b><button type="button" class="cl-x tx-cx" data-tx-cx="' + i + '" aria-label="' + tdEsc(txT('tx.cond.remove_sr', { type: ty.toLowerCase() })) + '">×</button></div>' +
+      (c.type === 'other' ? '<input type="text" class="tx-in" maxlength="24" data-tx-clabel="' + i + '" value="' + tdEsc(c.label || '') + '" placeholder="' + tdEsc(txT('tx.cond.other_ph')) + '" aria-label="' + tdEsc(txT('tx.cond.type.other')) + '">' : '') +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.cond.due')) + '</span><input type="date" class="tx-in" data-tx-cdue="' + i + '" value="' + tdEsc(c.due || '') + '"></label>' +
+      '<span class="cl-hint" id="tx-cdh-' + i + '">' + tdEsc(hint) + '</span>' + txErr(s, 'c' + i) +
+      '<div class="cl-chips tx-st" role="radiogroup" aria-label="' + tdEsc(ty) + '">' + TX_STATES.map(function (st) {
+        return '<button type="button" class="cl-chip" role="radio" aria-checked="' + (c.state === st ? 'true' : 'false') + '" data-tx-cst="' + i + ':' + st + '">' + tdEsc(txT('tx.cond.st.' + st)) + '</button>';
+      }).join('') + '</div></div>';
+  }
+  function txSec(key) { return '<p class="tx-sec cl-l">' + tdEsc(txT(key)) + '</p>'; }
+  function txSheetHtml(s) {
+    var r = s.row || {}, edit = !!s.id, h;
+    h = '<div class="cl-sheet-in tx-sheet-in" role="dialog" aria-modal="true" aria-labelledby="tx-sheet-h">' +
+      '<div class="cl-head"><h2 id="tx-sheet-h" tabindex="-1">' + tdEsc(txT(edit ? 'tx.sheet.title.edit' : 'tx.sheet.title.add')) + '</h2><button type="button" class="cl-x" data-tx-cancel="1" aria-label="' + tdEsc(txT('tx.sheet.cancel')) + '">×</button></div><div class="cl-body">';
+    // DEAL
+    h += txSec('tx.sheet.sec.deal') +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.client')) + ' *</span><input id="cl-client" class="tx-in" type="text" maxlength="40" autocomplete="off" value="' + tdEsc(s.client) + '" placeholder="' + tdEsc(txT('tx.sheet.client_ph')) + '"><span class="cl-hint">' + tdEsc(txT('tx.sheet.client_hint')) + '</span>' + txErr(s, 'client') + '</label>' +
+      '<div class="cl-f"><span class="cl-l" id="tx-side-l">' + tdEsc(txT('tx.sheet.side')) + ' *</span><div class="cl-chips" role="radiogroup" aria-labelledby="tx-side-l">' + ['buyer', 'seller', 'both'].map(function (x) {
+        return '<button type="button" class="cl-chip" role="radio" aria-checked="' + (s.side === x ? 'true' : 'false') + '" data-tx-side="' + x + '">' + tdEsc(txT('tx.side.' + x)) + '</button>';
+      }).join('') + '</div>' + txErr(s, 'side') + '</div>' +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.address')) + '</span><input id="cl-address" class="tx-in" type="text" maxlength="80" autocomplete="off" value="' + tdEsc(s.address) + '" placeholder="' + tdEsc(txT('tx.sheet.address_ph')) + '"></label>' +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.accepted')) + '</span><input id="tx-accepted" class="tx-in" type="date" value="' + tdEsc(s.accepted) + '"><span class="cl-hint" id="tx-acc-h">' + tdEsc(s.accepted && txDays(s.accepted) > 0 ? txT('tx.err.accepted_future') : txT('tx.sheet.accepted_hint')) + '</span></label>';
+    // CONDITIONS
+    var dis = s.conds.length > 0;
+    h += txSec('tx.cond.title') +
+      '<button type="button" class="tx-switch-row" role="switch" aria-checked="' + (s.firmOffer ? 'true' : 'false') + '" aria-label="' + tdEsc(txT('tx.sheet.firm_switch')) + '" data-tx-firmoffer="1"' + (dis ? ' disabled aria-describedby="tx-fo-h"' : '') + '><span>' + tdEsc(txT('tx.sheet.firm_switch')) + '</span><span class="tx-sw" aria-hidden="true"><span class="tx-knob"></span></span></button>' +
+      (dis ? '<span class="cl-hint" id="tx-fo-h">' + tdEsc(txT('tx.sheet.firm_switch_hint')) + '</span>' : '');
+    if (!s.firmOffer) {
+      h += s.conds.map(function (c, i) { return txCondCard(s, c, i); }).join('');
+      if (!s.conds.length) h += '<p class="cl-hint">' + tdEsc(txT(r.legacy && r.status === 'conditional' ? 'tx.cond.legacy_hint' : 'tx.cond.none')) + '</p>';
+      else {
+        var openN = s.conds.filter(txIsOpen).length;
+        h += '<p class="cl-hint tx-sum">' + tdEsc(openN ? (openN === 1 ? txT('tx.cond.open_count.one') : txT('tx.cond.open_count.other', { n: openN })) : txT('tx.cond.all_clear')) + '</p>';
+      }
+      if (s.conds.length < TX_MAX_CONDITIONS) {
+        h += '<button type="button" class="td-pill td-ghost tx-addc" data-tx-addc="1" aria-expanded="' + (s.picker ? 'true' : 'false') + '">' + CL_PLUS + tdEsc(txT('tx.cond.add')) + '</button>';
+        if (s.picker) {
+          h += '<div class="tx-picker"><div class="cl-chips">' + TX_TYPES.map(function (t) { return '<button type="button" class="cl-chip" data-tx-pick="' + t + '">' + tdEsc(txT('tx.cond.type.' + TX_TYPE_KEY[t])) + '</button>'; }).join('') + '</div>' +
+            (s.pickOther ? '<div class="tx-other"><input id="tx-other" class="tx-in" type="text" maxlength="24" value="' + tdEsc(s.other) + '" placeholder="' + tdEsc(txT('tx.cond.other_ph')) + '" aria-label="' + tdEsc(txT('tx.cond.type.other')) + '"><button type="button" class="td-pill" data-tx-other-add="1">' + tdEsc(txT('tx.cond.other_add')) + '</button></div>' + txErr(s, 'other') : '') + '</div>';
+        }
+      }
+    }
+    // CLOSING
+    var auto = r.firmDate && !r.firmDateManual && (r.conditions || []).length && s.firm === r.firmDate && !s.firmManual;
+    var firmHint = auto ? txT('tx.sheet.firm_auto_set', { 'Mon D': clShort(r.firmDate, txToday()) }) : (r.legacy && txWord(r) && r.stage === 'firm' && !s.firm ? txT('tx.sheet.firm_legacy') : txT('tx.sheet.firm_hint'));
+    h += txSec('tx.sheet.sec.closing') +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.firm')) + '</span><input id="tx-firm" class="tx-in" type="date" value="' + tdEsc(s.firm) + '"><span class="cl-hint">' + tdEsc(firmHint) + (auto ? ' <button type="button" class="cl-text" data-tx-firm-change="1">' + tdEsc(txT('tx.sheet.firm_change')) + '</button>' : '') + '</span></label>' +
+      '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.closing')) + ' *</span><input id="tx-close" class="tx-in" type="date" value="' + tdEsc(s.close) + '"><span class="cl-hint" id="tx-close-h">' + tdEsc(txCloseHint(s.close)) + '</span>' + txErr(s, 'close') + '</label>' +
+      '<label class="tx-check"><input id="tx-lawyer" type="checkbox"' + (s.lawyer ? ' checked' : '') + '><span>' + tdEsc(txT('tx.sheet.lawyer')) + '</span></label>';
+    // PRICE & COMMISSION: collapsed while amounts are hidden; collapsed = the number nodes are not rendered (spec 3.4).
+    var filled = !!(s.price || s.comm);
+    h += '<div class="tx-money-h">' + txSec('tx.sheet.sec.money') + (!s.money && filled ? '<span class="tx-filled">' + tdEsc(txT('tx.sheet.money_filled')) + '</span>' : '') +
+      '<button type="button" class="cl-text tx-money-b" data-tx-money="1" aria-expanded="' + (s.money ? 'true' : 'false') + '" aria-controls="tx-money">' + tdEsc(txT(s.money ? 'tx.sheet.money_hide' : 'tx.sheet.money_show')) + '</button></div>';
+    if (s.money) {
+      h += '<div id="tx-money" class="tx-money"><label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.price')) + '</span><span class="tx-dollar"><input id="tx-price" class="tx-in" type="text" inputmode="numeric" autocomplete="off" value="' + tdEsc(txFmtThousands(s.price)) + '" placeholder="' + tdEsc(txT('tx.sheet.price_ph')) + '"></span><span class="cl-hint">' + tdEsc(txT('tx.sheet.price_hint')) + '</span>' + txErr(s, 'price') + '</label>' +
+        '<div class="cl-f"><span class="cl-l" id="tx-comm-l">' + tdEsc(txT('tx.sheet.commission')) + '</span><div class="tx-seg" role="radiogroup" aria-labelledby="tx-comm-l">' + ['pct', 'amount'].map(function (m) {
+          return '<button type="button" role="radio" aria-checked="' + (s.mode === m ? 'true' : 'false') + '" data-tx-mode="' + m + '">' + tdEsc(txT(m === 'pct' ? 'tx.sheet.commission_pct' : 'tx.sheet.commission_amt')) + '</button>';
+        }).join('') + '</div><input id="tx-comm" class="tx-in" type="text" inputmode="decimal" autocomplete="off" value="' + tdEsc(s.comm) + '" placeholder="' + tdEsc(txT(s.mode === 'pct' ? 'tx.sheet.commission_pct_ph' : 'tx.sheet.commission_amt_ph')) + '" aria-labelledby="tx-comm-l">' +
+        '<span class="cl-hint tx-calc" id="tx-calc">' + tdEsc(txCalcLine(s)) + '</span><span class="cl-hint">' + tdEsc(txT('tx.sheet.commission_hint')) + '</span>' + txErr(s, 'comm') + '</div></div>';
+    }
+    // NOTES, linked inquiry (phase D), edit-only actions
+    h += '<label class="cl-f"><span class="cl-l">' + tdEsc(txT('tx.sheet.notes')) + '</span><textarea id="tx-notes" class="tx-in" rows="2" maxlength="280" placeholder="' + tdEsc(txT('tx.sheet.notes_ph')) + '">' + tdEsc(s.notes) + '</textarea><span class="cl-hint" id="tx-notes-n">' + tdEsc(s.notes.length >= TX_NOTES_COUNT_AT ? txT('tx.sheet.notes_count', { n: s.notes.length }) : '') + '</span></label>' +
+      '<div id="cl-inq-wrap">' + clInquiryOptions(s.inquiryId) + '</div>' +
+      '<p class="cl-note">' + tdEsc(txT('tx.sheet.note')) + '</p>';
+    if (edit) {
+      h += '<div class="cl-edit-acts">' + (r.outcome ? '<button type="button" class="cl-text" data-tx-outcome="">' + tdEsc(txT('tx.sheet.reopen')) + '</button>'
+          : '<button type="button" class="cl-text" data-tx-outcome="closed">' + tdEsc(txT('tx.sheet.mark_closed')) + '</button><button type="button" class="cl-text" data-tx-ask="fell" aria-label="' + tdEsc(txT('tx.sheet.fell_sr')) + '">' + tdEsc(txT('tx.sheet.fell')) + '</button>') +
+        '<button type="button" class="cl-text cl-slate" data-tx-ask="remove">' + tdEsc(txT('tx.sheet.remove')) + '</button></div>';
+      if (s.confirm === 'fell') h += '<div class="cl-confirm"><p>' + tdEsc(txT('tx.sheet.fell_confirm')) + '</p><button type="button" class="td-pill td-ghost" data-tx-ask="">' + tdEsc(txT('tx.sheet.fell_no')) + '</button><button type="button" class="td-pill" data-tx-outcome="fell_through">' + tdEsc(txT('tx.sheet.fell_yes')) + '</button></div>';
+      if (s.confirm === 'remove') h += '<div class="cl-confirm"><p>' + tdEsc(txT('tx.sheet.remove_confirm')) + '</p><button type="button" class="td-pill td-ghost" data-tx-ask="">' + tdEsc(txT('tx.sheet.remove_no')) + '</button><button type="button" class="td-pill" data-tx-remove="1">' + tdEsc(txT('tx.sheet.remove_yes')) + '</button></div>';
+    }
+    h += '</div><p class="cl-err cl-err-save" id="tx-err-save">' + tdEsc(s.errs.save || '') + '</p><div class="cl-foot">' + (s.discard
+      ? '<p class="tx-discard">' + tdEsc(txT('tx.sheet.discard')) + '</p><button type="button" class="td-pill td-ghost" data-tx-discard="no">' + tdEsc(txT('tx.sheet.discard_no')) + '</button><button type="button" class="td-pill" data-tx-discard="yes">' + tdEsc(txT('tx.sheet.discard_yes')) + '</button>'
+      : '<button type="button" class="td-pill cl-save" data-tx-save="1">' + tdEsc(txT('tx.sheet.save')) + '</button><button type="button" class="td-pill td-ghost" data-tx-cancel="1">' + tdEsc(txT('tx.sheet.cancel')) + '</button>') + '</div></div>';
+    return h;
+  }
+  function txDigits(v) { return String(v == null ? '' : v).split(',').join('').split(' ').join('').split('$').join(''); }
+  function txFmtThousands(v) { var d = txDigits(v); return /^[0-9]+$/.test(d) ? Number(d).toLocaleString('en-CA') : String(v || ''); }
+  function txCalcLine(s) {
+    var p = txDigits(s.price), c = String(s.comm || '').trim();
+    if (s.mode !== 'pct' || !/^[0-9]+$/.test(p) || !/^[0-9]+([.][0-9]{1,2})?$/.test(c)) return '';
+    return txT('tx.sheet.commission_calc', { commission: tdMoney(Math.round(Number(p) * Number(c) / 100)) });
+  }
+  function txSheetEl() { return document.getElementById('tx-sheet'); }
+  function txVal(id) { var e = document.getElementById(id); return e ? e.value : null; }
+  // Reads the form into the sheet state (the state is what renders; inputs are read before every re-render).
+  function txSync(s) {
+    var el = txSheetEl();
+    if (!el || !s) return s;
+    var v;
+    if ((v = txVal('cl-client')) !== null) s.client = v;
+    if ((v = txVal('cl-address')) !== null) s.address = v;
+    if ((v = txVal('tx-accepted')) !== null) s.accepted = v;
+    if ((v = txVal('tx-firm')) !== null) s.firm = v;
+    if ((v = txVal('tx-close')) !== null) s.close = v;
+    if ((v = txVal('tx-price')) !== null) s.price = txDigits(v);
+    if ((v = txVal('tx-comm')) !== null) s.comm = v.trim();
+    if ((v = txVal('tx-notes')) !== null) s.notes = v;
+    if ((v = txVal('tx-other')) !== null) s.other = v;
+    if ((v = txVal('cl-inquiry')) !== null) s.inquiryId = v || null;
+    var lw = document.getElementById('tx-lawyer'); if (lw) s.lawyer = !!lw.checked;
+    Array.prototype.forEach.call(el.querySelectorAll('[data-tx-cdue]'), function (x) { var c = s.conds[+x.getAttribute('data-tx-cdue')]; if (c) c.due = x.value || null; });
+    Array.prototype.forEach.call(el.querySelectorAll('[data-tx-clabel]'), function (x) { var c = s.conds[+x.getAttribute('data-tx-clabel')]; if (c) c.label = x.value; });
+    return s;
+  }
+  function txSnap(s) { return JSON.stringify([s.client, s.address, s.side, s.accepted, s.firm, s.close, s.lawyer, txDigits(s.price), s.mode, s.comm, s.notes, String(s.inquiryId || ''), s.firmOffer, s.conds]); }
+  function txSheetRender(focusSel) {
+    var s = txState.sheet, el = txSheetEl();
+    if (!s || !el) return;
+    var body = el.querySelector('.cl-body'), top = body ? body.scrollTop : 0, wrap = el.scrollTop;
+    var inq = document.getElementById('cl-inq-wrap'), inqHtml = inq ? inq.innerHTML : null;
+    el.innerHTML = txSheetHtml(s);
+    var inq2 = document.getElementById('cl-inq-wrap'); if (inq2 && inqHtml !== null && clState.inquiries.length) inq2.innerHTML = clInquiryOptions(s.inquiryId);
+    var b2 = el.querySelector('.cl-body'); if (b2) b2.scrollTop = top; el.scrollTop = wrap;
+    if (focusSel) { var f = el.querySelector(focusSel); if (f) f.focus(); }
+  }
+/* ADMIN-REDESIGN-N:BEGIN sheet-sig */  function txOpenSheet(row, condId, opts) {/* ADMIN-REDESIGN-N:END sheet-sig */
+    clState.inquiries = [];
+/* ADMIN-REDESIGN-N:BEGIN sheet-money */    var s = txSheetState(row, condId); if (opts && opts.focus === 'money') s.money = true;/* ADMIN-REDESIGN-N:END sheet-money */
+    txState.sheet = s; txState.opener = document.activeElement;
+    var el = txSheetEl();
+    if (!el) { el = document.createElement('div'); el.id = 'tx-sheet'; el.className = 'cl-sheet'; document.body.appendChild(el); }
+    el.innerHTML = txSheetHtml(s);
+    el.style.display = 'flex';
+    s.snap = txSnap(s);
+    if (row && row.client) clSuggest(row.client, row.inquiryId);
+    var h = document.getElementById('tx-sheet-h'); if (h) h.focus();
+    // QA S1: always open at the top (Client and Side first); only the condition deep link scrolls on purpose.
+    if (!condId) { el.scrollTop = 0; var bd = el.querySelector('.cl-body'); if (bd) bd.scrollTop = 0; }
+    // Deep link from Today (spec 3.2 #18): scrolled to the condition card, highlighted, focus on its first state chip.
+/* ADMIN-REDESIGN-N:BEGIN sheet-focus */    if (opts && opts.focus === 'money' && typeof gcFocusMoney === 'function') gcFocusMoney(el, opts);
+    if (condId) {
+      var card = document.getElementById('tx-cond-' + condId);/* ADMIN-REDESIGN-N:END sheet-focus */
+      if (card) {
+        if (card.scrollIntoView) card.scrollIntoView({ block: 'center' });
+        var chip = card.querySelector('[data-tx-cst]'); if (chip) chip.focus();
+        setTimeout(function () { card.classList.remove('tx-hl'); if (txState.sheet) txState.sheet.focusCond = null; }, 1200);
+      }
+    }
+  }
+  function txCloseSheet() {
+    var el = txSheetEl(); if (el) el.style.display = 'none';
+    txState.sheet = null;
+    var o = txState.opener; txState.opener = null;
+    if (o && o.focus && document.body.contains(o)) o.focus();
+  }
+  function txTryClose() {
+    var s = txState.sheet; if (!s) return;
+    txSync(s);
+    if (txSnap(s) !== s.snap) { s.discard = true; txSheetRender('[data-tx-discard="no"]'); return; }
+    txCloseSheet();
+  }
+  function txOpenById(id, condId) {
+    var row = txFindRow(id);
+    if (row) { txOpenSheet(row, condId); return; }
+    fetch('/api/admin/closings').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j) return;
+      txState.rows = j.rows || []; txState.today = j.today || txState.today;
+      var r2 = txFindRow(id); if (r2) txOpenSheet(r2, condId);
+    }).catch(function () {});
+  }
+  // Client-side mirror of spec 3.2 #14 (the server checks again). Returns the errors by field key.
+  function txValidate(s) {
+    var e = {};
+    if (!String(s.client || '').trim()) e.client = txT('tx.err.client');
+    if (!s.side) e.side = txT('tx.err.side');
+    if (!s.close) e.close = txT('tx.err.closing');
+    s.conds.forEach(function (c, i) { if (c.type === 'other' && !String(c.label || '').trim()) e['c' + i] = txT('tx.err.cond_other'); });
+    var p = txDigits(s.price), c = String(s.comm || '').trim();
+    if (p && (!/^[0-9]+$/.test(p) || Number(p) > 99999999)) e.price = txT('tx.err.price');
+    if (c && s.mode === 'pct' && (!/^[0-9]+([.][0-9]{1,2})?$/.test(c) || Number(c) > 10)) e.comm = txT('tx.err.commission_pct');
+    if (c && s.mode === 'amount') {
+      var cd = txDigits(c);
+      if (!/^[0-9]+$/.test(cd)) e.comm = txT('tx.err.commission_amt');
+      else if (p && /^[0-9]+$/.test(p) && Number(cd) > Number(p)) e.comm = txT('tx.err.commission_over');
+    }
+    return e;
+  }
+  function txServerErrs(list) {
+    var e = {};
+    (list || []).forEach(function (k) {
+      var parts = String(k).split(':'), i = parts[1];
+      if (k === 'client') e.client = txT('tx.err.client');
+      else if (k === 'side') e.side = txT('tx.err.side');
+      else if (k === 'date') e.close = txT('tx.err.date_impossible');
+      else if (k === 'price') e.price = txT('tx.err.price');
+      else if (k === 'pct') e.comm = txT('tx.err.commission_pct');
+      else if (k === 'commission') e.comm = txT('tx.err.commission_over');
+      else if (parts[0] === 'cond_date') e['c' + i] = txT('tx.err.date_impossible');
+      else if (parts[0] === 'cond_other') e['c' + i] = txT('tx.err.cond_other');
+      else e.save = txT('tx.err.save');
+    });
+    return e;
+  }
+  function txFirstErr(e) {
+    var order = ['client', 'side', 'close', 'price', 'comm'], k;
+    for (var i = 0; i < 20; i++) if (e['c' + i]) return '[data-tx-cdue="' + i + '"]';
+    for (k = 0; k < order.length; k++) if (e[order[k]]) return { client: '#cl-client', side: '[data-tx-side]', close: '#tx-close', price: '#tx-price', comm: '#tx-comm' }[order[k]];
+    return null;
+  }
+  function txAfterChange(msg) { txCloseSheet(); if (msg) txToast(msg, null, 3000); txLoad(); txTodayStale(); }
+  function txSave() {
+    var s = txSync(txState.sheet); if (!s) return;
+    s.errs = txValidate(s);
+    // A price or commission error inside a collapsed money section opens it, so the message can be seen.
+    if ((s.errs.price || s.errs.comm) && !s.money) s.money = true;
+    if (Object.keys(s.errs).length) { txSheetRender(txFirstErr(s.errs)); return; }
+    var btn = document.querySelector('[data-tx-save]'); if (btn) { btn.disabled = true; btn.textContent = clT('cl.saving'); }
+    var c = String(s.comm || '').trim();
+    txPost({ action: 'save', id: s.id, client: s.client, side: s.side, address: s.address, acceptedDate: s.accepted, closeDate: s.close,
+      firmDate: s.firmOffer && !s.firmManual ? '' : s.firm, firmDateManual: s.firmManual, firmOffer: s.firmOffer, lawyerSent: s.lawyer,
+      conditions: s.firmOffer ? [] : s.conds.map(function (x) { return { id: x.id, type: x.type, label: x.label || null, due: x.due || null, state: x.state }; }),
+      salePrice: txDigits(s.price) || null, commissionMode: s.mode, commissionPct: s.mode === 'pct' ? (c || null) : null, commissionAmount: s.mode === 'amount' ? (txDigits(c) || null) : null,
+      notes: s.notes, inquiryId: s.inquiryId || null }).then(function (res) {
+      if (res.ok) { txAfterChange(txT('tx.toast.saved')); return; }
+      if (res.status === 400 && res.j.errors) { s.errs = txServerErrs(res.j.errors); if ((s.errs.price || s.errs.comm) && !s.money) s.money = true; txSheetRender(txFirstErr(s.errs)); return; }
+      throw new Error('save');
+    }).catch(function () { s.errs = { save: txT('tx.err.save') }; txSheetRender(); });
+  }
+  function txSheetOutcome(o) {
+    var s = txState.sheet; if (!s || !s.id) return;
+    var v = o === 'closed' || o === 'fell_through' ? o : null;
+    txPost({ action: 'outcome', id: s.id, outcome: v }).then(function (res) {
+      if (!res.ok) throw new Error('x');
+      txAfterChange(txT(v === 'closed' ? 'tx.toast.closed' : (v === 'fell_through' ? 'tx.toast.fell' : 'tx.toast.back_open')));
+    }).catch(function () { s.errs = { save: txT('tx.err.save') }; txSheetRender(); });
+  }
+  function txSheetRemove() {
+    var s = txState.sheet; if (!s || !s.id) return;
+    txPost({ action: 'remove', id: s.id }).then(function (res) { if (!res.ok) throw new Error('x'); txAfterChange(txT('tx.toast.removed')); })
+      .catch(function () { s.errs = { save: txT('tx.err.save') }; txSheetRender(); });
+  }
+  function txSheetClick(t) {
+    var s = txState.sheet, c = function (sel) { return t && t.closest ? t.closest(sel) : null; }, b;
+    if (!s) return false;
+    if (t && t.id === 'tx-sheet') { txTryClose(); return true; }
+    if (c('[data-tx-cancel]')) { txTryClose(); return true; }
+    if ((b = c('[data-tx-discard]'))) { if (b.getAttribute('data-tx-discard') === 'yes') txCloseSheet(); else { s.discard = false; txSheetRender('[data-tx-save]'); } return true; }
+    if (c('[data-tx-save]')) { txSave(); return true; }
+    txSync(s);
+    if ((b = c('[data-tx-side]'))) { s.side = b.getAttribute('data-tx-side'); delete s.errs.side; txSheetRender('[data-tx-side="' + s.side + '"]'); return true; }
+    if ((b = c('[data-tx-firmoffer]'))) {
+      if (b.disabled) return true;
+      s.firmOffer = !s.firmOffer;
+      if (s.firmOffer && !s.firm) { s.firm = s.accepted || txToday(); s.firmManual = false; }
+      if (!s.firmOffer && !s.firmManual) s.firm = '';
+      txSheetRender('[data-tx-firmoffer]'); return true;
+    }
+    if ((b = c('[data-tx-cst]'))) { var p = b.getAttribute('data-tx-cst').split(':'), cd = s.conds[+p[0]]; if (cd) { cd.state = p[1]; cd.state_at = p[1] === 'open' ? null : Date.now(); } txSheetRender('[data-tx-cst="' + p[0] + ':' + p[1] + '"]'); return true; }
+    if ((b = c('[data-tx-cx]'))) { s.conds.splice(+b.getAttribute('data-tx-cx'), 1); s.errs = {}; txSheetRender('[data-tx-addc]'); return true; }
+    if (c('[data-tx-addc]')) { s.picker = !s.picker; s.pickOther = false; txSheetRender(s.picker ? '[data-tx-pick]' : '[data-tx-addc]'); return true; }
+    if ((b = c('[data-tx-pick]'))) {
+      var ty = b.getAttribute('data-tx-pick');
+      if (ty === 'other') { s.pickOther = true; txSheetRender('#tx-other'); return true; }
+      s.conds.push({ id: txNewId(), type: ty, label: null, due: null, state: 'open', state_at: null }); s.picker = false;
+      txSheetRender('[data-tx-cdue="' + (s.conds.length - 1) + '"]'); return true;
+    }
+    if (c('[data-tx-other-add]')) {
+      var lab = String(s.other || '').trim();
+      if (!lab) { s.errs.other = txT('tx.err.cond_other'); txSheetRender('#tx-other'); return true; }
+      s.conds.push({ id: txNewId(), type: 'other', label: lab.slice(0, 24), due: null, state: 'open', state_at: null }); s.picker = false; s.pickOther = false; s.other = ''; delete s.errs.other;
+      txSheetRender('[data-tx-cdue="' + (s.conds.length - 1) + '"]'); return true;
+    }
+    if (c('[data-tx-money]')) { s.money = !s.money; txSheetRender(s.money ? '#tx-price' : '[data-tx-money]'); return true; }
+    if ((b = c('[data-tx-mode]'))) {
+      var m = b.getAttribute('data-tx-mode'), cv = String(s.comm || '').trim();
+      // Keep the number only where it makes sense (spec 3.4): 2.5 stays a percent, 16248 stays an amount.
+      if (m !== s.mode) { if (m === 'pct' && !(/^[0-9]+([.][0-9]{1,2})?$/.test(cv) && Number(cv) <= 10)) s.comm = ''; if (m === 'amount' && !(/^[0-9]+$/.test(txDigits(cv)) && Number(txDigits(cv)) > 10)) s.comm = ''; }
+      s.mode = m; txSheetRender('[data-tx-mode="' + m + '"]'); return true;
+    }
+    if (c('[data-tx-firm-change]')) { var fi = document.getElementById('tx-firm'); if (fi) fi.focus(); return true; }
+    if ((b = c('[data-tx-ask]'))) { s.confirm = b.getAttribute('data-tx-ask') || null; txSheetRender(s.confirm ? '.cl-confirm .td-ghost' : '[data-tx-ask="fell"]'); return true; }
+    if ((b = c('[data-tx-outcome]'))) { txSheetOutcome(b.getAttribute('data-tx-outcome')); return true; }
+    if (c('[data-tx-remove]')) { txSheetRemove(); return true; }
+    return false;
+  }
+  function txAct(a) {
+    if (a === 'tx-hide') { txSetHidden(!txHidden()); return; }
+    if (a === 'tx-page' || a === 'cl-all') { activatePanel('transactions'); return; }
+    if (a === 'cl-add') { txOpenSheet(null); return; }
+    var p = a.split(':');
+    if (p[0] === 'cl-edit' || p[0] === 'tx-edit') txOpenById(p[1], p[2] || null);
+  }
+  (function txInit() {
+    var root = document.getElementById('tx-root');
+    if (root) root.addEventListener('click', function (e) {
+      var t = e.target, c = function (sel) { return t && t.closest ? t.closest(sel) : null; }, b;
+      if ((b = c('[data-tx-qa]'))) { txQuick(b.getAttribute('data-tx-deal'), b.getAttribute('data-tx-cond'), b.getAttribute('data-tx-qa'), b.closest('.tx-li')); return; }
+      if ((b = c('[data-tx-edit]'))) { txOpenById(b.getAttribute('data-tx-edit')); return; }
+      if (c('[data-tx-add]')) { txOpenSheet(null); return; }
+      if (c('[data-tx-hide]')) { txSetHidden(!txHidden()); return; }
+      if (c('[data-tx-fell]')) { txState.fellOpen = !txState.fellOpen; txRender(); var fb = document.querySelector('[data-tx-fell]'); if (fb) fb.focus(); return; }
+      if ((b = c('[data-tx-earlier]'))) { txLoadYear(b.getAttribute('data-tx-earlier')); return; }
+      if (c('[data-tx-retry]')) { txLoad(); return; }
+    });
+    document.addEventListener('click', function (e) { if (txState.sheet) txSheetClick(e.target); });
+    document.addEventListener('input', function (e) {
+      var t = e.target, s = txState.sheet;
+      if (!s || !t) return;
+      if (t.id === 'tx-firm') s.firmManual = true;
+      if (t.id === 'tx-close') { var h = document.getElementById('tx-close-h'); if (h) h.textContent = txCloseHint(t.value); }
+      if (t.id === 'tx-accepted') { var ah = document.getElementById('tx-acc-h'); if (ah) ah.textContent = t.value && txDays(t.value) > 0 ? txT('tx.err.accepted_future') : txT('tx.sheet.accepted_hint'); }
+      if (t.getAttribute && t.getAttribute('data-tx-cdue') !== null) { var dh = document.getElementById('tx-cdh-' + t.getAttribute('data-tx-cdue')); if (dh) dh.textContent = t.value ? txDueHint(t.value) : txT('tx.cond.due_empty'); }
+      if (t.id === 'tx-price' || t.id === 'tx-comm') { txSync(s); var cl = document.getElementById('tx-calc'); if (cl) cl.textContent = txCalcLine(s); }
+      if (t.id === 'tx-notes') { var nn = document.getElementById('tx-notes-n'); if (nn) nn.textContent = t.value.length >= TX_NOTES_COUNT_AT ? txT('tx.sheet.notes_count', { n: t.value.length }) : ''; }
+    });
+    document.addEventListener('focusout', function (e) { var t = e.target; if (t && t.id === 'tx-price') t.value = txFmtThousands(t.value); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && txState.sheet) { txTryClose(); return; }
+      // Cmd/Ctrl+Z undoes the newest one-tap while its toast is on screen (J6 rule); never inside a text field.
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z') && !e.shiftKey) {
+        var tg = e.target && e.target.tagName;
+        if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+        var live = txToasts.filter(function (x) { return !!x.undo; });
+        if (live.length) { e.preventDefault(); txRunUndo(live[live.length - 1]); }
+      }
+    });
+    if (window.addEventListener) window.addEventListener('storage', function (e) { if (e.key === TX_HIDE_KEY) { txState.hideMem = null; txRenderAll(); } });
+    // The phone top bar shows the short name (spec 2.1: the full label does not fit at 360 px beside Menu and HAIPA).
+    var mt = document.getElementById('m-title');
+    if (mt && typeof MutationObserver !== 'undefined') new MutationObserver(function () { if (mt.textContent === txT('s.nav.transactions')) mt.textContent = txT('tx.nav_short'); }).observe(mt, { childList: true, characterData: true, subtree: true });
+  })();
+`;
+// ADMIN-REDESIGN-L:END server
+// ADMIN-REDESIGN-N:BEGIN server
+// --- Goals & GCI (OIH admin redesign phase N, 2026-12-02) -----------------------------------------------------
+// One yearly goal in D1 app_state (oih_gci_goal:{YYYY}, JSON {amount, updatedAt}); never KV. Numbers are derived from
+// phase L's deals at read time. Admin only; every write clears the Today cache.
+const GCI_PACE_BAND_PTS = 5;          // on pace = within 5 points of the goal of where the year is (Rome 2026-12-02)
+const GCI_QUIET_DAYS = 14;            // Jan 1-14: too early for a pace word (copy gc.pace.early)
+const GCI_ROLLOVER_MONTH = 1;         // the "{last year} ended at" line shows in January (spec 3.3 E)
+const GCI_NEXT_YEAR_FROM_MONTH = 12;  // next year's goal can be set from December 1, Ottawa
+const GCI_GOAL_MIN = 1000, GCI_GOAL_MAX = 9999999, GCI_FIRST_YEAR = 2020;
+const GCI_GOAL_KEY = "oih_gci_goal:";
+// Same rule as L's page-script txCalc: a typed amount wins, else percent x price, else unknown (null).
+function gciCalc(r) {
+  if (r.commissionAmount != null) return Number(r.commissionAmount);
+  if (r.commissionPct != null && r.salePrice != null) return Math.round(Number(r.salePrice) * Number(r.commissionPct) / 100);
+  return null;
+}
+function gciMissing(r) { return gciCalc(r) != null ? null : (r.commissionPct != null && r.salePrice == null ? "price" : "commission"); }
+// Which bucket of year Y a deal (txRow shape) falls in; closing date decides the year (L's one rule).
+function gciBucket(r, year) {
+  if (String(r.closeDate || "").slice(0, 4) !== String(year)) return null;
+  if (r.outcome === "closed") return "closed";
+  if (r.outcome) return null;
+  if (r.stage === "firm") return "expected";
+  if (r.stage === "conditional") return "possible";
+  return null;
+}
+// Share of year Y gone by on Ottawa day z (Dec 2, 2026 = 336/365). Past years 1, future years 0.
+function gciShare(z, year) {
+  if (year < z.y) return 1;
+  if (year > z.y) return 0;
+  const start = clDayNum(year + "-01-01"), end = clDayNum((year + 1) + "-01-01");
+  return (clDayNum(clTodayYmd(z)) - start + 1) / (end - start);
+}
+// Pace (spec 2.3): pct (whole percent of goal) minus the share of the year, in points. null = no pace word.
+function gciPace(o) {
+  if (!o.goal || !o.count || o.year !== o.z.y) return null;
+  if (o.z.m === 1 && o.z.d <= GCI_QUIET_DAYS) return { word: null, quiet: true, diff: 0, weeks: 0 };
+  const diff = Math.round((o.pct - o.share * 100) * 1e6) / 1e6;
+  const word = diff >= GCI_PACE_BAND_PTS ? "ahead" : (diff <= -GCI_PACE_BAND_PTS ? "behind" : "on");
+  const weeks = word === "on" ? 0 : Math.round(Math.abs(diff) / 100 * 52);
+  return { word, quiet: false, diff: Math.round(diff * 10) / 10, weeks: weeks >= 1 ? weeks : 0 };
+}
+function gciEmptyBucket() { return { total: 0, count: 0, missing: 0 }; }
+// Everything about year Y from the deal rows (pure; the smoke test calls it).
+function gciBuild(rows, year, z, goal) {
+  const b = { closed: gciEmptyBucket(), expected: gciEmptyBucket(), possible: gciEmptyBucket() };
+  const deals = { closed: [], expected: [], possible: [] };
+  const months = [];
+  for (let m = 1; m <= 12; m++) months.push({ m, closed: 0, closedCount: 0, expected: 0, expectedCount: 0 });
+  for (const r of rows) {
+    const k = gciBucket(r, year);
+    if (!k) continue;
+    const gci = gciCalc(r), missing = gciMissing(r);
+    b[k].count += 1; b[k].total += gci || 0; if (missing) b[k].missing += 1;
+    deals[k].push(Object.assign({}, r, { gci, missing }));
+    const mo = months[Number(String(r.closeDate).slice(5, 7)) - 1];
+    if (mo && k === "closed") { mo.closed += gci || 0; mo.closedCount += 1; }
+    if (mo && k === "expected") { mo.expected += gci || 0; mo.expectedCount += 1; }
+  }
+  const byDate = (dir) => (a, c) => (a.closeDate < c.closeDate ? -dir : (a.closeDate > c.closeDate ? dir : dir * (a.id - c.id)));
+  deals.closed.sort(byDate(-1)); deals.expected.sort(byDate(1)); deals.possible.sort(byDate(1));
+  const share = gciShare(z, year);
+  const g = goal && goal.amount ? goal.amount : null;
+  const pct = g ? Math.round(b.closed.total / g * 100) : null;
+  const projected = b.closed.total + b.expected.total;
+  return {
+    yearShare: share, goal: g, goalUpdatedAt: goal ? goal.updatedAt || null : null, closed: b.closed, expected: b.expected, possible: b.possible,
+    pct, reached: !!(g && b.closed.total >= g), projected, projectedPct: g ? Math.round(projected / g * 100) : null,
+    // QA N-fix 4: pace from the exact percent (display stays rounded)
+    pace: gciPace({ goal: g, count: b.closed.count, year, z, pct: g ? b.closed.total / g * 100 : null, share }),
+    gap: g && year === z.y ? Math.round(Math.abs(b.closed.total - g * share)) : null,
+    months, deals,
+  };
+}
+function gciGoalParse(v) {
+  let o = null; try { o = v ? JSON.parse(v) : null; } catch (err) { o = null; }
+  return o && Number.isInteger(o.amount) && o.amount > 0 ? { amount: o.amount, updatedAt: Number(o.updatedAt) || null } : null;
+}
+// Goals for the given years, one D1 read.
+async function gciGoals(env, years) {
+  await ensureAppStateTable(env);
+  const out = {};
+  const keys = years.map((y) => GCI_GOAL_KEY + y);
+  const r = await env.OIH_DB.prepare("SELECT key, value FROM app_state WHERE key IN (" + keys.map(() => "?").join(", ") + ")").bind(...keys).all();
+  for (const row of r.results || []) out[Number(String(row.key).slice(GCI_GOAL_KEY.length))] = gciGoalParse(row.value);
+  return out;
+}
+// Today's GCI card source (spec 1.6): this year's numbers, plus last year's in January.
+async function gciLoad(env, { z }) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  await txEnsure(env);
+  const today = clTodayYmd(z);
+  const raw = (await env.OIH_DB.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL AND close_date >= ? AND close_date < ? LIMIT 2000").bind((z.y - 1) + "-01-01", (z.y + 1) + "-01-01").all()).results || [];
+  const rows = raw.map((r) => txRow(r, today));
+  const goals = await gciGoals(env, [z.y, z.y - 1]);
+  const c = gciBuild(rows, z.y, z, goals[z.y]);
+  let prevYear = null;
+  const p = gciBuild(rows, z.y - 1, z, goals[z.y - 1]);
+  if (z.m === GCI_ROLLOVER_MONTH) prevYear = { year: z.y - 1, closed: p.closed.total, closedCount: p.closed.count, goal: p.goal, pct: p.pct };
+  return { ok: true, year: z.y, today, goal: c.goal, closed: c.closed.total, closedCount: c.closed.count, missingClosed: c.closed.missing,
+    pct: c.pct, reached: c.reached, yearShare: c.yearShare, pace: c.pace, prevYear, lastYearClosed: p.closed.total };
+}
+function gciIntIn(v) {
+  if (typeof v === "number") return Number.isInteger(v) ? v : NaN;
+  if (typeof v === "string" && /^[0-9]{1,9}$/.test(v)) return Number(v);
+  return NaN;
+}
+// GET  /api/admin/gci?year=YYYY         -> the year's numbers, lists, months and goal (default: this year)
+// POST {action:"goal", year, amount}     -> sets or replaces the goal; amount null removes it. { ok, year, goal }
+async function handleAdminGci(request, env, opts) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  const now = (opts && opts.now) || Date.now(), z = todayZone(now), today = clTodayYmd(z);
+  const nextOpen = z.m >= GCI_NEXT_YEAR_FROM_MONTH, maxYear = z.y + (nextOpen ? 1 : 0);
+  const yearOk = (y) => Number.isInteger(y) && y >= GCI_FIRST_YEAR && y <= maxYear;
+  const url = new URL(request.url);
+  if (request.method === "GET") {
+    const q = url.searchParams.get("year");
+    const year = q === null || q === "" ? z.y : (/^[0-9]{4}$/.test(q) ? Number(q) : NaN);
+    if (!yearOk(year)) return jsonResponse({ error: "bad_year" }, 400);
+    await txEnsure(env);
+    await ensureAppStateTable(env);
+    const raw = (await env.OIH_DB.prepare("SELECT * FROM oih_closings WHERE removed_at IS NULL ORDER BY close_date ASC LIMIT 5000").all()).results || [];
+    const rows = raw.map((r) => txRow(r, today));
+    const goals = {};
+    const gr = await env.OIH_DB.prepare("SELECT key, value FROM app_state WHERE key LIKE 'oih_gci_goal:%'").all();
+    for (const row of gr.results || []) { const y = Number(String(row.key).slice(GCI_GOAL_KEY.length)); const g = gciGoalParse(row.value); if (Number.isInteger(y) && g) goals[y] = g; }
+    const ys = {}; ys[z.y] = 1; if (nextOpen) ys[z.y + 1] = 1;
+    Object.keys(goals).forEach((y) => { if (yearOk(Number(y))) ys[y] = 1; });
+    rows.forEach((r) => { const y = Number(String(r.closeDate || "").slice(0, 4)); if (r.outcome === "closed" && yearOk(y)) ys[y] = 1; });
+    const b = gciBuild(rows, year, z, goals[year]);
+    const p = gciBuild(rows, year - 1, z, goals[year - 1]);
+    return jsonResponse(Object.assign({ ok: true, year, today, current: year === z.y, past: year < z.y, next: year > z.y, nextYearOpen: nextOpen, totalDeals: rows.length,
+      prevYear: { year: year - 1, closed: p.closed.total, closedCount: p.closed.count, goal: p.goal, pct: p.pct },
+      years: Object.keys(ys).map(Number).sort((a, c) => a - c) }, b));
+  }
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  body = body && typeof body === "object" ? body : {};
+  if (body.action !== "goal") return jsonResponse({ error: "bad_request" }, 400);
+  const year = gciIntIn(body.year);
+  if (!yearOk(year)) return jsonResponse({ ok: false, error: "bad_year" }, 400);
+  if (!("amount" in body)) return jsonResponse({ ok: false, error: "bad_amount" }, 400);
+  let goal = null;
+  if (body.amount === null) {
+    if (!(await appStateDelete(env, GCI_GOAL_KEY + year))) return jsonResponse({ ok: false, error: "save_failed" }, 500);
+  } else {
+    const amount = gciIntIn(body.amount);
+    if (!Number.isInteger(amount) || amount < GCI_GOAL_MIN || amount > GCI_GOAL_MAX) return jsonResponse({ ok: false, error: "bad_amount" }, 400);
+    if (!(await appStateSet(env, GCI_GOAL_KEY + year, JSON.stringify({ amount, updatedAt: now })))) return jsonResponse({ ok: false, error: "save_failed" }, 500);
+    goal = amount;
+  }
+  await appStateDelete(env, TODAY_CACHE_KEY);
+  return jsonResponse({ ok: true, year, goal });
+}
+
+// Page script for Goals & GCI, after phase L's (same IIFE). Uses B's td*, D's cl* and L's tx* helpers.
+// Template-literal rules apply: no backslashes, backticks or dollar-brace in here.
+const GC_ADMIN_JS = `
+  // ---- Goals & GCI (OIH admin redesign phase N) ----
+  // Strings word for word from OIH/Admin-Redesign/copy/2026-12-02-phase-n-microcopy.md. Keys marked "Tech-written" were
+  // needed by the UX spec and are not in the copy file (same voice; listed in the phase N report for Content).
+  // Rule (copy file): while Hide amounts is on, a key with a "_hidden" twin uses the twin.
+  var GC_T = {
+    'gc.nav.label': 'Goals & GCI',
+    'gc.page.title': 'Goals & GCI',
+    'gc.page.intro': 'Your gross commission this year, before the brokerage split. Only you see this page.',
+    'gc.page.intro_year': 'Your gross commission in {year}, before the brokerage split. Only you see this page.', // Tech-written (QA N-fix 2)
+    'gc.page.edit_goal': 'Edit goal',
+    'gc.year.this': 'This year',
+    'gc.year.prev_sr': 'Show {year}', 'gc.year.next_sr': 'Show {year}',
+    'gc.year.group_sr': 'Year', // Tech-written
+    'gc.year.past_note': '{year} is over. These are its final numbers.',
+    'gc.state.loading': 'Loading your numbers…',
+    'gc.state.error': 'Your numbers couldn’t load. Check your connection and try again.',
+    'gc.state.retry': 'Try again',
+    'gc.state.no_goal_title': 'No goal for {year} yet.',
+    'gc.state.no_goal_sub': 'Set one number for the year and you’ll see how close you are, here and on Today.',
+    'gc.state.no_goal_btn': 'Set a goal',
+    'gc.state.no_closed_title': 'Nothing closed in {year} yet.',
+    'gc.state.no_closed_sub': 'Deals count here once they close in Transactions & Conditions.',
+    'gc.today.title': 'GCI this year',
+    'gc.today.amount': '{ytd}', 'gc.today.amount_hidden': '{pct}%', 'gc.today.amount_hidden_nogoal': '{n} closed',
+    'gc.today.goal_line': '{pct}% of {goal} goal', 'gc.today.goal_line_hidden': 'of your goal',
+    'gc.today.goal_reached': 'Goal reached · {pct}% of {goal}', 'gc.today.goal_reached_hidden': 'Goal reached',
+    'gc.today.nogoal_line.one': '1 deal closed · no goal set', 'gc.today.nogoal_line.other': '{n} deals closed · no goal set',
+    'gc.today.nogoal_btn': 'Set a goal',
+    'gc.today.missing.one': '1 deal without commission', 'gc.today.missing.other': '{k} deals without commission',
+    'gc.today.rollover': '{last_year} ended at {pct}% of goal',
+    'gc.today.rollover_nogoal': '{last_year} ended at {amount}', 'gc.today.rollover_nogoal_hidden': '{last_year} is closed. New year, new count.',
+    'gc.today.newyear_btn': 'Set your {year} goal',
+    'gc.today.deals.one': '1 deal closed', 'gc.today.deals.other': '{n} deals closed', // Tech-written (Rome ruling 6)
+    'gc.today.add_deal': 'Add a closed deal in Transactions', // Tech-written (spec 3.3 D)
+    // Pace: the spec's words (Rome ruling 1; Tech-written keys) plus the copy's weeks qualifier.
+    'gc.pace.label.ahead': 'Ahead of pace', 'gc.pace.label.on': 'On pace', 'gc.pace.label.behind': 'Behind pace',
+    'gc.pace.ahead.one': 'about 1 week ahead', 'gc.pace.ahead.other': 'about {n} weeks ahead',
+    'gc.pace.behind.one': 'about 1 week behind', 'gc.pace.behind.other': 'about {n} weeks behind',
+    'gc.pace.early': 'year just started',
+    'gc.pace.gap_behind': '{gap} behind where {share}% of the year puts you', // Tech-written (spec 2.3)
+    'gc.pace.gap_ahead': '{gap} ahead of where {share}% of the year puts you', // Tech-written (spec 2.3)
+    'gc.goals.closed_label': 'Closed so far',
+    'gc.goals.closed_label_year': 'Closed in {year}', // Tech-written (past and next year)
+    'gc.goals.projected_label': 'Projected by year end',
+    'gc.goals.pct_line': '{pct}% of your goal',
+    'gc.goals.bar_sr': '{ytd} closed of a {goal} goal, {pct}%. {pace}.', 'gc.goals.bar_sr_hidden': '{pct}% of your goal closed. {pace}.',
+    'gc.goals.with_firm.one': 'with 1 firm deal', 'gc.goals.with_firm.other': 'with {n} firm deals', // Tech-written
+    'gc.goals.firm_deals.one': '1 firm deal', 'gc.goals.firm_deals.other': '{n} firm deals', // Tech-written
+    'gc.goals.possible_sub.one': '1 conditional deal', 'gc.goals.possible_sub.other': '{n} conditional deals', // Tech-written
+    'gc.month.title': 'By month', 'gc.month.title_hidden': 'Deals closed by month',
+    'gc.month.bar_sr': '{month}: {amount} from {n} deals', 'gc.month.bar_sr.one': '{month}: {amount} from 1 deal',
+    'gc.month.bar_sr_hidden': '{month}: {n} deals closed', 'gc.month.bar_sr_hidden.one': '{month}: 1 deal closed',
+    'gc.month.bar_sr_zero': '{month}: nothing closed',
+    'gc.month.expected_sr': '{amount} expected', // Tech-written (spec 2.5)
+    'gc.month.expected_sr_hidden.one': '1 firm deal expected', 'gc.month.expected_sr_hidden.other': '{n} firm deals expected', // Tech-written
+    'gc.month.summary': 'Gross commission by month in {year}. Best month: {month}, {amount}. {k} months with closings.',
+    'gc.month.summary_hidden': 'Deals closed by month in {year}. Busiest month: {month}, {n} deals. {k} months with closings.',
+    'gc.month.summary_none': 'Nothing closed in {year} yet.',
+    'gc.list.closed_title': 'Closed', 'gc.list.expected_title': 'Expected', 'gc.list.expected_sub': 'Firm deals closing later this year',
+    'gc.list.possible_title': 'Possible', 'gc.list.possible_sub': 'Still conditional. Not counted in any number above.',
+    'gc.list.count.one': '1 deal', 'gc.list.count.other': '{n} deals',
+    'gc.list.closed_sub_hidden': 'Closed {Mon D}', 'gc.list.expected_sub_row_hidden': 'Closes {Mon D}',
+    'gc.list.more': 'Show {n} more',
+    'gc.missing.title.one': '1 deal has no commission yet', 'gc.missing.title.other': '{k} deals have no commission yet',
+    'gc.missing.sub': 'They’re listed below but not in your totals. Add it so the numbers are complete.',
+    'gc.missing.row_sub': 'No commission · closed {Mon D}', 'gc.missing.row_sub_firm': 'No commission · closes {Mon D}',
+    'gc.missing.btn': 'Add commission', 'gc.missing.btn_sr': 'Add commission for {client}',
+    'gc.missing.price_only': 'No sale price · closed {Mon D}', 'gc.missing.price_btn': 'Add price',
+    'gc.missing.price_only_firm': 'No sale price · closes {Mon D}', // Tech-written
+    'gc.missing.price_btn_sr': 'Add the sale price for {client}', // Tech-written
+    'gc.missing.show': 'Show them', // Tech-written (spec 4.4)
+    'gc.proj.goal': 'If your firm deals close on time, you’ll end {year} at {projected}, {pct}% of your goal.',
+    'gc.proj.goal_hidden': 'If your firm deals close on time, you’ll end {year} at {pct}% of your goal.',
+    'gc.proj.nogoal': 'If your firm deals close on time, you’ll end {year} at {projected}.',
+    'gc.proj.nogoal_hidden.one': '1 more firm deal closes this year.', 'gc.proj.nogoal_hidden.other': '{n} more firm deals close this year.',
+    'gc.proj.none': 'No firm deals closing later this year, so the projection is what you’ve closed.',
+    'gc.proj.none_year': 'No firm deals closing in {year} yet, so the projection is what you’ve closed.', // Tech-written (QA N-fix 2)
+    'gc.proj.nogoal_hidden_year.one': '1 firm deal closes in {year}.', 'gc.proj.nogoal_hidden_year.other': '{n} firm deals close in {year}.', // Tech-written (QA N-fix 2)
+    'gc.list.expected_sub_year': 'Firm deals closing in {year}', // Tech-written (QA N-fix 2)
+    'gc.proj.missing': '{k} firm deals have no commission yet and aren’t included.', 'gc.proj.missing.one': '1 firm deal has no commission yet and isn’t included.',
+    'gc.empty.title': 'No deals recorded yet.', // Tech-written (spec 5)
+    'gc.empty.sub': 'GCI adds up the commission on deals you mark closed in Transactions & Conditions.', // Tech-written
+    'gc.empty.btn': 'Open Transactions', // Tech-written
+    'gc.sheet.title_set': 'Set your {year} goal', 'gc.sheet.title_edit': 'Edit your {year} goal',
+    'gc.sheet.goal_label': 'Yearly GCI goal', 'gc.sheet.goal_ph': 'Dollars, no cents',
+    'gc.sheet.goal_hint': 'Your gross commission, before the brokerage split. Same figure you enter on each deal.',
+    'gc.sheet.help': 'About {monthly} a month.', // Tech-written (spec 6)
+    'gc.sheet.help_closed': 'You’ve closed {ytd} so far in {year}.', // Tech-written (spec 6)
+    'gc.sheet.use_last': 'Use last year’s GCI: {amount}', // Tech-written (spec 6)
+    'gc.sheet.save': 'Save', 'gc.sheet.cancel': 'Cancel',
+    'gc.sheet.remove': 'Remove goal', 'gc.sheet.remove_confirm': 'Remove your {year} goal? Your closed deals stay.',
+    'gc.sheet.remove_yes': 'Remove', 'gc.sheet.remove_no': 'Keep it',
+    'gc.sheet.note': 'Only you see this. Nothing here is sent to anyone.',
+    'gc.sheet.past_notice': '{year} is over. Changing its goal only changes how that year is measured.',
+    'gc.val.empty': 'Type a yearly goal, or tap Cancel.',
+    'gc.val.not_number': 'Use numbers only, like the amount on a cheque.',
+    'gc.val.zero': 'The goal needs to be more than zero.',
+    'gc.val.cents': 'Whole dollars only, no cents.',
+    'gc.val.too_small': 'The goal needs to be at least {min}.', // Tech-written (spec 1.1 range)
+    'gc.val.too_big': 'That’s more than this field takes. Use {max} or less.', // Tech-written (spec 1.1 range)
+    'gc.val.too_large': 'That’s more than {max}. Did you add an extra zero?',
+    'gc.val.too_large_yes': 'Yes, save it', 'gc.val.too_large_fix': 'Fix it',
+    'gc.toast.saved': 'Goal saved.', 'gc.toast.removed': 'Goal removed.', 'gc.toast.error': 'Couldn’t save. Try again.'
+  };
+  // One constant each (copy 4.2 soft cap; spec 1.1 range; spec 4.6 desktop list cap).
+  var GC_GOAL_SOFT_CAP = 2000000, GC_GOAL_MIN = 1000, GC_GOAL_MAX = 9999999, GC_DESK_CAP = 6;
+  var GC_UP = '<svg class="gc-ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var GC_RIGHT = '<svg class="gc-ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var GC_DOWN = '<svg class="gc-ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M4 8.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var GC_PREV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var GC_NEXT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var gcState = { year: null, data: null, loading: false, failed: false, seq: 0, more: false, sheet: null, opener: null, busy: false };
+
+  function gcRaw(key, vars) {
+    var s = GC_T[key];
+    if (s == null) return txT(key, vars);
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  // The copy's rule: hidden + a "_hidden" twin exists = the twin.
+  function gcT(key, vars) { return gcRaw(txHidden() && GC_T[key + '_hidden'] !== undefined ? key + '_hidden' : key, vars); }
+  function gcPl(base, n, vars) { var v = vars || {}; v.n = n; v.k = n; return gcRaw(base + (n === 1 ? '.one' : '.other'), v); }
+  function gcThisYear() { return Number(String(txToday()).slice(0, 4)); }
+  function gcMonth(m, long) { try { return new Date(Date.UTC(2001, m - 1, 15)).toLocaleDateString('en-US', { month: long ? 'long' : 'short', timeZone: 'UTC' }); } catch (e) { return String(m); } }
+  // The pace words (spec 2.3, Rome ruling 1): word + arrow, and the weeks qualifier when ahead or behind.
+  function gcPaceText(p) {
+    if (!p) return '';
+    if (p.quiet) return gcRaw('gc.pace.early');
+    var w = gcRaw('gc.pace.label.' + p.word);
+    return p.word !== 'on' && p.weeks >= 1 ? w + ' · ' + gcPl('gc.pace.' + p.word, p.weeks) : w;
+  }
+  function gcPaceHtml(p) {
+    if (!p) return '';
+    if (p.quiet) return '<span class="gc-pace gc-quiet">' + tdEsc(gcRaw('gc.pace.early')) + '</span>';
+    var icon = p.word === 'ahead' ? GC_UP : (p.word === 'behind' ? GC_DOWN : GC_RIGHT);
+    var q = p.word !== 'on' && p.weeks >= 1 ? gcPl('gc.pace.' + p.word, p.weeks) : '';
+    return '<span class="gc-pace gc-pace-' + p.word + '"><b>' + icon + tdEsc(gcRaw('gc.pace.label.' + p.word)) + '</b>' + (q ? '<span class="gc-weeks"> · ' + tdEsc(q) + '</span>' : '') + '</span>';
+  }
+  function gcBarHtml(pct, share, tick, label, cls) {
+    var w = Math.max(0, Math.min(100, Number(pct) || 0));
+    return '<div class="gc-bar' + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + tdEsc(label) + '"><span class="gc-fill" style="width:' + w + '%"></span>' +
+      (tick ? '<span class="gc-tick" style="left:' + (Math.round(Math.max(0, Math.min(1, share)) * 1000) / 10) + '%"></span>' : '') + '</div>';
+  }
+  function gcBarLabel(closed, goal, pct, pace) {
+    return gcT('gc.goals.bar_sr', { ytd: tdMoney(closed), goal: tdMoney(goal), pct: pct, pace: gcPaceText(pace) }).split('. .').join('.');
+  }
+  // ---- Today card (spec 3; states A to E, plus their hidden forms) ----
+  function gcCardHtml(d) {
+    var g = d && d.gci;
+    if (!g || !g.ok) return '';
+    var hid = txHidden(), n = g.closedCount || 0, hasGoal = !!g.goal, y = g.year;
+    var big, small = '', mid = '', cta = '';
+    if (hasGoal) {
+      big = hid ? gcRaw('gc.today.amount_hidden', { pct: g.pct }) : tdMoney(g.closed);
+      if (hid) small = gcRaw('gc.today.goal_line_hidden');
+      mid += gcBarHtml(g.pct, g.yearShare, true, gcBarLabel(g.closed, g.goal, g.pct, g.pace), 'gc-bar-dark');
+      if (!n) mid += '<p class="gc-line">' + tdEsc(gcRaw('gc.state.no_closed_title', { year: y })) + '</p><p class="gc-line">' + tdLink(gcRaw('gc.today.add_deal'), 'tx-page') + '</p>';
+      else if (g.reached) mid += '<p class="gc-line">' + tdEsc(gcT('gc.today.goal_reached', { pct: g.pct, goal: tdMoney(g.goal) })) + '</p>';
+      else mid += '<p class="gc-line">' + tdEsc(hid ? gcPl('gc.today.deals', n) : gcRaw('gc.today.goal_line', { pct: g.pct, goal: tdMoney(g.goal) })) + (g.pace ? '<span class="gc-sep"> · </span>' + gcPaceHtml(g.pace) : '') + '</p>';
+    } else {
+      big = hid ? gcPl('gc.today.deals', n) : tdMoney(g.closed);
+      if (!hid) mid += '<p class="gc-line">' + tdEsc(gcPl('gc.today.nogoal_line', n)) + '</p>';
+    }
+    if (g.missingClosed) mid += '<p class="gc-line gc-miss">' + TD_ALERT + tdEsc(gcPl('gc.today.missing', g.missingClosed)) + '</p>';
+    var pv = g.prevYear;
+    if (pv) {
+      var roll = pv.goal ? gcRaw('gc.today.rollover', { last_year: pv.year, pct: pv.pct }) : (pv.closedCount ? gcT('gc.today.rollover_nogoal', { last_year: pv.year, amount: tdMoney(pv.closed) }) : '');
+      if (roll) mid += '<p class="gc-line gc-quietl">' + tdEsc(roll) + '</p>';
+    }
+    if (!hasGoal) cta = '<button type="button" class="gc-cta" data-td-act="gc-goal">' + tdEsc(pv ? gcRaw('gc.today.newyear_btn', { year: y }) : gcRaw('gc.today.nogoal_btn')) + '</button>';
+    return '<section class="gc-card" aria-labelledby="gc-card-h"><h2 id="gc-card-h">' + tdEsc(gcRaw('gc.today.title')) + '</h2>' +
+      '<button type="button" class="td-link gc-link" data-td-act="gc-page">' + tdEsc(gcRaw('gc.nav.label')) + '</button>' +
+      '<p class="gc-big">' + tdEsc(big) + (small ? ' <span class="gc-small">' + tdEsc(small) + '</span>' : '') + '</p>' +
+      '<div class="gc-mid">' + mid + '</div>' + (cta ? '<div class="gc-ctaw">' + cta + '</div>' : '') + '</section>';
+  }
+  function gcAct(a) {
+    if (a === 'gc-page') { activatePanel('goals'); return; }
+    if (a === 'gc-goal') { var g = tdState.data && tdState.data.gci; gcOpenGoal(g ? g.year : gcThisYear(), g ? g.goal : null, g ? g.closed : 0, g ? g.lastYearClosed || 0 : 0); } // QA N-fix 3
+  }
+
+  // ---- The page (spec 4) ----
+  function gcHeadHtml(s) {
+    var d = s.data, y = d ? d.year : (s.year || gcThisYear()), years = d ? d.years : [], i = years.indexOf(y);
+    var prev = i > 0 ? years[i - 1] : null, next = i !== -1 && i < years.length - 1 ? years[i + 1] : null;
+    var cur = y === gcThisYear();
+    return '<div class="gc-head"><div class="gc-head-l"><h1 class="tx-h1">' + tdEsc(gcRaw('gc.page.title')) + '</h1><p class="tx-subl">' + tdEsc(d && !d.current ? gcRaw('gc.page.intro_year', { year: y }) : gcRaw('gc.page.intro')) + '</p>' +
+      (d && d.past ? '<p class="tx-subl gc-pastn">' + tdEsc(gcRaw('gc.year.past_note', { year: y })) + '</p>' : '') + '</div>' +
+      '<div class="gc-head-r"><div class="gc-ctrl"><div class="gc-yr" role="group" aria-label="' + tdEsc(gcRaw('gc.year.group_sr')) + '">' +
+      '<button type="button" class="gc-yb" data-gc-year="' + (prev || '') + '"' + (prev ? ' aria-label="' + tdEsc(gcRaw('gc.year.prev_sr', { year: prev })) + '"' : ' disabled aria-label="' + tdEsc(gcRaw('gc.year.prev_sr', { year: y - 1 })) + '"') + '>' + GC_PREV + '</button>' +
+      '<output class="gc-yo" aria-live="polite"><b>' + y + '</b>' + (cur ? '<span>' + tdEsc(gcRaw('gc.year.this')) + '</span>' : '') + '</output>' +
+      '<button type="button" class="gc-yb" data-gc-year="' + (next || '') + '"' + (next ? ' aria-label="' + tdEsc(gcRaw('gc.year.next_sr', { year: next })) + '"' : ' disabled aria-label="' + tdEsc(gcRaw('gc.year.next_sr', { year: y + 1 })) + '"') + '>' + GC_NEXT + '</button></div>' +
+      '<button type="button" class="td-pill td-ghost gc-edit" data-gc-goal="1"' + (d ? '' : ' disabled') + '>' + tdEsc(gcRaw(d && d.goal ? 'gc.page.edit_goal' : 'gc.state.no_goal_btn')) + '</button></div>' +
+      txHideHtml('gc') + '</div></div><p class="tx-hint">' + tdEsc(txT(txHidden() ? 't.hide.help_on' : 't.hide.help_off')) + '</p>';
+  }
+  function gcHeroHtml(d) {
+    var hid = txHidden(), c = d.closed, h = '', y = d.year;
+    h += '<h2 class="gc-eye" id="gc-hero-h">' + tdEsc(gcRaw(d.current ? 'gc.goals.closed_label' : 'gc.goals.closed_label_year', { year: y })) + '</h2>';
+    var big = hid ? (d.goal ? gcRaw('gc.today.amount_hidden', { pct: d.pct }) : gcPl('gc.today.deals', c.count)) : tdMoney(c.total);
+    h += '<p class="gc-hbig">' + tdEsc(big) + (hid && d.goal ? ' <span class="gc-small">' + tdEsc(gcRaw('gc.today.goal_line_hidden')) + '</span>' : '') + '</p>';
+    if (d.goal) {
+      h += gcBarHtml(d.pct, d.yearShare, d.current, gcBarLabel(c.total, d.goal, d.pct, d.pace), 'gc-bar-light');
+      if (d.reached) h += '<p class="gc-hl1">' + tdEsc(gcT('gc.today.goal_reached', { pct: d.pct, goal: tdMoney(d.goal) })) + '</p>';
+      else h += '<p class="gc-hl1">' + tdEsc(hid ? gcPl('gc.today.deals', c.count) : gcRaw('gc.today.goal_line', { pct: d.pct, goal: tdMoney(d.goal) })) + '</p>';
+      if (d.pace && !d.reached) {
+        var gap = !hid && d.pace.word && d.pace.word !== 'on' && d.gap != null ? gcRaw(d.pace.word === 'behind' ? 'gc.pace.gap_behind' : 'gc.pace.gap_ahead', { gap: tdMoney(d.gap), share: Math.round(d.yearShare * 100) }) : '';
+        h += '<p class="gc-hl2">' + gcPaceHtml(d.pace) + (gap ? '<span class="gc-gap">' + tdEsc(gap) + '</span>' : '') + '</p>';
+      }
+    } else {
+      h += '<div class="gc-nogoal"><b>' + tdEsc(gcRaw('gc.state.no_goal_title', { year: y })) + '</b><span>' + tdEsc(gcRaw('gc.state.no_goal_sub')) + '</span>' +
+        '<button type="button" class="td-pill gc-setb" data-gc-goal="1">' + tdEsc(gcRaw('gc.state.no_goal_btn')) + '</button></div>';
+    }
+    if (!d.past) {
+      var e = d.expected, p = d.possible;
+      var eVal = hid ? (d.goal ? d.projectedPct + '%' : gcPl('gc.goals.firm_deals', e.count)) : tdMoney(d.projected);
+      var eSub = [];
+      if (d.goal && !hid) eSub.push(gcRaw('gc.goals.pct_line', { pct: d.projectedPct }));
+      if (e.count && !(hid && !d.goal)) eSub.push(gcPl('gc.goals.with_firm', e.count)); // QA N-fix 2: no "with 0 firm deals"
+      if (e.missing) eSub.push(gcPl('gc.today.missing', e.missing));
+      var pVal = hid ? gcPl('gc.goals.possible_sub', p.count) : '+' + tdMoney(p.total);
+      h += '<div class="gc-stats' + (p.count ? '' : ' gc-stats1') + '"><div class="gc-stat"><span class="gc-sl">' + tdEsc(gcRaw('gc.goals.projected_label')) + '</span><b' + (hid && !d.goal ? ' class="gc-statw"' : '') + '>' + tdEsc(eVal) + '</b>' + (eSub.length ? '<span class="gc-ss">' + tdEsc(eSub.join(' · ')) + '</span>' : '') + '</div>' +
+        (p.count ? '<div class="gc-stat"><span class="gc-sl">' + tdEsc(gcRaw('gc.list.possible_title')) + '</span><b' + (hid ? ' class="gc-statw"' : '') + '>' + tdEsc(pVal) + '</b>' + (hid ? '' : '<span class="gc-ss">' + tdEsc(gcPl('gc.goals.possible_sub', p.count)) + '</span>') + '</div>' : '') + '</div>';
+      var proj;
+      if (e.count) proj = d.goal ? gcT('gc.proj.goal', { year: y, projected: tdMoney(d.projected), pct: d.projectedPct }) : (hid ? gcPl(d.current ? 'gc.proj.nogoal_hidden' : 'gc.proj.nogoal_hidden_year', e.count, { year: y }) : gcRaw('gc.proj.nogoal', { year: y, projected: tdMoney(d.projected) }));
+      else proj = d.current ? gcRaw('gc.proj.none') : gcRaw('gc.proj.none_year', { year: y });
+      if (e.missing) proj += ' ' + (e.missing === 1 ? gcRaw('gc.proj.missing.one') : gcRaw('gc.proj.missing', { k: e.missing }));
+      h += '<p class="gc-proj">' + tdEsc(proj) + '</p>';
+    }
+    return '<section class="td-card gc-hero" aria-labelledby="gc-hero-h">' + h + '</section>';
+  }
+  function gcNoteHtml(d) {
+    var list = d.deals.closed.filter(function (r) { return !!r.missing; }), k = list.length;
+    if (!k) return '';
+    var btn;
+    if (k === 1) {
+      var r = list[0], key = r.missing === 'price' ? 'gc.missing.price_btn' : 'gc.missing.btn';
+      btn = '<button type="button" class="td-pill gc-noteb" data-gc-fix="' + r.id + '">' + tdEsc(gcRaw(key) + ' · ' + r.client) + '</button>';
+    } else btn = '<button type="button" class="td-pill gc-noteb" data-gc-show="1">' + tdEsc(gcRaw('gc.missing.show')) + '</button>';
+    return '<div class="gc-note" role="note">' + TD_ALERT + '<div><b>' + tdEsc(gcPl('gc.missing.title', k)) + '</b><span>' + tdEsc(gcRaw('gc.missing.sub')) + '</span>' + btn + '</div></div>';
+  }
+  function gcMonthsHtml(d) {
+    var hid = txHidden(), past = d.past, y = d.year, now = d.current ? Number(String(d.today).slice(5, 7)) : 0;
+    var val = function (m) { return hid ? m.closedCount + (past ? 0 : m.expectedCount) : m.closed + (past ? 0 : m.expected); };
+    var max = d.months.reduce(function (a, m) { return Math.max(a, val(m)); }, 0) || 1;
+    var best = null, withK = 0;
+    d.months.forEach(function (m) { if (m.closedCount) { withK += 1; if (!best || (hid ? m.closedCount > best.closedCount : m.closed > best.closed)) best = m; } });
+    var sum = best ? (hid ? gcRaw('gc.month.summary_hidden', { year: y, month: gcMonth(best.m, true), n: best.closedCount, k: withK }) : gcRaw('gc.month.summary', { year: y, month: gcMonth(best.m, true), amount: tdMoney(best.closed), k: withK })) : gcRaw('gc.month.summary_none', { year: y });
+    var rows = d.months.map(function (m) {
+      var cv = hid ? m.closedCount : m.closed, ev = past ? 0 : (hid ? m.expectedCount : m.expected), tot = cv + ev;
+      var cw = Math.round(cv / max * 1000) / 10, ew = Math.round(ev / max * 1000) / 10;
+      var shown = tot ? (hid ? gcPl('gc.list.count', tot) : tdMoney(tot)) : '–';
+      var name = gcMonth(m.m, true), sr;
+      var ecount = past ? 0 : m.expectedCount;
+      if (!m.closedCount && !ecount) sr = gcRaw('gc.month.bar_sr_zero', { month: name });
+      else {
+        var parts = [];
+        if (m.closedCount) parts.push(gcRaw((hid ? 'gc.month.bar_sr_hidden' : 'gc.month.bar_sr') + (m.closedCount === 1 ? '.one' : ''), { month: name, amount: tdMoney(m.closed), n: m.closedCount }));
+        if (ecount) parts.push((m.closedCount ? '' : name + ': ') + (hid ? gcPl('gc.month.expected_sr_hidden', ecount) : gcRaw('gc.month.expected_sr', { amount: tdMoney(m.expected) })));
+        sr = parts.join('. ');
+      }
+      return '<li class="gc-m' + (m.m === now ? ' gc-now' : '') + '"><span class="gc-ml" aria-hidden="true">' + tdEsc(gcMonth(m.m)) + '</span><span class="gc-mt" aria-hidden="true">' +
+        (cw ? '<span class="gc-mc" style="width:' + cw + '%"></span>' : '') + (ew ? '<span class="gc-me" style="width:' + ew + '%"></span>' : '') + '</span>' +
+        '<span class="gc-mv' + (tot ? '' : ' gc-zero') + '" aria-hidden="true">' + tdEsc(shown) + '</span><span class="gc-sr">' + tdEsc(sr) + '</span></li>';
+    }).join('');
+    return '<section class="td-card gc-months" aria-labelledby="gc-mh"><h2 class="tx-gh" id="gc-mh">' + tdEsc(gcT('gc.month.title')) + '</h2><p class="gc-sr">' + tdEsc(sum) + '</p><ul class="gc-mlist">' + rows + '</ul>' +
+      '<p class="gc-legend" aria-hidden="true"><span><i class="gc-lc"></i>' + tdEsc(gcRaw('gc.list.closed_title')) + '</span>' + (past ? '' : '<span><i class="gc-le"></i>' + tdEsc(gcRaw('gc.list.expected_title')) + '</span>') + '</p></section>';
+  }
+  function gcMoney(r) {
+    if (txHidden() || r.gci == null) return '';
+    if (r.commissionAmount != null) return tdMoney(r.commissionAmount);
+    return txPctWord(r.commissionPct) + ' ≈ ' + tdMoney(r.gci);
+  }
+  function gcRowHtml(r, kind, y) {
+    var t = y + '-01-01', md = clShort(r.closeDate, t), word, tone = 'slate', icon = '';
+    if (r.missing) {
+      var mk = r.missing === 'price' ? (kind === 'closed' ? 'gc.missing.price_only' : 'gc.missing.price_only_firm') : (kind === 'closed' ? 'gc.missing.row_sub' : 'gc.missing.row_sub_firm');
+      word = gcRaw(mk, { 'Mon D': md }); tone = 'amber'; icon = TD_ALERT;
+    } else if (kind === 'closed') word = gcRaw('gc.list.closed_sub_hidden', { 'Mon D': md });
+    else if (kind === 'expected') {
+      var dd = txDays(r.closeDate);
+      word = dd < 0 ? txT('t.closes.passed') : gcRaw('gc.list.expected_sub_row_hidden', { 'Mon D': md });
+      tone = dd <= 1 ? 'amber' : 'ink';
+    } else { var w = txWord(r); word = w.text; tone = w.tone; icon = w.clock ? TX_CLOCK : ''; }
+    var bits = [];
+    if (r.address) bits.push(r.address);
+    if (kind === 'possible') bits.push(txT('tx.row.closes', { 'Mon D': md }));
+    if (r.side) bits.push(txT('tx.side.' + r.side));
+    var money = gcMoney(r), fix = '';
+    if (r.missing) {
+      var price = r.missing === 'price';
+      fix = '<button type="button" class="td-more gc-fix" data-gc-fix="' + r.id + '" aria-label="' + tdEsc(gcRaw(price ? 'gc.missing.price_btn_sr' : 'gc.missing.btn_sr', { client: r.client })) + '">' + tdEsc(gcRaw(price ? 'gc.missing.price_btn' : 'gc.missing.btn')) + '</button>';
+    }
+    return '<li class="gc-li' + (r.missing ? ' gc-li-miss' : '') + '"><button type="button" class="gc-row" data-gc-edit="' + r.id + '"><span class="gc-client">' + tdEsc(r.client) + '</span>' +
+      '<span class="gc-word tx-' + tone + '">' + icon + tdEsc(word) + '</span><span class="gc-sub">' + tdEsc(bits.join(' · ')) + '</span>' + (money ? '<span class="gc-amt">' + tdEsc(money) + '</span>' : '') + '</button>' + fix + '</li>';
+  }
+  function gcListHtml(d, kind, opts) {
+    var o = opts || {}, rows = d.deals[kind], b = d[kind], hid = txHidden(), y = d.year;
+    var title = gcRaw(kind === 'closed' ? 'gc.list.closed_title' : (kind === 'expected' ? 'gc.list.expected_title' : 'gc.list.possible_title'));
+    var count = gcPl('gc.list.count', b.count) + (!hid && kind !== 'possible' && b.count ? ' · ' + tdMoney(b.total) : '');
+    var sub = kind === 'expected' ? (d.current ? gcRaw('gc.list.expected_sub') : gcRaw('gc.list.expected_sub_year', { year: y })) : (kind === 'possible' ? gcRaw('gc.list.possible_sub') : '');
+    var shown = rows, more = '';
+    if (kind === 'closed' && !o.phone && !gcState.more && rows.length > GC_DESK_CAP) { shown = rows.slice(0, GC_DESK_CAP); more = '<button type="button" class="td-more" data-gc-more="1">' + tdEsc(gcRaw('gc.list.more', { n: rows.length - shown.length })) + '</button>'; }
+    var body = rows.length ? '<ul class="gc-rows">' + shown.map(function (r) { return gcRowHtml(r, kind, y); }).join('') + '</ul>' + more
+      : tdEmpty(gcRaw('gc.state.no_closed_title', { year: y }), gcRaw('gc.state.no_closed_sub'));
+    return '<section class="td-card gc-list gc-l-' + kind + (o.span ? ' gc-span' : '') + '" aria-labelledby="gc-l-' + kind + '"><div class="gc-lh"><h2 class="tx-gh" id="gc-l-' + kind + '">' + tdEsc(title) + '</h2><span class="gc-lcount">' + tdEsc(count) + '</span></div>' +
+      (sub ? '<p class="gc-lsub">' + tdEsc(sub) + '</p>' : '') + body + '</section>';
+  }
+  // The whole page from the GET answer (pure; the smoke test calls it).
+  function gcPageHtml(o) {
+    var s = o || gcState, d = s.data, h = '<div class="td gc">' + gcHeadHtml(s);
+    if (!d) {
+      h += s.failed ? '<div class="td-fail"><p>' + tdEsc(gcRaw('gc.state.error')) + '</p><button type="button" class="td-pill" data-gc-retry="1">' + tdEsc(gcRaw('gc.state.retry')) + '</button></div>' : '<div class="td-loading">' + tdEsc(gcRaw('gc.state.loading')) + '</div>';
+      return h + '</div>';
+    }
+    var phone = s.phone != null ? s.phone : tdIsPhone();
+    h += '<div class="gc-main">' + gcHeroHtml(d);
+    if (!d.totalDeals) {
+      h += '<section class="td-card gc-emptyc">' + tdEmpty(gcRaw('gc.empty.title'), gcRaw('gc.empty.sub')) + '<button type="button" class="td-pill td-wide" data-gc-tx="1">' + tdEsc(gcRaw('gc.empty.btn')) + '</button></section></div></div>';
+      return h;
+    }
+    h += gcNoteHtml(d) + gcMonthsHtml(d) + gcListHtml(d, 'closed', { phone: phone });
+    if (!d.past) {
+      var e = d.deals.expected.length, p = d.deals.possible.length;
+      if (e) h += gcListHtml(d, 'expected', { span: !p });
+      if (p) h += gcListHtml(d, 'possible', { span: !e });
+    }
+    return h + '</div></div>';
+  }
+  function gcRender() { var root = document.getElementById('gc-root'); if (root) root.innerHTML = gcPageHtml(); }
+  function gcIsActive() { var p = document.querySelector('.admin-panel[data-panel-content="goals"]'); return !!(p && p.classList.contains('active')); }
+  function gcLoad() {
+    if (!document.getElementById('gc-root')) return null;
+    var seq = ++gcState.seq, y = gcState.year;
+    gcState.loading = true;
+    if (!gcState.data) gcRender();
+    return fetch('/api/admin/gci' + (y ? '?year=' + y : '')).then(function (r) { if (!r.ok) throw new Error('gci ' + r.status); return r.json(); })
+      .then(function (j) { if (seq !== gcState.seq) return; if (!j || !j.ok) throw new Error('gci'); gcState.data = j; gcState.year = j.year; gcState.failed = false; })
+      .catch(function () { if (seq === gcState.seq) { gcState.failed = true; gcState.data = null; } })
+      .then(function () { if (seq === gcState.seq) { gcState.loading = false; gcRender(); } });
+  }
+  function gcOnOpen() { gcRender(); gcLoad(); }
+  function gcStale() { if (gcIsActive() || gcState.data) gcLoad(); }
+  function gcFindRow(id) {
+    var d = gcState.data; if (!d) return null;
+    var all = d.deals.closed.concat(d.deals.expected, d.deals.possible);
+    for (var i = 0; i < all.length; i++) if (String(all[i].id) === String(id)) return all[i];
+    return null;
+  }
+  // The one L change (spec 4.7): L's sheet opened at Price & commission, even while amounts are hidden.
+  function gcFocusMoney(el, opts) {
+    var box = document.getElementById('tx-money');
+    if (!box) return;
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+    var inp = document.getElementById(opts && opts.missing === 'price' ? 'tx-price' : 'tx-comm');
+    if (inp && inp.focus) inp.focus();
+    var reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { reduce = false; }
+    if (!reduce) { box.classList.add('gc-hl'); setTimeout(function () { box.classList.remove('gc-hl'); }, 1200); }
+  }
+  function gcShowMissing() {
+    var b = document.querySelector('#gc-root .gc-fix');
+    if (!b) return;
+    if (b.scrollIntoView) b.scrollIntoView({ block: 'center' });
+    b.focus();
+  }
+
+  // ---- Goal sheet (spec 6) ----
+  function gcParse(v) {
+    var raw = String(v == null ? '' : v).trim();
+    if (!raw) return { err: 'gc.val.empty' };
+    var d = raw.split(',').join('').split(' ').join('').split('$').join('');
+    if (/^-[0-9]+([.][0-9]*)?$/.test(d)) return { err: 'gc.val.zero' };
+    if (/^[0-9]+[.][0-9]*$/.test(d)) { if (/^[0-9]+[.]0*$/.test(d)) d = d.split('.')[0]; else return { err: 'gc.val.cents' }; }
+    if (!/^[0-9]+$/.test(d)) return { err: 'gc.val.not_number' };
+    var n = Number(d);
+    if (n === 0) return { err: 'gc.val.zero' };
+    if (n < GC_GOAL_MIN) return { err: 'gc.val.too_small' };
+    if (n > GC_GOAL_MAX) return { err: 'gc.val.too_big' };
+    return { n: n };
+  }
+  function gcErrText(k) { return gcRaw(k, { min: tdMoney(GC_GOAL_MIN), max: tdMoney(k === 'gc.val.too_big' ? GC_GOAL_MAX : GC_GOAL_SOFT_CAP) }); }
+  function gcHelp(s) {
+    var p = gcParse(s.value);
+    if (!p.n) return '';
+    var t = gcRaw('gc.sheet.help', { monthly: tdMoney(Math.round(p.n / 12 / 100) * 100) });
+    if (s.year === gcThisYear() && !txHidden() && s.closed > 0) t += ' ' + gcRaw('gc.sheet.help_closed', { ytd: tdMoney(s.closed), year: s.year });
+    return t;
+  }
+  function gcSheetHtml(s) {
+    var y = s.year, hid = txHidden(), h;
+    h = '<div class="cl-sheet-in gc-sheet-in" role="dialog" aria-modal="true" aria-labelledby="gc-sheet-h"><div class="cl-head"><h2 id="gc-sheet-h" tabindex="-1">' + tdEsc(gcRaw(s.had ? 'gc.sheet.title_edit' : 'gc.sheet.title_set', { year: y })) + '</h2>' +
+      '<button type="button" class="cl-x" data-gc-cancel="1" aria-label="' + tdEsc(gcRaw('gc.sheet.cancel')) + '">×</button></div><div class="cl-body">';
+    if (y < gcThisYear()) h += '<p class="gc-past">' + TD_ALERT + tdEsc(gcRaw('gc.sheet.past_notice', { year: y })) + '</p>';
+    h += '<label class="cl-f"><span class="cl-l">' + tdEsc(gcRaw('gc.sheet.goal_label')) + '</span><span class="tx-dollar"><input id="gc-goal" class="tx-in gc-goal-in" type="text" inputmode="numeric" autocomplete="off" value="' + tdEsc(s.value) + '" placeholder="' + tdEsc(gcRaw('gc.sheet.goal_ph')) + '" aria-describedby="gc-goal-hint gc-err"></span>' +
+      '<span class="cl-hint" id="gc-goal-hint">' + tdEsc(gcRaw('gc.sheet.goal_hint')) + '</span><span class="cl-err" id="gc-err">' + tdEsc(s.err ? gcErrText(s.err) : '') + '</span></label>' +
+      '<p class="gc-help" id="gc-help" aria-live="polite">' + tdEsc(gcHelp(s)) + '</p>';
+    if (!hid && s.prev > 0) h += '<button type="button" class="cl-text gc-uselast" data-gc-uselast="1">' + tdEsc(gcRaw('gc.sheet.use_last', { amount: tdMoney(s.prev) })) + '</button>';
+    if (s.cap) h += '<div class="cl-confirm"><p>' + tdEsc(gcErrText('gc.val.too_large')) + '</p><button type="button" class="td-pill td-ghost" data-gc-cap="fix">' + tdEsc(gcRaw('gc.val.too_large_fix')) + '</button><button type="button" class="td-pill" data-gc-cap="yes">' + tdEsc(gcRaw('gc.val.too_large_yes')) + '</button></div>';
+    h += '<p class="cl-note">' + tdEsc(gcRaw('gc.sheet.note')) + '</p>';
+    if (s.had) {
+      h += '<div class="cl-edit-acts"><button type="button" class="cl-text cl-slate" data-gc-ask="remove">' + tdEsc(gcRaw('gc.sheet.remove')) + '</button></div>';
+      if (s.confirm) h += '<div class="cl-confirm"><p>' + tdEsc(gcRaw('gc.sheet.remove_confirm', { year: y })) + '</p><button type="button" class="td-pill td-ghost" data-gc-ask="">' + tdEsc(gcRaw('gc.sheet.remove_no')) + '</button><button type="button" class="td-pill" data-gc-remove="1">' + tdEsc(gcRaw('gc.sheet.remove_yes')) + '</button></div>';
+    }
+    h += '</div><p class="cl-err cl-err-save" id="gc-err-save">' + tdEsc(s.saveErr || '') + '</p><div class="cl-foot">' + (s.discard
+      ? '<p class="tx-discard">' + tdEsc(txT('tx.sheet.discard')) + '</p><button type="button" class="td-pill td-ghost" data-gc-discard="no">' + tdEsc(txT('tx.sheet.discard_no')) + '</button><button type="button" class="td-pill" data-gc-discard="yes">' + tdEsc(txT('tx.sheet.discard_yes')) + '</button>'
+      : '<button type="button" class="td-pill cl-save" data-gc-save="1"' + (gcState.busy ? ' disabled' : '') + '>' + tdEsc(gcRaw('gc.sheet.save')) + '</button><button type="button" class="td-pill td-ghost" data-gc-cancel="1">' + tdEsc(gcRaw('gc.sheet.cancel')) + '</button>') + '</div></div>';
+    return h;
+  }
+  function gcSheetEl() { return document.getElementById('gc-sheet'); }
+  function gcSync(s) { var i = document.getElementById('gc-goal'); if (i && s) s.value = i.value; return s; }
+  function gcSheetRender(focusSel) {
+    var s = gcState.sheet, el = gcSheetEl();
+    if (!s || !el) return;
+    var top = el.scrollTop;
+    el.innerHTML = gcSheetHtml(s);
+    el.scrollTop = top;
+    if (focusSel) { var f = el.querySelector(focusSel); if (f) f.focus(); }
+  }
+  function gcFmt(n) { return n ? Number(n).toLocaleString('en-CA') : ''; }
+  // Opens the goal sheet for year y. The goal shows in the field even while amounts are hidden (Rome ruling 3).
+  function gcOpenGoal(y, goal, closed, prev) {
+    if (gcState.sheet) return;
+    var s = { year: y, had: !!goal, value: gcFmt(goal), closed: closed || 0, prev: prev || 0, err: null, cap: false, capOk: false, confirm: false, discard: false, saveErr: '' };
+    s.snap = s.value;
+    gcState.sheet = s; gcState.opener = document.activeElement;
+    var el = gcSheetEl();
+    if (!el) { el = document.createElement('div'); el.id = 'gc-sheet'; el.className = 'cl-sheet'; document.body.appendChild(el); }
+    el.innerHTML = gcSheetHtml(s);
+    el.style.display = 'flex';
+    el.scrollTop = 0;
+    var hd = document.getElementById('gc-sheet-h'); if (hd) hd.focus();
+  }
+  function gcCloseSheet() {
+    var el = gcSheetEl(); if (el) el.style.display = 'none';
+    gcState.sheet = null;
+    var o = gcState.opener; gcState.opener = null;
+    if (o && o.focus && document.body.contains(o)) o.focus();
+  }
+  function gcTryClose() {
+    var s = gcState.sheet; if (!s) return;
+    gcSync(s);
+    if (String(s.value).trim() !== String(s.snap).trim()) { s.discard = true; gcSheetRender('[data-gc-discard="no"]'); return; }
+    gcCloseSheet();
+  }
+  function gcPost(payload) {
+    return fetch('/api/admin/gci', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok && j && j.ok, status: r.status, j: j || {} }; }); });
+  }
+  function gcSend(amount, msg) {
+    var s = gcState.sheet;
+    if (!s || gcState.busy) return null;
+    gcState.busy = true; s.saveErr = '';
+    var btn = document.querySelector('[data-gc-save]'); if (btn) btn.disabled = true;
+    return gcPost({ action: 'goal', year: s.year, amount: amount }).then(function (res) {
+      gcState.busy = false;
+      if (!res.ok) throw new Error('save');
+      gcCloseSheet(); txToast(gcRaw(msg), null, 3000);
+      // QA N-fix 5: one GET. txTodayStale (rebound below) refreshes Today and, via gcStale, this page when it is open or loaded.
+      txTodayStale();
+    }).catch(function () { gcState.busy = false; if (gcState.sheet) { gcState.sheet.saveErr = gcRaw('gc.toast.error'); gcSheetRender(); } });
+  }
+  function gcSave(force) {
+    var s = gcSync(gcState.sheet); if (!s || gcState.busy) return;
+    var p = gcParse(s.value);
+    s.err = p.err || null; s.discard = false;
+    if (p.err) { s.cap = false; gcSheetRender('#gc-goal'); return; }
+    if (p.n > GC_GOAL_SOFT_CAP && !force) { s.cap = true; gcSheetRender('[data-gc-cap="yes"]'); return; }
+    s.cap = false;
+    gcSend(p.n, 'gc.toast.saved');
+  }
+  function gcSheetClick(t) {
+    var s = gcState.sheet, c = function (sel) { return t && t.closest ? t.closest(sel) : null; }, b;
+    if (!s) return false;
+    if (t && t.id === 'gc-sheet') { gcTryClose(); return true; }
+    if (c('[data-gc-cancel]')) { gcTryClose(); return true; }
+    if ((b = c('[data-gc-discard]'))) { if (b.getAttribute('data-gc-discard') === 'yes') gcCloseSheet(); else { s.discard = false; gcSheetRender('#gc-goal'); } return true; }
+    if (c('[data-gc-save]')) { gcSave(false); return true; }
+    gcSync(s);
+    if ((b = c('[data-gc-cap]'))) { if (b.getAttribute('data-gc-cap') === 'yes') gcSave(true); else { s.cap = false; gcSheetRender('#gc-goal'); } return true; }
+    if (c('[data-gc-uselast]')) { s.value = gcFmt(s.prev); s.err = null; gcSheetRender('#gc-goal'); return true; }
+    if ((b = c('[data-gc-ask]'))) { s.confirm = !!b.getAttribute('data-gc-ask'); gcSheetRender(s.confirm ? '.cl-confirm .td-ghost' : '[data-gc-ask="remove"]'); return true; }
+    if (c('[data-gc-remove]')) { gcSend(null, 'gc.toast.removed'); return true; }
+    return false;
+  }
+  function gcOpenPageGoal() {
+    var d = gcState.data; if (!d) return;
+    gcOpenGoal(d.year, d.goal, d.closed.total, d.prevYear ? d.prevYear.closed : 0);
+  }
+  // L's change hooks, by rebinding at runtime (no text edit inside L): a deal saved anywhere refreshes this page, and
+  // the Hide amounts switch re-draws it.
+  var gcPrevStale = txTodayStale;
+  txTodayStale = function () { gcPrevStale(); gcStale(); };
+  var gcPrevRenderAll = txRenderAll;
+  txRenderAll = function () { gcPrevRenderAll(); gcRender(); if (gcState.sheet) gcSheetRender(); };
+  (function gcInit() {
+    var root = document.getElementById('gc-root');
+    if (root) root.addEventListener('click', function (e) {
+      var t = e.target, c = function (sel) { return t && t.closest ? t.closest(sel) : null; }, b, row;
+      if ((b = c('[data-gc-year]'))) { var y = parseInt(b.getAttribute('data-gc-year'), 10); if (!b.disabled && y > 0) { gcState.year = y; gcState.more = false; gcLoad(); } return; }
+      if (c('[data-gc-goal]')) { gcOpenPageGoal(); return; }
+      if (c('[data-tx-hide]')) { txSetHidden(!txHidden()); return; }
+      if ((b = c('[data-gc-fix]'))) { row = gcFindRow(b.getAttribute('data-gc-fix')); if (row) txOpenSheet(row, null, { focus: 'money', missing: row.missing }); return; }
+      if ((b = c('[data-gc-edit]'))) { row = gcFindRow(b.getAttribute('data-gc-edit')); if (row) txOpenSheet(row); return; }
+      if (c('[data-gc-show]')) { gcShowMissing(); return; }
+      if (c('[data-gc-more]')) { gcState.more = true; gcRender(); return; }
+      if (c('[data-gc-retry]')) { gcLoad(); return; }
+      if (c('[data-gc-tx]')) { activatePanel('transactions'); return; }
+    });
+    document.addEventListener('click', function (e) { if (gcState.sheet) gcSheetClick(e.target); });
+    document.addEventListener('input', function (e) {
+      var t = e.target, s = gcState.sheet;
+      if (!s || !t || t.id !== 'gc-goal') return;
+      s.value = t.value; s.cap = false;
+      var hp = document.getElementById('gc-help'); if (hp) hp.textContent = gcHelp(s);
+    });
+    document.addEventListener('focusout', function (e) { var t = e.target; if (t && t.id === 'gc-goal') { var p = gcParse(t.value); if (p.n) t.value = gcFmt(p.n); } });
+    document.addEventListener('keydown', function (e) {
+      if (!gcState.sheet) return;
+      if (e.key === 'Escape') { gcTryClose(); return; }
+      if (e.key === 'Enter' && e.target && e.target.id === 'gc-goal') { e.preventDefault(); gcSave(false); }
+    });
+  })();
+`;
+// ADMIN-REDESIGN-N:END server
+// ADMIN-REDESIGN-J:BEGIN server
+// --- Inbox quick actions (OIH admin redesign phase J, 2026-11-30) --------------------------------------------------
+// Follow Up Boss inquiries are read live from FUB's events feed and have no local row, so their filing lives in
+// D1 inquiry_fub_state, keyed by the FUB event id. Nothing is written to Follow Up Boss; nothing goes to KV.
+const JX_FUB_STATUSES = ["new", "read", "replied", "archived", "closed"];
+const JX_EVENT_ID_RE = /^[0-9]{1,20}$/;
+let jxFubTableReady = false;
+async function ensureJxFubTable(env) {
+  if (jxFubTableReady || !env.OIH_DB) return;
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS inquiry_fub_state (fub_event_id TEXT PRIMARY KEY, status TEXT, folder TEXT, prev_status TEXT, updated_at INTEGER NOT NULL, updated_by TEXT)").run();
+  jxFubTableReady = true;
+}
+// Applies the stored filing to the FUB items and keeps the ones that belong to the open tab.
+async function jxApplyFubState(env, items, status) {
+  if (!items.length || !env.OIH_DB) return status && status !== "active" && status !== "all" ? [] : items;
+  let map = {};
+  try {
+    await ensureJxFubTable(env);
+    const ids = items.map((it) => String(it.id).replace(/^fub-/, "")).filter((x) => JX_EVENT_ID_RE.test(x));
+    for (let i = 0; i < ids.length; i += 90) {
+      const part = ids.slice(i, i + 90);
+      const r = await env.OIH_DB.prepare("SELECT fub_event_id, status, folder FROM inquiry_fub_state WHERE fub_event_id IN (" + part.map(() => "?").join(", ") + ")").bind(...part).all();
+      for (const x of r.results || []) map[x.fub_event_id] = x;
+    }
+  } catch (err) { map = {}; }
+  const out = [];
+  for (const it of items) {
+    const st = map[String(it.id).replace(/^fub-/, "")];
+    const row = Object.assign({}, it, { status: (st && st.status) || it.status || "new", folder: (st && st.folder) || null, fub_filed: !!st });
+    const inTest = row.folder === "test";
+    if (status === "test") { if (inTest) out.push(row); continue; }
+    if (inTest && status !== "all") continue;
+    if (status === "archived" || status === "closed") { if (row.status === status) out.push(row); continue; }
+    if ((!status || status === "active") && (row.status === "archived" || row.status === "closed")) continue;
+    out.push(row);
+  }
+  return out;
+}
+// POST /api/admin/inquiries/fub-state {eventId, status?, folder?} files one FUB card; {eventId, clear: true} un-files it.
+async function handleAdminInquiryFubState(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  const eventId = String((body && body.eventId) || "").replace(/^fub-/, "");
+  if (!JX_EVENT_ID_RE.test(eventId)) return jsonResponse({ error: "bad_request" }, 400);
+  await ensureJxFubTable(env);
+  const row = await env.OIH_DB.prepare("SELECT status, folder, prev_status FROM inquiry_fub_state WHERE fub_event_id = ?").bind(eventId).first();
+  // The state just before this call, for Undo (QA J4b); an unfiled card comes back as filed: false.
+  const prev = row ? { status: row.status || "new", folder: row.folder || null, filed: true } : { status: "new", folder: null, filed: false };
+  if (body.clear === true) {
+    await env.OIH_DB.prepare("DELETE FROM inquiry_fub_state WHERE fub_event_id = ?").bind(eventId).run();
+    return jsonResponse({ ok: true, eventId, status: "new", folder: null, prev });
+  }
+  let status = body.status == null ? (row ? row.status : null) : String(body.status);
+  // Back to Inbox puts back the status from before the card was archived or closed; Viewed when unknown (QA J3).
+  if (status === "restore") status = (row && row.prev_status) || "read";
+  const folder = body.folder == null ? null : String(body.folder);
+  if (status !== null && JX_FUB_STATUSES.indexOf(status) === -1) return jsonResponse({ error: "bad_request" }, 400);
+  if (folder !== null && folder !== "test" && folder !== "inbox") return jsonResponse({ error: "bad_request" }, 400);
+  const settled = (x) => x === "archived" || x === "closed";
+  const prevStatus = row && !settled(row.status) ? row.status : ((row && row.prev_status) || (row ? null : "new"));
+  const newFolder = folder === null ? (row ? row.folder : null) : (folder === "inbox" ? null : folder);
+  await env.OIH_DB.prepare("INSERT INTO inquiry_fub_state (fub_event_id, status, folder, prev_status, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(fub_event_id) DO UPDATE SET status = excluded.status, folder = excluded.folder, prev_status = excluded.prev_status, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
+    .bind(eventId, status || "new", newFolder, prevStatus, Date.now(), admin.email).run();
+  return jsonResponse({ ok: true, eventId, status: status || "new", folder: newFolder, prev });
+}
+// Back to Inbox for a D1 inquiry: the newest status in its activity log that it moved away from and that is not
+// Archived or Closed (UX J2); Viewed when the log has none (QA J3).
+async function jxPreviousStatus(env, id) {
+  try {
+    const r = await env.OIH_DB.prepare("SELECT detail FROM inquiry_activity WHERE inquiry_id = ? AND type = 'status_change' ORDER BY created_at DESC LIMIT 25").bind(id).all();
+    const byLabel = {};
+    for (const k of Object.keys(INQUIRY_STATUS_META)) byLabel[INQUIRY_STATUS_META[k].label] = k;
+    for (const x of r.results || []) {
+      const m = /^Status changed from "([^"]+)" to "/.exec(String(x.detail || ""));
+      const st = m && byLabel[m[1]];
+      if (st && st !== "archived" && st !== "closed") return st;
+    }
+  } catch (err) { /* fall back below */ }
+  return "read";
+}
+// POST /api/admin/inquiries/file {id, status?: <status> | "restore", folder?: "inbox" | "test"}: one quick action on a
+// D1 inquiry. Status and folder go through the existing handlers (same validation, same activity log, same Today cache
+// clear); the answer carries the state from just before, which Undo sends back (QA J4b).
+async function handleAdminInquiryFile(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  const id = parseInt(body && body.id, 10);
+  const folder = body && body.folder != null ? String(body.folder) : null;
+  if (!id || (folder !== null && folder !== "inbox" && folder !== "test")) return jsonResponse({ error: "bad_request" }, 400);
+  await ensureInquiryFolderColumn(env);
+  const row = await env.OIH_DB.prepare("SELECT id, status, folder FROM inquiries WHERE id = ?").bind(id).first();
+  if (!row) return jsonResponse({ error: "not_found" }, 404);
+  const prev = { status: row.status || "new", folder: row.folder === "test" ? "test" : null };
+  let status = body.status == null ? null : String(body.status);
+  if (status === "restore") status = await jxPreviousStatus(env, id);
+  if (status !== null && !isValidInquiryStatus(status)) return jsonResponse({ error: "bad_request" }, 400);
+  const sub = (path, payload) => new Request(new URL(path, request.url).toString(), { method: "POST", headers: { cookie: request.headers.get("cookie") || "", "content-type": "application/json" }, body: JSON.stringify(payload) });
+  if (status !== null && status !== prev.status) {
+    const r = await handleAdminInquiryStatus(sub("/api/admin/inquiries/status", { id, status }), env);
+    if (!r.ok) return jsonResponse({ error: "status_failed" }, 500);
+  }
+  if (folder !== null && folder !== (prev.folder || "inbox")) {
+    const r = await handleAdminInquiryFolder(sub("/api/admin/inquiries/folder", { ids: [id], folder }), env);
+    if (!r.ok) return jsonResponse({ error: "folder_failed" }, 500);
+  }
+  return jsonResponse({ ok: true, id, status: status || prev.status, folder: folder === null ? prev.folder : (folder === "test" ? "test" : null), prev });
+}
+// POST /api/admin/mail-sync/unignore {id}: Undo for "Archive" on an unmatched email (puts it back in the list).
+async function handleAdminMailSyncUnignore(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "no_database" }, 500);
+  let body; try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  const id = parseInt(body && body.id, 10);
+  if (!id) return jsonResponse({ error: "bad_request" }, 400);
+  await ensureMailboxMessagesTable(env);
+  await env.OIH_DB.prepare("UPDATE mailbox_messages SET matched = 0 WHERE id = ? AND matched = -1").bind(id).run();
+  return jsonResponse({ ok: true });
+}
+
+// Page script for the quick actions, below phase D's (same IIFE). Uses the dashboard's inboxItemsCache,
+// currentInboxStatus, loadInbox, refreshInboxBadge, escHtmlAdmin. Template-literal rules apply.
+const JX_ADMIN_JS = `
+  // ---- Inbox quick actions (OIH admin redesign phase J) ----
+  // Word for word from OIH/Admin-Redesign/copy/2026-11-29-microcopy.md, "Phase J strings (2026-11-30)". jx.tab.* are the
+  // Inbox tab labels as they read on screen, for {tab} in jx.err.undo.
+  var JX_T = {
+    'jx.archived': 'Archive', 'jx.closed': 'Close', 'jx.test': 'Move to Test', 'jx.inbox': 'Back to Inbox',
+    'jx.aria.archived': 'Archive inquiry from {name}', 'jx.aria.closed': 'Close inquiry from {name}',
+    'jx.aria.test': 'Move inquiry from {name} to Test', 'jx.aria.inbox': 'Move inquiry from {name} back to Inbox',
+    'jx.toast.archived': 'Archived · {name}', 'jx.toast.closed': 'Closed · {name}', 'jx.toast.test': 'Moved to Test · {name}', 'jx.toast.inbox': 'Back in Inbox · {name}',
+    'jx.toast.mail': 'Email archived · {name}', 'jx.toast.mail.noname': 'Email archived', 'jx.undo': 'Undo', 'jx.restored': 'Undone',
+    'jx.err': 'Couldn’t save. Try again.', 'jx.err.undo': 'Couldn’t undo. It’s in the {tab} tab.', 'jx.err.undo.mail': 'Couldn’t undo. Nothing was deleted.', 'jx.unknown': 'No name',
+    'jx.tab.archived': 'Archived', 'jx.tab.closed': 'Closed', 'jx.tab.test': 'Test', 'jx.tab.inbox': 'Inbox'
+  };
+  var JX_UNDO_MS = 8000;
+  function jxName(it) { return (it && (it.name || it.email)) || jxT('jx.unknown'); }
+  function jxT(key, vars) {
+    var s = JX_T[key];
+    if (s == null) return '';
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  // The three buttons for the open tab (UX J1).
+  function jxActions(tab) {
+    if (tab === 'archived') return ['inbox', 'closed', 'test'];
+    if (tab === 'closed') return ['inbox', 'archived', 'test'];
+    if (tab === 'test') return ['inbox', 'archived', 'closed'];
+    return ['archived', 'closed', 'test'];
+  }
+  function jxRowHtml(it) {
+    var name = jxName(it);
+    return '<div class="jx-row">' + jxActions(currentInboxStatus).map(function (a) {
+      return '<button type="button" class="jx-btn" data-jx="' + a + '" aria-label="' + escHtmlAdmin(jxT('jx.aria.' + a, { name: name })) + '">' + escHtmlAdmin(jxT('jx.' + a)) + '</button>';
+    }).join('') + '</div>';
+  }
+  function jxIsFub(it) { return String(it.id).indexOf('fub-') === 0; }
+  function jxPost(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
+  }
+  // One request files the item; the server answers with the state it had just before (QA J4b), which Undo sends back.
+  function jxSend(it, next) {
+    if (jxIsFub(it)) return jxPost('/api/admin/inquiries/fub-state', Object.assign({ eventId: String(it.id) }, next));
+    return jxPost('/api/admin/inquiries/file', Object.assign({ id: parseInt(it.id, 10) }, next));
+  }
+  function jxUndoBody(it, prev) {
+    if (jxIsFub(it) && prev && prev.filed === false) return { clear: true };
+    return { status: prev.status, folder: prev.folder || 'inbox' };
+  }
+  // Archive and Close always leave Test too (QA J2); Back to Inbox puts back the status from before the filing,
+  // Viewed only when it is not known (QA J3); from Test it only moves the folder back.
+  function jxTarget(action, it) {
+    if (action === 'archived' || action === 'closed') return { status: action, folder: 'inbox' };
+    if (action === 'test') return { folder: 'test' };
+    if ((it.folder || 'inbox') === 'test') return { folder: 'inbox' };
+    return { status: 'restore', folder: 'inbox' };
+  }
+  function jxDo(card, action) {
+    var id = card.getAttribute('data-id');
+    var it = inboxItemsCache.filter(function (x) { return String(x.id) === id; })[0];
+    if (!it) return;
+    var name = jxName(it);
+    inboxItemsCache = inboxItemsCache.filter(function (x) { return x !== it; });
+    card.classList.add('jx-gone');
+    setTimeout(function () { if (card.parentNode) card.parentNode.removeChild(card); }, 220);
+    jxSend(it, jxTarget(action, it)).then(function (res) {
+      refreshInboxBadge();
+      var prev = (res && res.prev) || { status: it.status || 'new', folder: it.folder || null, filed: !!it.fub_filed };
+      jxToast(jxT('jx.toast.' + action, { name: name }), function () {
+        return jxSend(it, jxUndoBody(it, prev)).then(function () { refreshInboxBadge(); loadInbox(); });
+      }, 0, jxT('jx.err.undo', { tab: jxT('jx.tab.' + action) }));
+    }).catch(function () { jxToast(jxT('jx.err'), null); loadInbox(); });
+  }
+  // Undo toasts (UX J2): one per action, each with its own 8-second timer and Undo (QA J4a), newest at the bottom,
+  // at most three. role=status, never takes focus, a toast's timer pauses while it is hovered or focused.
+  var jxToasts = [], jxToastSeq = 0, jxLastToast = null;
+  function jxToastBox() {
+    var box = document.getElementById('jx-toasts');
+    if (box) return box;
+    box = document.createElement('div'); box.id = 'jx-toasts'; box.className = 'jx-toasts';
+    document.body.appendChild(box);
+    box.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-jx-undo]') : null;
+      if (!b) return;
+      var t = jxToasts.filter(function (x) { return String(x.id) === b.getAttribute('data-jx-undo'); })[0];
+      if (t) jxRunUndo(t);
+    });
+    return box;
+  }
+  function jxRunUndo(t) {
+    if (!t.undo) return null;
+    var u = t.undo; t.undo = null; jxDrop(t);
+    return u().then(function () { jxToast(jxT('jx.restored'), null, 2000); }).catch(function () { jxToast(t.undoErr || jxT('jx.err.undo.mail'), null); });
+  }
+  function jxDrop(t) {
+    clearTimeout(t.timer);
+    jxToasts = jxToasts.filter(function (x) { return x !== t; });
+    if (t.el && t.el.parentNode) t.el.parentNode.removeChild(t.el);
+  }
+  function jxToast(text, undo, ms, undoErr) {
+    var box = jxToastBox();
+    var t = { id: ++jxToastSeq, undo: undo || null, undoErr: undoErr || '', left: ms || JX_UNDO_MS, started: Date.now(), timer: null, el: document.createElement('div') };
+    t.el.className = 'jx-toast'; t.el.setAttribute('role', 'status'); t.el.setAttribute('aria-live', 'polite');
+    t.el.innerHTML = '<span class="jx-toast-t">' + escHtmlAdmin(text) + '</span>' + (undo ? '<button type="button" class="jx-undo" data-jx-undo="' + t.id + '">' + escHtmlAdmin(jxT('jx.undo')) + '</button>' : '');
+    t.el.addEventListener('mouseenter', function () { jxPause(t); }); t.el.addEventListener('focusin', function () { jxPause(t); });
+    t.el.addEventListener('mouseleave', function () { jxResume(t); }); t.el.addEventListener('focusout', function () { jxResume(t); });
+    box.appendChild(t.el);
+    jxToasts.push(t);
+    while (jxToasts.length > 3) jxDrop(jxToasts[0]);
+    t.timer = setTimeout(function () { jxDrop(t); }, t.left);
+    jxLastToast = t;
+    return t;
+  }
+  function jxPause(t) { if (!t.timer) return; clearTimeout(t.timer); t.timer = null; t.left = Math.max(1000, t.left - (Date.now() - t.started)); }
+  function jxResume(t) { if (t.timer) return; t.started = Date.now(); t.timer = setTimeout(function () { jxDrop(t); }, t.left); }
+  // Unmatched M365 email: "Archive" (was Ignore); the toast and its Undo only after the server said yes (QA J4c).
+  function jxMailArchived(id, label) {
+    jxToast(label ? jxT('jx.toast.mail', { name: label }) : jxT('jx.toast.mail.noname'), function () {
+      return jxPost('/api/admin/mail-sync/unignore', { id: parseInt(id, 10) }).then(function () { openUnmatchedEmails(); loadMailboxStatus(); });
+    }, 0, jxT('jx.err.undo.mail'));
+  }
+  // Capture phase: the row's buttons act before the card's own click (which would open the item).
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#inbox-list .jx-btn') : null;
+    if (!b) return;
+    e.stopPropagation(); e.preventDefault();
+    var card = b.closest('.item-card');
+    if (card) jxDo(card, b.getAttribute('data-jx'));
+  }, true);
+`;
+// ADMIN-REDESIGN-J:END server
+// ADMIN-REDESIGN-G:BEGIN server
+// --- Today counters (OIH admin redesign phase G, 2026-11-30) ----------------------------------------------------
+const G_HAI_KEY_PREFIX = "hai_sessions:";
+const G_REPLY_MIN_COUNT = 3;
+const G_REPLY_TYPES = ["draft_sent", "follow_up_email"];
+// The only automatic sends from Narges's own mailbox (sendContactEmail -> Graph, saved to Sent Items): the Ottawa Guide
+// and First-Time Buyer Guide emails, sent the moment those forms arrive (QA G1). Every other Graph send is hers (a
+// reply from the admin, or a HAIPA draft she approved). They are not replies, so they never count.
+const G_AUTO_SUBJECTS = ["Your Ultimate Ottawa Guide — Ottawa Ideal Homes", "Your Ottawa First-Time Buyer Guide — Ottawa Ideal Homes"].map((x) => x.toLowerCase());
+function gIsAutoSend(subject) { return G_AUTO_SUBJECTS.indexOf(String(subject || "").trim().replace(/\s+/g, " ").toLowerCase()) !== -1; }
+// Pure: outbound mailbox rows -> { email: [sent times] }, automatic sends left out.
+function gOutboundByEmail(rows) {
+  const out = {};
+  for (const o of rows || []) {
+    if (gIsAutoSend(o.subject)) continue;
+    const e = String(o.e || "").trim().toLowerCase();
+    (out[e] = out[e] || []).push(todayTime(o.t));
+  }
+  return out;
+}
+function gYmd(z, back) { const d = new Date(Date.UTC(z.y, z.m - 1, z.d - (back || 0))); return d.toISOString().slice(0, 10); }
+// A new HAI chat = the request carrying the chat's first user message.
+function gIsNewHaiSession(messages) { return Array.isArray(messages) && messages.filter((m) => m && m.role === "user").length === 1; }
+// One D1 upsert per new session on today's Ottawa day key; never KV; a failure never touches the chat.
+async function gCountHaiSession(env, now) {
+  if (!env.OIH_DB) return false;
+  try {
+    await ensureAppStateTable(env);
+    const key = G_HAI_KEY_PREFIX + gYmd(todayZone(now || Date.now()), 0);
+    await env.OIH_DB.prepare("INSERT INTO app_state (key, value, expires_at, updated_at) VALUES (?, '1', NULL, ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(app_state.value AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at")
+      .bind(key, now || Date.now()).run();
+    return true;
+  } catch (err) { return false; }
+}
+function gMedian(list) {
+  if (!list.length) return null;
+  const s = list.slice().sort((a, b) => a - b), m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+}
+// Pure: inquiries + first replies -> { "7d" | "30d" | "year": { n, medianMs } }.
+function gReplyStats(rows, actByInquiry, outByEmail, z, now) {
+  const DAY = 86400000;
+  const starts = { "7d": now - 7 * DAY, "30d": now - 30 * DAY, year: z.yearStart };
+  const out = {};
+  for (const p of Object.keys(starts)) out[p] = [];
+  for (const r of rows || []) {
+    if (r.category === "vow_registration") continue;
+    const at = todayTime(r.created_at);
+    if (!at) continue;
+    let first = null;
+    for (const t of actByInquiry[r.id] || []) if (t >= at && (first === null || t < first)) first = t;
+    for (const t of outByEmail[String(r.email || "").trim().toLowerCase()] || []) if (t >= at && (first === null || t < first)) first = t;
+    if (first === null) continue;
+    for (const p of Object.keys(starts)) if (at >= starts[p]) out[p].push(first - at);
+  }
+  const res = {};
+  for (const p of Object.keys(out)) res[p] = { n: out[p].length, medianMs: out[p].length >= G_REPLY_MIN_COUNT ? gMedian(out[p]) : null };
+  return res;
+}
+async function gLoad(env, { z, now }) {
+  if (!env.OIH_DB) return { ok: false, error: "not_configured" };
+  const DAY = 86400000, since = Math.min(z.yearStart, now - 30 * DAY);
+  const db = env.OIH_DB;
+  await ensureInquiryFolderColumn(env);
+  const [hai, rows, act, out] = await Promise.all([
+    db.prepare("SELECT key, value FROM app_state WHERE key >= ? AND key <= ?").bind(G_HAI_KEY_PREFIX + gYmd(z, 400), G_HAI_KEY_PREFIX + gYmd(z, 0)).all().then((r) => r.results || [], () => null),
+    db.prepare("SELECT id, email, category, created_at FROM inquiries WHERE created_at >= ? AND " + INQUIRY_NOT_TEST_SQL + " ORDER BY created_at DESC LIMIT 3000").bind(since).all().then((r) => r.results || []),
+    db.prepare("SELECT inquiry_id, created_at FROM inquiry_activity WHERE type IN (" + G_REPLY_TYPES.map(() => "?").join(", ") + ") AND created_at >= ? ORDER BY created_at DESC LIMIT 10000").bind(...G_REPLY_TYPES, since).all().then((r) => r.results || [], () => []),
+    db.prepare("SELECT lower(counterpart_email) AS e, received_at AS t, subject FROM mailbox_messages WHERE direction = 'outbound' AND received_at >= ? ORDER BY received_at DESC LIMIT 10000").bind(since).all().then((r) => r.results || [], () => []),
+  ]);
+  const actBy = {}; for (const a of act) (actBy[a.inquiry_id] = actBy[a.inquiry_id] || []).push(todayTime(a.created_at));
+  const outBy = gOutboundByEmail(out);
+  let haiCounts = null;
+  if (hai) {
+    const sumFrom = (ymd) => hai.filter((x) => String(x.key).slice(G_HAI_KEY_PREFIX.length) >= ymd).reduce((a, x) => a + (parseInt(x.value, 10) || 0), 0);
+    const monthStart = z.y + "-" + String(z.m).padStart(2, "0") + "-01", yearStart = z.y + "-01-01";
+    haiCounts = { "7d": sumFrom(gYmd(z, 6)), "30d": sumFrom(gYmd(z, 29)), year: sumFrom(yearStart), month: sumFrom(monthStart) };
+  }
+  return { ok: true, reply: gReplyStats(rows, actBy, outBy, z, now), hai: haiCounts ? Object.assign({ ok: true }, haiCounts) : { ok: false } };
+}
+
+// Page script for the counters, below phase J's (same IIFE). Uses B's td* helpers. Template-literal rules apply.
+const G_ADMIN_JS = `
+  // ---- Today counters (OIH admin redesign phase G) ----
+  // Word for word from OIH/Admin-Redesign/copy/2026-11-29-microcopy.md 2.2 and 2.9. t.card.reply.sub.few is new (Content).
+  var G_T = {
+    't.card.reply.title': 'First email reply · median',
+    't.card.reply.value': '{h} h {m} m',
+    't.card.reply.value_min': '{m} min',
+    't.card.reply.sub.none': 'No replies in this period',
+    't.card.reply.sub.few': 'Not enough replies yet',
+    't.card.reply.footnote': '*Email replies only. Calls and texts from your phone aren’t counted.',
+    't.sources.hai': 'HAI chats started · {n}',
+    't.sources.hai_note': 'Every chat on the site counts, not only the ones that became inquiries.'
+  };
+  function gT(key, vars) {
+    var s = G_T[key];
+    if (s == null) return '';
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(String(vars[k] == null ? '' : vars[k])); });
+    return s;
+  }
+  function gDuration(ms) {
+    var min = Math.max(0, Math.round(ms / 60000));
+    if (min < 60) return gT('t.card.reply.value_min', { m: min });
+    return gT('t.card.reply.value', { h: Math.floor(min / 60), m: min % 60 });
+  }
+  // "First email reply · median *" between Waiting on you and Birthdays (PLAN 2.3 order).
+  function gReplyKpiHtml(d) {
+    var c = d && d.counters;
+    if (!c || !c.ok || !c.reply) return '';
+    var r = c.reply[tdState.period] || { n: 0, medianMs: null };
+    var value = r.medianMs == null ? '–' : gDuration(r.medianMs);
+    // No goal line (Roozbeh, 2026-11-30); the sub-line only explains an empty value.
+    var sub = r.medianMs != null ? '' : (r.n ? gT('t.card.reply.sub.few') : gT('t.card.reply.sub.none'));
+    return tdKpi(gT('t.card.reply.title') + ' *', value, sub ? tdEsc(sub) : '', '');
+  }
+  function gFootnoteHtml(d) {
+    var c = d && d.counters;
+    if (!c || !c.ok || !c.reply) return '';
+    return '<p class="g-fn">' + tdEsc(gT('t.card.reply.footnote')) + '</p>';
+  }
+  // The HAI line under the source bars: this month, like the bars.
+  function gHaiHtml(d) {
+    var c = d && d.counters;
+    if (!c || !c.ok || !c.hai || !c.hai.ok) return '';
+    return '<div class="g-hai"><b>' + tdEsc(gT('t.sources.hai', { n: c.hai.month || 0 })) + '</b><span>' + tdEsc(gT('t.sources.hai_note')) + '</span></div>';
+  }
+`;
+// ADMIN-REDESIGN-G:END server
+// INBOX-NEEDS-YOU:BEGIN server
+// --- "Needs you": one rule for the badge, the Inbox list and Today (2026-12-01) --------------------------------------
+// A website inquiry is waiting on Narges when its status says so (new / Viewed / Client Replied / Showing Done / ...) or,
+// for a home comparison, when the report is stuck at "needs MLS PDFs" or "report ready" whatever its status. Closed,
+// archived and Test-folder rows never are. This is what handleAdminInboxNeedsAction counts; the Inbox list carries the
+// same answer on every row as needs_you, so the pinned group and the badge are the same set.
+function inquiryNeedsYou(row) {
+  if (!row || row.status === "closed" || row.status === "archived" || String(row.folder || "inbox") === "test") return { needs: false, comparison: false };
+  let stage = null;
+  if (row.category === "home_valuation_compare") { const d = cmpInquiryDetails(row) || {}; stage = d.stage || null; }
+  const comparison = stage === "awaiting_mls" || stage === "ready";
+  return { needs: inquiryStatusNeedsAction(row.status) || comparison, comparison };
+}
+
+// Page script for the pins, the chip and the deep link, injected below phase B's script (same IIFE). Uses the dashboard's
+// inboxList, inboxItemsCache, currentInboxStatus, currentCategory, loadInbox, renderInboxList, activatePanel and
+// loadedPanels. Template-literal rules: no backslashes, backticks or dollar-brace in here.
+const NX_ADMIN_JS = `
+  // ---- Inbox: "Needs you" pins, chip and deep link (2026-12-01) ----
+  var NX_T = { marker: 'Needs you', chip: 'Needs you', chip_title: 'Show only the inquiries waiting on you', empty: 'Nothing is waiting on you right now.' };
+  var nxState = { chip: false, focusId: null };
+  function nxIsNeeds(it) { return !!(it && it.needs_you); }
+  // Inbox tab only: the rows the badge counts come first, each group in the chosen sort; the chip keeps only that group.
+  function nxOrder(items) {
+    if (currentInboxStatus !== 'active') { nxPaintChip(0); return items; }
+    var top = [], rest = [];
+    items.forEach(function (it) { (nxIsNeeds(it) ? top : rest).push(it); });
+    nxPaintChip(top.length);
+    return nxState.chip ? top : top.concat(rest);
+  }
+  function nxCardClass(it) {
+    return (nxIsNeeds(it) ? ' nx-needs' : '') + (nxState.focusId != null && String(it.id) === String(nxState.focusId) ? ' nx-focus' : '');
+  }
+  function nxMarkerHtml(it) { return nxIsNeeds(it) ? '<span class="badge nx-badge">' + NX_T.marker + '</span>' : ''; }
+  function nxPaintChip(n) {
+    var chip = document.getElementById('nx-chip');
+    if (!chip) return;
+    var count = chip.querySelector('.nx-chip-n');
+    if (count) count.textContent = n > 0 ? String(n) : '';
+    chip.setAttribute('aria-pressed', nxState.chip ? 'true' : 'false');
+    chip.classList.toggle('active', nxState.chip);
+    chip.style.display = currentInboxStatus === 'active' && (n > 0 || nxState.chip) ? '' : 'none';
+  }
+  // After a render: scroll to the deep-linked card once, focus it, and let the highlight fade.
+  function nxAfterRender() {
+    if (nxState.focusId == null) return;
+    var card = inboxList.querySelector('.item-card[data-id="' + nxState.focusId + '"]');
+    nxState.focusId = null;
+    if (!card) return;
+    if (card.scrollIntoView) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.setAttribute('tabindex', '-1');
+    try { card.focus({ preventScroll: true }); } catch (err) { /* older browsers */ }
+    setTimeout(function () { card.classList.remove('nx-focus'); }, 8000);
+  }
+  // Opens the Inbox tab on the pinned group: with an id, scrolled to that card; with chip, only the waiting inquiries.
+  function nxOpenInbox(opts) {
+    opts = opts || {};
+    nxState.chip = !!opts.chip;
+    nxState.focusId = opts.id != null && opts.id !== '' ? opts.id : null;
+    Array.prototype.slice.call(document.querySelectorAll('#inbox-status-tabs .filter-tab')).forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-status') === 'active'); });
+    currentInboxStatus = 'active';
+    if (nxState.focusId != null) {
+      Array.prototype.slice.call(document.querySelectorAll('#inbox-filters .filter-tab')).forEach(function (t) { t.classList.toggle('active', t.getAttribute('data-category') === 'all'); });
+      currentCategory = 'all';
+      ['inbox-search', 'inbox-filter-date-from', 'inbox-filter-date-to'].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ''; });
+    }
+    var wasLoaded = !!loadedPanels['inbox'];
+    activatePanel('inbox');
+    if (wasLoaded) loadInbox();
+  }
+  (function nxInit() {
+    var chip = document.getElementById('nx-chip');
+    if (chip) chip.addEventListener('click', function () { nxState.chip = !nxState.chip; renderInboxList(); });
+    // The red number beside Inbox (sidebar and phone tab bar) opens the waiting group itself.
+    ['inbox-nav-badge', 'm-badge-inbox'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('click', function (e) { e.stopPropagation(); nxOpenInbox({ chip: true }); });
+    });
+  })();
+`;
+// INBOX-NEEDS-YOU:END server
 // The sidebar badge: how many inquiries are still waiting on Narges. Counts a row when its status
 // says so (new/Viewed/Client Replied/Showing Done/…) and, on top of that, any home comparison
 // sitting at "needs MLS PDFs" or "report ready" regardless of status — that was the old badge's
@@ -7382,15 +11772,13 @@ async function handleAdminInboxNeedsAction(request, env) {
     ).all();
     let count = 0;
     let comparisons = 0;
+    // INBOX-NEEDS-YOU:BEGIN badge-loop
     for (const row of r.results || []) {
-      let stage = null;
-      if (row.category === "home_valuation_compare") {
-        const d = cmpInquiryDetails(row) || {};
-        stage = d.stage || null;
-        if (stage === "awaiting_mls" || stage === "ready") comparisons += 1;
-      }
-      if (inquiryStatusNeedsAction(row.status) || stage === "awaiting_mls" || stage === "ready") count += 1;
+      const ny = inquiryNeedsYou(row);
+      if (ny.comparison) comparisons += 1;
+      if (ny.needs) count += 1;
     }
+    // INBOX-NEEDS-YOU:END badge-loop
     return jsonResponse({ count, comparisons });
   } catch (err) {
     return jsonResponse({ count: 0, comparisons: 0 });
@@ -7512,7 +11900,7 @@ async function handleAdminInquiries(request, env) {
   // "archived") and only when the category filter allows them ("all" or "followupboss" itself).
   let fubInquiries = [];
   let fubDomain = null;
-  if ((category === "all" || category === "followupboss") && (!status || status === "active" || status === "all")) {
+/* ADMIN-REDESIGN-J:BEGIN fub-tabs */  if ((category === "all" || category === "followupboss") && (!status || ["active", "all", "archived", "closed", "test"].indexOf(status) !== -1)) {/* ADMIN-REDESIGN-J:END fub-tabs */
     // Always resolved fresh here (not reused from `localInquiries` above), since that array is
     // skipped entirely when viewing the FollowUp Boss tab on its own — without this, deduping
     // would silently have nothing to compare against on that exact tab.
@@ -7523,6 +11911,14 @@ async function handleAdminInquiries(request, env) {
     ]);
   }
 
+  // ADMIN-REDESIGN-J:BEGIN fub-merge
+  fubInquiries = await jxApplyFubState(env, fubInquiries, status);
+  // ADMIN-REDESIGN-J:END fub-merge
+  // INBOX-NEEDS-YOU:BEGIN flag
+  // needs_you on every website inquiry, by the badge's own rule; Follow Up Boss cards are not counted by the badge.
+  localInquiries = localInquiries.map((row) => Object.assign({}, row, { needs_you: inquiryNeedsYou(row).needs }));
+  fubInquiries = fubInquiries.map((row) => Object.assign({}, row, { needs_you: false }));
+  // INBOX-NEEDS-YOU:END flag
   const merged = localInquiries.concat(fubInquiries)
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
     .slice(0, 200);
@@ -8125,7 +12521,7 @@ function fubShapeContact(p, defs, today) {
 const CONTACT_CACHE_FRESH_MS = 15 * 60 * 1000;
 const CONTACT_CACHE_TTL_S = 7 * 24 * 60 * 60;
 const FUB_CONTACTS_CACHE_KEY = "cache:contacts:fub:v1";
-const MAILCHIMP_CONTACTS_CACHE_KEY = "cache:contacts:mailchimp:v1";
+const MAILCHIMP_CONTACTS_CACHE_KEY = /* ADMIN-TAGS:BEGIN mc-cache-v2 */ "cache:contacts:mailchimp:v2" /* ADMIN-TAGS:END mc-cache-v2 */;
 const contactRefreshInFlight = new Map();
 async function contactCacheRead(env, key) {
   if (!env.BLOG_KV) return null;
@@ -8690,6 +13086,9 @@ async function fetchMailchimpContacts(env) {
     phone: (m.merge_fields && m.merge_fields.PHONE) || "",
     status: m.status,
     createdAt: m.timestamp_opt || m.timestamp_signup,
+    // ADMIN-TAGS:BEGIN mailchimp-tags
+    tags: (m.tags || []).map((t) => (t && t.name) || "").filter(Boolean),
+    // ADMIN-TAGS:END mailchimp-tags
   }));
   return { contacts, total: total !== null ? total : contacts.length };
 }
@@ -8922,6 +13321,10 @@ function activityReportUrlFromRow(row) {
 
 async function logInquiryActivity(env, { inquiryId, email, type, detail, actor, refId }) {
   if (!env.OIH_DB) return;
+  // ADMIN-REDESIGN-E:BEGIN today-cache
+  // ADMIN redesign E (QA B L1): any logged action can change Today's rows, so its 60 s D1 cache goes (D1, never KV).
+  await appStateDelete(env, TODAY_CACHE_KEY);
+  // ADMIN-REDESIGN-E:END today-cache
   try {
     await ensureInquiryActivityTable(env);
     await env.OIH_DB.prepare(
@@ -8937,6 +13340,124 @@ async function logInquiryActivity(env, { inquiryId, email, type, detail, actor, 
   }
 }
 
+// ADMIN-TAGS:BEGIN server
+// --- Contact tags (OIH admin, 2026-12-01) -----------------------------------------------------------------------
+// Narges's own tags on contacts, keyed by lowercase email (the key the Contacts "All" tab merges on), stored in
+// D1. Mailchimp and Follow Up Boss tags are shown read-only in the admin; nothing here writes to either.
+const CONTACT_TAG_MAX_LEN = 30;
+const CONTACT_TAGS_PER_CONTACT = 20;
+const CONTACT_TAGS_MAX_EMAILS = 500;
+// emails x tags per request: one D1 statement each, all in one batch. D1 counts every batched statement toward the
+// 1,000 queries per invocation, so 800 (+ CREATE + 2 SELECTs) leaves headroom; the admin splits bigger jobs.
+const CONTACT_TAGS_MAX_STATEMENTS = 800;
+// Created on first use, like notes / haipa_drafts: no migration step.
+async function ensureContactTagsTable(env) {
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS contact_tags (email TEXT NOT NULL, tag_key TEXT NOT NULL, tag TEXT NOT NULL, created_at TEXT, added_by TEXT, PRIMARY KEY (email, tag_key))").run();
+}
+// Trim, collapse inner whitespace, strip commas; null when empty or over the limit. key = lowercase name.
+function contactTagNormalize(raw) {
+  const name = String(raw == null ? "" : raw).replace(/,/g, " ").replace(/\s+/g, " ").trim();
+  if (!name || name.length > CONTACT_TAG_MAX_LEN) return null;
+  return { name, key: name.toLowerCase() };
+}
+function contactTagEmails(list) {
+  const out = [];
+  const seen = new Set();
+  for (const e of Array.isArray(list) ? list : []) {
+    const email = String(e || "").trim().toLowerCase();
+    if (!email || email.indexOf("@") === -1 || seen.has(email)) continue;
+    seen.add(email);
+    out.push(email);
+  }
+  return out;
+}
+// Rows (oldest first) -> { tags:[{name,key,count}], byEmail:{email:[names]} }. The display name of a key is the
+// casing that was saved first; every later row of that key shows under it.
+function contactTagsSummary(rows) {
+  const byKey = {};
+  const byEmail = {};
+  for (const r of rows || []) {
+    if (!byKey[r.tag_key]) byKey[r.tag_key] = { name: r.tag, key: r.tag_key, count: 0 };
+    byKey[r.tag_key].count += 1;
+    (byEmail[r.email] = byEmail[r.email] || []).push(byKey[r.tag_key].name);
+  }
+  const tags = Object.keys(byKey).map((k) => byKey[k]).sort((a, b) => a.name.localeCompare(b.name));
+  for (const e of Object.keys(byEmail)) byEmail[e].sort((a, b) => a.localeCompare(b));
+  return { tags, byEmail };
+}
+async function contactTagsAll(env) {
+  const r = await env.OIH_DB.prepare("SELECT email, tag_key, tag FROM contact_tags ORDER BY created_at ASC, rowid ASC").all();
+  return contactTagsSummary(r.results || []);
+}
+// GET /api/admin/contact-tags: the whole map in one call (a few KB for the full contact list).
+async function handleAdminContactTagsGet(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 500);
+  try {
+    await ensureContactTagsTable(env);
+    const s = await contactTagsAll(env);
+    return jsonResponse({ ok: true, tags: s.tags, byEmail: s.byEmail });
+  } catch (err) {
+    return jsonResponse({ error: "upstream_error" }, 502);
+  }
+}
+// POST /api/admin/contact-tags { emails:[...], add:[...], remove:[...] } (bulk: N emails; View Details: 1 email).
+// Adds skip tags the contact already has; a contact that would end above 20 tags is left untouched and listed in
+// tooMany. Returns the recount and the tags of every email in the request.
+async function handleAdminContactTagsPost(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 500);
+  let body;
+  try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request", detail: "json" }, 400); }
+  const emails = contactTagEmails(body && body.emails);
+  if (!emails.length || emails.length > CONTACT_TAGS_MAX_EMAILS) return jsonResponse({ error: "bad_request", detail: "emails" }, 400);
+  const add = [], remove = [], seenAdd = new Set(), seenRemove = new Set();
+  for (const raw of Array.isArray(body.add) ? body.add : []) {
+    const t = contactTagNormalize(raw);
+    if (!t) return jsonResponse({ error: "bad_request", detail: "tag" }, 400);
+    if (!seenAdd.has(t.key)) { seenAdd.add(t.key); add.push(t); }
+  }
+  for (const raw of Array.isArray(body.remove) ? body.remove : []) {
+    const t = contactTagNormalize(raw);
+    if (!t) return jsonResponse({ error: "bad_request", detail: "tag" }, 400);
+    if (!seenRemove.has(t.key)) { seenRemove.add(t.key); remove.push(t); }
+  }
+  if (!add.length && !remove.length) return jsonResponse({ error: "bad_request", detail: "nothing_to_do" }, 400);
+  if (emails.length * (add.length + remove.length) > CONTACT_TAGS_MAX_STATEMENTS) return jsonResponse({ error: "bad_request", detail: "too_large", max: CONTACT_TAGS_MAX_STATEMENTS }, 400);
+  try {
+    await ensureContactTagsTable(env);
+    const before = await contactTagsAll(env);
+    const nameOf = {};
+    for (const t of before.tags) nameOf[t.key] = t.name;
+    const now = new Date().toISOString();
+    const removing = new Set(remove.map((t) => t.key));
+    const stmts = [];
+    const tooMany = [];
+    let updated = 0;
+    for (const email of emails) {
+      const have = new Set((before.byEmail[email] || []).map((n) => n.toLowerCase()));
+      const adding = add.filter((t) => !have.has(t.key) && !removing.has(t.key));
+      const dropping = remove.filter((t) => have.has(t.key));
+      if (have.size - dropping.length + adding.length > CONTACT_TAGS_PER_CONTACT) { tooMany.push(email); continue; }
+      for (const t of adding) stmts.push(env.OIH_DB.prepare("INSERT OR IGNORE INTO contact_tags (email, tag_key, tag, created_at, added_by) VALUES (?, ?, ?, ?, ?)").bind(email, t.key, nameOf[t.key] || t.name, now, admin.email || null));
+      for (const t of dropping) stmts.push(env.OIH_DB.prepare("DELETE FROM contact_tags WHERE email = ? AND tag_key = ?").bind(email, t.key));
+      if (adding.length || dropping.length) updated += 1;
+    }
+    // One batch = one transaction: the request applies in full or not at all (a retry is safe either way).
+    if (stmts.length) await env.OIH_DB.batch(stmts);
+    const after = stmts.length ? await contactTagsAll(env) : before;
+    const byEmail = {};
+    for (const email of emails) byEmail[email] = after.byEmail[email] || [];
+    const out = { ok: true, updated, tooMany, tags: after.tags, byEmail };
+    if (tooMany.length && !updated) out.error = "too_many";
+    return jsonResponse(out);
+  } catch (err) {
+    return jsonResponse({ error: "upstream_error" }, 502);
+  }
+}
+// ADMIN-TAGS:END server
 async function handleAdminNotesList(request, env) {
   const admin = await getAdminSessionUser(request, env);
   if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
@@ -9497,8 +14018,12 @@ async function handleClientSavedSearches(request, env) {
   const vowUser = await getVowSessionUser(request, env);
   if (!vowUser) return jsonResponse({ error: "sign_in_required", signInUrl: "/vow-access" }, 401);
   if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
+  // VOW-Q1:BEGIN saved-searches
+  // VOW Q1: recurring searches at this address are portal data: empty list / 403 until the portal is open.
+  if (!(await vowPortalVerified(env, vowUser.email))) return request.method === "GET" ? jsonResponse({ ok: true, searches: [], portalLocked: true }, 200, { "cache-control": "no-store" }) : vowPortalLockedResponse(vowUser);
   const email = vowUser.email.toLowerCase();
   await ensureSavedSearchesTable(env);
+  // VOW-Q1:END saved-searches
   if (request.method === "GET") {
     const res = await env.OIH_DB.prepare("SELECT * FROM saved_searches WHERE lower(email) = ? AND status != 'cancelled' ORDER BY created_at DESC").bind(email).all();
     return jsonResponse({ ok: true, searches: (res.results || []).map(savedSearchRow).map((x) => ({ ...x, seen: undefined })) });
@@ -9621,7 +14146,11 @@ async function runSavedSearchTick(env) {
 async function handleClientFavourites(request, env) {
   const vowUser = await getVowSessionUser(request, env);
   if (request.method === "GET") {
+    // VOW-Q1:BEGIN fav-get
     if (!vowUser || !env.OIH_DB) return jsonResponse({ signedIn: !!vowUser, favourites: [], mls: [] });
+    // VOW Q1: the saved homes at this address belong to whoever confirmed it; a locked account sees an empty list.
+    if (!(await vowPortalVerified(env, vowUser.email))) return jsonResponse({ signedIn: true, favourites: [], mls: [], portalLocked: true }, 200, { "cache-control": "no-store" });
+    // VOW-Q1:END fav-get
     try {
       const favs = await favouritesFor(env, vowUser.email);
       return jsonResponse({ signedIn: true, name: vowUser.name || "", favourites: favs, mls: favs.map((f) => f.mls), profile: favouritesProfile(favs) });
@@ -9633,6 +14162,10 @@ async function handleClientFavourites(request, env) {
   if (!env.OIH_DB) return jsonResponse({ error: "not_configured" }, 503);
   let body;
   try { body = await request.json(); } catch (err) { body = {}; }
+  // VOW-Q1:BEGIN fav-write
+  // VOW Q1: no save or remove (and no list echoed back) until the portal is open.
+  if (!(await vowPortalVerified(env, vowUser.email))) return vowPortalLockedResponse(vowUser);
+  // VOW-Q1:END fav-write
   const mls = String((body && body.mls) || "").trim().slice(0, 40);
   if (!mls) return jsonResponse({ error: "bad_request", detail: "Which listing?" }, 400);
   const email = vowUser.email.toLowerCase();
@@ -9661,7 +14194,12 @@ async function handleClientDashboard(request, env) {
   // VOW-HYGIENE:BEGIN portal-early
   // VOW hygiene (QA 2): until the address is confirmed, the dashboard says nothing about the address's owner (their
   // inquiries, reports, activity and meetings may predate this account). The banner explains why.
-  if (!(await vowEmailVerified(env, vowUser.email))) return jsonResponse({ name: vowUser.name, emailVerified: false, maskedEmail: vowMaskEmail(vowUser.email) }, 200, { "cache-control": "no-store" });
+  // VOW-Q1:BEGIN portal-early
+  // VOW Q1 (QA F1): confirmed only by an email to Narges = sold data, not the portal; same answer as unconfirmed, plus
+  // soldUnlocked so the banner can say why.
+  const vowQ1Rec = await vowVerifiedRecordSafe(env, vowUser.email);
+  if (!vowRecordOpensPortal(vowQ1Rec)) return jsonResponse({ name: vowUser.name, emailVerified: false, maskedEmail: vowMaskEmail(vowUser.email), ...(vowQ1Rec ? { soldUnlocked: true } : {}) }, 200, { "cache-control": "no-store" });
+  // VOW-Q1:END portal-early
   // VOW-HYGIENE:END portal-early
   if (!env.OIH_DB) return jsonResponse({ name: vowUser.name, email: vowUser.email, inquiries: [], reports: [], activity: [], meetings: [] });
   const email = vowUser.email.toLowerCase();
@@ -20451,7 +24989,9 @@ async function handleHomeEvaluation(request, env) {
   // Sold-data access stays scoped to the 90-day compliance freshness rule (see
   // vowPasswordStaleForSoldData) even though general account access no longer expires — an
   // account with a stale password can still request an estimate, it just won't include sold comps.
-  const soldDataActive = !vowPasswordStaleForSoldData(vowUser);
+  // VOW-TERMS-PRIVACY:BEGIN he-sold-active
+  const vowHeReaccept = await vowTermsNeedReaccept(env, vowUser && vowUser.email); const soldDataActive = !vowPasswordStaleForSoldData(vowUser) && !vowHeReaccept;
+  // VOW-TERMS-PRIVACY:END he-sold-active
   const land = isLand ? normalizeLandDetails(landDetails, lotSize) : null;
   const subjectLot = isLand ? subjectLotFromInputs(land) : null;
 
@@ -20554,7 +25094,9 @@ async function handleHomeEvaluation(request, env) {
       // stale sold-data access, or an engine failure → no number, an honest reason, and the
       // REALTOR-review path. No AI call is made for a withheld result.
       const e = engineResult;
-      const reasonMsg = !soldDataActive
+      // VOW-TERMS-PRIVACY:BEGIN he-withheld
+      const reasonMsg = vowHeReaccept ? VOW_TERMS_COPY.he_withheld : !soldDataActive
+      // VOW-TERMS-PRIVACY:END he-withheld
         ? "An estimate needs verified sold-price data, and your account's sold-data access needs a password refresh first. Refresh it from your Client Portal and run the evaluation again."
         : e
           ? (e.confidence.limitingMessage || e.confidence.reason)
@@ -20765,6 +25307,11 @@ async function handleHomeEvaluation(request, env) {
       }
     }
     // VOW-HYGIENE:END he-branch
+    // VOW-TERMS-PRIVACY:BEGIN he-log
+    // VOW activity (para 19): sold comps shown to the VOW account on the direct reveal (the emailed-link reveal is
+    // logged in vowActivityHomeEvalConfirm). Best-effort; never blocks the answer.
+    if (soldDataActive && Array.isArray(soldComps) && soldComps.length && vowUser && vowUser.email) await vowActivityRecord(request, env, { email: vowUser.email, action: "home_eval_sold_comps", detail: vowActivityDetail({ address: String(address || "").slice(0, 120) }, "soldComps=" + soldComps.length) });
+    // VOW-TERMS-PRIVACY:END he-log
     return new Response(JSON.stringify({ estimate, comps, soldComps, isLand, cmaReportUrl, vowAuthenticated: soldDataActive, portalUrl: "/client-portal" }), { headers: { "content-type": "application/json" } });
   } catch (err) {
     console.error("[handleHomeEvaluation] upstream error:", err);
@@ -20884,7 +25431,11 @@ async function handleHomeEvaluationConfirm(request, env) {
     let heUser = null;
     try { heUser = JSON.parse((await env.BLOG_KV.get("vow:user:" + heEmail)) || "null"); } catch (err) { heUser = null; }
     if (heUser) {
-      const heVerified = await vowEmailVerified(env, heEmail);
+      // VOW-Q1:BEGIN he-confirm
+      // VOW Q1 (QA F2): an address confirmed only by an email to Narges counts as unconfirmed here, so the tap runs
+      // vowConfirmAddress (other sessions end) and the portal opens.
+      const heVerified = await vowPortalVerified(env, heEmail);
+      // VOW-Q1:END he-confirm
       if (!isTap && (!heVerified || heUser.passwordResetRequired)) return jsonResponse({ confirmRequired: true }, 200, noStore);
       if (!heVerified) {
         const conf = await vowConfirmAddress(request, env, { email: heEmail, sid: data.sid, via: "home_eval_link", redirect: "/client-portal" });
@@ -21956,11 +26507,17 @@ async function vowSoldListingAccess(request, env) {
   if (admin) return { ok: true, via: "admin" };
   const vowUser = await getVowSessionUser(request, env);
   if (!vowUser) return { ok: false, reason: "sign_in_required" };
+  // VOW-TERMS-PRIVACY:BEGIN gate-reaccept
+  // VOW terms: an outdated terms version comes first (before the confirm-email card). Off while the final is "".
+  if (await vowTermsNeedReaccept(env, vowUser.email)) return vowActivityNote(request, { ok: false, reason: "terms_reaccept_required", email: vowUser.email });
+  // VOW-TERMS-PRIVACY:END gate-reaccept
   // VOW-HYGIENE:BEGIN gate-verified
   if (!(await vowEmailVerified(env, vowUser.email))) return { ok: false, reason: "email_unverified", email: vowUser.email };
   if (vowPasswordStaleForSoldData(vowUser)) return { ok: false, reason: "password_refresh_required" };
   // VOW-HYGIENE:END gate-verified
-  return { ok: true, via: "vow" };
+  // VOW-TERMS-PRIVACY:BEGIN gate-note
+  return vowActivityNote(request, { ok: true, via: "vow", email: vowUser.email });
+  // VOW-TERMS-PRIVACY:END gate-note
 }
 function vowSoldGateInfo(reason, mlsId) {
   const returnTo = "/search?mlsId=" + encodeURIComponent(String(mlsId || ""));
@@ -22998,12 +27555,22 @@ ${alertSent ? "" : `<script>
     var statusEl = document.getElementById('near-status');
     fetch('/search/api/results?' + qs.toString())
       .then(function (r) {
+        // VOW-TERMS-PRIVACY:BEGIN search-reaccept
+        if (r.status === 403 && r.headers.get('x-oih-terms') === 'reaccept' && window.__oihTerms) {
+          return r.json().then(function (d) {
+            window.__oihTerms.gateCard(document.getElementById('list-pane'), d, function () { runSearchFetch(); });
+            return new Promise(function () {});
+          });
+        }
+        // VOW-TERMS-PRIVACY:END search-reaccept
         // VOW-HYGIENE:BEGIN search-403
         if (r.status === 403) {
           return r.json().then(function (d) {
             document.getElementById('list-pane').innerHTML = '<div id="oih-sold-verify" style="max-width:520px;margin:0 auto;padding:16px 0;"></div>';
             if (window.__oihVerify) window.__oihVerify.mount(document.getElementById('oih-sold-verify'), { mode: 'gate', maskedEmail: (d && d.maskedEmail) || '', redirect: '/search', onVerified: function () { runSearchFetch(); } });
-            throw new Error('verify');
+            // VOW-TERMS-PRIVACY:BEGIN search-403-keep
+            return new Promise(function () {});
+            // VOW-TERMS-PRIVACY:END search-403-keep
           });
         }
         // VOW-HYGIENE:END search-403
@@ -23012,7 +27579,9 @@ ${alertSent ? "" : `<script>
             var reason = (d && d.reason) || 'Sold prices are available to clients with a free account.';
             var link = (d && d.signInUrl) || '/vow-access?redirect=/search';
             document.getElementById('list-pane').innerHTML = '<div class="listings-status" style="text-align:center;padding:28px 16px;"><p style="font-size:16px;font-weight:600;margin:0 0 6px 0;">' + reason + '</p><p style="margin:0 0 14px 0;color:#6e6e73;">It takes a minute and it is free.</p><a href="' + link + '" style="display:inline-block;background:#1d1d1f;color:#fff;border-radius:980px;padding:11px 22px;text-decoration:none;font-weight:500;">Sign in or create an account</a></div>';
-            throw new Error('sign in');
+            // VOW-TERMS-PRIVACY:BEGIN search-401-keep
+            return new Promise(function () {});
+            // VOW-TERMS-PRIVACY:END search-401-keep
           });
         }
         if (!r.ok) throw new Error('bad status'); return r.json();
@@ -24243,6 +28812,9 @@ const LISTING_MODAL_JS = `
         // VOW-HYGIENE:BEGIN popup-verify
         if (res.status === 403 && res.data.error === 'email_unverified') { lmOpenVerifyGate(res.data, id, shown); return; }
         // VOW-HYGIENE:END popup-verify
+        // VOW-TERMS-PRIVACY:BEGIN popup-reaccept
+        if (res.status === 403 && res.data.error === 'terms_reaccept_required' && window.__oihTerms) { lmClose(); window.__oihTerms.sheet(res.data, function (o) { if (o === 'accepted') openListingByMlsId(id, shown); }); return; }
+        // VOW-TERMS-PRIVACY:END popup-reaccept
         if (res.status === 401) openListingGate(res.data.error === 'password_refresh_required' ? 'refresh' : 'sign_in', res.data);
         else if (res.status === 404 || res.status === 400) openListingGate('gone', { mls: shown });
         else openListingGate('error', {});
@@ -24841,15 +29413,18 @@ ${chrome.header}
       <p class="field-hint">At least 8 characters. Ontario VOW rules require this password to be reset every ${VOW_PASSWORD_EXPIRY_DAYS} days.</p>
     </div>
     <div class="terms-box">
-      <span class="terms-draft-tag">DRAFT — PENDING BROKERAGE REVIEW</span>
-      <p>By creating this account, you confirm you are a genuine prospective buyer or seller and are establishing a client relationship with Narges Shahsavarani / ${SITE_NAME} in order to view sold (closed) property listing data, in accordance with the applicable real estate board's Virtual Office Website (VOW) policy.</p>
-      <p>Sold price data shown through this account is for your personal, non-commercial use only. You agree not to copy, redistribute, scrape, resell, or otherwise share this data with any third party or system.</p>
-      <p>Only historic sold prices are shown &mdash; never pending or in-progress sale prices. Data is believed accurate but not warranted and should not be relied on as a substitute for a formal appraisal.</p>
-      <p>Your account access and password will expire periodically per board rules, and Narges (as the supervising brokerage) retains oversight and accountability for this access as required by the VOW policy.</p>
+      <!-- VOW-TERMS-PRIVACY:BEGIN vow-terms-body -->
+      ${vowTermsBodyHtml()}
+      <!-- VOW-TERMS-PRIVACY:END vow-terms-body -->
     </div>
-    <label class="terms-check"><input type="checkbox" id="reg-agree" /> I have read and agree to the terms above.</label>
+    <!-- VOW-TERMS-PRIVACY:BEGIN vow-p3-check -->
+    <label class="terms-check"><input type="checkbox" id="reg-agree" /> <span>I have read and agree to the Terms of Use above, and I consent to the collection and use of my information as described in the <a href="/privacy-policy" target="_blank" rel="noopener" style="color:#1d1d1f;">Privacy Policy</a>.</span></label>
+    <!-- VOW-TERMS-PRIVACY:END vow-p3-check -->
     <label class="terms-check"><input type="checkbox" id="reg-consent-marketing" /> Also send me occasional Ottawa real estate market updates and tips by email (optional &mdash; unchecked by default, unsubscribe anytime).</label>
     <button class="btn-submit" type="button" id="register-submit">Create Account &amp; Continue</button>
+    <!-- VOW-TERMS-PRIVACY:BEGIN vow-p3-note -->
+    <p class="field-hint" style="text-align:center;margin:12px 0 0 0;">Our <a href="/privacy-policy" style="color:#1d1d1f;">Privacy Policy</a> explains how we collect, use and protect your information.</p>
+    <!-- VOW-TERMS-PRIVACY:END vow-p3-note -->
   </div>
 
   <div class="panel${loginFirst ? " active" : ""}" id="panel-login">
@@ -24985,6 +29560,9 @@ ${chrome.footer}
           // VOW-HYGIENE:BEGIN vow-same-expired
           if (!res.ok) { loginErr.textContent = res.data && res.data.error === 'same_password' ? 'Choose a new password. It can’t be the same as your current one.' : res.data && res.data.error === 'password_reset_required' ? 'This account needs a new password before you can sign in. Open the confirmation link we emailed you, or tap Forgot password.' : 'Current password is incorrect.'; loginErr.style.display = 'block'; return; }
           // VOW-HYGIENE:END vow-same-expired
+          // VOW-TERMS-PRIVACY:BEGIN vow-expired-reaccept
+          if (window.__oihTerms && window.__oihTerms.on && !window.__oihTerms.cleared) { window.__oihTerms.beforeContinue(showSuccess); return; }
+          // VOW-TERMS-PRIVACY:END vow-expired-reaccept
           showSuccess();
         })
         .catch(function () { loginErr.textContent = 'Something went wrong — please try again.'; loginErr.style.display = 'block'; });
@@ -25006,6 +29584,9 @@ ${chrome.footer}
         // VOW-HYGIENE:BEGIN vow-login-locked
         if (!res.ok) { loginErr.textContent = res.data && res.data.error === 'password_reset_required' ? 'This account needs a new password before you can sign in. Open the confirmation link we emailed you, or tap Forgot password.' : 'Email or password is incorrect.'; loginErr.style.display = 'block'; return; }
         // VOW-HYGIENE:END vow-login-locked
+        // VOW-TERMS-PRIVACY:BEGIN vow-login-reaccept
+        if (window.__oihTerms && window.__oihTerms.on && !window.__oihTerms.cleared) { window.__oihTerms.beforeContinue(vowAfterSignIn); return; }
+        // VOW-TERMS-PRIVACY:END vow-login-reaccept
         // VOW-HYGIENE:BEGIN vow-after-login
         vowAfterSignIn();
         // VOW-HYGIENE:END vow-after-login
@@ -25467,10 +30048,17 @@ ${chrome.footer}
       if (data.emailVerified === false) {
         var vb = document.getElementById('oih-portal-verify');
         var vLocked = window.__oihVerify ? window.__oihVerify.copy.portal_locked_section : '';
-        if (vb && window.__oihVerify) { vb.style.display = ''; window.__oihVerify.mount(vb, { mode: 'gate', title: window.__oihVerify.copy.portal_banner, maskedEmail: data.maskedEmail || '', redirect: '/client-portal', onVerified: function () { window.location.reload(); } }); }
+        // VOW-Q1:BEGIN portal-banner
+        // VOW Q1: the portal waits for portalVerified (an email to Narges unlocks sold prices, not this page).
+        var vQ1 = data.soldUnlocked ? { title: 'Confirm your email to open your reports', body: 'Sold prices are already unlocked. To keep your reports and messages private, we’ll send a link to {maskedEmail}. Open it to unlock them.', inboxBody: 'We sent a link to {maskedEmail}. Open it on any device to unlock your reports and messages. It works once, within 48 hours.', doneText: 'Email confirmed. Your reports are open.' } : {};
+        if (vb && window.__oihVerify) { vb.style.display = ''; window.__oihVerify.mount(vb, { mode: 'gate', portal: true, title: vQ1.title || window.__oihVerify.copy.portal_banner, body: vQ1.body || '', inboxBody: vQ1.inboxBody || '', doneText: vQ1.doneText || '', maskedEmail: data.maskedEmail || '', redirect: '/client-portal', onVerified: function () { window.location.reload(); } }); }
+        // VOW-Q1:END portal-banner
         ['saved-list', 'reports-list', 'activity-list', 'inquiries-list', 'meetings-list'].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = '<p class="empty-note">' + esc(vLocked) + '</p>'; });
-        loadRecurringSearches();
+        // VOW-Q1:BEGIN portal-locked-lists
+        var vSs = document.getElementById('searches-list'); if (vSs) vSs.innerHTML = '<p class="empty-note">' + esc(vLocked) + '</p>';
+        var vSr = document.getElementById('search-request'); if (vSr) vSr.style.display = 'none';
         return;
+        // VOW-Q1:END portal-locked-lists
       }
       // VOW-HYGIENE:END portal-banner
 
@@ -28652,6 +33240,15 @@ const ADMIN_DASHBOARD_JS = `<script>
   var loadedPanels = {};
 
   function activatePanel(name) {
+    // ADMIN-REDESIGN-L:BEGIN activate
+    if (name === 'transactions' && typeof txOnOpen === 'function') txOnOpen();
+    // ADMIN-REDESIGN-L:END activate
+    // ADMIN-REDESIGN-N:BEGIN activate
+    if (name === 'goals' && typeof gcOnOpen === 'function') gcOnOpen();
+    // ADMIN-REDESIGN-N:END activate
+    // ADMIN-REDESIGN-B:BEGIN activate
+    if (name === 'today') todayOnOpen();
+    // ADMIN-REDESIGN-B:END activate
     // ADMIN-REDESIGN-K:BEGIN activate
     if (name === 'nrgAgent') nrgkOnOpen();
     // ADMIN-REDESIGN-K:END activate
@@ -28941,12 +33538,15 @@ const ADMIN_DASHBOARD_JS = `<script>
       return sort === 'date_asc' ? ta - tb : tb - ta;
     });
 
+    // INBOX-NEEDS-YOU:BEGIN order
+    items = nxOrder(items);
+    // INBOX-NEEDS-YOU:END order
     if (!items.length) {
       var emptyText = 'No inquiries yet in this category.';
       if (currentInboxStatus === 'archived') emptyText = 'No archived inquiries.';
       else if (currentInboxStatus === 'closed') emptyText = 'No closed inquiries yet — set an inquiry to Closed and it moves here.';
       else if (currentInboxStatus === 'test') emptyText = 'The Test folder is empty.';
-      inboxList.innerHTML = '<div class="empty-state">' + (inboxItemsCache.length ? 'No matches.' : emptyText) + '</div>';
+      /* INBOX-NEEDS-YOU:BEGIN empty-line */inboxList.innerHTML = '<div class="empty-state">' + (nxState.chip && currentInboxStatus === 'active' ? NX_T.empty : (inboxItemsCache.length ? 'No matches.' : emptyText)) + '</div>';/* INBOX-NEEDS-YOU:END empty-line */
       return;
     }
     inboxList.innerHTML = items.map(function (it) {
@@ -28973,10 +33573,10 @@ const ADMIN_DASHBOARD_JS = `<script>
       } else if (it.category === 'pre_approval_estimate' && details.result) {
         reportBtn = '<button type="button" data-stop="1" class="report-view-btn" data-report-inquiry-id="' + it.id + '">View Report</button>';
       }
-      return '<div class="item-card" data-id="' + it.id + '" style="cursor:pointer;">'
+      /* INBOX-NEEDS-YOU:BEGIN card-open */return '<div class="item-card' + nxCardClass(it) + '" data-id="' + it.id + '" style="cursor:pointer;">'/* INBOX-NEEDS-YOU:END card-open */
         + '<div class="item-top"><div><p class="item-name">' + escHtmlAdmin(it.name || 'Unknown') + '</p>'
         + '<p class="item-meta">' + escHtmlAdmin(it.email || '') + (it.phone ? ' · ' + escHtmlAdmin(it.phone) : '') + ' · ' + fmtDate(it.created_at) + '</p></div>'
-        + '<div class="item-badges">' + catBadge + statusBadge + '</div></div>'
+        + /* INBOX-NEEDS-YOU:BEGIN card-badges */'<div class="item-badges">' + nxMarkerHtml(it) + catBadge + statusBadge + '</div></div>'/* INBOX-NEEDS-YOU:END card-badges */
         + listingCardPreview(details)
         + '<p class="item-message">' + escHtmlAdmin(it.message || '') + '</p>'
         + '<div class="item-badges" style="margin-bottom:10px;">' + fubBadge + mcBadge + '</div>'
@@ -28989,9 +33589,12 @@ const ADMIN_DASHBOARD_JS = `<script>
         + (it.readonly ? '' : (it.status !== 'archived' ? '<button type="button" data-action="archived" data-stop="1">Archive</button>' : '<button type="button" data-action="new" data-stop="1">Restore</button>'))
         + '<button type="button" data-stop="1" data-view-detail="1">View Full Details</button>'
         + reportBtn
-        + '<button type="button" class="haipa-item-btn" data-stop="1" data-haipa-inquiry-id="' + it.id + '">HAIPA</button>'
-        + '</div></div>';
+        + /* ADMIN-REDESIGN-J:BEGIN card-row */'<button type="button" class="haipa-item-btn" data-stop="1" data-haipa-inquiry-id="' + it.id + '">HAIPA</button>'
+        + '</div>' + jxRowHtml(it) + '</div>';/* ADMIN-REDESIGN-J:END card-row */
     }).join('');
+    // INBOX-NEEDS-YOU:BEGIN after-render
+    nxAfterRender();
+    // INBOX-NEEDS-YOU:END after-render
     Array.prototype.slice.call(inboxList.querySelectorAll('.report-view-btn')).forEach(function (btn) {
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -29108,10 +33711,10 @@ const ADMIN_DASHBOARD_JS = `<script>
           + '<div class="item-actions" style="margin-top:8px;gap:8px;flex-wrap:wrap;">'
           + '<input type="text" data-attach-email="' + m.id + '" value="' + escHtmlAdmin(m.counterpart_email) + '" placeholder="Inquiry email to attach to" style="border:1px solid #d2d2d7;border-radius:10px;padding:6px 10px;font-size:12.5px;font-family:inherit;min-width:220px;" />'
           + '<button type="button" data-attach="' + m.id + '" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:6px 14px;font-size:12px;cursor:pointer;font-family:inherit;">Attach to inquiry</button>'
-          + '<button type="button" data-ignore="' + m.id + '" style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit;">Ignore</button>'
+/* ADMIN-REDESIGN-J:BEGIN mail-archive-btn */          + '<button type="button" data-ignore="' + m.id + '" data-ignore-label="' + escHtmlAdmin(m.counterpart_name || m.counterpart_email || '') + '" style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit;">Archive</button>'/* ADMIN-REDESIGN-J:END mail-archive-btn */
           + '</div></div>';
       }).join('') : '<div class="empty-state">No unmatched emails — every message from the last sync belonged to a known inquiry.</div>';
-      openReportView('Unmatched emails', '<p style="font-size:12.5px;color:#6e6e73;margin:0 0 12px 0;">Messages received in the mailbox from senders with no inquiry on file. Attach one to an existing inquiry by its email address, or ignore it.</p>' + html);
+      /* ADMIN-REDESIGN-J:BEGIN mail-archive-note */openReportView('Unmatched emails', '<p style="font-size:12.5px;color:#6e6e73;margin:0 0 12px 0;">Messages received in the mailbox from senders with no inquiry on file. Attach one to an existing inquiry by its email address, or archive it.</p>' + html);/* ADMIN-REDESIGN-J:END mail-archive-note */
       Array.prototype.slice.call(document.querySelectorAll('[data-attach]')).forEach(function (btn) {
         btn.addEventListener('click', function () {
           var id = btn.getAttribute('data-attach');
@@ -29130,8 +33733,9 @@ const ADMIN_DASHBOARD_JS = `<script>
       });
       Array.prototype.slice.call(document.querySelectorAll('[data-ignore]')).forEach(function (btn) {
         btn.addEventListener('click', function () {
-          fetch('/api/admin/mail-sync/ignore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: parseInt(btn.getAttribute('data-ignore'), 10) }) })
-            .then(function () { openUnmatchedEmails(); loadMailboxStatus(); });
+/* ADMIN-REDESIGN-J:BEGIN mail-archive-undo */          fetch('/api/admin/mail-sync/ignore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: parseInt(btn.getAttribute('data-ignore'), 10) }) })
+            .then(function (r) { openUnmatchedEmails(); loadMailboxStatus(); if (r && r.ok) jxMailArchived(btn.getAttribute('data-ignore'), btn.getAttribute('data-ignore-label')); else jxToast(jxT('jx.err'), null); })
+            .catch(function () { jxToast(jxT('jx.err'), null); });/* ADMIN-REDESIGN-J:END mail-archive-undo */
         });
       });
     });
@@ -30226,6 +34830,30 @@ ${NRG_DOCS_ADMIN_JS}
 // ADMIN-REDESIGN-K:BEGIN admin-js
 ${NRGK_ADMIN_JS}
 // ADMIN-REDESIGN-K:END admin-js
+// ADMIN-REDESIGN-B:BEGIN admin-js
+${TODAY_ADMIN_JS}
+// ADMIN-REDESIGN-B:END admin-js
+// INBOX-NEEDS-YOU:BEGIN admin-js
+${NX_ADMIN_JS}
+// INBOX-NEEDS-YOU:END admin-js
+// ADMIN-REDESIGN-C:BEGIN admin-js
+${BX_ADMIN_JS}
+// ADMIN-REDESIGN-C:END admin-js
+// ADMIN-REDESIGN-D:BEGIN admin-js
+${CL_ADMIN_JS}
+// ADMIN-REDESIGN-D:END admin-js
+// ADMIN-REDESIGN-J:BEGIN admin-js
+${JX_ADMIN_JS}
+// ADMIN-REDESIGN-J:END admin-js
+// ADMIN-REDESIGN-G:BEGIN admin-js
+${G_ADMIN_JS}
+// ADMIN-REDESIGN-G:END admin-js
+// ADMIN-REDESIGN-L:BEGIN admin-js
+${TX_ADMIN_JS}
+// ADMIN-REDESIGN-L:END admin-js
+// ADMIN-REDESIGN-N:BEGIN admin-js
+${GC_ADMIN_JS}
+// ADMIN-REDESIGN-N:END admin-js
   function openInquiryDetail(it) {
     var details = parseDetails(it);
     var overlay = document.getElementById('inquiry-detail-overlay');
@@ -30246,6 +34874,9 @@ ${NRGK_ADMIN_JS}
     html += '<p style="font-size:13px;margin:0;"><strong>Phone:</strong> ' + escHtmlAdmin(it.phone || '—') + '</p>';
     html += '</div>';
 
+    // ADMIN-REDESIGN-C:BEGIN detail
+    html += bxToggleHtml(it);
+    // ADMIN-REDESIGN-C:END detail
     if (details && details.address) {
       html += '<div style="border:1px solid #ebebed;border-radius:12px;padding:14px 16px;margin-bottom:16px;">';
       if (details.photo) html += '<img src="' + escHtmlAdmin(details.photo) + '" style="width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:10px;" />';
@@ -31362,6 +35993,9 @@ ${NRGK_ADMIN_JS}
     var bar = document.getElementById('sub-select-bar');
     bar.style.display = emails.length ? 'flex' : 'none';
     document.getElementById('sub-select-count').textContent = emails.length + ' selected';
+    // ADMIN-TAGS:BEGIN select-bar-sync
+    ctSyncBulkButtons(emails);
+    // ADMIN-TAGS:END select-bar-sync
   }
   function syncSelectAllLabel() {
     var btn = document.getElementById('sub-select-all-btn');
@@ -31484,6 +36118,519 @@ ${NRGK_ADMIN_JS}
     if (e.target === e.currentTarget) e.currentTarget.style.display = 'none';
   });
 
+  // ADMIN-TAGS:BEGIN admin-js
+  // ---- Contact tags (2026-12-01) --------------------------------------------------------------------------------
+  // Narges's own tags live in D1 keyed by lowercase email (the "All" tab's merge key). Mailchimp and Follow Up
+  // Boss tags are shown read-only next to them (outline chips) and are never written from here.
+  var CT_STARTER = ['Agent', 'Lender', 'Past client', 'Buyer', 'Seller', 'Investor'];
+  var CT_MAX_LEN = 30, CT_MAX_PER_CONTACT = 20, CT_LIST_CAP = 2, CT_SUGG_MAX = 6;
+  var ctState = { byEmail: {}, tags: [], loaded: false, failed: false, loading: false, seq: 0, ver: 0, sig: '', source: { fub: {}, mc: {} }, filterKey: '', filterHtml: '', note: '' };
+  var ctAddEmails = [], ctAddInput = null, ctRemoveEmails = [], ctDetailInput = null, ctReturnFocus = null;
+  function ctKey(name) { return String(name == null ? '' : name).toLowerCase(); }
+  // For tag names inside quoted attributes: escHtmlAdmin (textContent -> innerHTML) escapes & < > but not quotes.
+  // getAttribute() and .value hand the original name back, so Remove and the filter still match it exactly.
+  function ctAttr(s) { return escHtmlAdmin(s).split('"').join('&quot;').split("'").join('&#39;'); }
+  // trim, collapse inner whitespace, strip commas; null when empty or over 30 characters
+  function ctNorm(raw) {
+    var name = String(raw == null ? '' : raw).split(',').join(' ').split(String.fromCharCode(9)).join(' ').split(String.fromCharCode(10)).join(' ').split(' ').filter(function (p) { return p; }).join(' ');
+    if (!name || name.length > CT_MAX_LEN) return null;
+    return { name: name, key: name.toLowerCase() };
+  }
+  function ctSortNames(list) { return (list || []).slice().sort(function (a, b) { return String(a).localeCompare(String(b)); }); }
+  function ctUnion(a, b) { var out = (a || []).slice(); (b || []).forEach(function (t) { if (t && out.indexOf(t) === -1) out.push(t); }); return out; }
+  function ctMergeSourceTags(rec, field, tags) { if (rec && tags && tags.length) rec[field] = ctUnion(rec[field], tags); }
+  function ctAdminTags(email) { return email ? (ctState.byEmail[String(email).toLowerCase()] || []) : []; }
+  // The three tag lists of one list record: hers (D1), Follow Up Boss's, Mailchimp's; alphabetical inside each.
+  function ctForRecord(rec) {
+    return { admin: ctSortNames(ctAdminTags(rec && rec.email)), fub: ctSortNames(rec && rec.fubTags), mc: ctSortNames(rec && rec.mcTags) };
+  }
+  function ctRecordHasKey(rec, key) {
+    function has(list) { for (var i = 0; i < (list || []).length; i++) if (ctKey(list[i]) === key) return true; return false; }
+    return has(ctAdminTags(rec && rec.email)) || has(rec && rec.fubTags) || has(rec && rec.mcTags);
+  }
+  function ctChip(name, cls, title) {
+    return '<span class="ctag' + (cls ? ' ' + cls : '') + '"' + (title ? ' title="' + ctAttr(title) + '"' : '') + '><span>' + escHtmlAdmin(name) + '</span></span>';
+  }
+  // List cell: hers first, then Follow Up Boss, then Mailchimp; at most 2 chips, then one outline "+N" whose
+  // title lists the hidden names. An em dash when there is nothing (and while the tag map is still loading).
+  function ctTagsCell(rec) {
+    var t = ctForRecord(rec);
+    var all = t.admin.map(function (n) { return { n: n, cls: '', title: n }; })
+      .concat(t.fub.map(function (n) { return { n: n, cls: 'ctag-src', title: 'From Follow Up Boss' }; }))
+      .concat(t.mc.map(function (n) { return { n: n, cls: 'ctag-src', title: 'From Mailchimp' }; }));
+    if (!all.length) return '<td class="ctag-cell"><span class="ctag-empty">—</span></td>';
+    var shown = all.slice(0, CT_LIST_CAP), hidden = all.slice(CT_LIST_CAP);
+    var html = shown.map(function (c) { return ctChip(c.n, c.cls, c.title); }).join('');
+    if (hidden.length) html += ctChip('+' + hidden.length, 'ctag-src ctag-more', hidden.map(function (c) { return c.n; }).join(', '));
+    return '<td class="ctag-cell">' + html + '</td>';
+  }
+  function ctHeaderWithTags(headerHtml) {
+    var h = String(headerHtml || '');
+    if (currentSubTab === 'occasions' || h.indexOf('<th>Phone</th>') === -1 || h.indexOf('<th>Tags</th>') !== -1) return headerHtml;
+    return h.split('<th>Phone</th>').join('<th>Phone</th><th>Tags</th>');
+  }
+  function ctSelectedName() {
+    var el = document.getElementById('sub-filter-tag');
+    if (!el || !el.value) return '';
+    var o = el.options[el.selectedIndex];
+    return o ? (o.getAttribute('data-name') || o.textContent) : '';
+  }
+  function ctSummary(text) {
+    if (currentSubTab === 'occasions') return text;
+    var out = text || '';
+    var name = ctSelectedName();
+    if (name) out += ' &middot; tagged "' + escHtmlAdmin(name) + '"';
+    if (ctState.note) out += ' <span class="ctag-sum-ok">&middot; ' + escHtmlAdmin(ctState.note) + '</span>';
+    if (ctState.failed) out += ' <span class="ctag-sum-err">&middot; Tags could not be loaded &middot; <a href="#" data-ct-retry="1">Retry</a></span>';
+    return out;
+  }
+  // Tag counts of the loaded Mailchimp / Follow Up Boss caches (for the filter and the suggestions), recomputed
+  // only when a cache lands or the tag map changes.
+  function ctSourceCounts() {
+    var sig = (subscribersCache.fub ? 'f' : '-') + (subscribersCache.mailchimp ? 'm' : '-') + ':' + ctState.ver;
+    if (sig === ctState.sig) return ctState.source;
+    var fub = {}, mc = {};
+    function count(into, list) {
+      (list || []).forEach(function (c) { (c.tags || []).forEach(function (t) { var k = ctKey(t); if (!k) return; if (!into[k]) into[k] = { name: t, key: k, count: 0 }; into[k].count += 1; }); });
+    }
+    count(fub, subscribersCache.fub && subscribersCache.fub.contacts);
+    count(mc, subscribersCache.mailchimp && subscribersCache.mailchimp.contacts);
+    ctState.sig = sig;
+    ctState.source = { fub: fub, mc: mc };
+    return ctState.source;
+  }
+  function ctOptGroup(label, items) {
+    var list = Object.keys(items || {}).map(function (k) { return items[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (!list.length) return '';
+    return '<optgroup label="' + ctAttr(label) + '">' + list.map(function (t) { return '<option value="' + ctAttr(t.key) + '" data-name="' + ctAttr(t.name) + '">' + escHtmlAdmin(t.name) + ' (' + t.count + ')</option>'; }).join('') + '</optgroup>';
+  }
+  // ADMIN-TAGS-MERGE:BEGIN filter-merge-fn
+  // One flat list for the filter (Narges, 2026-12-02): every tag name once across her tags, Mailchimp and Follow Up
+  // Boss (same lowercase key as ctKey), shown with her casing when she has it, else the first source's (Mailchimp,
+  // then Follow Up Boss). The count is the number of distinct contacts carrying that key in ANY source: identity is
+  // the lowercase email, or the record itself when it has none, exactly as the "All" tab merges, so a contact in two
+  // sources counts once. Picking one filters through ctRecordHasKey, which already looks at all three sources.
+  function ctMergedFilterOptions(admin, src) {
+    var names = {}, seen = {}, noMailSeq = 0;
+    function idFor(email) { return email ? 'email:' + String(email).toLowerCase() : 'nomail:' + (noMailSeq++); }
+    function name(key, n) { if (key && !names[key]) names[key] = n; }
+    function hit(key, id) { if (!key) return; if (!seen[key]) seen[key] = {}; seen[key][id] = true; }
+    Object.keys(admin || {}).forEach(function (k) { name(k, admin[k].name); });
+    Object.keys((src && src.mc) || {}).forEach(function (k) { name(k, src.mc[k].name); });
+    Object.keys((src && src.fub) || {}).forEach(function (k) { name(k, src.fub[k].name); });
+    Object.keys(ctState.byEmail || {}).forEach(function (email) {
+      var id = idFor(email);
+      (ctState.byEmail[email] || []).forEach(function (t) { var k = ctKey(t); name(k, t); hit(k, id); });
+    });
+    function fromCache(list) {
+      (list || []).forEach(function (c) { var id = idFor(c.email); (c.tags || []).forEach(function (t) { var k = ctKey(t); name(k, t); hit(k, id); }); });
+    }
+    fromCache(subscribersCache.mailchimp && subscribersCache.mailchimp.contacts);
+    fromCache(subscribersCache.fub && subscribersCache.fub.contacts);
+    var list = Object.keys(seen).map(function (k) { return { key: k, name: names[k] || k, count: Object.keys(seen[k]).length }; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return list.map(function (t) { return '<option value="' + ctAttr(t.key) + '" data-name="' + ctAttr(t.name) + '">' + escHtmlAdmin(t.name) + ' (' + t.count + ')</option>'; }).join('');
+  }
+  // ADMIN-TAGS-MERGE:END filter-merge-fn
+  // /* ADMIN-TAGS-MERGE:BEGIN filter-comment */ Rebuilds the filter's one merged tag list (every name once, counted across all sources) from what is loaded; /* ADMIN-TAGS-MERGE:END filter-comment */ keeps the chosen value across tab changes and reloads.
+  function ctRefreshFilter() {
+    var el = document.getElementById('sub-filter-tag');
+    if (!el) return;
+    var keep = el.value;
+    var src = ctSourceCounts();
+    var admin = {};
+    ctState.tags.forEach(function (t) { admin[t.key] = t; });
+    var html = '<option value="">Any tag</option>' + /* ADMIN-TAGS-MERGE:BEGIN filter-html */ ctMergedFilterOptions(admin, src) /* ADMIN-TAGS-MERGE:END filter-html */;
+    if (html !== ctState.filterHtml) {
+      el.innerHTML = html;
+      ctState.filterHtml = html;
+      el.value = keep;
+      if (el.value !== keep) el.value = '';
+    }
+    ctState.filterKey = el.value;
+  }
+  function ctLoad(fresh) {
+    var seq = ++ctState.seq;
+    ctState.loading = true;
+    ctState.failed = false;
+    ctState.note = '';
+    if (fresh) { var sel = document.getElementById('sub-filter-tag'); if (sel) sel.value = ''; }
+    ctSyncBulkButtons();
+    fetch('/api/admin/contact-tags')
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) { if (seq !== ctState.seq) return; ctApply(d); })
+      .catch(function () { if (seq !== ctState.seq) return; ctState.loading = false; ctState.failed = true; renderSubscribersTab(); ctSyncBulkButtons(); ctRedrawDetail(); });
+  }
+  function ctApply(d) {
+    ctState.byEmail = (d && d.byEmail) || {};
+    ctState.tags = (d && d.tags) || [];
+    ctState.loaded = true;
+    ctState.failed = false;
+    ctState.loading = false;
+    ctState.ver += 1;
+    renderSubscribersTab();
+    ctSyncBulkButtons();
+    ctRedrawDetail();
+  }
+  function ctRedrawDetail() {
+    var ov = document.getElementById('subscriber-detail-overlay');
+    if (currentDetailRecord && ov && ov.style.display !== 'none') ctRenderDetail(currentDetailRecord);
+  }
+  function ctSelectedEmails() { return Object.keys(selectedEmails).map(function (k) { return selectedEmails[k]; }); }
+  function ctSyncBulkButtons(keys) {
+    var list = keys || Object.keys(selectedEmails);
+    var add = document.getElementById('sub-tag-add-btn'), rm = document.getElementById('sub-tag-remove-btn');
+    if (!add || !rm) return;
+    var ready = ctState.loaded && !ctState.failed && list.length > 0;
+    var any = false;
+    if (ready) list.forEach(function (k) { if (ctAdminTags(k).length) any = true; });
+    add.disabled = !ready;
+    rm.disabled = !ready || !any;
+    add.title = ctState.failed ? 'Tags could not be loaded' : '';
+    rm.title = ctState.failed ? 'Tags could not be loaded' : (ready && !any ? 'None of the selected contacts has one of your tags' : '');
+  }
+  // The server takes at most 800 emails x tags (and 500 emails) per request, so a big selection is split into
+  // sequential requests, each saved all-or-nothing on the server.
+  var CT_REQ_MAX_STMTS = 800, CT_REQ_MAX_EMAILS = 500;
+  function ctChunks(emails, perEmail) {
+    var size = Math.max(1, Math.min(CT_REQ_MAX_EMAILS, Math.floor(CT_REQ_MAX_STMTS / Math.max(1, perEmail))));
+    var out = [];
+    for (var i = 0; i < emails.length; i += size) out.push(emails.slice(i, i + size));
+    return out;
+  }
+  function ctPostOne(emails, add, remove) {
+    return fetch('/api/admin/contact-tags', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ emails: emails, add: add, remove: remove }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d || {} }; }, function () { return { ok: false, status: r.status, data: {} }; }); })
+      .catch(function () { return { ok: false, status: 0, data: {} }; });
+  }
+  // One path for bulk and for View Details. Parts that succeed are kept in the local map (the server's answer for
+  // their emails) and the list re-renders once at the end (selection untouched). The result adds the parts up:
+  // ok / data.ok only when every part succeeded; saved / failed count emails.
+  function ctPost(emails, add, remove, onProgress) {
+    add = add || [];
+    remove = remove || [];
+    ctState.note = '';
+    var parts = ctChunks(emails, add.length + remove.length);
+    var out = { ok: true, status: 200, parts: parts.length, saved: 0, failed: 0, data: { ok: true, updated: 0, tooMany: [], byEmail: {}, tags: null } };
+    var chain = Promise.resolve();
+    parts.forEach(function (part, i) {
+      chain = chain.then(function () {
+        if (onProgress) onProgress(i + 1, parts.length);
+        return ctPostOne(part, add, remove).then(function (res) {
+          if (!res.ok || !res.data.ok) { out.failed += part.length; out.status = res.status; return; }
+          out.saved += part.length;
+          out.data.updated += res.data.updated || 0;
+          out.data.tooMany = out.data.tooMany.concat(res.data.tooMany || []);
+          if (res.data.error && !out.data.error) out.data.error = res.data.error;
+          Object.keys(res.data.byEmail || {}).forEach(function (e) { ctState.byEmail[e] = res.data.byEmail[e]; out.data.byEmail[e] = res.data.byEmail[e]; });
+          if (res.data.tags) { ctState.tags = res.data.tags; out.data.tags = res.data.tags; }
+        });
+      });
+    });
+    return chain.then(function () {
+      if (out.failed) { out.ok = false; out.data.ok = false; }
+      if (out.saved) { ctState.ver += 1; renderSubscribersTab(); ctSyncBulkButtons(); }
+      return out;
+    });
+  }
+  // The one message at the end of a bulk Add / Remove: '' when everything went through (the caller closes the
+  // dialog and the list summary says what was done).
+  function ctBulkMessage(res, total, removing) {
+    var noun = function (n) { return n + ' contact' + (n === 1 ? '' : 's'); };
+    if (!res.saved) return removing ? 'Could not remove the tag. Please try again.' : 'Could not save the tag. Please try again.';
+    var msg = '';
+    if (res.failed) msg = (removing ? 'Removed from ' : 'Saved for ') + res.saved + ' of ' + noun(total) + '; ' + res.failed + ' could not be updated. Please try again.';
+    var tm = (res.data && res.data.tooMany) || [];
+    if (!removing && tm.length) msg += (msg ? ' ' : '') + (total === 1 ? 'This contact already has ' + CT_MAX_PER_CONTACT + ' tags.' : tm.length + ' of the selected contacts already ' + (tm.length === 1 ? 'has ' : 'have ') + CT_MAX_PER_CONTACT + ' tags and ' + (tm.length === 1 ? 'was' : 'were') + ' skipped.');
+    return msg;
+  }
+  function ctDoneNote(names, total, removing) {
+    var what = names.length === 1 ? '"' + names[0] + '"' : names.length + ' tags';
+    return what + (removing ? ' removed from ' : ' added to ') + total + ' contact' + (total === 1 ? '' : 's');
+  }
+  // Suggestions: her tags, then Mailchimp's and Follow Up Boss's (from the loaded caches), then the starter list
+  // (only while no tag of hers has that key).
+  function ctSuggestionPool() {
+    var pool = {}, src = ctSourceCounts();
+    ctState.tags.forEach(function (t) { pool[t.key] = { name: t.name, hint: 'your tag' }; });
+    Object.keys(src.mc).forEach(function (k) { if (!pool[k]) pool[k] = { name: src.mc[k].name, hint: 'Mailchimp' }; });
+    Object.keys(src.fub).forEach(function (k) { if (!pool[k]) pool[k] = { name: src.fub[k].name, hint: 'Follow Up Boss' }; });
+    CT_STARTER.forEach(function (n) { var k = ctKey(n); if (!pool[k]) pool[k] = { name: n, hint: 'suggested' }; });
+    return pool;
+  }
+  // The shared tag input (section 5 of the spec): a 44 px field holding the pending chips, suggestions beneath,
+  // Enter / comma / tap adds, Backspace on an empty field removes the last chip, a counter from 24 characters.
+  function ctMountInput(host, opts) {
+    var o = opts || {};
+    host.innerHTML = '<div class="ctag-input-wrap"><div class="ctag-field"><span class="ctag-pending"></span><input type="text" placeholder="Type a tag…" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Type a tag" /></div><div class="ctag-count" aria-live="polite"></div><div class="ctag-sugg" role="listbox" aria-label="Suggested tags"></div></div>'
+      + (o.actions ? '<div class="item-actions" style="margin-top:8px;"><button type="button" class="primary" data-ct-apply="1">Apply</button><button type="button" data-ct-cancel="1">Cancel</button></div>' : '');
+    var wrap = host.querySelector('.ctag-input-wrap'), field = host.querySelector('.ctag-field'), input = host.querySelector('input'), pend = host.querySelector('.ctag-pending'), sugg = host.querySelector('.ctag-sugg'), count = host.querySelector('.ctag-count');
+    var pending = [];
+    var api = {};
+    api.pending = function () { return pending.map(function (t) { return t.name; }); };
+    api.focus = function () { input.focus(); };
+    api.error = function (msg) { count.textContent = msg; count.className = 'ctag-count over'; };
+    api.busy = function (on) {
+      input.disabled = !!on;
+      Array.prototype.slice.call(host.querySelectorAll('button')).forEach(function (b) { b.disabled = !!on; });
+      var ap = host.querySelector('[data-ct-apply]');
+      if (ap) ap.textContent = on ? 'Applying…' : 'Apply';
+    };
+    function excluded(k) { return (o.exclude || []).indexOf(k) !== -1 || pending.some(function (t) { return t.key === k; }); }
+    function drawPending() {
+      pend.innerHTML = pending.map(function (t, i) { return '<span class="ctag ctag-edit"><span>' + escHtmlAdmin(t.name) + '</span><button type="button" class="ctag-x" data-ct-pend="' + i + '" aria-label="Remove ' + ctAttr(t.name) + '">&times;</button></span>'; }).join('');
+      Array.prototype.slice.call(pend.querySelectorAll('[data-ct-pend]')).forEach(function (b) {
+        b.addEventListener('click', function () { pending.splice(parseInt(b.getAttribute('data-ct-pend'), 10), 1); drawPending(); drawSugg(); input.focus(); });
+      });
+      if (o.onChange) o.onChange(api);
+    }
+    api.add = function (raw) {
+      var t = ctNorm(raw);
+      if (!t) {
+        if (String(raw || '').trim().length > CT_MAX_LEN) api.error('Tags can be up to ' + CT_MAX_LEN + ' characters.');
+        return false;
+      }
+      if (excluded(t.key)) { input.value = ''; drawSugg(); return true; }
+      var pool = ctSuggestionPool();
+      if (pool[t.key] && pool[t.key].hint === 'your tag') t.name = pool[t.key].name;
+      pending.push(t);
+      input.value = '';
+      drawPending();
+      drawSugg();
+      return true;
+    };
+    // Adds whatever is still typed; false when it was refused (the message is already showing).
+    api.flush = function () { return input.value.trim() ? api.add(input.value) : true; };
+    function suggRows() { return Array.prototype.slice.call(sugg.querySelectorAll('button')); }
+    function drawSugg() {
+      var raw = input.value, n = raw.trim().length, q = ctKey(raw.trim());
+      if (n > CT_MAX_LEN) { count.textContent = 'Tags can be up to ' + CT_MAX_LEN + ' characters.'; count.className = 'ctag-count over'; }
+      else { count.textContent = n >= 24 ? n + '/' + CT_MAX_LEN : ''; count.className = 'ctag-count'; }
+      var pool = ctSuggestionPool();
+      var rows = Object.keys(pool).filter(function (k) { return !excluded(k) && (!q || k.indexOf(q) === 0); })
+        .map(function (k) { return pool[k]; }).sort(function (a, b) { return a.name.localeCompare(b.name); }).slice(0, CT_SUGG_MAX);
+      var focused = document.activeElement === input || sugg.contains(document.activeElement);
+      if (!rows.length || !focused) { sugg.style.display = 'none'; sugg.innerHTML = ''; return; }
+      sugg.innerHTML = rows.map(function (r) { return '<button type="button" role="option" data-ct-sugg="' + ctAttr(r.name) + '">' + escHtmlAdmin(r.name) + '<span>' + escHtmlAdmin(r.hint) + '</span></button>'; }).join('');
+      sugg.style.display = 'block';
+      suggRows().forEach(function (b, i, all) {
+        b.addEventListener('click', function () { api.add(b.getAttribute('data-ct-sugg')); input.focus(); });
+        b.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown' && all[i + 1]) { e.preventDefault(); all[i + 1].focus(); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); if (all[i - 1]) all[i - 1].focus(); else input.focus(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); input.focus(); sugg.style.display = 'none'; }
+        });
+      });
+    }
+    field.addEventListener('click', function (e) { if (e.target === field || e.target === pend) input.focus(); });
+    input.addEventListener('focus', drawSugg);
+    input.addEventListener('input', function () {
+      if (input.value.indexOf(',') !== -1) {
+        var parts = input.value.split(',');
+        var last = parts.pop();
+        parts.forEach(function (p) { if (p.trim()) api.add(p); });
+        input.value = last;
+      }
+      drawSugg();
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (input.value.trim()) { if (!api.add(input.value)) return; }
+        if (o.onEnter) o.onEnter(api);
+      } else if (e.key === 'Backspace' && !input.value && pending.length) {
+        e.preventDefault();
+        pending.pop();
+        drawPending();
+        drawSugg();
+      } else if (e.key === 'ArrowDown') {
+        var rows = suggRows();
+        if (rows.length) { e.preventDefault(); rows[0].focus(); }
+      } else if (e.key === 'Escape' && sugg.style.display !== 'none' && sugg.innerHTML) {
+        e.preventDefault();
+        e.stopPropagation();
+        sugg.style.display = 'none';
+      }
+    });
+    wrap.addEventListener('focusout', function () {
+      setTimeout(function () { if (!wrap.contains(document.activeElement)) { sugg.style.display = 'none'; } }, 0);
+    });
+    var ap = host.querySelector('[data-ct-apply]'), cn = host.querySelector('[data-ct-cancel]');
+    if (ap) ap.addEventListener('click', function () { if (o.onEnter) o.onEnter(api); });
+    if (cn) cn.addEventListener('click', function () { if (o.onCancel) o.onCancel(api); });
+    return api;
+  }
+  // ---- bulk: Add tag ----
+  function ctDrawPick() {
+    var host = document.getElementById('sub-tag-add-pick');
+    if (!host) return;
+    var pend = ctAddInput ? ctAddInput.pending().map(ctKey) : [];
+    var tags = ctState.tags.filter(function (t) { return pend.indexOf(t.key) === -1; });
+    host.innerHTML = tags.length ? '<p class="ctag-row-label" style="margin:14px 0 0 0;">Your tags</p><div class="ctag-pick">' + tags.map(function (t) { return '<button type="button" data-ct-pick="' + ctAttr(t.name) + '">' + escHtmlAdmin(t.name) + '</button>'; }).join('') + '</div>' : '';
+    Array.prototype.slice.call(host.querySelectorAll('[data-ct-pick]')).forEach(function (b) {
+      b.addEventListener('click', function () { if (ctAddInput) { ctAddInput.add(b.getAttribute('data-ct-pick')); ctAddInput.focus(); } });
+    });
+  }
+  function ctOpenAdd(emails, returnTo) {
+    ctAddEmails = emails;
+    ctReturnFocus = returnTo || document.getElementById('sub-tag-add-btn');
+    document.getElementById('sub-tag-add-to').textContent = 'To ' + emails.length + ' selected contact' + (emails.length === 1 ? '' : 's');
+    var err = document.getElementById('sub-tag-add-err');
+    err.style.display = 'none';
+    var apply = document.getElementById('sub-tag-add-apply');
+    apply.disabled = false;
+    apply.textContent = 'Apply';
+    ctAddInput = ctMountInput(document.getElementById('sub-tag-add-input'), { onChange: ctDrawPick });
+    ctDrawPick();
+    document.getElementById('sub-tag-add-overlay').style.display = 'flex';
+    setTimeout(function () { ctAddInput.focus(); }, 30);
+  }
+  function ctCloseOverlay(id) {
+    var ov = document.getElementById(id);
+    if (!ov || ov.style.display === 'none') return;
+    ov.style.display = 'none';
+    if (ctReturnFocus && ctReturnFocus.focus) { try { ctReturnFocus.focus(); } catch (e) {} }
+  }
+  // ---- bulk: Remove tag (only her tags; source tags are not offered) ----
+  function ctOpenRemove(emails, returnTo) {
+    ctRemoveEmails = emails;
+    ctReturnFocus = returnTo || document.getElementById('sub-tag-remove-btn');
+    var counts = {}, names = {};
+    emails.forEach(function (e) { ctAdminTags(e).forEach(function (n) { var k = ctKey(n); counts[k] = (counts[k] || 0) + 1; names[k] = n; }); });
+    var keys = Object.keys(counts).sort(function (a, b) { return names[a].localeCompare(names[b]); });
+    document.getElementById('sub-tag-remove-to').textContent = 'From ' + emails.length + ' selected contact' + (emails.length === 1 ? '' : 's');
+    document.getElementById('sub-tag-remove-list').innerHTML = keys.length
+      ? keys.map(function (k) { return '<label class="ctag-rm-row"><input type="checkbox" value="' + ctAttr(names[k]) + '" /><b style="font-weight:500;">' + escHtmlAdmin(names[k]) + '</b><span>&middot; on ' + counts[k] + ' of ' + emails.length + '</span></label>'; }).join('')
+      : '<p class="panel-sub" style="margin:0;">None of the selected contacts has one of your tags.</p>';
+    var err = document.getElementById('sub-tag-remove-err');
+    err.style.display = 'none';
+    var apply = document.getElementById('sub-tag-remove-apply');
+    apply.disabled = !keys.length;
+    apply.textContent = 'Remove';
+    document.getElementById('sub-tag-remove-overlay').style.display = 'flex';
+    var first = document.querySelector('#sub-tag-remove-list input');
+    setTimeout(function () { (first || document.getElementById('sub-tag-remove-cancel')).focus(); }, 30);
+  }
+  // ---- View Details block (section 4) ----
+  function ctDetailError(msg) {
+    var el = document.getElementById('sub-detail-tag-err');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.style.display = msg ? '' : 'none';
+  }
+  function ctDetailSave() {
+    if (!ctDetailInput || !currentDetailRecord || !currentDetailRecord.email) return;
+    if (!ctDetailInput.flush()) return;
+    var names = ctDetailInput.pending();
+    if (!names.length) { ctDetailInput.focus(); return; }
+    var rec = currentDetailRecord;
+    ctDetailInput.busy(true);
+    ctPost([rec.email], names, []).then(function (res) {
+      if (!res.ok || !res.data.ok) { ctDetailInput.busy(false); ctDetailInput.error('Could not save the tag. Please try again.'); return; }
+      if ((res.data.tooMany || []).length) { ctDetailInput.busy(false); ctDetailInput.error('This contact already has ' + CT_MAX_PER_CONTACT + ' tags.'); return; }
+      ctRenderDetail(rec);
+    }).catch(function () { ctDetailInput.busy(false); ctDetailInput.error('Could not save the tag. Please try again.'); });
+  }
+  function ctRenderDetail(record) {
+    var el = document.getElementById('sub-detail-tags');
+    if (!el) return;
+    ctDetailInput = null;
+    var h = '<h4 style="font-size:13px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 10px 0;">Tags</h4>';
+    if (!record || !record.email) { el.innerHTML = h + '<p class="panel-sub" style="margin:0;">Add an email to tag this contact.</p>'; return; }
+    var t = ctForRecord(record);
+    var mine = '<div class="ctag-row"><p class="ctag-row-label">Your tags</p>';
+    if (ctState.failed) mine += '<span class="ctag-note" style="margin:0 0 4px 0;">Tags could not be loaded &middot; <a href="#" data-ct-retry="1">Retry</a></span>';
+    else if (!ctState.loaded) mine += '<span class="ctag-note" style="margin:0 0 4px 0;">Loading…</span>';
+    else {
+      mine += t.admin.map(function (n) { return '<span class="ctag ctag-edit"><span>' + escHtmlAdmin(n) + '</span><button type="button" class="ctag-x" data-ct-detail-rm="' + ctAttr(n) + '" aria-label="Remove ' + ctAttr(n) + '">&times;</button></span>'; }).join('');
+      if (!t.admin.length) mine += '<span class="ctag-note" style="flex:0 1 auto;margin:0 8px 4px 0;">No tags yet.</span>';
+      mine += '<span class="item-actions" style="display:inline-flex;margin:0 0 4px 0;"><button type="button" id="sub-detail-tag-add">+ Add tag</button></span>';
+    }
+    mine += '</div><div id="sub-detail-tag-input" style="display:none;margin:0 0 12px 0;"></div><p class="err-msg" id="sub-detail-tag-err" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px 0;"></p>';
+    var src = '';
+    if (t.fub.length) src += '<div class="ctag-row"><p class="ctag-row-label">From Follow Up Boss</p>' + t.fub.map(function (n) { return ctChip(n, 'ctag-src', 'From Follow Up Boss'); }).join('') + '<span class="ctag-note">From Follow Up Boss; edit there.</span></div>';
+    if (t.mc.length) src += '<div class="ctag-row"><p class="ctag-row-label">From Mailchimp</p>' + t.mc.map(function (n) { return ctChip(n, 'ctag-src', 'From Mailchimp'); }).join('') + '<span class="ctag-note">From Mailchimp; edit there.</span></div>';
+    el.innerHTML = h + mine + src;
+    Array.prototype.slice.call(el.querySelectorAll('[data-ct-detail-rm]')).forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        ctDetailError('');
+        ctPost([record.email], [], [b.getAttribute('data-ct-detail-rm')])
+          .then(function (res) { if (!res.ok || !res.data.ok) { b.disabled = false; ctDetailError('Could not remove the tag. Please try again.'); return; } ctRenderDetail(record); var ab = document.getElementById('sub-detail-tag-add'); if (ab) ab.focus(); })
+          .catch(function () { b.disabled = false; ctDetailError('Could not remove the tag. Please try again.'); });
+      });
+    });
+    var addBtn = document.getElementById('sub-detail-tag-add');
+    if (addBtn) addBtn.addEventListener('click', function () {
+      var host = document.getElementById('sub-detail-tag-input');
+      host.style.display = '';
+      addBtn.style.display = 'none';
+      ctDetailInput = ctMountInput(host, { exclude: t.admin.map(ctKey), actions: true, onEnter: ctDetailSave, onCancel: function () { ctRenderDetail(record); var ab = document.getElementById('sub-detail-tag-add'); if (ab) ab.focus(); } });
+      ctDetailInput.focus();
+    });
+  }
+  // ---- wiring ----
+  document.getElementById('sub-tag-add-btn').addEventListener('click', function () {
+    var emails = ctSelectedEmails();
+    if (emails.length && ctState.loaded) ctOpenAdd(emails, this);
+  });
+  document.getElementById('sub-tag-remove-btn').addEventListener('click', function () {
+    var emails = ctSelectedEmails();
+    if (emails.length && ctState.loaded) ctOpenRemove(emails, this);
+  });
+  document.getElementById('sub-tag-add-apply').addEventListener('click', function () {
+    if (!ctAddInput) return;
+    var btn = this, err = document.getElementById('sub-tag-add-err');
+    err.style.display = 'none';
+    if (!ctAddInput.flush()) return;
+    var names = ctAddInput.pending();
+    if (!names.length) { err.textContent = 'Type a tag first.'; err.style.display = ''; ctAddInput.focus(); return; }
+    btn.disabled = true;
+    btn.textContent = 'Applying…';
+    var total = ctAddEmails.length;
+    ctPost(ctAddEmails, names, [], function (i, n) { if (n > 1) btn.textContent = 'Applying… ' + i + ' of ' + n; }).then(function (res) {
+      btn.disabled = false;
+      btn.textContent = 'Apply';
+      var msg = ctBulkMessage(res, total, false);
+      if (msg) { err.textContent = msg; err.style.display = ''; return; }
+      ctState.note = ctDoneNote(names, total, false);
+      renderSubscribersTab();
+      ctCloseOverlay('sub-tag-add-overlay');
+    }).catch(function () { btn.disabled = false; btn.textContent = 'Apply'; err.textContent = 'Could not save the tag. Please try again.'; err.style.display = ''; });
+  });
+  document.getElementById('sub-tag-add-cancel').addEventListener('click', function () { ctCloseOverlay('sub-tag-add-overlay'); });
+  document.getElementById('sub-tag-remove-apply').addEventListener('click', function () {
+    var btn = this, err = document.getElementById('sub-tag-remove-err');
+    var names = Array.prototype.slice.call(document.querySelectorAll('#sub-tag-remove-list input:checked')).map(function (i) { return i.value; });
+    err.style.display = 'none';
+    if (!names.length) { err.textContent = 'Tick the tag to remove.'; err.style.display = ''; return; }
+    btn.disabled = true;
+    btn.textContent = 'Removing…';
+    var total = ctRemoveEmails.length;
+    ctPost(ctRemoveEmails, [], names, function (i, n) { if (n > 1) btn.textContent = 'Removing… ' + i + ' of ' + n; }).then(function (res) {
+      btn.disabled = false;
+      btn.textContent = 'Remove';
+      var msg = ctBulkMessage(res, total, true);
+      if (msg) { err.textContent = msg; err.style.display = ''; return; }
+      ctState.note = ctDoneNote(names, total, true);
+      renderSubscribersTab();
+      ctCloseOverlay('sub-tag-remove-overlay');
+    }).catch(function () { btn.disabled = false; btn.textContent = 'Remove'; err.textContent = 'Could not remove the tag. Please try again.'; err.style.display = ''; });
+  });
+  document.getElementById('sub-tag-remove-cancel').addEventListener('click', function () { ctCloseOverlay('sub-tag-remove-overlay'); });
+  ['sub-tag-add-overlay', 'sub-tag-remove-overlay'].forEach(function (id) {
+    var ov = document.getElementById(id);
+    ov.addEventListener('click', function (e) { if (e.target === e.currentTarget) ctCloseOverlay(id); });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); ctCloseOverlay(id); } });
+  });
+  document.getElementById('sub-filter-tag').addEventListener('change', function () { subVisibleCount = SUB_PAGE_SIZE; renderSubscribersTab(); });
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('[data-ct-retry]') : null;
+    if (!a) return;
+    e.preventDefault();
+    ctLoad(false);
+  });
+  // ADMIN-TAGS:END admin-js
   // --- Subscriber detail modal ---
   function loadSubscriberNotes(email) {
     var listEl = document.getElementById('sub-detail-notes-list');
@@ -31554,6 +36701,9 @@ ${NRGK_ADMIN_JS}
     });
 
     renderSubscriberAllFields(record);
+    // ADMIN-TAGS:BEGIN detail-render
+    ctRenderDetail(record);
+    // ADMIN-TAGS:END detail-render
 
     // B5-NRG-DOCS:BEGIN sub-docs-load
     loadContactDocuments(document.getElementById('sub-detail-documents'), record.email || '', '');
@@ -31816,8 +36966,8 @@ ${NRGK_ADMIN_JS}
     document.getElementById('sub-add-err').style.display = 'none';
     document.getElementById('sub-add-ok').style.display = 'none';
     var btn = document.getElementById('sub-add-save');
-    btn.disabled = false; btn.textContent = 'Add Subscriber';
-  }
+    btn.disabled = false; /* ADMIN-REDESIGN-J:BEGIN contacts-save-1 */btn.textContent = 'Add Contact';
+/* ADMIN-REDESIGN-J:END contacts-save-1 */  }
   function subAddClose() { subAddOverlay.style.display = 'none'; }
   wireImport();
   if (document.getElementById('sub-add-btn')) {
@@ -31831,7 +36981,7 @@ ${NRGK_ADMIN_JS}
       var ok = document.getElementById('sub-add-ok');
       var email = document.getElementById('sub-add-email').value.trim();
       err.style.display = 'none'; ok.style.display = 'none';
-      var fail = function (m) { err.textContent = m; err.style.display = ''; btn.disabled = false; btn.textContent = 'Add Subscriber'; };
+      var fail = function (m) { err.textContent = m; err.style.display = ''; btn.disabled = false; /* ADMIN-REDESIGN-J:BEGIN contacts-save-2 */btn.textContent = 'Add Contact'; };/* ADMIN-REDESIGN-J:END contacts-save-2 */
       if (email.indexOf('@') < 1 || email.indexOf('.', email.indexOf('@')) < 0 || email.indexOf(' ') !== -1) { fail('Enter a valid email address.'); return; }
       if (!document.getElementById('sub-add-confirm').checked) { fail('Confirm that they gave you permission to email them.'); return; }
       btn.disabled = true; btn.textContent = 'Adding…';
@@ -31885,6 +37035,9 @@ ${NRGK_ADMIN_JS}
     take('website', '/api/admin/subscribers', { subscribers: [] }, function (d) { return d.subscribers || []; });
     take('fub', '/api/admin/subscribers/fub' + q, { contacts: [], error: 'upstream_error' });
     take('mailchimp', '/api/admin/subscribers/mailchimp' + q, { contacts: [], error: 'upstream_error' });
+    // ADMIN-TAGS:BEGIN load
+    ctLoad(fresh);
+    // ADMIN-TAGS:END load
   }
   function contactsAsOf(src) {
     if (!src || !src.cachedAt) return '';
@@ -31935,6 +37088,9 @@ ${NRGK_ADMIN_JS}
       if (!subscriberMatchesSearch(s, q)) return false;
       if (hasPhone && !s.phone) return false;
       if (hasEmail && !s.email) return false;
+      // ADMIN-TAGS:BEGIN filter
+      if (ctState.filterKey && !ctRecordHasKey(s, ctState.filterKey)) return false;
+      // ADMIN-TAGS:END filter
       if (fromTs || toTs) {
         var t = dateGetter(s);
         if (fromTs && (!t || t < fromTs)) return false;
@@ -31955,6 +37111,10 @@ ${NRGK_ADMIN_JS}
   // "Load More" button when more remain. Every tab funnels through this so paging behaves
   // identically everywhere instead of four hand-rolled copies.
   function renderPagedTable(wrap, summaryText, headerHtml, allRowsHtml) {
+    // ADMIN-TAGS:BEGIN header-summary
+    headerHtml = ctHeaderWithTags(headerHtml);
+    summaryText = ctSummary(summaryText);
+    // ADMIN-TAGS:END header-summary
     var visible = Math.min(subVisibleCount, allRowsHtml.length);
     var remaining = allRowsHtml.length - visible;
     var summaryHtml = summaryText ? '<p class="panel-sub" style="margin-bottom:14px;">' + summaryText + '</p>' : '';
@@ -32332,7 +37492,7 @@ ${NRGK_ADMIN_JS}
       pairs.push([(e.type ? e.type + ' phone' : 'Phone') + (e.isPrimary ? ' (primary)' : ''), escHtmlAdmin(e.value)]);
     });
     (record.addresses || []).forEach(function (a) { pairs.push([a.type ? a.type + ' address' : 'Address', escHtmlAdmin(a.line)]); });
-    if ((record.tags || []).length) pairs.push(['Tags', (record.tags || []).map(function (t) { return '<span class="badge" style="margin-right:4px;">' + escHtmlAdmin(t) + '</span>'; }).join('')]);
+    /* ADMIN-TAGS:BEGIN allfields-tags */ if (false) pairs.push(['Tags', /* ADMIN-TAGS:END allfields-tags */ (record.tags || []).map(function (t) { return '<span class="badge" style="margin-right:4px;">' + escHtmlAdmin(t) + '</span>'; }).join('')]);
     if (record.stage) pairs.push(['Stage', escHtmlAdmin(record.stage)]);
     if (record.source) pairs.push(['Lead source', escHtmlAdmin(record.source)]);
     if (record.assignedTo) pairs.push(['Assigned to', escHtmlAdmin(record.assignedTo)]);
@@ -32476,6 +37636,9 @@ ${NRGK_ADMIN_JS}
   wireSoldListings();
 
   function renderSubscribersTab() {
+    // ADMIN-TAGS:BEGIN render-refresh
+    ctRefreshFilter();
+    // ADMIN-TAGS:END render-refresh
     var wrap = document.getElementById('subscribers-table-wrap');
     if (currentSubTab === 'occasions') { renderOccasionsTab(wrap); syncSelectAllLabel(); return; }
     if (!subscribersCache.website) { wrap.innerHTML = '<div class="empty-state">Loading…</div>'; return; }
@@ -32489,6 +37652,9 @@ ${NRGK_ADMIN_JS}
       if (!filtered.length) { wrap.innerHTML = '<div class="empty-state">' + (subs.length ? 'No matches.' : 'No one has submitted an email on the website yet.') + '</div>'; syncSelectAllLabel(); return; }
       var rows = filtered.map(function (s, i) {
         return '<tr>' + cbCell(s.email) + '<td>' + escHtmlAdmin(s.name || '—') + '</td><td>' + escHtmlAdmin(s.email || '—') + '</td><td>' + escHtmlAdmin(s.phone || '—') + '</td>'
+          // ADMIN-TAGS:BEGIN row-website
+          + ctTagsCell(s)
+          // ADMIN-TAGS:END row-website
           + '<td>' + escHtmlAdmin(s.source || '—') + '</td><td>' + (s.mailchimp_synced ? '<span class="badge badge-sync-ok">Mailchimp</span>' : '') + '</td>'
           + '<td>' + fmtDate(s.created_at) + '</td>' + viewDetailsCell(i) + '</tr>';
       });
@@ -32506,6 +37672,9 @@ ${NRGK_ADMIN_JS}
       var fubRecords = (fub.contacts || []).map(function (c) {
         return Object.assign({}, c, { subscribedAtDate: c.createdAt, subscribedAtLabel: 'Follow Up Boss', fubId: c.id });
       });
+      // ADMIN-TAGS:BEGIN fub-tags
+      fubRecords.forEach(function (r) { r.fubTags = r.tags || []; });
+      // ADMIN-TAGS:END fub-tags
       var filteredFub = applySubscriberFiltersAndSort(fubRecords, function (s) { return s.subscribedAtDate ? new Date(s.subscribedAtDate).getTime() : null; });
       currentFilteredSubscribers = filteredFub;
       if (!filteredFub.length) { wrap.innerHTML = '<div class="empty-state">' + (fubRecords.length ? 'No matches.' : 'No Follow Up Boss contacts found.') + '</div>'; syncSelectAllLabel(); return; }
@@ -32513,6 +37682,9 @@ ${NRGK_ADMIN_JS}
         var occ = c.nextOccasion;
         var occCell = occ ? occasionIcon(occ.kind) + ' ' + escHtmlAdmin(occ.label || '') + ' &middot; ' + occasionWhen(occ.daysUntil, occ.nextOn) : '—';
         return '<tr>' + cbCell(c.email) + '<td>' + escHtmlAdmin(c.name || '—') + '</td><td>' + escHtmlAdmin(c.email || '—') + '</td><td>' + escHtmlAdmin(c.phone || '—') + '</td>'
+          // ADMIN-TAGS:BEGIN row-fub
+          + ctTagsCell(c)
+          // ADMIN-TAGS:END row-fub
           + '<td>' + escHtmlAdmin(c.source || '—') + '</td><td>' + escHtmlAdmin(c.stage || '—') + '</td><td style="font-size:12.5px;">' + occCell + '</td>' + viewDetailsCell(i) + '</tr>';
       });
       renderPagedTable(wrap, filteredFub.length + ' of ' + fub.contacts.length + ' contacts in Follow Up Boss (total: ' + fub.total + ').' + contactsAsOf(fub), '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Source</th><th>Stage</th><th>Next occasion</th><th></th>', fubRows);
@@ -32528,11 +37700,14 @@ ${NRGK_ADMIN_JS}
       var mcRecords = (mc.contacts || []).map(function (c) {
         return { name: c.name, email: c.email, phone: c.phone, status: c.status, subscribedAtDate: c.createdAt, subscribedAtLabel: 'Mailchimp', fubId: null };
       });
+      // ADMIN-TAGS:BEGIN mc-tags
+      mcRecords.forEach(function (r, i) { r.mcTags = ((mc.contacts || [])[i] || {}).tags || []; });
+      // ADMIN-TAGS:END mc-tags
       var filteredMc = applySubscriberFiltersAndSort(mcRecords, function (s) { return s.subscribedAtDate ? new Date(s.subscribedAtDate).getTime() : null; });
       currentFilteredSubscribers = filteredMc;
       if (!filteredMc.length) { wrap.innerHTML = '<div class="empty-state">' + (mcRecords.length ? 'No matches.' : 'No Mailchimp contacts found.') + '</div>'; syncSelectAllLabel(); return; }
       var mcRows = filteredMc.map(function (c, i) {
-        return '<tr>' + cbCell(c.email) + '<td>' + escHtmlAdmin(c.name || '—') + '</td><td>' + escHtmlAdmin(c.email || '—') + '</td><td>' + escHtmlAdmin(c.phone || '—') + '</td><td>' + escHtmlAdmin(c.status || '—') + '</td>' + viewDetailsCell(i) + '</tr>';
+        return '<tr>' + cbCell(c.email) + '<td>' + escHtmlAdmin(c.name || '—') + '</td><td>' + escHtmlAdmin(c.email || '—') + '</td><td>' + escHtmlAdmin(c.phone || '—') + /* ADMIN-TAGS:BEGIN row-mailchimp */ '</td>' + ctTagsCell(c) + '<td>' + escHtmlAdmin(c.status || '—') + '</td>' /* ADMIN-TAGS:END row-mailchimp */ + viewDetailsCell(i) + '</tr>';
       });
       renderPagedTable(wrap, filteredMc.length + ' of ' + mc.contacts.length + ' contacts in Mailchimp (total: ' + mc.total + ').', '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Status</th><th></th>', mcRows);
       syncSelectAllLabel();
@@ -32561,11 +37736,17 @@ ${NRGK_ADMIN_JS}
       var key = c.email ? 'email:' + c.email.toLowerCase() : keyFor(null);
       if (byKey[key]) { byKey[key].name = byKey[key].name || c.name; byKey[key].sources.push({ label: 'Follow Up Boss', at: c.createdAt }); byKey[key].fubId = byKey[key].fubId || c.id; }
       else byKey[key] = { name: c.name, email: c.email, phone: c.phone, sources: [{ label: 'Follow Up Boss', at: c.createdAt }], fubId: c.id };
+      // ADMIN-TAGS:BEGIN merge-fub-tags
+      ctMergeSourceTags(byKey[key], 'fubTags', c.tags);
+      // ADMIN-TAGS:END merge-fub-tags
     });
     ((subscribersCache.mailchimp && subscribersCache.mailchimp.contacts) || []).forEach(function (c) {
       var key = c.email ? 'email:' + c.email.toLowerCase() : keyFor(null);
       if (byKey[key]) { byKey[key].name = byKey[key].name || c.name; byKey[key].sources.push({ label: 'Mailchimp', at: c.createdAt }); }
       else byKey[key] = { name: c.name, email: c.email, phone: c.phone, sources: [{ label: 'Mailchimp', at: c.createdAt }], fubId: null };
+      // ADMIN-TAGS:BEGIN merge-mc-tags
+      ctMergeSourceTags(byKey[key], 'mcTags', c.tags);
+      // ADMIN-TAGS:END merge-mc-tags
     });
     var all = Object.keys(byKey).map(function (k) {
       var s = byKey[k];
@@ -32584,6 +37765,9 @@ ${NRGK_ADMIN_JS}
     if (!filteredAll.length) { wrap.innerHTML = '<div class="empty-state">No matches.</div>'; syncSelectAllLabel(); return; }
     var allRows = filteredAll.map(function (s, i) {
       return '<tr>' + cbCell(s.email) + '<td>' + escHtmlAdmin(s.name || '—') + '</td><td>' + escHtmlAdmin(s.email || '—') + '</td><td>' + escHtmlAdmin(s.phone || '—') + '</td>'
+        // ADMIN-TAGS:BEGIN row-all
+        + ctTagsCell(s)
+        // ADMIN-TAGS:END row-all
         + '<td>' + fmtDate(s.subscribedAtDate) + '</td><td>' + escHtmlAdmin(s.subscribedAtLabel) + '</td>' + viewDetailsCell(i) + '</tr>';
     });
     renderPagedTable(wrap, filteredAll.length + ' of ' + all.length + ' unique people across all sources.' + (pendingSources.length ? ' Still loading ' + pendingSources.join(' and ') + '&hellip;' : contactsAsOf(subscribersCache.fub)), '<th></th><th>Name</th><th>Email</th><th>Phone</th><th>Subscription Date</th><th>Subscribed At</th><th></th>', allRows);
@@ -35602,11 +40786,11 @@ ${NRGK_ADMIN_JS}
     activatePanel('subscribers');
     var occTab = document.querySelector('[data-sub-tab="occasions"]');
     if (occTab) occTab.click();
-  } else {
-    activatePanel('inbox');
+/* ADMIN-REDESIGN-E:BEGIN first-panel */  } else {
+    activatePanel('today');
   }
 })();
-</` + `script>`;
+/* ADMIN-REDESIGN-E:END first-panel */</` + `script>`;
 
 // --- Admin dashboard shell ------------------------------------------------------------------
 const ADMIN_INBOX_CATEGORIES = [
@@ -35944,7 +41128,64 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
     .integ-grid { grid-template-columns:1fr; }
     .haipa-stat-row { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .field-row input, .field-row textarea, .field-row select { width:100% !important; }
+    /* ADMIN-TAGS:BEGIN css-phone */
+    /* contact tags: count on its own line, buttons two per row at 44 px; the tag filter spans the row */
+    #sub-select-bar { gap:8px; }
+    #sub-select-count { flex:1 1 100%; }
+    #sub-select-bar button { flex:1 1 40%; max-width:calc(50% - 4px); box-sizing:border-box; min-height:44px; padding:8px 10px; white-space:nowrap; }
+    /* (the base .ctag rules come later in the stylesheet, so these carry one more level of specificity) */
+    select#sub-filter-tag { flex:1 1 100%; max-width:none; min-height:44px; }
+    .ctag .ctag-x { min-width:36px; min-height:36px; margin:-10px -8px -10px 0; }
+    .ctag-cell .ctag { max-width:140px; }
+    .ctag-pick > button { min-height:44px; padding:8px 14px; }
+    #sub-tag-add-overlay, #sub-tag-remove-overlay { padding:0 !important; align-items:flex-start !important; justify-content:stretch !important; z-index:600 !important; overflow-y:auto !important; -webkit-overflow-scrolling:touch; }
+    #sub-tag-add-overlay > div, #sub-tag-remove-overlay > div { max-width:none !important; width:100% !important; margin:0 !important; border-radius:0 !important; min-height:100%; max-height:none !important; overflow:visible !important; padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)) !important; }
+    /* ADMIN-TAGS:END css-phone */
   }
+  /* ADMIN-TAGS:BEGIN css */
+  /* contact tags (2026-12-01): filled = hers, outline = Mailchimp / Follow Up Boss */
+  .ctag { display:inline-flex; align-items:center; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11.5px; font-weight:500; line-height:1; padding:4px 9px; border-radius:980px; margin:0 4px 4px 0; background:#f5f5f7; color:#1d1d1f; border:1px solid #f5f5f7; vertical-align:middle; }
+  .ctag > span { overflow:hidden; text-overflow:ellipsis; }
+  .ctag-src { background:#fff; color:#6e6e73; border-color:#d2d2d7; }
+  .ctag-edit { overflow:visible; padding-right:4px; }
+  .ctag-x { border:none; background:none; color:#6e6e73; font-size:15px; line-height:1; padding:0; margin:-4px 0; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center; min-width:24px; min-height:24px; border-radius:980px; }
+  .ctag-x:hover, .ctag-x:focus { color:#1d1d1f; background:#e8e8ed; outline:none; }
+  td.ctag-cell { min-width:150px; max-width:220px; }
+  .ctag-empty { color:#6e6e73; }
+  #sub-select-bar { flex-wrap:wrap; }
+  #sub-tag-add-btn:disabled, #sub-tag-remove-btn:disabled { opacity:0.45; cursor:default; }
+  #sub-filter-tag { max-width:240px; }
+  .ctag-input-wrap { position:relative; }
+  .ctag-field { display:flex; flex-wrap:wrap; align-items:center; gap:4px; min-height:44px; border:1px solid #d2d2d7; border-radius:10px; padding:5px 10px; background:#fff; cursor:text; }
+  .ctag-field:focus-within { border-color:#1d1d1f; }
+  .ctag-field input { flex:1 1 120px; min-width:80px; border:none; outline:none; font-size:14px; font-family:inherit; padding:5px 2px; background:transparent; min-height:30px; }
+  .ctag-field .ctag { margin:0; }
+  .ctag-count { font-size:11.5px; color:#6e6e73; margin:4px 0 0 2px; min-height:14px; }
+  .ctag-count.over { color:#c0392b; }
+  .ctag-sugg { display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); background:#fff; border:1px solid #ebebed; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.08); z-index:5; overflow:hidden; }
+  .ctag-sugg button { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:44px; padding:10px 14px; border:none; border-bottom:1px solid #f2f2f3; background:#fff; font-family:inherit; font-size:14px; color:#1d1d1f; cursor:pointer; text-align:left; }
+  .ctag-sugg button:last-child { border-bottom:none; }
+  .ctag-sugg button:hover, .ctag-sugg button:focus { background:#f5f5f7; outline:none; }
+  .ctag-sugg button span { font-size:12px; color:#6e6e73; white-space:nowrap; }
+  .ctag-row { display:flex; flex-wrap:wrap; align-items:center; margin:0 0 10px 0; }
+  .ctag-row-label { flex:0 0 100%; font-size:12.5px; color:#6e6e73; margin:0 0 6px 0; }
+  .ctag-row .item-actions button { padding:5px 12px; font-size:12px; }
+  .ctag-note { font-size:12.5px; color:#6e6e73; margin:2px 0 0 0; flex:0 0 100%; }
+  .ctag-pick { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0 0; }
+  .ctag-pick button { border:1px solid #d2d2d7; background:#fff; border-radius:980px; padding:6px 12px; font-size:12.5px; font-family:inherit; cursor:pointer; color:#1d1d1f; }
+  .ctag-pick button:hover { background:#f5f5f7; }
+  .ctag-rm-row { display:flex; align-items:center; gap:12px; min-height:44px; padding:6px 0; border-bottom:1px solid #f2f2f3; font-size:14px; cursor:pointer; }
+  .ctag-rm-row:last-child { border-bottom:none; }
+  .ctag-rm-row input { width:18px; height:18px; margin:0; flex:0 0 auto; }
+  .ctag-rm-row span { color:#6e6e73; font-size:12.5px; }
+  .ctag-sum-err { color:#6e6e73; }
+  .ctag-sum-ok { color:#1d1d1f; }
+  /* desktop: the Tags column must not squeeze Phone (the cell right before it) onto extra lines. View Details may
+     still wrap, so long tag names never push the table past the panel. */
+  @media (min-width: 861px) {
+    #subscribers-table-wrap td:has(+ td.ctag-cell) { white-space:nowrap; }
+  }
+  /* ADMIN-TAGS:END css */
   /* ADMIN-REDESIGN-K:BEGIN css */
   .nrgk-note { background:#f5f5f7; color:#3a3a3c; border-radius:12px; padding:10px 14px; font-size:13px; line-height:1.45; margin:0 0 14px 0; }
   .nrgk-card { display:flex; flex-direction:column; gap:6px; min-width:0; }
@@ -35984,6 +41225,495 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
     .nrgk-older-links a { flex:1 1 0; justify-content:center; }
   }
   /* ADMIN-REDESIGN-K:END css */
+  /* ADMIN-REDESIGN-B:BEGIN css */
+  .td { max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:20px; color:#1d1d1f; }
+  .td-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .td-h1 { font-size:30px; font-weight:600; letter-spacing:-0.02em; margin:0; line-height:1.15; }
+  .td-date { margin:4px 0 0 0; color:#6e6e73; font-size:15px; }
+  .td-date strong { color:#1d1d1f; font-weight:600; }
+  .td-head-r { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .td-sample { font-size:11.5px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#8a6100; background:#fff3cd; border-radius:980px; padding:4px 10px; }
+  .td-period { display:inline-flex; background:#ffffff; border:1px solid #ebebed; border-radius:980px; padding:3px; }
+  .td-period button { border:none; background:none; border-radius:980px; padding:6px 14px; min-height:32px; font-family:inherit; font-size:13px; font-weight:500; color:#6e6e73; cursor:pointer; white-space:nowrap; }
+  .td-period button[aria-pressed="true"] { background:#1d1d1f; color:#ffffff; }
+  .td-kpis { display:grid; grid-template-columns:repeat(var(--td-n, 4), minmax(0, 1fr)); gap:10px; }
+  .td-kpi { background:#ffffff; border:1px solid #ebebed; border-radius:14px; padding:14px 14px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .td-kpi .td-k { font-size:12.5px; color:#6e6e73; font-weight:500; line-height:1.3; }
+  .td-kpi b { font-size:22px; font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; line-height:1.25; }
+  .td-kpi .td-s { font-size:12px; color:#6e6e73; line-height:1.35; }
+  .td-kpi .td-s.td-red { color:#b3261e; font-weight:600; }
+  .td-kpi .td-s.td-warn, .td-v.td-warn { color:#8a6100; font-weight:600; }
+  .td-ic { width:13px; height:13px; vertical-align:-2px; margin-right:4px; }
+  .td-card { background:#ffffff; border:1px solid #ebebed; border-radius:14px; padding:18px 20px; min-width:0; }
+  .td-ch { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; min-height:32px; }
+  .td-ch h2 { font-size:17px; font-weight:600; margin:0; letter-spacing:-0.01em; color:#1d1d1f; }
+  .td-per { font-size:13px; color:#6e6e73; white-space:nowrap; }
+  .td-link { border:none; background:none; padding:6px 0; font-family:inherit; font-size:13px; color:#6e6e73; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#d2d2d7; cursor:pointer; white-space:nowrap; }
+  .td ul, .td ol { list-style:none; margin:0; padding:0; }
+  .td-t { display:flex; flex-direction:column; min-width:0; }
+  .td-t b { font-size:14.5px; font-weight:600; overflow-wrap:anywhere; }
+  .td-t span { font-size:13px; color:#6e6e73; overflow-wrap:anywhere; }
+  .td-two { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:16px; align-items:start; }
+  .td-grid2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; }
+  .td-need { display:grid; grid-template-columns:124px minmax(0, 1fr) auto; gap:4px 14px; align-items:center; padding:12px 0; border-top:1px solid #ebebed; }
+  .td-need:first-child { border-top:none; padding-top:2px; }
+  .td-lvl { display:flex; align-self:start; padding-top:3px; align-items:center; gap:6px; font-size:11.5px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#6e6e73; white-space:nowrap; }
+  .td-lvl i { width:8px; height:8px; border-radius:50%; background:#aeaeb2; flex:0 0 auto; }
+  .td-tone-r .td-lvl { color:#b3261e; }
+  .td-tone-r .td-lvl i { background:#b3261e; }
+  .td-tone-a .td-lvl { color:#8a6100; }
+  .td-tone-a .td-lvl i { background:#c9820a; }
+  .td-pill { border:none; border-radius:980px; background:#1d1d1f; color:#ffffff; font-family:inherit; font-size:13px; font-weight:500; padding:9px 16px; cursor:pointer; white-space:nowrap; }
+  .td-pill.td-ghost { background:#ffffff; color:#1d1d1f; border:1px solid #d2d2d7; }
+  .td-pill.td-wide { margin-top:12px; width:100%; }
+  .td-more { display:block; width:100%; margin-top:6px; min-height:40px; border:1px solid #d2d2d7; border-radius:980px; background:#ffffff; color:#1d1d1f; font-family:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+  .td-sched li { display:grid; grid-template-columns:44px minmax(0, 1fr); gap:10px; padding:10px 0; border-top:1px solid #ebebed; }
+  .td-sched li:first-child { border-top:none; padding-top:2px; }
+  .td-sched time { font-size:13.5px; font-weight:600; font-variant-numeric:tabular-nums; padding-top:1px; }
+  .td-stages { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+  .td-stages li { background:#f5f5f7; border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; min-width:0; }
+  .td-stages li:first-child { background:#1d1d1f; color:#ffffff; }
+  .td-stages li:first-child span { color:rgba(255,255,255,0.75); }
+  .td-stages b { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .td-stages span { font-size:12.5px; color:#6e6e73; overflow-wrap:anywhere; }
+  .td-cap { margin:10px 0 0 0; font-size:12.5px; color:#6e6e73; }
+  .td-cap.td-cap0 { margin-top:0; }
+  .td-rows li { display:flex; justify-content:space-between; align-items:center; gap:12px; min-height:48px; padding:8px 0; border-top:1px solid #ebebed; }
+  .td-rows li:first-child { border-top:none; }
+  .td-v { font-size:13.5px; font-weight:500; color:#6e6e73; text-align:right; flex:0 1 auto; max-width:58%; }
+  .td-v.td-ink { color:#1d1d1f; font-weight:600; }
+  .td-rows li.td-dim .td-t b, .td-rows li.td-dim .td-v { color:#6e6e73; font-weight:500; }
+  .td-t .td-mls { font-size:12px; font-variant-numeric:tabular-nums; }
+  .td-bars li { display:grid; grid-template-columns:150px minmax(0, 1fr) 28px; align-items:center; gap:10px; padding:7px 0; font-size:13.5px; }
+  .td-bars i { display:block; height:8px; border-radius:980px; background:#f5f5f7; overflow:hidden; }
+  .td-bars .td-fill { display:block; height:100%; border-radius:980px; background:#1d1d1f; }
+  .td-bars b { text-align:right; font-variant-numeric:tabular-nums; }
+  .td-top { margin:8px 0 0 0; padding-top:10px; border-top:1px solid #ebebed; font-size:12.5px; color:#1d1d1f; }
+  .td-empty { padding:4px 0; }
+  .td-empty b { display:block; font-size:14.5px; font-weight:600; }
+  .td-empty span { display:block; font-size:13px; color:#6e6e73; }
+  .td-err { margin:6px 0 0 0; font-size:13px; color:#6e6e73; }
+  .td-updated { margin:0; font-size:12px; color:#6e6e73; text-align:center; }
+  .td-loading, .td-fail { background:#ffffff; border:1px solid #ebebed; border-radius:14px; padding:24px 20px; color:#3a3a3c; font-size:14px; }
+  .td-fail p { margin:0 0 12px 0; }
+  @media (max-width: 860px) {
+    .td { gap:12px; }
+    .td-head { flex-direction:column; align-items:stretch; gap:10px; }
+    .td-h1 { font-size:24px; }
+    .td-head-r { flex-direction:column; align-items:flex-start; gap:10px; }
+    .td-head-r .td-period { align-self:stretch; display:flex; }
+    .td-period button { flex:1 1 0; min-height:44px; padding:6px 8px; font-size:14px; }
+    .td-kpis { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+    .td-kpi { padding:12px 14px; }
+    .td-two, .td-grid2 { grid-template-columns:minmax(0, 1fr); gap:12px; }
+    .td-card { padding:14px; }
+    .td-need { grid-template-columns:minmax(0, 1fr); row-gap:6px; }
+    .td-lvl { padding-top:0; }
+    .td-need .td-pill { width:100%; min-height:44px; font-size:14px; margin-top:4px; }
+    .td-link { min-height:44px; display:inline-flex; align-items:center; }
+    .td-stages { gap:4px; }
+    .td-stages li { padding:10px 4px; align-items:center; text-align:center; }
+    .td-stages b { font-size:18px; }
+    .td-stages span { font-size:11px; line-height:1.25; }
+    .td-bars li { grid-template-columns:minmax(0, 118px) minmax(0, 1fr) 24px; font-size:13px; }
+    .td-pill.td-wide, .td-more, .td-fail .td-pill { min-height:44px; font-size:14px; }
+  }
+  /* ADMIN-REDESIGN-B:END css */
+  /* ADMIN-REDESIGN-C:BEGIN css */
+  .bx-all { list-style:none; margin:0; padding:0; }
+  .bx-rows li, .bx-all li { border-top:1px solid #ebebed; }
+  .bx-rows li:first-child { border-top:none; }
+  .bx-row { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:48px; padding:8px 0; border:none; background:none; font-family:inherit; text-align:left; cursor:pointer; color:#1d1d1f; }
+  .bx-row:active { background:#f5f5f7; }
+  .bx-name { font-size:15px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; }
+  .bx-word { font-size:14px; font-weight:500; color:#6e6e73; text-align:right; flex:0 1 auto; max-width:62%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bx-word.bx-ink { color:#1d1d1f; font-weight:600; }
+  .bx-word.bx-amber { color:#8a6100; font-weight:600; }
+  .bx-switch { position:relative; flex:0 0 auto; width:52px; height:32px; margin:6px 0; border:none; border-radius:980px; background:#d2d2d7; cursor:pointer; padding:0; }
+  .bx-switch::after { content:""; position:absolute; left:-6px; right:-6px; top:-6px; bottom:-6px; }
+  .bx-switch .bx-knob { position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.2); transition:left 0.15s ease; }
+  .bx-switch[aria-checked="true"] { background:#1d1d1f; }
+  .bx-switch[aria-checked="true"] .bx-knob { left:23px; }
+  .bx-switch:disabled { opacity:0.6; }
+  .bx-toggle { display:flex; align-items:center; justify-content:space-between; gap:14px; border:1px solid #ebebed; border-radius:12px; padding:10px 14px; margin-bottom:16px; }
+  .bx-toggle-t { display:flex; flex-direction:column; min-width:0; }
+  .bx-toggle-t b { font-size:14px; font-weight:600; }
+  .bx-toggle-s { font-size:12.5px; color:#6e6e73; }
+  .bx-sheet { display:none; position:fixed; inset:0; z-index:900; background:rgba(0,0,0,0.35); align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto; }
+  .bx-sheet-in { background:#ffffff; border-radius:16px; width:100%; max-width:560px; padding:18px 20px 20px; }
+  .bx-sheet-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .bx-sheet-top h2 { font-size:19px; font-weight:600; margin:0; color:#1d1d1f; }
+  .bx-close { min-height:44px; border:1px solid #d2d2d7; border-radius:980px; background:#ffffff; color:#1d1d1f; font-family:inherit; font-size:14px; font-weight:500; padding:0 18px; cursor:pointer; }
+  .bx-note { font-size:13px; color:#6e6e73; margin:6px 0 10px 0; }
+  .bx-all-row { display:flex; align-items:center; gap:12px; }
+  .bx-all-row .bx-row { flex:1 1 auto; min-width:0; }
+  .bx-all-row.bx-off .bx-name, .bx-all-row.bx-off .bx-word { color:#aeaeb2; }
+  @media (max-width: 860px) {
+    .bx-sheet { padding:0; background:#ffffff; }
+    .bx-sheet-in { border-radius:0; max-width:none; min-height:100%; padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+    .bx-word { max-width:58%; }
+  }
+  /* ADMIN-REDESIGN-C:END css */
+  /* ADMIN-REDESIGN-D:BEGIN css */
+  .cl-add { display:inline-flex; align-items:center; gap:2px; min-height:32px; border:1px solid #d2d2d7; background:#ffffff; color:#1d1d1f; border-radius:980px; padding:4px 12px 4px 10px; font-family:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+  .cl-rows { list-style:none; margin:0; padding:0; }
+  .cl-rows li { border-top:1px solid #ebebed; }
+  .cl-rows li:first-child { border-top:none; }
+  .cl-row { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:48px; padding:8px 0; border:none; background:none; font-family:inherit; text-align:left; cursor:pointer; color:#1d1d1f; }
+  .cl-row:active { background:#f5f5f7; }
+  .cl-left { font-size:14.5px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cl-word { font-size:13.5px; font-weight:500; color:#1d1d1f; text-align:right; white-space:nowrap; }
+  .cl-word.cl-amber { color:#8a6100; font-weight:600; }
+  .cl-word.cl-past, .cl-row-past .cl-left { color:#6e6e73; font-weight:500; }
+  .cl-sheet { display:none; position:fixed; inset:0; z-index:900; background:rgba(0,0,0,0.35); align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto; }
+  .cl-sheet-in { background:#ffffff; border-radius:16px; width:100%; max-width:480px; display:flex; flex-direction:column; }
+  .cl-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px 10px 20px; border-bottom:1px solid #ebebed; position:sticky; top:0; background:#ffffff; border-radius:16px 16px 0 0; z-index:1; }
+  .cl-head h2 { font-size:18px; font-weight:600; margin:0; color:#1d1d1f; }
+  .cl-x { width:44px; height:44px; border:none; border-radius:50%; background:#f5f5f7; color:#1d1d1f; font-size:22px; line-height:1; cursor:pointer; font-family:inherit; }
+  .cl-body { padding:16px 20px 4px; display:flex; flex-direction:column; gap:16px; }
+  .cl-f { display:flex; flex-direction:column; gap:6px; }
+  .cl-l { font-size:12px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#6e6e73; }
+  .cl-f input, .cl-f select { min-height:44px; border:1px solid #d2d2d7; border-radius:10px; padding:10px 12px; font-family:inherit; font-size:16px; color:#1d1d1f; background:#ffffff; width:100%; box-sizing:border-box; }
+  .cl-hint { font-size:12.5px; color:#6e6e73; }
+  .cl-err { font-size:12.5px; color:#b3261e; font-weight:600; }
+  .cl-err:empty { display:none; }
+  .cl-err-save { margin:0 20px; }
+  .cl-chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .cl-chip { min-height:44px; border:1px solid #d2d2d7; border-radius:980px; background:#ffffff; color:#1d1d1f; font-family:inherit; font-size:14px; font-weight:500; padding:0 16px; cursor:pointer; }
+  .cl-chip[aria-checked="true"] { background:#1d1d1f; border-color:#1d1d1f; color:#ffffff; }
+  .cl-note { font-size:12.5px; color:#6e6e73; margin:0; }
+  .cl-edit-acts { display:flex; flex-wrap:wrap; gap:4px 16px; border-top:1px solid #ebebed; padding-top:8px; }
+  .cl-text { min-height:44px; border:none; background:none; padding:0; font-family:inherit; font-size:14px; font-weight:500; color:#1d1d1f; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#d2d2d7; cursor:pointer; }
+  .cl-text.cl-slate { color:#6e6e73; }
+  .cl-confirm { border:1px solid #ebebed; border-radius:12px; padding:12px 14px; display:flex; flex-wrap:wrap; gap:8px; }
+  .cl-confirm p { margin:0 0 4px 0; flex-basis:100%; font-size:14px; }
+  .cl-confirm[hidden] { display:none; }
+  .cl-foot { display:flex; gap:10px; padding:14px 20px 18px; position:sticky; bottom:0; background:#ffffff; border-top:1px solid #ebebed; border-radius:0 0 16px 16px; }
+  .cl-foot .td-pill { min-height:44px; font-size:14px; flex:1 1 0; }
+  .cl-toast { display:none; position:fixed; left:50%; transform:translateX(-50%); bottom:calc(96px + env(safe-area-inset-bottom)); z-index:950; background:#1d1d1f; color:#ffffff; border-radius:980px; padding:10px 18px; font-size:14px; }
+  @media (max-width: 860px) {
+    .cl-add { min-height:44px; padding:0 14px 0 12px; font-size:14px; }
+    .cl-sheet { padding:0; background:#ffffff; }
+    .cl-sheet-in { border-radius:0; max-width:none; min-height:100%; }
+    .cl-head { border-radius:0; padding-top:calc(10px + env(safe-area-inset-top)); }
+    .cl-body { padding:16px 16px 4px; }
+    .cl-err-save { margin:0 16px; }
+    .cl-foot { margin-top:auto; border-radius:0; padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  }
+  /* ADMIN-REDESIGN-D:END css */
+  /* ADMIN-REDESIGN-F:BEGIN css */
+  .admin-nav-head { margin:14px 12px 4px 12px; font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.45); }
+  @media (min-width: 861px) {
+    .admin-sidebar { overflow-y:auto; }
+    .admin-nav-item { padding:9px 12px; }
+  }
+  @media (max-width: 860px) {
+    .admin-nav-head { margin:16px 12px 4px 12px; font-size:11.5px; }
+  }
+  /* ADMIN-REDESIGN-F:END css */
+  /* ADMIN-REDESIGN-J:BEGIN css */
+  .jx-row { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid #ebebed; }
+  .jx-btn { min-height:40px; border:1px solid #d2d2d7; border-radius:980px; background:#ffffff; color:#1d1d1f; font-family:inherit; font-size:13px; font-weight:500; padding:0 8px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .jx-btn:hover { background:#f5f5f7; }
+  .item-card.jx-gone { opacity:0; max-height:0; overflow:hidden; margin:0; padding-top:0; padding-bottom:0; border-width:0; transition:opacity 0.2s ease, max-height 0.2s ease; }
+  #inbox-list .item-actions [data-action], #inbox-list .item-actions .folder-btn { display:none !important; }
+  .jx-toasts { position:fixed; left:50%; transform:translateX(-50%); bottom:24px; z-index:960; width:min(560px, calc(100vw - 32px)); display:flex; flex-direction:column; gap:8px; pointer-events:none; }
+  .jx-toast { display:flex; pointer-events:auto; align-items:center; justify-content:space-between; gap:12px; background:#1d1d1f; color:#ffffff; border-radius:980px; padding:6px 8px 6px 20px; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,0.18); }
+  .jx-toast-t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jx-undo { flex:0 0 auto; min-width:44px; min-height:44px; border:none; background:none; color:#ffffff; font-family:inherit; font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:0 12px; }
+  .admin-nav-group { display:flex; flex-direction:column; gap:2px; }
+  .m-top-haipa { position:relative; }
+  .m-top-haipa::after { content:""; position:absolute; left:-4px; right:-4px; top:-7px; bottom:-7px; }
+  @media (prefers-reduced-motion: reduce) { .item-card.jx-gone { transition:none; } }
+  @media (min-width: 861px) {
+    /* Desktop (Roozbeh 2026-11-30, "Smaller on desktop"): small quiet pills, right-aligned under the card's actions. */
+    .jx-row { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:6px; margin-top:8px; padding-top:0; border-top:none; }
+    .jx-btn { flex:0 0 auto; min-height:32px; padding:0 12px; border-color:#e5e5ea; color:#6e6e73; font-size:12.5px; font-weight:400; }
+    .jx-btn:hover { color:#1d1d1f; }
+  }
+  @media (max-width: 860px) {
+    .jx-btn { min-height:44px; font-size:14px; }
+    .jx-toasts { bottom:calc(76px + env(safe-area-inset-bottom)); }
+    .jx-toast { border-radius:16px; }
+    button[data-attach], button[data-ignore] { min-height:44px; }
+  }
+  /* ADMIN-REDESIGN-J:END css */
+  /* ADMIN-REDESIGN-G:BEGIN css */
+  .g-fn { margin:-10px 0 0 0; font-size:12px; color:#6e6e73; }
+  /* Seven or eight number cards on desktop: two rows of four, so no label wraps past two lines (QA G3). Phone keeps 2 x n. */
+  @media (min-width: 861px) { .td-kpis[style*="--td-n:7"], .td-kpis[style*="--td-n:8"] { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+  .g-hai { margin:8px 0 0 0; padding-top:10px; border-top:1px solid #ebebed; display:flex; flex-direction:column; gap:2px; }
+  .g-hai b { font-size:13px; font-weight:600; color:#1d1d1f; }
+  .g-hai span { font-size:12.5px; color:#6e6e73; }
+  @media (max-width: 860px) { .g-fn { margin:-4px 2px 0 2px; } }
+  /* ADMIN-REDESIGN-G:END css */
+  /* INBOX-NEEDS-YOU:BEGIN css */
+  .nx-chip { display:inline-flex; align-items:center; gap:7px; border:1px solid #d2d2d7; background:#ffffff; border-radius:980px; padding:8px 14px; font-size:13px; font-weight:500; color:#3a3a3c; cursor:pointer; font-family:inherit; }
+  .nx-chip.active { background:#1d1d1f; border-color:#1d1d1f; color:#ffffff; }
+  .nx-chip-n { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#e5484d; color:#ffffff; font-size:11px; font-weight:700; line-height:1; }
+  .nx-chip-n:empty { display:none; }
+  .nx-chip.active .nx-chip-n { background:#ffffff; color:#1d1d1f; }
+  .badge.nx-badge { background:#e5484d; color:#ffffff; }
+  .item-card.nx-needs { border-color:#e5484d; box-shadow:inset 3px 0 0 #e5484d; }
+  .item-card.nx-focus { outline:none; box-shadow:inset 3px 0 0 #e5484d, 0 0 0 3px #1d1d1f; }
+  @media (max-width: 860px) {
+    #inbox-status-tabs .nx-chip { flex:1 1 100%; justify-content:center; min-height:44px; font-size:14px; }
+    #inbox-list .item-card.nx-focus .item-message { display:block; -webkit-line-clamp:unset; overflow:visible; }
+  }
+  /* INBOX-NEEDS-YOU:END css */
+  /* ADMIN-REDESIGN-L:BEGIN css */
+  .tx .tx-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .tx-h1 { font-size:28px; font-weight:600; letter-spacing:-0.02em; margin:0; color:#1d1d1f; }
+  .tx-subl { margin:4px 0 0 0; font-size:14px; color:#6e6e73; }
+  .tx-head-r { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tx-add { display:inline-flex; align-items:center; gap:4px; min-height:40px; font-size:14px; padding:0 18px 0 14px; }
+  .tx-hint { margin:-8px 0 0 0; font-size:12.5px; color:#6e6e73; }
+  .tx-hide { display:inline-flex; align-items:center; gap:8px; min-height:44px; border:1px solid #ebebed; background:#ffffff; border-radius:980px; padding:0 8px 0 14px; font-family:inherit; font-size:13.5px; font-weight:500; color:#1d1d1f; cursor:pointer; }
+  .tx-eye { width:18px; height:18px; color:#6e6e73; flex:0 0 auto; }
+  .tx-sw { position:relative; flex:0 0 auto; width:44px; height:26px; border-radius:980px; background:#d2d2d7; transition:background 0.15s ease; }
+  .tx-knob { position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#ffffff; box-shadow:0 1px 3px rgba(0,0,0,0.2); transition:left 0.15s ease; }
+  [aria-checked="true"] > .tx-sw { background:#1d1d1f; }
+  [aria-checked="true"] > .tx-sw .tx-knob { left:21px; }
+  .tx-group { display:flex; flex-direction:column; }
+  .tx-gh { font-size:17px; font-weight:600; margin:0 0 6px 0; color:#1d1d1f; }
+  .tx-n { color:#6e6e73; font-weight:500; }
+  .tx-empty { margin:4px 0 2px 0; font-size:13.5px; color:#6e6e73; }
+  .tx-rows { list-style:none; margin:0; padding:0; }
+  .tx-li { border-top:1px solid #ebebed; padding:2px 0 10px; }
+  .tx-li:first-child { border-top:none; }
+  .tx-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"client word" "sub sub" "amt amt"; gap:2px 12px; width:100%; min-height:48px; padding:10px 0 0; border:none; background:none; font-family:inherit; text-align:left; cursor:pointer; color:#1d1d1f; align-items:baseline; }
+  .tx-row:active { background:#f5f5f7; }
+  .tx-client { grid-area:client; font-size:15px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tx-word { grid-area:word; font-size:13.5px; font-weight:500; text-align:right; max-width:62vw; }
+  .tx-sub { grid-area:sub; font-size:13px; color:#6e6e73; line-height:1.4; }
+  .tx-date { grid-area:date; display:none; font-size:14px; }
+  .tx-amt { grid-area:amt; font-size:12.5px; color:#6e6e73; font-variant-numeric:tabular-nums; }
+  .tx-red { color:#b3261e; font-weight:600; }
+  .tx-amber { color:#8a6100; font-weight:600; }
+  .tx-slate { color:#6e6e73; }
+  .tx-ink { color:#1d1d1f; }
+  .tx-li-past .tx-client { color:#6e6e73; font-weight:500; }
+  .tx-qa { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:10px; }
+  .tx-qa.tx-qa1 { grid-template-columns:minmax(0, 1fr); }
+  .tx-qa-b { display:inline-flex; align-items:center; justify-content:center; gap:2px; min-height:44px; border:1px solid #d2d2d7; border-radius:980px; background:#ffffff; color:#1d1d1f; font-family:inherit; font-size:14px; font-weight:500; padding:0 10px; cursor:pointer; white-space:nowrap; }
+  .tx-qa-b:hover { background:#f5f5f7; }
+  .tx-li.tx-pending { opacity:0.55; }
+  .tx-li.tx-pending .tx-qa-b, .tx-li.tx-pending .tx-row { pointer-events:none; }
+  .tx-fell-b { display:flex; align-items:center; gap:6px; width:100%; min-height:44px; border:none; background:none; padding:0; font-family:inherit; font-size:17px; font-weight:600; color:#1d1d1f; cursor:pointer; text-align:left; }
+  .tx-chev { width:16px; height:16px; margin-left:auto; color:#6e6e73; transition:transform 0.2s ease; }
+  .tx-fell-b[aria-expanded="true"] .tx-chev { transform:rotate(90deg); }
+  .tx-earlier { align-self:flex-start; margin:-4px 0 0 4px; }
+  .tx-stages { grid-template-columns:repeat(7, minmax(0, 1fr)); list-style:none; margin:0; padding:0; }
+  .tx-stages li { padding:0; }
+  .tx-tile { display:flex; flex-direction:column; align-items:flex-start; width:100%; height:100%; min-height:44px; border:none; background:none; padding:12px 14px; font-family:inherit; color:inherit; text-align:left; cursor:pointer; border-radius:10px; }
+  .tx-tile b { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .tx-tile span { font-size:12.5px; color:#6e6e73; overflow-wrap:anywhere; }
+  .tx-stages li:first-child .tx-tile span { color:rgba(255,255,255,0.75); }
+  .tx-cl-r { display:inline-flex; align-items:center; gap:12px; }
+  .tx-crow { flex-wrap:wrap; }
+  .tx-crow .cl-word { white-space:normal; max-width:60%; }
+  .tx-cmoney { flex-basis:100%; font-size:12.5px; color:#6e6e73; font-variant-numeric:tabular-nums; }
+  .tx-sheet-in { max-width:560px; }
+  .tx-sec { margin:6px 0 -6px 0; padding-top:12px; border-top:1px solid #ebebed; }
+  .tx-sheet-in .cl-body > .tx-sec:first-child { border-top:none; padding-top:0; margin-top:0; }
+  .tx-sheet-in h2:focus { outline:none; }
+  .tx-in, .tx-sheet-in textarea { min-height:44px; border:1px solid #d2d2d7; border-radius:10px; padding:10px 12px; font-family:inherit; font-size:16px; color:#1d1d1f; background:#ffffff; width:100%; box-sizing:border-box; }
+  .tx-sheet-in textarea { resize:vertical; }
+  .tx-switch-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; border:1px solid #ebebed; border-radius:12px; background:#ffffff; padding:0 12px 0 14px; font-family:inherit; font-size:15px; color:#1d1d1f; cursor:pointer; text-align:left; }
+  .tx-switch-row:disabled { color:#6e6e73; cursor:default; }
+  .tx-switch-row:disabled .tx-sw { opacity:0.5; }
+  .tx-cond { border:1px solid #ebebed; border-radius:12px; padding:10px 12px 12px 14px; display:flex; flex-direction:column; gap:8px; transition:background 0.4s ease; }
+  .tx-cond.tx-hl { background:#f5f5f7; }
+  .tx-cond-h { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .tx-cond-h b { font-size:15px; font-weight:600; }
+  .tx-st { flex-wrap:nowrap; }
+  .tx-st .cl-chip { flex:1 1 0; padding:0 8px; }
+  .tx-addc { display:inline-flex; align-items:center; gap:4px; align-self:flex-start; min-height:44px; font-size:14px; }
+  .tx-picker { display:flex; flex-direction:column; gap:8px; }
+  .tx-other { display:flex; gap:8px; }
+  .tx-other .td-pill { min-height:44px; flex:0 0 auto; }
+  .tx-check { display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px; cursor:pointer; }
+  .tx-check input { width:22px; height:22px; margin:0; accent-color:#1d1d1f; flex:0 0 auto; }
+  .tx-money-h { display:flex; align-items:center; gap:10px; border-top:1px solid #ebebed; padding-top:12px; margin-top:6px; }
+  .tx-money-h .tx-sec { border-top:none; padding-top:0; margin:0; flex:1 1 auto; }
+  .tx-money-b { min-height:44px; }
+  .tx-filled { font-size:12.5px; color:#6e6e73; }
+  .tx-money { display:flex; flex-direction:column; gap:16px; }
+  .tx-dollar { position:relative; display:block; }
+  .tx-dollar::before { content:"$"; position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#6e6e73; font-size:16px; }
+  .tx-dollar .tx-in { padding-left:24px; }
+  .tx-seg { display:inline-flex; align-self:flex-start; background:#f5f5f7; border-radius:980px; padding:3px; }
+  .tx-seg button { min-height:38px; border:none; background:none; border-radius:980px; padding:0 16px; font-family:inherit; font-size:14px; font-weight:500; color:#6e6e73; cursor:pointer; }
+  .tx-seg button[aria-checked="true"] { background:#1d1d1f; color:#ffffff; }
+  .tx-calc:empty { display:none; }
+  .tx-discard { margin:0; flex-basis:100%; font-size:14px; font-weight:500; }
+  #tx-toasts .jx-toast-t { white-space:normal; line-height:1.35; padding:6px 0; }
+  .tx-sheet-in .cl-foot { flex-wrap:wrap; }
+  @media (prefers-reduced-motion: reduce) { .tx-cond, .tx-chev, .tx-sw, .tx-knob { transition:none; } }
+  @media (min-width: 861px) {
+    .tx-li { display:grid; grid-template-columns:minmax(0, 1fr) 150px; align-items:center; gap:12px; padding:0; }
+    .tx-li > .tx-row { grid-column:1; }
+    .tx-row { grid-template-columns:minmax(0, 1.3fr) 110px 190px 215px; grid-template-areas:"client date word amt" "sub date word amt"; align-items:center; padding:12px 0; }
+    .tx-date { display:block; }
+    .tx-sub-close { display:none; }
+    .tx-word { text-align:left; max-width:none; }
+    .tx-amt { text-align:right; font-size:13.5px; }
+    .tx-qa { display:flex; justify-content:flex-end; gap:6px; margin:0; }
+    .tx-qa-b { min-height:32px; padding:0 12px; border-color:#e5e5ea; color:#6e6e73; font-size:12.5px; font-weight:400; }
+    .tx-qa-b:hover { color:#1d1d1f; }
+  }
+  @media (max-width: 860px) {
+    .tx .tx-head { flex-direction:column; align-items:stretch; gap:12px; }
+    .tx-h1 { font-size:24px; }
+    .tx-head-r { flex-direction:column; align-items:stretch; }
+    .tx-add { justify-content:center; min-height:44px; width:100%; }
+    .tx-hide { justify-content:flex-start; border-radius:14px; }
+    .tx-hide .tx-sw { margin-left:auto; }
+    .tx-hint { margin:-4px 2px 0 2px; }
+    .td-head-r .tx-hide { align-self:stretch; }
+    .tx-stages { grid-template-columns:repeat(12, minmax(0, 1fr)); }
+    .tx-stages li:nth-child(-n+4) { grid-column:span 3; }
+    .tx-stages li:nth-child(n+5) { grid-column:span 4; }
+    .tx-tile { align-items:center; text-align:center; padding:10px 4px; }
+    .tx-tile b { font-size:18px; }
+    .tx-tile span { font-size:11px; line-height:1.25; }
+    .tx-cl-r .td-link { min-height:44px; }
+    .tx-in, .tx-sheet-in textarea { font-size:16px; }
+  }
+  /* ADMIN-REDESIGN-L:END css */
+  /* ADMIN-REDESIGN-N:BEGIN css */
+  .gc-card { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"h link" "big big" "mid mid" "cta cta"; align-items:center; column-gap:12px; background:#1d1d1f; color:#ffffff; border-radius:14px; padding:14px 18px 16px; }
+  .gc-card h2 { grid-area:h; margin:0; font-size:13px; font-weight:500; color:rgba(255,255,255,0.78); letter-spacing:0; }
+  .gc-card .gc-link { grid-area:link; color:#ffffff; text-decoration-color:rgba(255,255,255,0.45); min-height:44px; display:inline-flex; align-items:center; font-size:13px; }
+  .gc-big { grid-area:big; margin:0; font-size:28px; font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .gc-small { font-size:15px; font-weight:500; color:rgba(255,255,255,0.78); letter-spacing:0; }
+  .gc-mid { grid-area:mid; min-width:0; display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+  .gc-mid:empty { display:none; }
+  .gc-line { margin:0; font-size:13px; color:rgba(255,255,255,0.86); line-height:1.45; }
+  .gc-line .td-link { color:#ffffff; text-decoration-color:rgba(255,255,255,0.45); font-size:13px; }
+  .gc-miss, .gc-quietl { color:rgba(255,255,255,0.72); font-size:12.5px; }
+  .gc-sep { color:rgba(255,255,255,0.6); }
+  .gc-ctaw { grid-area:cta; margin-top:12px; }
+  .gc-cta { min-height:44px; border:none; border-radius:980px; background:#ffffff; color:#1d1d1f; font-family:inherit; font-size:14px; font-weight:600; padding:0 20px; cursor:pointer; }
+  .gc-bar { position:relative; height:8px; border-radius:980px; background:#ebebed; overflow:visible; }
+  .gc-bar-dark { background:#3a3a3c; }
+  .gc-bar-light { height:10px; margin:10px 0 4px; }
+  .gc-fill { position:absolute; left:0; top:0; bottom:0; border-radius:980px; background:#1d1d1f; }
+  .gc-bar-dark .gc-fill { background:#ffffff; }
+  .gc-tick { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:#6e6e73; border-radius:1px; }
+  .gc-bar-dark .gc-tick { background:rgba(255,255,255,0.7); }
+  .gc-pace { white-space:nowrap; }
+  .gc-pace b { font-weight:600; }
+  .gc-ar { width:13px; height:13px; vertical-align:-2px; margin-right:3px; }
+  .gc-weeks { white-space:normal; }
+  .gc-hero .gc-pace-behind b { color:#8a6100; }
+  .gc-quiet { color:inherit; }
+  .gc-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0, 0, 0, 0); white-space:nowrap; border:0; }
+  .gc .gc-head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .gc-pastn { margin-top:2px; }
+  .gc-head-r { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .gc-ctrl { display:flex; align-items:center; gap:10px; }
+  .gc-yr { display:flex; align-items:center; border:1px solid #ebebed; background:#ffffff; border-radius:980px; }
+  .gc-yb { width:44px; height:44px; border:none; background:none; border-radius:50%; color:#1d1d1f; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }
+  .gc-yb svg { width:16px; height:16px; }
+  .gc-yb:disabled { color:#d2d2d7; cursor:default; }
+  .gc-yo { min-width:64px; text-align:center; display:flex; flex-direction:column; align-items:center; line-height:1.1; }
+  .gc-yo b { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .gc-yo span { font-size:11px; color:#6e6e73; }
+  .gc-edit { min-height:44px; font-size:14px; }
+  .gc-main { display:flex; flex-direction:column; gap:16px; }
+  .gc-stat b.gc-statw { font-size:15px; }
+  .gc-eye { margin:0; font-size:12px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:#6e6e73; }
+  .gc-hbig { margin:2px 0 0; font-size:34px; font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .gc-hero .gc-small { color:#6e6e73; }
+  .gc-hl1 { margin:4px 0 0; font-size:14px; }
+  .gc-hl2 { margin:4px 0 0; font-size:14px; display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; }
+  .gc-gap { color:#6e6e73; font-size:13px; }
+  .gc-nogoal { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
+  .gc-nogoal b { font-size:15px; }
+  .gc-nogoal span { font-size:13.5px; color:#6e6e73; }
+  .gc-setb { align-self:flex-start; min-height:44px; font-size:14px; margin-top:8px; }
+  .gc-stats { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:14px; }
+  .gc-stat { background:#f5f5f7; border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .gc-sl { font-size:12.5px; color:#6e6e73; }
+  .gc-stat b { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .gc-ss { font-size:12px; color:#6e6e73; }
+  .gc-proj { margin:10px 0 0; font-size:13px; color:#6e6e73; }
+  .gc-note { display:flex; gap:10px; align-items:flex-start; background:#fff8e6; border:1px solid #f2dfb0; border-radius:14px; padding:14px 16px; color:#1d1d1f; }
+  .gc-note > .td-ic { color:#8a6100; width:16px; height:16px; flex:0 0 auto; margin-top:2px; }
+  .gc-note div { display:flex; flex-direction:column; gap:4px; font-size:14px; min-width:0; }
+  .gc-note span { color:#3a3a3c; font-size:13.5px; }
+  .gc-noteb { align-self:flex-start; min-height:44px; font-size:14px; margin-top:6px; white-space:normal; text-align:left; }
+  .gc-mlist { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .gc-m { display:grid; grid-template-columns:34px minmax(0, 1fr) auto; align-items:center; gap:10px; min-height:22px; font-size:13px; }
+  .gc-ml { color:#6e6e73; }
+  .gc-now .gc-ml { color:#1d1d1f; font-weight:600; }
+  .gc-mt { display:flex; height:8px; border-radius:980px; background:#f5f5f7; overflow:hidden; }
+  .gc-mc { background:#1d1d1f; height:100%; }
+  .gc-me { height:100%; box-sizing:border-box; border:1px solid #1d1d1f; background:repeating-linear-gradient(135deg, #1d1d1f 0, #1d1d1f 1.5px, #ffffff 1.5px, #ffffff 4px); }
+  .gc-mv { text-align:right; font-variant-numeric:tabular-nums; font-weight:500; min-width:44px; }
+  .gc-mv.gc-zero { color:#aeaeb2; font-weight:400; }
+  .gc-legend { display:flex; gap:16px; margin:12px 0 0; font-size:12.5px; color:#6e6e73; }
+  .gc-legend span { display:inline-flex; align-items:center; gap:6px; }
+  .gc-legend i { display:inline-block; width:12px; height:10px; border-radius:2px; }
+  .gc-lc { background:#1d1d1f; }
+  .gc-le { box-sizing:border-box; border:1px solid #1d1d1f; background:repeating-linear-gradient(135deg, #1d1d1f 0, #1d1d1f 1.5px, #ffffff 1.5px, #ffffff 4px); }
+  .gc-lh { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .gc-lh .tx-gh { margin:0; }
+  .gc-lcount { font-size:13.5px; color:#6e6e73; font-variant-numeric:tabular-nums; }
+  .gc-lsub { margin:2px 0 4px; font-size:13px; color:#6e6e73; }
+  .gc-rows { list-style:none; margin:6px 0 0; padding:0; }
+  .gc-li { border-top:1px solid #ebebed; padding-bottom:8px; }
+  .gc-li:first-child { border-top:none; }
+  .gc-row { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"client word" "sub sub" "amt amt"; gap:2px 12px; width:100%; min-height:48px; padding:10px 0 0; border:none; background:none; font-family:inherit; text-align:left; cursor:pointer; color:#1d1d1f; align-items:baseline; }
+  .gc-row:active { background:#f5f5f7; }
+  .gc-client { grid-area:client; font-size:15px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .gc-word { grid-area:word; font-size:13.5px; font-weight:500; text-align:right; max-width:62vw; }
+  .gc-sub { grid-area:sub; font-size:13px; color:#6e6e73; line-height:1.4; }
+  .gc-amt { grid-area:amt; font-size:12.5px; color:#6e6e73; font-variant-numeric:tabular-nums; }
+  .gc-fix { min-height:44px; margin-top:8px; }
+  .gc-past { display:flex; gap:8px; align-items:flex-start; margin:0; background:#fff8e6; border:1px solid #f2dfb0; border-radius:12px; padding:10px 12px; font-size:13.5px; }
+  .gc-past .td-ic { color:#8a6100; flex:0 0 auto; margin-top:2px; }
+  .gc-goal-in { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .gc-help { margin:0; font-size:13.5px; color:#1d1d1f; background:#f5f5f7; border-radius:10px; padding:10px 12px; }
+  .gc-help:empty { display:none; }
+  .gc-uselast { align-self:flex-start; }
+  .gc-sheet-in h2:focus { outline:none; }
+  .gc-sheet-in .cl-confirm .td-pill { min-height:44px; }
+  .gc-stats.gc-stats1 { grid-template-columns:minmax(0, 1fr); }
+  .tx-money { transition:background 0.4s ease; border-radius:12px; }
+  .tx-money.gc-hl { background:#f5f5f7; }
+  @media (prefers-reduced-motion: reduce) { .tx-money { transition:none; } }
+  @media (min-width: 861px) {
+    .gc-card { grid-template-columns:minmax(180px, auto) minmax(0, 1fr) auto; grid-template-areas:"h mid link" "big mid link" "cta mid link"; column-gap:32px; padding:16px 24px; }
+    .gc-card .gc-mid { margin-top:0; }
+    .gc-ctaw { margin-top:8px; }
+    .gc-main { display:grid; grid-template-columns:minmax(0, 1.55fr) minmax(0, 1fr); gap:16px; align-items:start; }
+    .gc-note { grid-column:1 / -1; order:-1; }
+    .gc-hero, .gc-months { grid-column:auto; }
+    .gc-l-closed, .gc-emptyc, .gc-span { grid-column:1 / -1; }
+    .gc-hbig { font-size:44px; }
+    .gc-row { grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr) 190px; grid-template-areas:"client word amt" "sub word amt"; align-items:center; padding:12px 0; }
+    .gc-word { text-align:left; max-width:none; }
+    .gc-amt { text-align:right; font-size:13.5px; }
+    .gc-fix { margin-top:0; width:auto; padding:0 18px; }
+  }
+  @media (max-width: 860px) {
+    .gc .gc-head { flex-direction:column; align-items:stretch; gap:12px; }
+    .gc-head-r { flex-direction:column; align-items:stretch; }
+    .gc-ctrl { display:grid; grid-template-columns:minmax(0, 1fr) auto; }
+    .gc-yr { justify-content:space-between; }
+    .tx-hide { justify-content:flex-start; }
+    .gc .tx-hide { border-radius:14px; }
+    .gc .tx-hide .tx-sw { margin-left:auto; }
+    .gc-main { gap:12px; }
+    .gc-hero { order:0; }
+  }
+  @media (max-width: 380px) {
+    .gc-big { font-size:26px; }
+    .gc-hbig { font-size:30px; }
+  }
+  /* ADMIN-REDESIGN-N:END css */
   @media (max-width: 370px) {
     .m-tab { font-size:10px; }
     .admin-main { padding-left:10px; padding-right:10px; }
@@ -35995,13 +41725,13 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
   <!-- Mobile shell (2026-09-18) — hidden above 860px, see the mobile layer in the stylesheet. -->
   <header class="m-topbar">
     <button type="button" class="m-menu-btn" id="m-menu-btn" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <span class="m-title" id="m-title">Inbox</span>
+    <!-- ADMIN-REDESIGN-E:BEGIN m-title --><span class="m-title" id="m-title">Today</span><!-- ADMIN-REDESIGN-E:END m-title -->
     <button type="button" class="m-top-haipa" id="m-top-haipa" aria-label="Ask HAIPA">Ask HAIPA</button>
   </header>
   <div class="m-drawer-backdrop" id="m-drawer-backdrop"></div>
   <nav class="m-tabbar" aria-label="Main">
-    <button type="button" class="m-tab active" data-m-panel="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2.5-7.5A2 2 0 0 1 7.4 4h9.2a2 2 0 0 1 1.9 1.5L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>Inbox<span class="m-tab-badge" id="m-badge-inbox"></span></button>
-    <button type="button" class="m-tab" data-m-panel="haipa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>HAIPA<span class="m-tab-badge" id="m-badge-haipa"></span></button>
+    <!-- ADMIN-REDESIGN-E:BEGIN tab-today --><button type="button" class="m-tab active" data-m-panel="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>Today</button><button type="button" class="m-tab" data-m-panel="inbox"><!-- ADMIN-REDESIGN-E:END tab-today --><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2.5-7.5A2 2 0 0 1 7.4 4h9.2a2 2 0 0 1 1.9 1.5L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/></svg>Inbox<span class="m-tab-badge" id="m-badge-inbox"></span></button>
+    <!-- ADMIN-REDESIGN-E:BEGIN tab-haipa --><!-- ADMIN-REDESIGN-E:END tab-haipa -->
     <button type="button" class="m-tab" data-m-panel="livechat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/></svg>Chat<span class="m-tab-badge" id="m-badge-livechat"></span></button>
     <button type="button" class="m-tab" data-m-panel="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
     <button type="button" class="m-tab" id="m-more-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More</button>
@@ -36010,14 +41740,23 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
     <div class="admin-sidebar">
       <div class="admin-logo-row">${hMark(1.2)}<span class="site-name">Admin</span></div>
       <div class="admin-nav">
+        <!-- ADMIN-REDESIGN-B:BEGIN nav -->
+        <!-- ADMIN-REDESIGN-E:BEGIN nav-today --><button class="admin-nav-item active" type="button" data-panel="today">Today</button><!-- ADMIN-REDESIGN-E:END nav-today -->
+        <!-- ADMIN-REDESIGN-B:END nav -->
         <button class="admin-nav-item" type="button" data-panel="haipa">HAIPA<span class="admin-nav-badge" id="haipa-nav-badge"></span></button>
-        <button class="admin-nav-item active" type="button" data-panel="inbox">Inbox<span class="admin-nav-badge" id="inbox-nav-badge" title="Home comparisons waiting for you"></span></button>
+        <!-- ADMIN-REDESIGN-E:BEGIN nav-inbox --><button class="admin-nav-item" type="button" data-panel="inbox">Inbox<!-- ADMIN-REDESIGN-E:END nav-inbox --><span class="admin-nav-badge" id="inbox-nav-badge" title="Home comparisons waiting for you"></span></button>
         <!-- ADMIN-REDESIGN-K:BEGIN nav -->
         <button class="admin-nav-item" type="button" data-panel="nrgAgent">NRG Agent<span class="admin-nav-badge" id="nrgk-nav-badge" title="New since you last opened this tab"></span></button>
         <!-- ADMIN-REDESIGN-K:END nav -->
         <button class="admin-nav-item" type="button" data-panel="livechat">Live Chat<span class="admin-nav-badge" id="livechat-nav-badge"></span></button>
-        <button class="admin-nav-item" type="button" data-panel="subscribers">Subscribers<span class="admin-nav-badge" id="occasions-nav-badge" title="Birthdays and anniversaries in the next 7 days"></span></button>
+        <!-- ADMIN-REDESIGN-F:BEGIN nav-contacts --><button class="admin-nav-item" type="button" data-panel="subscribers">Contacts &amp; Occasions<!-- ADMIN-REDESIGN-F:END nav-contacts --><span class="admin-nav-badge" id="occasions-nav-badge" title="Birthdays and anniversaries in the next 7 days"></span></button>
+        <!-- ADMIN-REDESIGN-L:BEGIN nav -->
+        <button class="admin-nav-item" type="button" data-panel="transactions">Transactions &amp; Conditions</button>
+        <!-- ADMIN-REDESIGN-L:END nav -->
         <button class="admin-nav-item" type="button" data-panel="soldListings">Sold Listings</button>
+        <!-- ADMIN-REDESIGN-N:BEGIN nav -->
+        <button class="admin-nav-item" type="button" data-panel="goals">Goals &amp; GCI</button>
+        <!-- ADMIN-REDESIGN-N:END nav -->
         <button class="admin-nav-item" type="button" data-panel="marketUpdate">Market Update</button>
         <button class="admin-nav-item" type="button" data-panel="blog">Blog</button>
         <button class="admin-nav-item" type="button" data-panel="calendar">Calendar</button>
@@ -36029,6 +41768,35 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
         <button class="admin-nav-item" type="button" data-panel="integrations">Integrations</button>
         <button class="admin-nav-item" type="button" data-panel="account">Account</button>
       </div>
+      <!-- ADMIN-REDESIGN-F:BEGIN nav-groups -->
+      <script>
+      (function () {
+        // Sidebar groups (OIH admin redesign F). Strings: microcopy 2.12; s.head.settings is new (not in the deck yet).
+        var NAV_T = { 's.head.clients': 'Clients', 's.head.business': 'Business', 's.head.marketing': 'Marketing', 's.head.settings': 'Settings' };
+        var GROUPS = [
+          [null, ['today', 'haipa']],
+          ['s.head.clients', ['inbox', 'nrgAgent', 'livechat', 'subscribers', 'calendar']],
+          /* ADMIN-REDESIGN-L:BEGIN nav-group *//* ADMIN-REDESIGN-N:BEGIN nav-group */['s.head.business', ['transactions', 'soldListings', 'goals']],/* ADMIN-REDESIGN-N:END nav-group *//* ADMIN-REDESIGN-L:END nav-group */
+          ['s.head.marketing', ['blog', 'marketUpdate', 'videoStudio', 'googleAds', 'metaAds', 'googleBusiness', 'analytics']],
+          ['s.head.settings', ['integrations', 'account']]
+        ];
+        var nav = document.querySelector('.admin-sidebar .admin-nav');
+        if (!nav) return;
+        var placed = {};
+        GROUPS.forEach(function (g) {
+/* ADMIN-REDESIGN-J:BEGIN nav-group-head */          var box = nav;
+          if (g[0]) { box = document.createElement('div'); box.className = 'admin-nav-group'; box.setAttribute('role', 'group'); var h = document.createElement('p'); h.className = 'admin-nav-head'; h.id = 'admin-nav-h-' + g[0].split('.').pop(); h.textContent = NAV_T[g[0]]; box.setAttribute('aria-labelledby', h.id); box.appendChild(h); nav.appendChild(box); }/* ADMIN-REDESIGN-J:END nav-group-head */
+          g[1].forEach(function (p) {
+            var b = nav.querySelector('.admin-nav-item[data-panel="' + p + '"]');
+/* ADMIN-REDESIGN-J:BEGIN nav-group-item */            if (b) { box.appendChild(b); placed[p] = true; }/* ADMIN-REDESIGN-J:END nav-group-item */
+          });
+        });
+        Array.prototype.slice.call(nav.querySelectorAll('.admin-nav-item')).forEach(function (b) {
+          if (!placed[b.getAttribute('data-panel')]) nav.appendChild(b);
+        });
+      })();
+      </script>
+      <!-- ADMIN-REDESIGN-F:END nav-groups -->
       <div class="admin-user-row">
         <div class="admin-user-name" id="sidebar-user-name">${escapeHtml(name)}</div>
         <button class="admin-signout" type="button" id="signout-btn">Sign Out</button>
@@ -36036,6 +41804,21 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
     </div>
 
     <div class="admin-main">
+      <!-- ADMIN-REDESIGN-B:BEGIN panel -->
+      <!-- ADMIN-REDESIGN-E:BEGIN panel-today --><div class="admin-panel active" data-panel-content="today"><!-- ADMIN-REDESIGN-E:END panel-today -->
+        <div id="td-root"></div>
+      </div>
+      <!-- ADMIN-REDESIGN-B:END panel -->
+      <!-- ADMIN-REDESIGN-L:BEGIN panel -->
+      <div class="admin-panel" data-panel-content="transactions">
+        <div id="tx-root"></div>
+      </div>
+      <!-- ADMIN-REDESIGN-L:END panel -->
+      <!-- ADMIN-REDESIGN-N:BEGIN panel -->
+      <div class="admin-panel" data-panel-content="goals">
+        <div id="gc-root"></div>
+      </div>
+      <!-- ADMIN-REDESIGN-N:END panel -->
       <div class="admin-panel" data-panel-content="haipa">
         <div class="panel-header"><h1 class="panel-title">HAIPA</h1><p class="panel-sub">Your AI assistant — chat, today's agenda, this week, and a quick stats snapshot. Press Option+H anytime to jump here.</p></div>
         <div class="filter-tabs" id="haipa-tabs">
@@ -36075,7 +41858,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
         </div>
       </div>
 
-      <div class="admin-panel active" data-panel-content="inbox">
+      <!-- ADMIN-REDESIGN-E:BEGIN panel-inbox --><div class="admin-panel" data-panel-content="inbox"><!-- ADMIN-REDESIGN-E:END panel-inbox -->
         <div class="panel-header"><h1 class="panel-title">Inbox</h1><p class="panel-sub">Every inquiry from the website, in one place — click any card for full details.</p></div>
         <div id="mailbox-sync-strip" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;background:#f5f5f7;border-radius:12px;padding:10px 14px;margin:0 0 14px 0;font-size:13px;color:#3a3a3c;">
           <span id="mailbox-sync-text">Mailbox sync…</span>
@@ -36088,6 +41871,9 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
           <button class="filter-tab" type="button" data-status="closed">Closed</button>
           <button class="filter-tab" type="button" data-status="archived">Archived</button>
           <button class="filter-tab" type="button" data-status="test">Test</button>
+          <!-- INBOX-NEEDS-YOU:BEGIN chip -->
+          <button type="button" class="nx-chip" id="nx-chip" aria-pressed="false" title="Show only the inquiries waiting on you" style="display:none;">Needs you<span class="nx-chip-n" aria-hidden="true"></span></button>
+          <!-- INBOX-NEEDS-YOU:END chip -->
           <button type="button" id="inbox-test-cleanup" title="Find the inquiries that look like our own test submissions and move them into the Test folder" style="border:none;background:none;color:#6e6e73;font-size:12.5px;cursor:pointer;font-family:inherit;text-decoration:underline;margin-left:4px;">Clean up test inquiries</button>
           <!-- ADMIN-REDESIGN-K:BEGIN chip -->
           <button type="button" class="nrgk-inbox-chip" id="nrgk-inbox-chip" aria-label="NRG Agent documents"><span>NRG Agent documents</span><span class="nrgk-chip-badge" id="nrgk-chip-badge"></span><span class="nrgk-arrow" aria-hidden="true">&rsaquo;</span></button>
@@ -36234,7 +42020,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
       </div>
 
       <div class="admin-panel" data-panel-content="subscribers">
-        <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><h1 class="panel-title">Subscribers</h1><p class="panel-sub">Everyone whose email we have, across the website, Follow Up Boss, and Mailchimp.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" id="sub-add-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">+ Add Subscriber</button><button type="button" id="sub-import-btn" style="border:1px solid #d2d2d7;border-radius:980px;background:#fff;color:#1d1d1f;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">Import a file</button><button type="button" class="haipa-page-btn" data-haipa-page="subscribers" style="border-radius:980px;padding:8px 18px;font-size:13px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;cursor:pointer;white-space:nowrap;">HAIPA</button></div></div>
+        <div class="panel-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;"><div><!-- ADMIN-REDESIGN-F:BEGIN panel-contacts --><h1 class="panel-title">Contacts &amp; Occasions</h1><!-- ADMIN-REDESIGN-F:END panel-contacts --><p class="panel-sub">Everyone whose email we have, across the website, Follow Up Boss, and Mailchimp.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;"><button type="button" id="sub-add-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;"><!-- ADMIN-REDESIGN-J:BEGIN contacts-add-btn -->+ Add Contact</button><!-- ADMIN-REDESIGN-J:END contacts-add-btn --><button type="button" id="sub-import-btn" style="border:1px solid #d2d2d7;border-radius:980px;background:#fff;color:#1d1d1f;padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">Import a file</button><button type="button" class="haipa-page-btn" data-haipa-page="subscribers" style="border-radius:980px;padding:8px 18px;font-size:13px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;cursor:pointer;white-space:nowrap;">HAIPA</button></div></div>
         <div class="filter-tabs">
           <button class="filter-tab active" type="button" data-sub-tab="all">All</button>
           <button class="filter-tab" type="button" data-sub-tab="occasions">Occasions</button>
@@ -36250,6 +42036,11 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
             <option value="name_asc">Name (A&ndash;Z)</option>
             <option value="subscribed_at">Subscribed At</option>
           </select>
+          <!-- ADMIN-TAGS:BEGIN html-filter -->
+          <select id="sub-filter-tag" aria-label="Filter by tag" title="Filter by tag" style="border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;background:#fff;">
+            <option value="">Any tag</option>
+          </select>
+          <!-- ADMIN-TAGS:END html-filter -->
           <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:#6e6e73;white-space:nowrap;"><input type="checkbox" id="sub-filter-has-phone" /> Has Phone</label>
           <label style="display:flex;align-items:center;gap:5px;font-size:12.5px;color:#6e6e73;white-space:nowrap;"><input type="checkbox" id="sub-filter-has-email" /> Has Email</label>
           <input type="date" id="sub-filter-date-from" title="From date" style="border:1px solid #d2d2d7;border-radius:10px;padding:9px 10px;font-size:12.5px;font-family:inherit;" />
@@ -36260,6 +42051,10 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
           <span id="sub-select-count" style="font-size:13px;font-weight:600;"></span>
           <button type="button" id="sub-compose-btn" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:8px 16px;font-size:12.5px;font-weight:500;cursor:pointer;font-family:inherit;">Send Email</button>
           <button type="button" id="sub-book-note-btn" style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:8px 16px;font-size:12.5px;cursor:pointer;font-family:inherit;">Book &amp; Note</button>
+          <!-- ADMIN-TAGS:BEGIN html-select-bar -->
+          <button type="button" id="sub-tag-add-btn" disabled style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:8px 16px;font-size:12.5px;cursor:pointer;font-family:inherit;">Add tag</button>
+          <button type="button" id="sub-tag-remove-btn" disabled style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:8px 16px;font-size:12.5px;cursor:pointer;font-family:inherit;">Remove tag</button>
+          <!-- ADMIN-TAGS:END html-select-bar -->
           <button type="button" id="sub-clear-selection-btn" style="border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:8px 16px;font-size:12.5px;cursor:pointer;font-family:inherit;">Clear Selection</button>
         </div>
         <div id="subscribers-table-wrap"><div class="empty-state">Loading…</div></div>
@@ -36268,7 +42063,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
       <div id="sub-import-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
         <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:760px;margin:16px;max-height:88vh;overflow-y:auto;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
-            <h3 style="font-size:16px;font-weight:600;margin:0;">Import subscribers from a file</h3>
+            <!-- ADMIN-REDESIGN-J:BEGIN contacts-import-h --><h3 style="font-size:16px;font-weight:600;margin:0;">Import contacts from a file</h3><!-- ADMIN-REDESIGN-J:END contacts-import-h -->
             <button type="button" id="sub-import-close" style="border:none;background:#f5f5f7;color:#6e6e73;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;line-height:1;">&times;</button>
           </div>
           <p class="panel-sub" style="margin:0 0 18px 0;">A CSV or Excel file with one person per row. Nothing is saved until you have seen the preview and recorded how these people gave permission.</p>
@@ -36299,7 +42094,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
       <div id="sub-add-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
         <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:560px;margin:16px;max-height:86vh;overflow-y:auto;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
-            <h3 style="font-size:16px;font-weight:600;margin:0;">Add a subscriber</h3>
+            <!-- ADMIN-REDESIGN-J:BEGIN contacts-add-h --><h3 style="font-size:16px;font-weight:600;margin:0;">Add a contact</h3><!-- ADMIN-REDESIGN-J:END contacts-add-h -->
             <button type="button" id="sub-add-close" style="border:none;background:#f5f5f7;color:#6e6e73;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;line-height:1;">&times;</button>
           </div>
           <p class="panel-sub" style="margin:0 0 18px 0;">For people who gave you permission in person — from a business card, an open house, or a conversation.</p>
@@ -36316,7 +42111,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
           </div>
           <p class="err-msg" id="sub-add-err" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px 0;"></p>
           <p id="sub-add-ok" style="display:none;color:#177a44;font-size:13px;margin:0 0 10px 0;"></p>
-          <div class="item-actions"><button type="button" id="sub-add-save" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 18px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:inherit;">Add Subscriber</button><button type="button" id="sub-add-cancel">Cancel</button></div>
+          <div class="item-actions"><button type="button" id="sub-add-save" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 18px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:inherit;"><!-- ADMIN-REDESIGN-J:BEGIN contacts-save-3 -->Add Contact</button><!-- ADMIN-REDESIGN-J:END contacts-save-3 --><button type="button" id="sub-add-cancel">Cancel</button></div>
         </div>
       </div>
 
@@ -36335,6 +42130,34 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
         </div>
       </div>
 
+      <!-- ADMIN-TAGS:BEGIN html-modals -->
+      <div id="sub-tag-add-overlay" role="dialog" aria-modal="true" aria-labelledby="sub-tag-add-title" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
+        <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:420px;margin:16px;max-height:86vh;overflow-y:auto;">
+          <h3 id="sub-tag-add-title" style="font-size:16px;font-weight:600;margin:0 0 4px 0;">Add a tag</h3>
+          <p class="panel-sub" id="sub-tag-add-to" style="margin:0 0 14px 0;"></p>
+          <div id="sub-tag-add-input"></div>
+          <div id="sub-tag-add-pick"></div>
+          <p class="err-msg" id="sub-tag-add-err" style="display:none;color:#c0392b;font-size:13px;margin-top:10px;"></p>
+          <div class="item-actions" style="margin-top:18px;">
+            <button type="button" id="sub-tag-add-apply" class="primary">Apply</button>
+            <button type="button" id="sub-tag-add-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div id="sub-tag-remove-overlay" role="dialog" aria-modal="true" aria-labelledby="sub-tag-remove-title" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
+        <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:420px;margin:16px;max-height:86vh;overflow-y:auto;">
+          <h3 id="sub-tag-remove-title" style="font-size:16px;font-weight:600;margin:0 0 4px 0;">Remove a tag</h3>
+          <p class="panel-sub" id="sub-tag-remove-to" style="margin:0 0 10px 0;"></p>
+          <div id="sub-tag-remove-list"></div>
+          <p class="panel-sub" style="margin:12px 0 0 0;font-size:12.5px;">Mailchimp and Follow Up Boss tags can only be changed there.</p>
+          <p class="err-msg" id="sub-tag-remove-err" style="display:none;color:#c0392b;font-size:13px;margin-top:10px;"></p>
+          <div class="item-actions" style="margin-top:18px;">
+            <button type="button" id="sub-tag-remove-apply" class="primary">Remove</button>
+            <button type="button" id="sub-tag-remove-cancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <!-- ADMIN-TAGS:END html-modals -->
       <div id="sub-book-note-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;align-items:center;justify-content:center;">
         <div style="background:#fff;border-radius:16px;padding:28px;width:100%;max-width:600px;margin:16px;max-height:86vh;overflow-y:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
@@ -36353,6 +42176,9 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
             <button type="button" id="sub-detail-close" style="border:none;background:none;font-size:20px;cursor:pointer;color:#6e6e73;line-height:1;">&times;</button>
           </div>
           <p class="panel-sub" id="sub-detail-meta" style="margin:0 0 18px 0;"></p>
+          <!-- ADMIN-TAGS:BEGIN html-detail -->
+          <div id="sub-detail-tags" style="margin:0 0 18px 0;"></div>
+          <!-- ADMIN-TAGS:END html-detail -->
 
           <div id="sub-detail-consent" style="display:none;background:#f5f5f7;border-radius:12px;padding:12px 14px;margin:0 0 18px 0;"></div>
           <div id="sub-detail-unsub" style="display:none;background:#fdeaea;color:#8a2b21;border-radius:12px;padding:12px 14px;margin:0 0 18px 0;font-size:13.5px;"></div>
@@ -37059,7 +42885,9 @@ function homeEvalWidgetMarkup() {
         <div class="field-row"><label>EMAIL</label><input class="field-input" type="email" data-hew="reg-email" autocomplete="email" required /></div>
         <div class="field-row"><label>PHONE (OPTIONAL)</label><input class="field-input" type="tel" data-hew="reg-phone" autocomplete="tel" /></div>
         <div class="field-row"><label>PASSWORD</label><input class="field-input" type="password" data-hew="reg-password" autocomplete="new-password" required /></div>
-        <label class="consent-check"><input type="checkbox" data-hew="reg-agree" /> I agree to the <a href="/vow-access" target="_blank" rel="noopener">account terms</a> for verified sold-price access.</label>
+        <!-- VOW-TERMS-PRIVACY:BEGIN he-terms-widget -->
+        ${vowTermsPanelHtml({ checkAttrs: 'data-hew="reg-agree"', checkText: VOW_TERMS_COPY.he_check, labelClass: "consent-check" })}
+        <!-- VOW-TERMS-PRIVACY:END he-terms-widget -->
         <label class="consent-check"><input type="checkbox" data-hew="consent-marketing" /> Also send me occasional Ottawa real estate market updates by email (optional).</label>
         <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" data-hew="auth-register-submit">Create Account &amp; See Estimate &rarr;</button></div>
       </div>
@@ -37109,6 +42937,9 @@ function homeEvalWidgetMarkup() {
 // same session for exactly what that bug looks like).
 const HOME_EVAL_WIDGET_JS = `
 window.__homeEvalWidgetMarkup = ${JSON.stringify(homeEvalWidgetMarkup())};
+// VOW-TERMS-PRIVACY:BEGIN he-terms-widget-js
+${VOW_TERMS_PANEL_JS}
+// VOW-TERMS-PRIVACY:END he-terms-widget-js
 function escHtmlHew(s) {
   var div = document.createElement('div');
   div.textContent = s == null ? '' : String(s);
@@ -37318,7 +43149,9 @@ function initHomeEvalWidget(root, opts) {
     var agreed = q('[data-hew="reg-agree"]').checked;
     state.consentMarketing = q('[data-hew="consent-marketing"]').checked;
     if (!name || !email || password.length < 8) { authErr.textContent = 'Please fill in your name, email, and an 8+ character password.'; authErr.style.display = ''; return; }
-    if (!agreed) { authErr.textContent = 'Please agree to the account terms to continue.'; authErr.style.display = ''; return; }
+    // VOW-TERMS-PRIVACY:BEGIN he-err-widget
+    if (!agreed) { authErr.textContent = 'Please accept the Terms of Use to continue.'; authErr.style.display = ''; return; }
+    // VOW-TERMS-PRIVACY:END he-err-widget
     fetch('/api/vow/register', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       // VOW-HYGIENE:BEGIN he-register-widget
@@ -38264,7 +44097,9 @@ ${chrome.header}
         <div class="field-row"><label for="reg-email">EMAIL</label><input class="field-input" type="email" id="reg-email" autocomplete="email" required /></div>
         <div class="field-row"><label for="reg-phone">PHONE (OPTIONAL)</label><input class="field-input" type="tel" id="reg-phone" autocomplete="tel" /></div>
         <div class="field-row"><label for="reg-password">PASSWORD</label><input class="field-input" type="password" id="reg-password" autocomplete="new-password" required /></div>
-        <label class="consent-check"><input type="checkbox" id="reg-agree" /> I agree to the <a href="/vow-access" target="_blank" rel="noopener">account terms</a> for verified sold-price access.</label>
+        <!-- VOW-TERMS-PRIVACY:BEGIN he-terms-page -->
+        ${vowTermsPanelHtml({ checkAttrs: 'id="reg-agree"', checkText: VOW_TERMS_COPY.he_check, labelClass: "consent-check", script: true })}
+        <!-- VOW-TERMS-PRIVACY:END he-terms-page -->
         <label class="consent-check"><input type="checkbox" id="eval-consent-marketing" /> Also send me occasional Ottawa real estate market updates by email (optional).</label>
         <div class="step-nav"><button class="btn-back" type="button" data-back>&larr; Back</button><button class="btn-next" type="button" id="auth-register-submit">Create Account &amp; See Estimate &rarr;</button></div>
       </div>
@@ -38541,7 +44376,9 @@ ${chrome.footer}
     var agreed = document.getElementById('reg-agree').checked;
     state.consentMarketing = document.getElementById('eval-consent-marketing').checked;
     if (!name || !email || password.length < 8) { authErr.textContent = 'Please fill in your name, email, and an 8+ character password.'; authErr.style.display = ''; return; }
-    if (!agreed) { authErr.textContent = 'Please agree to the account terms to continue.'; authErr.style.display = ''; return; }
+    // VOW-TERMS-PRIVACY:BEGIN he-err-page
+    if (!agreed) { authErr.textContent = 'Please accept the Terms of Use to continue.'; authErr.style.display = ''; return; }
+    // VOW-TERMS-PRIVACY:END he-err-page
     fetch('/api/vow/register', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       // VOW-HYGIENE:BEGIN he-register-page
@@ -42390,6 +48227,190 @@ function computePurchaseCosts(input) {
   return out;
 }
 
+// HAI-CHAT-RATE-LIMIT:BEGIN server
+// --- HAI rate limit (2026-11-30, _checks/patch_hai_chat_rate_limit.py) ------------------------------------------------
+// /api/chat, /api/chat/report and /api/chat/report/deliver are public. Per visitor (IP; IPv6 per /64; kept only as a
+// keyed hash), per recipient (deliver) and for the whole site. D1 app_state rows "hai_rl:*" (never KV), bumped and
+// read back in ONE atomic statement per request (increment-then-decide, so parallel requests cannot slip past).
+// Admin sessions are exempt (looked up only when over a limit); a counter failure lets the request through.
+const HAI_RL_BURST_MAX = 20;                        // chat messages per visitor per 10 minutes
+const HAI_RL_BURST_WINDOW_MS = 10 * 60 * 1000;
+const HAI_RL_DAY_MAX = 100;                         // chat messages + reports per visitor per 24 hours
+const HAI_RL_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const HAI_RL_CHATS_MAX = 10;                        // new chats (first message) per visitor per hour
+const HAI_RL_CHATS_WINDOW_MS = 60 * 60 * 1000;
+const HAI_RL_REPORT_MAX = 5;                        // reports per visitor per hour
+const HAI_RL_REPORT_WINDOW_MS = 60 * 60 * 1000;
+const HAI_RL_SITE_MAX = 300;                        // chat messages + reports per hour, whole site (circuit breaker)
+const HAI_RL_SITE_WINDOW_MS = 60 * 60 * 1000;
+const HAI_RL_DELIVER_HOUR_MAX = 3;                  // report emails per visitor per hour
+const HAI_RL_DELIVER_HOUR_WINDOW_MS = 60 * 60 * 1000;
+const HAI_RL_DELIVER_DAY_MAX = 10;                  // report emails per visitor per 24 hours
+const HAI_RL_DELIVER_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const HAI_RL_DELIVER_TO_MAX = 3;                    // report emails per recipient address per 24 hours
+const HAI_RL_DELIVER_TO_WINDOW_MS = 24 * 60 * 60 * 1000;
+const HAI_RL_DELIVER_SITE_MAX = 50;                 // report emails per 24 hours, whole site
+const HAI_RL_DELIVER_SITE_WINDOW_MS = 24 * 60 * 60 * 1000;
+// Largest accepted report upload (base64 chars). Real reports: 16-52 KB; worst case before the history trim 622 KB.
+const HAI_RL_DELIVER_MAX_B64 = 3000000;
+// Token-cost guard on the history sent to Claude (chat and report).
+const HAI_HISTORY_ASSISTANT_MAX_CHARS = 2000;
+const HAI_HISTORY_MAX_CHARS = 24000;
+const HAI_RL_KEY_PREFIX = "hai_rl:";
+// HAI's own voice, no blame; {wait} = "a minute" | "7 minutes" | "an hour" | "5 hours".
+const HAI_RL_COPY = {
+  short: "You’ve sent quite a few messages in a short time, so I need a quick pause. Please try again in about {wait}, or contact Narges directly and she’ll be glad to help.",
+  day: "We’ve covered a lot today, and I’ve reached my limit for now. Please try again in about {wait}, or contact Narges directly and she’ll be glad to help.",
+  site: "I can’t take new questions right now. Please try again in about {wait}, or contact Narges directly and she’ll be glad to help.",
+  reports: "I’ve prepared quite a few reports already, so I need to pause before making another. Please try again in about {wait}, or contact Narges directly and she’ll be glad to help.",
+  reports_site: "I can’t prepare reports right now. Please try again in about {wait}, or contact Narges directly and she’ll be glad to help.",
+  link: "Book a call with Narges",
+  topic: "Question from the HAI chat",
+};
+// One visitor = one IPv4 address, or one IPv6 /64 (a home or phone usually holds a whole /64).
+function haiRateIpKey(ip) {
+  const s = String(ip || "").trim().toLowerCase();
+  if (!s) return "unknown";
+  if (s.indexOf(":") === -1) return s;
+  if (s.indexOf(".") !== -1) return s.slice(s.lastIndexOf(":") + 1);
+  const halves = s.split("::");
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length > 1 && halves[1] ? halves[1].split(":") : [];
+  const fill = halves.length > 1 ? Math.max(0, 8 - head.length - tail.length) : 0;
+  const all = head.concat(new Array(fill).fill("0"), tail);
+  return all.slice(0, 4).map((h) => (parseInt(h, 16) || 0).toString(16)).join(":") + "::/64";
+}
+// A new chat = the request carries exactly one user turn. Known limit (QA finding 3, accepted): the client sends the
+// history, so a script can dodge the new-chat count by padding it; the per-visitor message limits still hold.
+function haiRateIsNewChat(messages) {
+  return Array.isArray(messages) && messages.filter((m) => m && m.role === "user").length === 1;
+}
+// site: true rows are only bumped while every visitor row of the same request is within its limit.
+function haiRatePlan(endpoint, visitor, opts) {
+  opts = opts || {};
+  const k = (name) => HAI_RL_KEY_PREFIX + name + ":" + visitor;
+  if (endpoint === "deliver") {
+    const p = [
+      { kind: "dhour", key: k("dhour"), max: HAI_RL_DELIVER_HOUR_MAX, windowMs: HAI_RL_DELIVER_HOUR_WINDOW_MS },
+      { kind: "dday", key: k("dday"), max: HAI_RL_DELIVER_DAY_MAX, windowMs: HAI_RL_DELIVER_DAY_WINDOW_MS },
+    ];
+    if (opts.to) p.push({ kind: "to", key: HAI_RL_KEY_PREFIX + "to:" + opts.to, max: HAI_RL_DELIVER_TO_MAX, windowMs: HAI_RL_DELIVER_TO_WINDOW_MS });
+    p.push({ kind: "dsite", key: HAI_RL_KEY_PREFIX + "dsite", max: HAI_RL_DELIVER_SITE_MAX, windowMs: HAI_RL_DELIVER_SITE_WINDOW_MS, site: true });
+    return p;
+  }
+  const p = [{ kind: "day", key: k("day"), max: HAI_RL_DAY_MAX, windowMs: HAI_RL_DAY_WINDOW_MS }];
+  if (endpoint === "report") p.push({ kind: "report", key: k("report"), max: HAI_RL_REPORT_MAX, windowMs: HAI_RL_REPORT_WINDOW_MS });
+  else {
+    p.push({ kind: "burst", key: k("burst"), max: HAI_RL_BURST_MAX, windowMs: HAI_RL_BURST_WINDOW_MS });
+    if (opts.newChat) p.push({ kind: "chats", key: k("chats"), max: HAI_RL_CHATS_MAX, windowMs: HAI_RL_CHATS_WINDOW_MS });
+  }
+  p.push({ kind: "site", key: HAI_RL_KEY_PREFIX + "site", max: HAI_RL_SITE_MAX, windowMs: HAI_RL_SITE_WINDOW_MS, site: true });
+  return p;
+}
+// One statement: bump every row (fixed window, same upsert as vowCountState) and return the new counts. Visitor rows
+// come first, so the site row's condition sees this request's own bump.
+function haiRateSql(plan, now) {
+  const vis = plan.filter((p) => !p.site), site = plan.filter((p) => p.site), rows = vis.concat(site);
+  const binds = [];
+  for (const p of rows) binds.push(p.key, now + p.windowMs, now);
+  let sql = "INSERT INTO app_state (key, value, expires_at, updated_at) VALUES " + rows.map(() => "(?, '1', ?, ?)").join(", ") + " ON CONFLICT(key) DO UPDATE SET "
+    + "value = CASE WHEN app_state.expires_at IS NULL OR app_state.expires_at < excluded.updated_at THEN '1' ELSE CAST(COALESCE(CAST(app_state.value AS INTEGER), 0) + 1 AS TEXT) END, "
+    + "expires_at = CASE WHEN app_state.expires_at IS NULL OR app_state.expires_at < excluded.updated_at THEN excluded.expires_at ELSE app_state.expires_at END, "
+    + "updated_at = excluded.updated_at";
+  if (site.length && vis.length) {
+    sql += " WHERE app_state.key NOT IN (" + site.map(() => "?").join(", ") + ") OR NOT EXISTS (SELECT 1 FROM app_state AS v WHERE v.expires_at >= ? AND ("
+      + vis.map(() => "(v.key = ? AND CAST(v.value AS INTEGER) > ?)").join(" OR ") + "))";
+    for (const p of site) binds.push(p.key);
+    binds.push(now);
+    for (const p of vis) binds.push(p.key, p.max);
+  }
+  return { sql: sql + " RETURNING key, value, expires_at", binds };
+}
+// Pure: plan + the counts the statement returned -> the limits this request went over ([] = go ahead).
+function haiRateOver(plan, rows, now) {
+  const byKey = {};
+  for (const r of rows || []) byKey[r.key] = r;
+  const over = [];
+  for (const p of plan) {
+    const r = byKey[p.key];
+    if (r && (parseInt(r.value, 10) || 0) > p.max) over.push({ kind: p.kind, retryAfter: Math.max(1, Math.ceil(((Number(r.expires_at) || now + 60000) - now) / 1000)) });
+  }
+  return over;
+}
+function haiRateWait(seconds) {
+  const m = Math.max(1, Math.ceil((Number(seconds) || 60) / 60));
+  if (m <= 1) return "a minute";
+  if (m < 60) return m + " minutes";
+  const h = Math.max(1, Math.round(m / 60));
+  return h === 1 ? "an hour" : h + " hours";
+}
+// The 429 body: the strictest limit picks the wording (site, then day, then the rest), the longest wait wins.
+function haiRateLimitedBody(over, endpoint) {
+  const rank = { site: 0, dsite: 0, day: 1, dday: 1, to: 1 };
+  const first = over.slice().sort((a, b) => (a.kind in rank ? rank[a.kind] : 2) - (b.kind in rank ? rank[b.kind] : 2))[0];
+  const retryAfter = Math.max.apply(null, over.map((o) => o.retryAfter));
+  const reports = endpoint === "report" || endpoint === "deliver";
+  let tpl;
+  if (first.kind === "site" || first.kind === "dsite") tpl = reports ? HAI_RL_COPY.reports_site : HAI_RL_COPY.site;
+  else if (first.kind === "day") tpl = HAI_RL_COPY.day;
+  else tpl = reports ? HAI_RL_COPY.reports : HAI_RL_COPY.short;
+  return { error: "rate_limited", limit: first.kind, retryAfter, text: tpl.split("{wait}").join(haiRateWait(retryAfter)), link: { label: HAI_RL_COPY.link, url: consultationBookingUrl(HAI_RL_COPY.topic) } };
+}
+// null = go ahead; a 429 Response = refused. opts: { newChat } for chat, { email } for deliver.
+async function haiRateLimit(request, env, endpoint, opts) {
+  opts = opts || {};
+  const now = opts.now || Date.now();
+  if (!env.OIH_DB) return null;
+  let plan, rows;
+  try {
+    const visitor = await vowActivityIpHash(env, "hai:" + haiRateIpKey(request.headers.get("CF-Connecting-IP")));
+    const to = opts.email ? await vowActivityIpHash(env, "hai-to:" + String(opts.email).trim().toLowerCase()) : null;
+    plan = haiRatePlan(endpoint, visitor, { newChat: !!opts.newChat, to });
+    await ensureAppStateTable(env);
+    const q = haiRateSql(plan, now);
+    const res = await env.OIH_DB.prepare(q.sql).bind(...q.binds).all();
+    rows = (res && res.results) || [];
+  } catch (err) {
+    console.error("[hai-rate] counter unavailable, request allowed: " + String((err && err.message) || err));
+    return null;
+  }
+  const byKey = {};
+  for (const r of rows) byKey[r.key] = r;
+  for (const p of plan) {
+    const r = p.site ? byKey[p.key] : null;
+    if (r && parseInt(r.value, 10) === p.max + 1) console.error("[hai-rate] site cap reached: " + p.kind + " " + p.max + " per " + Math.round(p.windowMs / 60000) + " min, until " + new Date(Number(r.expires_at) || now).toISOString());
+  }
+  const over = haiRateOver(plan, rows, now);
+  if (!over.length) {
+    // Housekeeping when the chat site window starts again (at most once an hour): drop expired hai_rl rows.
+    const site = byKey[HAI_RL_KEY_PREFIX + "site"];
+    if (site && String(site.value) === "1") {
+      try { await env.OIH_DB.prepare("DELETE FROM app_state WHERE key LIKE 'hai_rl:%' AND expires_at IS NOT NULL AND expires_at < ?").bind(now).run(); } catch (err) { /* best effort */ }
+    }
+    return null;
+  }
+  try { if (await getAdminSessionUser(request, env)) return null; } catch (err) { /* not signed in as admin */ }
+  const body = haiRateLimitedBody(over, endpoint);
+  return new Response(JSON.stringify(body), { status: 429, headers: { "content-type": "application/json", "retry-after": String(body.retryAfter), "cache-control": "no-store" } });
+}
+// Token-cost guard, in place: assistant turns keep their first 2,000 chars; then the oldest turns go until the history
+// fits 24,000 chars. The latest user turn is never cut or dropped; the history still starts with a user turn.
+function haiTrimHistory(messages) {
+  if (!Array.isArray(messages) || !messages.length) return messages;
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    if (m.role === "assistant" && m.content.length > HAI_HISTORY_ASSISTANT_MAX_CHARS) messages[i] = { role: m.role, content: m.content.slice(0, HAI_HISTORY_ASSISTANT_MAX_CHARS) };
+  }
+  let lastUser = -1;
+  for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "user") { lastUser = i; break; }
+  let total = messages.reduce((a, m) => a + m.content.length, 0);
+  let dropped = 0;
+  while (total > HAI_HISTORY_MAX_CHARS && messages.length > 1 && dropped < lastUser) { total -= messages.shift().content.length; dropped++; }
+  if (dropped) while (messages.length > 1 && messages[0].role === "assistant" && dropped < lastUser) { messages.shift(); dropped++; }
+  return messages;
+}
+
+// HAI-CHAT-RATE-LIMIT:END server
 async function handleChatApi(request, env) {
   if (!env.ANTHROPIC_API_KEY) {
     return new Response(JSON.stringify({ error: "not_configured" }), { status: 500, headers: { "content-type": "application/json" } });
@@ -42411,8 +48432,18 @@ async function handleChatApi(request, env) {
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return new Response(JSON.stringify({ error: "bad_request" }), { status: 400, headers: { "content-type": "application/json" } });
   }
+  // HAI-CHAT-RATE-LIMIT:BEGIN check
+  // Rate limit before Claude and before the HAI chats counter (phase G); then the token-cost trim.
+  const haiLimited = await haiRateLimit(request, env, "chat", { newChat: haiRateIsNewChat(messages) });
+  if (haiLimited) return haiLimited;
+  haiTrimHistory(messages);
+  // HAI-CHAT-RATE-LIMIT:END check
 
   try {
+    // ADMIN-REDESIGN-G:BEGIN hai-count
+    // ADMIN redesign G: one D1 write per new HAI chat session (its first user turn), never per message, never KV.
+    if (gIsNewHaiSession(messages)) await gCountHaiSession(env);
+    // ADMIN-REDESIGN-G:END hai-count
     // Working copy for the internal tool_use/tool_result round trip only — never sent back to
     // the client. The client's own history stays plain {role, content: string} pairs, so a
     // later turn just lets Claude call the tool again if relevant.
@@ -42427,6 +48458,9 @@ async function handleChatApi(request, env) {
     // would have no way to reconstruct what was actually searched for.
     let searchCriteriaForClient = null;
     const vowUser = await getVowSessionUser(request, env);
+    // VOW-TERMS-PRIVACY:BEGIN hai-reaccept-flag
+    const vowHaiReaccept = vowUser ? await vowTermsNeedReaccept(env, vowUser.email) : false;
+    // VOW-TERMS-PRIVACY:END hai-reaccept-flag
 
     for (let round = 0; round < 3 && finalText === null; round++) {
       const aiResponse = await fetch("https://api.anthropic.com/v1/messages", {
@@ -42514,7 +48548,12 @@ async function handleChatApi(request, env) {
             const soldAllowed = !!vowUser && !vowPasswordStaleForSoldData(vowUser) && (await vowEmailVerified(env, vowUser.email));
             // VOW-HYGIENE:END hai-history
             const eps = buildListingEpisodes({ feedRecords: feed }).filter((e) => ["active", "pending", "sold"].includes(e.outcome));
-            const visible = eps.filter((e) => soldAllowed || e.outcome === "active");
+            // VOW-TERMS-PRIVACY:BEGIN hai-history-visible
+            const visible = eps.filter((e) => (soldAllowed && !vowHaiReaccept) || e.outcome === "active");
+            // VOW-TERMS-PRIVACY:END hai-history-visible
+            // VOW-TERMS-PRIVACY:BEGIN hai-history-log
+            if (soldAllowed && !vowHaiReaccept && visible.some((e) => e.outcome !== "active")) await vowActivityRecord(request, env, { email: vowUser.email, action: "hai_home_history", detail: vowActivityDetail({ address: addr.slice(0, 120) }, "episodes=" + visible.length) });
+            // VOW-TERMS-PRIVACY:END hai-history-log
             const current = feed.find((l) => !l.closePrice && l.listingType !== "RNT") || null;
             toolResultBlocks.push({
               type: "tool_result",
@@ -42522,7 +48561,9 @@ async function handleChatApi(request, env) {
               content: JSON.stringify({
                 address: addr,
                 listings: visible.map((e) => ({ listed: e.listDateLabel, askingPrice: e.listPrice, latestAskingPrice: e.lastPrice, outcome: e.outcomeLabel })),
-                ...(soldAllowed ? {} : { soldHistory: "Sale history is only shown to visitors signed in to the free sold-data account. Do not say whether this home sold or at what price; invite them to sign in at /vow-access." }),
+                // VOW-TERMS-PRIVACY:BEGIN hai-history-note
+                ...(soldAllowed && !vowHaiReaccept ? {} : vowHaiReaccept ? { soldHistory: VOW_TERMS_HAI_REACCEPT } : { soldHistory: "Sale history is only shown to visitors signed in to the free sold-data account. Do not say whether this home sold or at what price; invite them to sign in at /vow-access." }),
+                // VOW-TERMS-PRIVACY:END hai-history-note
                 currentListing: current ? { price: current.price, basement: current.basementText || null, garage: current.garageText || null, lotSize: current.lotLabel || null, condoFeeMonthly: current.condoFee || null, annualPropertyTax: current.taxAnnualAmount ?? null, taxYear: current.taxYear ?? null, setting: current.settingLabels && current.settingLabels.length ? current.settingLabels : null } : null,
                 coverage: "Our MLS feed reaches back about 18 months and does not include expired, withdrawn or terminated listings.",
               }),
@@ -42565,6 +48606,11 @@ async function handleChatApi(request, env) {
               content: JSON.stringify({ matchCount: commListings.length, shown: shownComm }),
             });
           } else if (block.name === "search_sold_listings") {
+            // VOW-TERMS-PRIVACY:BEGIN hai-reaccept
+            if (vowHaiReaccept) {
+              toolResultBlocks.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify({ authenticated: false, reason: "terms_reaccept_required", message: VOW_TERMS_HAI_REACCEPT }) });
+            } else
+            // VOW-TERMS-PRIVACY:END hai-reaccept
             if (!vowUser) {
               toolResultBlocks.push({
                 type: "tool_result",
@@ -42628,6 +48674,9 @@ async function handleChatApi(request, env) {
               // reference; statusText ("Sold"/"Leased") drives the dedicated badge added to
               // getListingBadges() above.
               const soldForClient = soldListings.map((l) => ({ ...l, price: l.closePrice }));
+              // VOW-TERMS-PRIVACY:BEGIN hai-log
+              await vowActivityRecord(request, env, { email: vowUser.email, action: "hai_sold_search", detail: vowActivityDetail(block.input, "results=" + soldListings.length) });
+              // VOW-TERMS-PRIVACY:END hai-log
               listingsForClient = soldForClient;
               const shown = soldForClient.slice(0, 6).map((l) => ({
                 soldPrice: l.price,
@@ -42748,6 +48797,12 @@ async function handleChatReport(request, env) {
     return new Response(JSON.stringify({ error: "bad_request" }), { status: 400, headers: { "content-type": "application/json" } });
   }
 
+  // HAI-CHAT-RATE-LIMIT:BEGIN report-check
+  // Rate limit before Claude (report key + the visitor's day and the site cap); then the token-cost trim.
+  const haiLimited = await haiRateLimit(request, env, "report");
+  if (haiLimited) return haiLimited;
+  haiTrimHistory(messages);
+  // HAI-CHAT-RATE-LIMIT:END report-check
   const transcriptText = messages.map((m) => `${m.role === "user" ? "Visitor" : "HAI"}: ${m.content}`).join("\n\n");
 
   function fallbackReport() {
@@ -42824,10 +48879,15 @@ async function handleChatReportDeliver(request, env) {
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !pdfBase64) {
     return jsonResponse({ error: "invalid_input" }, 400);
   }
-  if (pdfBase64.length > 8000000) {
+  /* HAI-CHAT-RATE-LIMIT:BEGIN deliver-size */if (pdfBase64.length > HAI_RL_DELIVER_MAX_B64) {/* HAI-CHAT-RATE-LIMIT:END deliver-size */
     return jsonResponse({ error: "too_large" }, 400);
   }
 
+  // HAI-CHAT-RATE-LIMIT:BEGIN deliver-check
+  // Rate limit before the KV write, the inquiry and the email (per visitor, per recipient, site).
+  const haiLimited = await haiRateLimit(request, env, "deliver", { email });
+  if (haiLimited) return haiLimited;
+  // HAI-CHAT-RATE-LIMIT:END deliver-check
   const token = crypto.randomUUID();
   await env.BLOG_KV.put(`report_pdf:${token}`, pdfBase64, { expirationTtl: 60 * 60 * 24 * 30 });
 
@@ -44192,6 +50252,30 @@ ${chrome.footer}
   }
   textarea.addEventListener('input', autoGrow);
 
+  // HAI-CHAT-RATE-LIMIT:BEGIN chat-page-js
+  // HAI rate limit: a 429 carries HAI's message and a booking link; show them in place, and take the unanswered
+  // question back out of the history so a later retry starts clean.
+  function haiRateLimitedTurn(rl) {
+    if (messages.length && messages[messages.length - 1].role === 'user') messages.pop();
+    addAssistantTurn(String((rl && rl.text) || ''));
+    var turn = transcriptEl.lastElementChild;
+    var link = rl && rl.link;
+    if (turn && link && typeof link.url === 'string' && link.url.indexOf('https://') === 0) {
+      var p = document.createElement('p');
+      var a = document.createElement('a');
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.className = 'hai-rl-link';
+      a.textContent = link.label || 'Book a call with Narges';
+      a.style.cssText = 'display:inline-block; padding:9px 18px; border-radius:980px; background:#1d1d1f; color:#ffffff; font-weight:600; font-size:14px; text-decoration:none;';
+      p.appendChild(a);
+      turn.appendChild(p);
+    }
+    scrollToBottom();
+  }
+
+  // HAI-CHAT-RATE-LIMIT:END chat-page-js
   function sendMessage(text) {
     text = (text || '').trim();
     if (!text) return;
@@ -44209,10 +50293,11 @@ ${chrome.footer}
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ messages: messages })
     })
-      .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+      /* HAI-CHAT-RATE-LIMIT:BEGIN chat-page-429 */.then(function (r) { if (r.status === 429) return r.json().then(function (d) { return { haiRateLimited: d }; }); if (!r.ok) throw new Error('bad status'); return r.json(); })
       .then(function (data) {
         removeTyping();
-        var hasListings = data.listings && data.listings.length;
+        if (data && data.haiRateLimited) { haiRateLimitedTurn(data.haiRateLimited); return; }
+        var hasListings = data.listings && data.listings.length;/* HAI-CHAT-RATE-LIMIT:END chat-page-429 */
         var reply = data.text || (hasListings ? "Here's what I found:" : "Something went wrong generating a response — please try again or reach out directly.");
         addAssistantTurn(reply, !data.text && !hasListings);
         addListingsTurn(data.listings, data.searchCriteria);
@@ -44440,6 +50525,36 @@ ${chrome.footer}
   // get uploaded to /api/chat/report/deliver, which stores them and emails a download link rather
   // than handing the file straight to the visitor. This also folds every report request into the
   // same lead-capture pipeline (Follow Up Boss, subscribers, admin Inbox) as every other form.
+  // HAI-CHAT-RATE-LIMIT:BEGIN gate-js
+  // HAI rate limit: a 429 from the report or the delivery carries HAI's message; the form shows it (in ink, not as an
+  // error) with the booking link, instead of "Something went wrong".
+  function haiGateJson(r) {
+    if (r.status === 429) return r.json().then(function (d) { var e = new Error('rate_limited'); e.haiRate = d; throw e; });
+    if (!r.ok) throw new Error('bad status');
+    return r.json();
+  }
+  function haiGateShowLimit(rl) {
+    pdfGateErr.textContent = '';
+    var span = document.createElement('span');
+    span.className = 'hai-rl-note';
+    span.style.color = '#1d1d1f';
+    span.textContent = String(rl.text || '');
+    pdfGateErr.appendChild(span);
+    var link = rl.link;
+    if (link && typeof link.url === 'string' && link.url.indexOf('https://') === 0) {
+      var a = document.createElement('a');
+      a.href = link.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.className = 'hai-rl-link';
+      a.textContent = link.label || 'Book a call with Narges';
+      a.style.cssText = 'margin-left:6px; color:#1d1d1f; font-weight:600; text-decoration:underline;';
+      pdfGateErr.appendChild(a);
+    }
+    pdfGateErr.style.display = '';
+  }
+
+  // HAI-CHAT-RATE-LIMIT:END gate-js
   var pdfGateOverlay = document.getElementById('pdf-gate-overlay');
   var pdfGateFormWrap = document.getElementById('pdf-gate-form-wrap');
   var pdfGateSuccess = document.getElementById('pdf-gate-success');
@@ -44481,9 +50596,9 @@ ${chrome.footer}
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ messages: messages })
     })
-      .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+      /* HAI-CHAT-RATE-LIMIT:BEGIN gate-report-429 */.then(haiGateJson)
       .then(function (data) {
-        if (data.report && data.report.title) reportTitle = data.report.title;
+        if (data.report && data.report.title) reportTitle = data.report.title;/* HAI-CHAT-RATE-LIMIT:END gate-report-429 */
         var doc = buildReportPdf(data.report, { returnDoc: true });
         if (!doc) throw new Error('no pdf');
         var dataUri = doc.output('datauristring');
@@ -44494,14 +50609,15 @@ ${chrome.footer}
           body: JSON.stringify({ name: name, email: email, phone: phone, pdfBase64: base64, title: reportTitle })
         });
       })
-      .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+      /* HAI-CHAT-RATE-LIMIT:BEGIN gate-deliver-429 */.then(haiGateJson)
       .then(function () {
-        pdfGateFormWrap.style.display = 'none';
+        pdfGateFormWrap.style.display = 'none';/* HAI-CHAT-RATE-LIMIT:END gate-deliver-429 */
         document.getElementById('pdf-gate-success-email').textContent = email;
         pdfGateSuccess.style.display = '';
       })
-      .catch(function () {
-        pdfGateErr.textContent = "Something went wrong - please try again.";
+      /* HAI-CHAT-RATE-LIMIT:BEGIN gate-catch */.catch(function (err) {
+        if (err && err.haiRate && err.haiRate.text) { haiGateShowLimit(err.haiRate); return; }
+        pdfGateErr.textContent = "Something went wrong - please try again.";/* HAI-CHAT-RATE-LIMIT:END gate-catch */
         pdfGateErr.style.display = '';
       })
       .finally(function () {
@@ -44847,7 +50963,9 @@ ${chrome.footer}
 </html>`;
 }
 
-const PRIVACY_LAST_UPDATED = "August 18, 2026";
+// VOW-TERMS-PRIVACY:BEGIN pp-updated
+const PRIVACY_LAST_UPDATED = "November 30, 2026";
+// VOW-TERMS-PRIVACY:END pp-updated
 
 // Table-of-contents entries + full body copy for /privacy-policy. Written for PIPEDA (Canada's
 // federal private-sector privacy law) and Royal LePage's own privacy standards, and covers every
@@ -44860,7 +50978,7 @@ const PRIVACY_SECTIONS = [
   {
     id: "who-we-are",
     title: "1. Who We Are",
-    body: `<p>Ottawa Ideal Homes (ottawaidealhomes.ca) is the real estate practice of Narges Shahsavarani, a REALTOR&reg; with Royal LePage Team Realty, Brokerage, serving Ottawa, Kanata, Nepean, Barrhaven, Orleans, and Gatineau. This Privacy Policy explains what personal information we collect through this website, why we collect it, how we use and protect it, and the choices you have. It applies to ottawaidealhomes.ca and every tool built into it &mdash; property search, HAI, Home Evaluation, VOW sold-data access, the blog, and our booking and contact forms.</p>
+    body: `<p>Ottawa Ideal Homes (ottawaidealhomes.ca) is the real estate practice of Narges Shahsavarani, a REALTOR&reg; with Royal LePage Team Realty, Brokerage, <!-- ADMIN-REDESIGN-B:BEGIN privacy-intro -->serving Ottawa, including Kanata, Nepean, Barrhaven and Orl&eacute;ans.<!-- ADMIN-REDESIGN-B:END privacy-intro --> This Privacy Policy explains what personal information we collect through this website, why we collect it, how we use and protect it, and the choices you have. It applies to ottawaidealhomes.ca and every tool built into it &mdash; property search, HAI, Home Evaluation, VOW sold-data access, the blog, and our booking and contact forms.</p>
     <p>This policy is written to comply with Canada's <em>Personal Information Protection and Electronic Documents Act</em> (PIPEDA) and the ten privacy principles it's built on, and reflects the standards Royal LePage applies across its network.</p>`,
   },
   {
@@ -44870,7 +50988,9 @@ const PRIVACY_SECTIONS = [
     <ul class="pp-list">
       <li><strong>When you contact us</strong> &mdash; the contact form, "Book a Free Consultation," or "Message Narges": your name, email, phone number, and whatever message or details you include.</li>
       <li><strong>When you request a home evaluation</strong> &mdash; the property address, your name, email, and phone number. We generate an AI-assisted estimate using current market and comparable-sales data; to protect your privacy (and the seller's, if it isn't your own home), we email you a confirmation link and only unlock the actual number once you click it.</li>
-      <li><strong>When you register for sold-price access (VOW)</strong> &mdash; your name, email, phone number, and a password (stored as a one-way hash &mdash; we never see or store your password in plain text). This unlocks closed/sold sale prices, which local board rules require to sit behind a password-protected, consent-based portal.</li>
+      <!-- VOW-TERMS-PRIVACY:BEGIN pp-vow-bullet -->
+      <li><strong>When you register for sold-price access (VOW)</strong> &mdash; your name, email, phone number, and a password (stored as a one-way hash &mdash; we never see or store your password in plain text). Once you confirm your email address, this unlocks sold and leased prices, which real estate board rules allow only behind a password-protected, consent-based account.</li>
+      <!-- VOW-TERMS-PRIVACY:END pp-vow-bullet -->
       <li><strong>When you search for or inquire about a listing</strong> &mdash; your search criteria (price range, area, beds/baths, or an address or neighbourhood you type in for map search), and, if you request a showing or more information on a specific property, your name, email, phone, and the MLS&reg; number/address of that listing.</li>
       <li><strong>When you chat with HAI</strong> &mdash; the text of your conversation, and any name, email, or phone number you volunteer during it (for example, if you ask HAI to have Narges follow up with you).</li>
       <li><strong>When you subscribe to updates</strong> &mdash; your email address, via the Subscribe page or the newsletter box in the footer.</li>
@@ -44891,7 +51011,9 @@ const PRIVACY_SECTIONS = [
       <li>Send newsletter and market-update emails, only if you've subscribed, and only until you unsubscribe</li>
       <li>Operate and improve HAI and our other AI-assisted tools</li>
       <li>Schedule and manage consultations and showings</li>
-      <li>Maintain records required by Royal LePage, RECO (the Real Estate Council of Ontario), and CREA for real estate transactions and MLS&reg; data</li>
+      <!-- VOW-TERMS-PRIVACY:BEGIN pp-records -->
+      <li>Maintain records required by Royal LePage, RECO (the Real Estate Council of Ontario) and the real estate board (PropTx) for real estate transactions and MLS&reg; data</li>
+      <!-- VOW-TERMS-PRIVACY:END pp-records -->
       <li>Keep the website secure and prevent misuse</li>
     </ul>
     <p>We never use your personal information for automated decision-making that has a legal or similarly significant effect on you, and we never sell your personal information to third parties.</p>`,
@@ -44921,6 +51043,9 @@ const PRIVACY_SECTIONS = [
       <li><strong>Follow Up Boss</strong> &mdash; our client relationship management (CRM) system, used to track and follow up on inquiries</li>
       <li><strong>Mailchimp</strong> &mdash; our email marketing platform, used only if you've subscribed to updates</li>
       <li><strong>Resend</strong> &mdash; our transactional email provider, used to deliver confirmation and account-related emails</li>
+      <!-- VOW-TERMS-PRIVACY:BEGIN pp-formsubmit -->
+      <li><strong>FormSubmit.co</strong> &mdash; a form-to-email service that sends Narges a copy of what you submit on our forms, such as account sign-ups, contact and inquiry messages, and guide requests, so she can reply</li>
+      <!-- VOW-TERMS-PRIVACY:END pp-formsubmit -->
       <li><strong>Calendly</strong> &mdash; our appointment-scheduling platform, used when you book a consultation or showing</li>
       <li><strong>Cloudflare</strong> &mdash; our website hosting, database, and analytics provider</li>
       <li><strong>WordPress.com / Automattic (Jetpack)</strong> &mdash; our content platform for the blog and core site pages, including the newsletter sign-up widget in the footer</li>
@@ -44932,13 +51057,19 @@ const PRIVACY_SECTIONS = [
   },
   {
     id: "mls-crea",
-    title: "7. MLS&reg;, CREA &amp; REALTOR&reg; Data",
-    body: `<p>Listing and market data shown on this site is sourced from the Multiple Listing Service&reg; (MLS&reg;) via SimplyRETS, an authorized data provider, and is owned by the Canadian Real Estate Association (CREA) and its member boards. Sold-price data is made available only to visitors who register for and confirm a password-protected account, in line with CREA and local board rules for displaying closed sale data. See the Disclaimer section in our website footer for the full trademark notice covering CREA&reg;, MLS&reg;, Multiple Listing Service&reg;, and REALTOR&reg;.</p>`,
+    // VOW-TERMS-PRIVACY:BEGIN pp-7-title
+    title: "7. MLS&reg; Data &amp; Sold Prices",
+    // VOW-TERMS-PRIVACY:END pp-7-title
+    // VOW-TERMS-PRIVACY:BEGIN pp-7-body
+    body: `<p>Listing and market data on this site comes from the PropTx MLS&reg; System through SimplyRETS, an authorized data provider. PropTx owns the MLS&reg; database, the MLS&reg; data and the listing information, and holds the copyright in them. Sold and leased prices are shown only to visitors who have a password-protected account and have confirmed their email address, as the real estate board's rules for displaying sold data require. You confirm your address by opening a confirmation link we email you, or by resetting your password with an emailed link; either one also opens your Client Portal. If you have emailed Narges from that address and your email is in her inbox, matched to your inquiry, that unlocks sold prices too. Your Client Portal still opens only after you tap the confirmation link or reset your password with an emailed link. See the Disclaimer section in our website footer for the full trademark notice covering CREA&reg;, MLS&reg;, Multiple Listing Service&reg;, and REALTOR&reg;.</p><p id="vow-activity"><strong>We keep a record of your sold-data activity.</strong> Real estate board rules require us to record how signed-in account holders use sold data. When you are signed in, we record each search for sold or leased homes you run and each sold or leased listing you open: your account email address, what you searched for or opened, the date and time, and a scrambled (one-way hashed) form of your IP address. We keep this record for 2 years, then delete it. We may show it to the real estate board (PropTx) when it checks that this website follows its rules for password-protected sold data. We don't sell this record or use it for marketing.</p>`,
+    // VOW-TERMS-PRIVACY:END pp-7-body
   },
   {
     id: "retention",
     title: "8. Data Retention",
-    body: `<p>We keep personal information only as long as reasonably necessary for the purpose it was collected: active client and inquiry records for as long as needed to provide our services and meet Royal LePage's and RECO's record-keeping requirements (which can require retaining transaction-related records for several years), newsletter subscriptions until you unsubscribe, and account data (VOW, admin) until you close your account or ask us to delete it. When information is no longer needed, we securely delete or anonymize it.</p>`,
+    // VOW-TERMS-PRIVACY:BEGIN pp-retention
+    body: `<p>We keep personal information only as long as reasonably necessary for the purpose it was collected: active client and inquiry records for as long as needed to provide our services and meet Royal LePage's and RECO's record-keeping requirements (which can require retaining transaction-related records for several years), newsletter subscriptions until you unsubscribe, and account data (VOW, admin) until you close your account or ask us to delete it. When information is no longer needed, we securely delete or anonymize it. Records of sold-data activity on password-protected accounts are kept for 2 years, then deleted.</p>`,
+    // VOW-TERMS-PRIVACY:END pp-retention
   },
   {
     id: "security",
@@ -59069,6 +65200,27 @@ ${chrome.footer}
     });
   }
 
+  // HAI-CHAT-RATE-LIMIT:BEGIN rh-js
+  // HAI rate limit: show the 429's message and booking link in place; drop the unanswered question.
+  function haiRhRateLimited(rl) {
+    if (history.length && history[history.length - 1].role === "user") history.pop();
+    var div = appendMsg("assistant", String((rl && rl.text) || ""));
+    var link = rl && rl.link;
+    if (div && link && typeof link.url === "string" && link.url.indexOf("https://") === 0) {
+      var a = document.createElement("a");
+      a.href = link.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.className = "hai-rl-link";
+      a.textContent = link.label || "Book a call with Narges";
+      a.style.cssText = "display:inline-block; margin-top:10px; padding:8px 16px; border-radius:980px; background:#f5f5f7; color:#1d1d1f; font-weight:600; font-size:13.5px; text-decoration:none;";
+      div.appendChild(document.createElement("br"));
+      div.appendChild(a);
+    }
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  // HAI-CHAT-RATE-LIMIT:END rh-js
   function sendQuestion(text) {
     text = text.trim();
     if (!text) return;
@@ -59084,8 +65236,9 @@ ${chrome.footer}
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ messages: history }),
-    }).then(function (r) { return r.json(); }).then(function (data) {
-      var hasListings = data && data.listings && data.listings.length;
+    /* HAI-CHAT-RATE-LIMIT:BEGIN rh-429 */}).then(function (r) { return r.json(); }).then(function (data) {
+      if (data && data.error === "rate_limited" && data.text) { haiRhRateLimited(data); restoreScrollIfJumped(scrollYBefore); return; }
+      var hasListings = data && data.listings && data.listings.length;/* HAI-CHAT-RATE-LIMIT:END rh-429 */
       var reply = (data && data.text) || (hasListings ? "Here's what I found:" : "Sorry, something went wrong — please try again.");
       appendMsg("assistant", reply);
       history.push({ role: "assistant", content: reply });
@@ -60185,6 +66338,9 @@ const FAVOURITES_SCRIPT_HTML = `
     });
   }
 
+  // VOW-Q1:BEGIN heart-var
+  var lockedFav = false; // VOW Q1: signed in but the portal is not open yet (portalLocked from GET /api/client/favourites)
+  // VOW-Q1:END heart-var
   function onClick(btn, getSnapshot) {
     return function (ev) {
       ev.preventDefault();
@@ -60194,6 +66350,12 @@ const FAVOURITES_SCRIPT_HTML = `
         toast('Sign in to save homes to your portal. <a href="/vow-access?redirect=' + encodeURIComponent(location.pathname + location.search) + '">Sign in or create an account</a>');
         return;
       }
+      // VOW-Q1:BEGIN heart-click
+      if (lockedFav) {
+        toast('Confirm your email to save homes. <a href="/client-portal">Open your portal</a> to get the link.');
+        return;
+      }
+      // VOW-Q1:END heart-click
       var wasOn = !!SAVED[mls];
       SAVED[mls] = !wasOn;
       paint();
@@ -60276,7 +66438,10 @@ const FAVOURITES_SCRIPT_HTML = `
     fetch('/api/client/favourites')
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        // VOW-Q1:BEGIN heart-start
         signedIn = !!(d && d.signedIn);
+        lockedFav = !!(d && d.portalLocked);
+        // VOW-Q1:END heart-start
         (d && d.mls ? d.mls : []).forEach(function (m) { SAVED[m] = true; });
       })
       .catch(function () { signedIn = false; })
@@ -60294,8 +66459,8 @@ const FAVOURITES_SCRIPT_HTML = `
 // VOW-HYGIENE:BEGIN client-consts
 // VOW hygiene client module (spec V2/V3/V6), injected on every public page with the other site extras.
 const VOW_HYGIENE_PAGE_COPY = {"gate_eyebrow":"ONE MORE STEP","gate_title":"Confirm your email to see sold prices","gate_body":"Real estate board rules ask us to confirm your email once before showing sold prices. We’ll send a link to {maskedEmail}.","gate_send":"Send the link","gate_change":"Not your email? Change it","inbox_title":"Check your inbox","inbox_body":"We sent a link to {maskedEmail}. Open it on any device to unlock sold prices. It works once, within 48 hours.","inbox_junk":"Not there after a few minutes? Check your junk or spam folder.","inbox_resend":"Send it again","inbox_resend_wait":"Send again in {s}s","inbox_resend_wait_sr":"You can send another link in {s} seconds","inbox_sent_again":"Sent. It can take a minute to arrive.","inbox_change":"Wrong email? Change it","inbox_continue":"Continue browsing","inbox_failed":"We couldn’t send the email just now. Tap Send it again in a minute.","inbox_limited_min_one":"You’ve asked for several links. Try again in 1 minute.","inbox_limited_min_other":"You’ve asked for several links. Try again in {n} minutes.","inbox_limited_hours_one":"You’ve asked for several links. Try again in 1 hour.","inbox_limited_hours_other":"You’ve asked for several links. Try again in {n} hours.","inbox_done":"Email confirmed. Sold prices are unlocked.","change_question":"Is {email} right?","change_label":"Correct email address","change_btn":"Send the link to this address","change_cancel":"Cancel","change_err_invalid":"Check the email address and try again.","change_err_taken":"That email already has an account. Sign in with it instead.","change_err_taken_link":"Sign in","change_err_same":"That’s the address we already have. Fix the typo, or tap Cancel.","change_err_verified":"Your email is already confirmed. To change it, contact Narges.","change_err_limited":"You’ve changed your email several times today. Try again tomorrow.","verify_working":"Confirming your email…","verify_ok_title":"Email confirmed","verify_ok_body":"You’re signed in and sold prices are unlocked. Taking you back…","verify_continue":"Continue","verify_already":"Your email is already confirmed.","verify_expired_title":"This link has expired","verify_expired_body":"Links work for 48 hours. We can send you a new one.","verify_expired_btn":"Send a new link","verify_signin_first":"You’ll sign in first, then we’ll send it.","verify_invalid_title":"This link doesn’t work anymore","verify_invalid_body":"Each link works only once. We can send you a new one.","verify_error":"We couldn’t confirm your email just now. Open the link again in a minute.","he_pending_title":"Check your email to see your estimate","he_pending_body":"We’ve sent a link to {email}. Tap it to see your home’s estimated value. It works for 48 hours.","he_email_failed":"We couldn’t email your link. Narges has your request and will follow up. You can also send the link again.","he_resend":"Send the link again","he_change":"Wrong email? Change it","portal_banner":"Confirm your email to unlock sold prices and open your reports.","portal_report_locked":"Opens after you confirm your email","admin_pill":"Signed in as admin","admin_pill_title":"You see sold data through your admin sign-in. Clients see it only after they sign in and confirm their email.","pw_err_same":"Choose a new password. It can’t be the same as your current one.","reg_limited":"Too many sign-ups from this connection right now. Please try again in an hour.","setpw_title":"Choose a password to finish","setpw_why":"For your security, choose a new password to finish confirming your email on this device.","setpw_label":"New password","setpw_hint":"At least 8 characters.","setpw_show":"Show","setpw_hide":"Hide","setpw_btn":"Save and continue","setpw_working":"Saving…","setpw_err_short":"Use at least 8 characters.","setpw_err_same":"Choose a new password. It can’t be the same as your current one.","setpw_err_save":"We couldn’t save your password just now. Try again in a minute.","setpw_ok":"Password saved. Your email is confirmed and sold prices are unlocked.","setpw_signed_out":"Your password was changed, so you’ve been signed out here. Sign in with your new password.","setpw_err_link":"This link has expired or was already used. You can still choose a password: tap Forgot password on the sign-in page and we’ll email you a new link.","setpw_err_link_btn":"Reset my password","login_reset_required":"This account needs a new password before you can sign in. Open the confirmation link we emailed you, or tap Forgot password.","he_set_password":"Your email is confirmed. Choose a password to finish setting up your account, so you can come back to this report anytime.","he_set_password_btn":"Choose a password","portal_locked_section":"Shows here once you confirm your email.","he_saved_no_account":"Narges has your request and will follow up by email or phone.","verify_confirm_title":"Confirm your email","verify_confirm_lead":"One more tap to confirm your email and unlock sold prices.","verify_confirm_btn":"Confirm my email","he_confirm_lead":"One more tap to confirm your email and see your estimate.","he_confirm_btn":"Confirm and see my home’s value","he_tap_again":"That didn’t go through. Tap the button again."};
-const VOW_VERIFY_CLIENT_JS = "(function () {\n  if (window.__oihVerify) return;\n  var C = {\"gate_eyebrow\":\"ONE MORE STEP\",\"gate_title\":\"Confirm your email to see sold prices\",\"gate_body\":\"Real estate board rules ask us to confirm your email once before showing sold prices. We’ll send a link to {maskedEmail}.\",\"gate_send\":\"Send the link\",\"gate_change\":\"Not your email? Change it\",\"inbox_title\":\"Check your inbox\",\"inbox_body\":\"We sent a link to {maskedEmail}. Open it on any device to unlock sold prices. It works once, within 48 hours.\",\"inbox_junk\":\"Not there after a few minutes? Check your junk or spam folder.\",\"inbox_resend\":\"Send it again\",\"inbox_resend_wait\":\"Send again in {s}s\",\"inbox_resend_wait_sr\":\"You can send another link in {s} seconds\",\"inbox_sent_again\":\"Sent. It can take a minute to arrive.\",\"inbox_change\":\"Wrong email? Change it\",\"inbox_continue\":\"Continue browsing\",\"inbox_failed\":\"We couldn’t send the email just now. Tap Send it again in a minute.\",\"inbox_limited_min_one\":\"You’ve asked for several links. Try again in 1 minute.\",\"inbox_limited_min_other\":\"You’ve asked for several links. Try again in {n} minutes.\",\"inbox_limited_hours_one\":\"You’ve asked for several links. Try again in 1 hour.\",\"inbox_limited_hours_other\":\"You’ve asked for several links. Try again in {n} hours.\",\"inbox_done\":\"Email confirmed. Sold prices are unlocked.\",\"change_question\":\"Is {email} right?\",\"change_label\":\"Correct email address\",\"change_btn\":\"Send the link to this address\",\"change_cancel\":\"Cancel\",\"change_err_invalid\":\"Check the email address and try again.\",\"change_err_taken\":\"That email already has an account. Sign in with it instead.\",\"change_err_taken_link\":\"Sign in\",\"change_err_same\":\"That’s the address we already have. Fix the typo, or tap Cancel.\",\"change_err_verified\":\"Your email is already confirmed. To change it, contact Narges.\",\"change_err_limited\":\"You’ve changed your email several times today. Try again tomorrow.\",\"verify_working\":\"Confirming your email…\",\"verify_ok_title\":\"Email confirmed\",\"verify_ok_body\":\"You’re signed in and sold prices are unlocked. Taking you back…\",\"verify_continue\":\"Continue\",\"verify_already\":\"Your email is already confirmed.\",\"verify_expired_title\":\"This link has expired\",\"verify_expired_body\":\"Links work for 48 hours. We can send you a new one.\",\"verify_expired_btn\":\"Send a new link\",\"verify_signin_first\":\"You’ll sign in first, then we’ll send it.\",\"verify_invalid_title\":\"This link doesn’t work anymore\",\"verify_invalid_body\":\"Each link works only once. We can send you a new one.\",\"verify_error\":\"We couldn’t confirm your email just now. Open the link again in a minute.\",\"he_pending_title\":\"Check your email to see your estimate\",\"he_pending_body\":\"We’ve sent a link to {email}. Tap it to see your home’s estimated value. It works for 48 hours.\",\"he_email_failed\":\"We couldn’t email your link. Narges has your request and will follow up. You can also send the link again.\",\"he_resend\":\"Send the link again\",\"he_change\":\"Wrong email? Change it\",\"portal_banner\":\"Confirm your email to unlock sold prices and open your reports.\",\"portal_report_locked\":\"Opens after you confirm your email\",\"admin_pill\":\"Signed in as admin\",\"admin_pill_title\":\"You see sold data through your admin sign-in. Clients see it only after they sign in and confirm their email.\",\"pw_err_same\":\"Choose a new password. It can’t be the same as your current one.\",\"reg_limited\":\"Too many sign-ups from this connection right now. Please try again in an hour.\",\"setpw_title\":\"Choose a password to finish\",\"setpw_why\":\"For your security, choose a new password to finish confirming your email on this device.\",\"setpw_label\":\"New password\",\"setpw_hint\":\"At least 8 characters.\",\"setpw_show\":\"Show\",\"setpw_hide\":\"Hide\",\"setpw_btn\":\"Save and continue\",\"setpw_working\":\"Saving…\",\"setpw_err_short\":\"Use at least 8 characters.\",\"setpw_err_same\":\"Choose a new password. It can’t be the same as your current one.\",\"setpw_err_save\":\"We couldn’t save your password just now. Try again in a minute.\",\"setpw_ok\":\"Password saved. Your email is confirmed and sold prices are unlocked.\",\"setpw_signed_out\":\"Your password was changed, so you’ve been signed out here. Sign in with your new password.\",\"setpw_err_link\":\"This link has expired or was already used. You can still choose a password: tap Forgot password on the sign-in page and we’ll email you a new link.\",\"setpw_err_link_btn\":\"Reset my password\",\"login_reset_required\":\"This account needs a new password before you can sign in. Open the confirmation link we emailed you, or tap Forgot password.\",\"he_set_password\":\"Your email is confirmed. Choose a password to finish setting up your account, so you can come back to this report anytime.\",\"he_set_password_btn\":\"Choose a password\",\"portal_locked_section\":\"Shows here once you confirm your email.\",\"he_saved_no_account\":\"Narges has your request and will follow up by email or phone.\",\"verify_confirm_title\":\"Confirm your email\",\"verify_confirm_lead\":\"One more tap to confirm your email and unlock sold prices.\",\"verify_confirm_btn\":\"Confirm my email\",\"he_confirm_lead\":\"One more tap to confirm your email and see your estimate.\",\"he_confirm_btn\":\"Confirm and see my home’s value\",\"he_tap_again\":\"That didn’t go through. Tap the button again.\"};\n  function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('\"').join('&quot;'); }\n  function t(k, v) { var s = C[k] || ''; if (v) for (var n in v) s = s.split('{' + n + '}').join(v[n]); return s; }\n  function post(url, body) {\n    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })\n      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; }); });\n  }\n  function session() { return fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }); }\n  // v.inbox.limited: minutes under an hour, else hours; one / other.\n  function limitedText(sec) {\n    var s = Math.max(1, sec || 60);\n    if (s < 3600) { var m = Math.ceil(s / 60); return m === 1 ? C.inbox_limited_min_one : t('inbox_limited_min_other', { n: String(m) }); }\n    var hr = Math.ceil(s / 3600);\n    return hr === 1 ? C.inbox_limited_hours_one : t('inbox_limited_hours_other', { n: String(hr) });\n  }\n  var PILL = 'display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:980px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;box-sizing:border-box;';\n  var PRIMARY = PILL + 'background:#1d1d1f;color:#ffffff;border:1px solid #1d1d1f;';\n  var SECOND = PILL + 'background:#ffffff;color:#1d1d1f;border:1px solid #d2d2d7;';\n  var TEXTBTN = 'display:inline-flex;align-items:center;min-height:44px;padding:0;border:none;background:none;font:inherit;font-size:15px;color:#1d1d1f;text-decoration:underline;text-underline-offset:3px;cursor:pointer;';\n  var H = 'margin:0 0 8px 0;font-size:21px;font-weight:600;color:#1d1d1f;letter-spacing:-0.01em;';\n  var P = 'margin:0 0 14px 0;font-size:15px;line-height:1.55;color:#6e6e73;';\n  function mount(box, o) {\n    if (!box) return null;\n    o = o || {};\n    var st = { mode: o.mode || 'gate', masked: o.maskedEmail || '', send: o.sendState || '', wait: 0, retry: 0, email: '', err: '', context: o.context || '', he: !!o.homeEval, noAccount: !!o.noAccount };\n    var timer = null, poll = null, pollUntil = 0, doneAt = 0;\n    function go() { if (o.onVerified) o.onVerified(); else if (o.redirect) window.location.href = o.redirect; }\n    function render() {\n      var h = '<div class=\"oih-verify\" data-mode=\"' + st.mode + '\" style=\"text-align:left;\">';\n      if (st.mode === 'done') {\n        h += '<p style=\"' + H + '\">' + esc(C.inbox_done) + '</p>';\n      } else if (st.mode === 'signedout') {\n        h += '<p role=\"status\" style=\"' + P + 'color:#1d1d1f;\">' + esc(C.setpw_signed_out) + '</p>';\n        h += '<a href=\"/vow-access?tab=signin&amp;redirect=' + esc(encodeURIComponent(o.redirect || '/search')) + '\" style=\"' + PRIMARY + 'text-decoration:none;\">' + esc(C.change_err_taken_link) + '</a>';\n      } else if (st.mode === 'noaccount') {\n        h += '<p style=\"' + P + 'color:#1d1d1f;\">' + esc(C.he_saved_no_account) + '</p>';\n        h += '<p style=\"' + P + '\">' + esc(C.reg_limited) + '</p>';\n      } else if (st.mode === 'change') {\n        h += '<p style=\"' + H + '\">' + esc(t('change_question', { email: st.email || st.masked })) + '</p>';\n        h += '<label for=\"oih-v-new\" style=\"display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;color:#6e6e73;margin:0 0 6px 0;\">' + esc(C.change_label) + '</label>';\n        h += '<input id=\"oih-v-new\" type=\"email\" autocomplete=\"email\" value=\"' + esc(st.email) + '\" style=\"width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 14px;border:1px solid #d2d2d7;border-radius:12px;margin:0 0 12px 0;\" />';\n        if (st.err) h += '<p role=\"alert\" style=\"' + P + 'color:#b3261e;\">' + st.err + '</p>';\n        h += '<div style=\"display:flex;flex-wrap:wrap;gap:10px;\"><button type=\"button\" data-v=\"change-send\" style=\"' + PRIMARY + '\">' + esc(C.change_btn) + '</button><button type=\"button\" data-v=\"change-cancel\" style=\"' + SECOND + '\">' + esc(C.change_cancel) + '</button></div>';\n      } else if (st.mode === 'gate') {\n        h += '<p style=\"font-size:12px;font-weight:600;letter-spacing:0.08em;color:#6e6e73;margin:0 0 8px 0;\">' + esc(C.gate_eyebrow) + '</p>';\n        h += '<p style=\"' + H + '\">' + esc(o.title || C.gate_title) + '</p>';\n        h += '<p style=\"' + P + '\">' + esc(t('gate_body', { maskedEmail: st.masked })) + '</p>';\n        h += '<button type=\"button\" data-v=\"send\" style=\"' + PRIMARY + '\">' + esc(C.gate_send) + '</button>';\n        h += '<div><button type=\"button\" data-v=\"change\" style=\"' + TEXTBTN + 'margin-top:6px;\">' + esc(C.gate_change) + '</button></div>';\n      } else {\n        var failed = st.send === 'failed', limited = st.send === 'limited';\n        if (st.he && failed) h += '<p style=\"' + P + 'color:#1d1d1f;\">' + esc(C.he_email_failed) + '</p>';\n        else {\n          h += '<p style=\"' + H + '\">' + esc(C.inbox_title) + '</p>';\n          h += '<p style=\"' + P + '\">' + esc(t('inbox_body', { maskedEmail: st.masked })) + '</p>';\n          h += '<p style=\"' + P + '\">' + esc(C.inbox_junk) + '</p>';\n        }\n        if (failed && !st.he) h += '<p role=\"alert\" style=\"' + P + 'color:#1d1d1f;\">' + esc(C.inbox_failed) + '</p>';\n        if (limited) h += '<p role=\"alert\" style=\"' + P + 'color:#1d1d1f;\">' + esc(limitedText(st.retry || st.wait)) + '</p>';\n        if (st.send === 'again') h += '<p role=\"status\" style=\"' + P + 'color:#1d1d1f;\">' + esc(C.inbox_sent_again) + '</p>';\n        var label = st.wait > 0 ? t('inbox_resend_wait', { s: String(st.wait) }) : (st.he ? C.he_resend : C.inbox_resend);\n        h += '<div aria-live=\"off\" style=\"display:flex;flex-wrap:wrap;gap:10px;align-items:center;\"><button type=\"button\" data-v=\"send\" style=\"' + (st.he && failed ? PRIMARY : SECOND) + '\"' + (st.wait > 0 ? ' disabled aria-disabled=\"true\" aria-label=\"' + esc(t('inbox_resend_wait_sr', { s: String(st.wait) })) + '\"' : '') + '>' + esc(label) + '</button></div>';\n        h += '<div><button type=\"button\" data-v=\"change\" style=\"' + TEXTBTN + 'margin-top:6px;\">' + esc(st.he ? C.he_change : C.inbox_change) + '</button></div>';\n        if (!st.he) h += '<div><a href=\"' + esc(o.continueUrl || o.redirect || '/search') + '\" style=\"' + TEXTBTN + '\">' + esc(C.inbox_continue) + '</a></div>';\n      }\n      h += '</div>';\n      box.innerHTML = h;\n      var inp = box.querySelector('#oih-v-new');\n      if (inp && inp.select) { try { inp.focus(); inp.select(); } catch (e) { /* focus is optional */ } }\n    }\n    function tick() {\n      if (timer) clearInterval(timer);\n      if (st.wait <= 0) return;\n      // Only the button label changes each second (no re-render: focus and screen readers are left alone).\n      timer = setInterval(function () {\n        st.wait -= 1;\n        if (st.wait <= 0) { st.wait = 0; clearInterval(timer); timer = null; }\n        var b = st.mode === 'inbox' && box.querySelector ? box.querySelector('[data-v=\"send\"]') : null;\n        if (!b) return;\n        // The visible count changes every second; the spoken label (v.inbox.resend_wait_sr) every 10 seconds.\n        if (st.wait > 0) { b.textContent = t('inbox_resend_wait', { s: String(st.wait) }); if (st.wait % 10 === 0) b.setAttribute('aria-label', t('inbox_resend_wait_sr', { s: String(st.wait) })); }\n        else { b.textContent = st.he ? C.he_resend : C.inbox_resend; b.disabled = false; b.removeAttribute('aria-disabled'); b.removeAttribute('aria-label'); }\n      }, 1000);\n    }\n    function done() {\n      if (doneAt) return;\n      doneAt = Date.now();\n      if (timer) clearInterval(timer);\n      if (poll) clearInterval(poll);\n      st.mode = 'done';\n      render();\n      setTimeout(go, 1400);\n    }\n    function check() {\n      if (doneAt) return;\n      if (Date.now() > pollUntil) { if (poll) clearInterval(poll); return; }\n      session().then(function (d) {\n        if (d && d.emailVerified) { done(); return; }\n        // Confirmed in another browser (QA 1): this one was signed out; say so, stop polling.\n        if (d && d.signedOut) { if (poll) clearInterval(poll); if (timer) clearInterval(timer); st.mode = 'signedout'; render(); }\n      }).catch(function () { /* try again later */ });\n    }\n    function startPoll() {\n      pollUntil = Date.now() + 15 * 60 * 1000;\n      if (poll) clearInterval(poll);\n      poll = setInterval(check, 10000);\n    }\n    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && st.mode === 'inbox') check(); });\n    function send() {\n      var again = st.mode === 'inbox';\n      post('/api/vow/verify/send', { redirect: o.redirect || '', context: st.context }).then(function (res) {\n        if (res.data && (res.data.already || res.data.verified)) { done(); return; }\n        if (res.status === 429) { st.send = 'limited'; st.retry = res.data.retryAfter || 60; st.wait = Math.min(st.retry, 3600); }\n        else if (res.data && res.data.ok) { st.send = again ? 'again' : 'sent'; if (res.data.maskedEmail) st.masked = res.data.maskedEmail; st.wait = res.data.cooldown || 60; }\n        else st.send = 'failed';\n        st.mode = 'inbox';\n        tick(); startPoll(); render();\n      }).catch(function () { st.send = 'failed'; st.mode = 'inbox'; render(); });\n    }\n    function openChange() {\n      session().then(function (d) { st.email = (d && d.email) || ''; st.err = ''; st.prev = st.mode; st.mode = 'change'; render(); }).catch(function () { st.mode = 'change'; render(); });\n    }\n    function sendChange() {\n      var inp = box.querySelector('#oih-v-new');\n      var v = inp ? String(inp.value || '').trim() : '';\n      post('/api/vow/change-email', { newEmail: v, redirect: o.redirect || '', context: st.context }).then(function (res) {\n        var e = res.data && res.data.error;\n        if (res.data && res.data.ok) { st.masked = res.data.maskedEmail || st.masked; st.send = res.data.sent ? 'sent' : 'failed'; st.wait = res.data.sent ? 60 : 0; st.mode = 'inbox'; tick(); startPoll(); render(); return; }\n        st.email = v;\n        st.err = e === 'taken' ? esc(C.change_err_taken) + ' <a href=\"/vow-access?tab=signin\" style=\"color:#1d1d1f;\">' + esc(C.change_err_taken_link) + '</a>' : esc(e === 'verified' ? C.change_err_verified : e === 'rate_limited' ? C.change_err_limited : e === 'same' ? C.change_err_same : C.change_err_invalid);\n        render();\n      }).catch(function () { st.err = esc(C.change_err_invalid); render(); });\n    }\n    box.addEventListener('click', function (ev) {\n      var b = ev.target && ev.target.closest ? ev.target.closest('[data-v]') : null;\n      if (!b || b.disabled) return;\n      var a = b.getAttribute('data-v');\n      if (a === 'send') send();\n      else if (a === 'change') openChange();\n      else if (a === 'change-send') sendChange();\n      else if (a === 'change-cancel') { st.mode = st.prev || 'gate'; st.err = ''; render(); }\n    });\n    if (st.mode === 'inbox') { if (st.send === 'sent') st.wait = 60; tick(); startPoll(); }\n    if (st.mode === 'signedout' || st.mode === 'noaccount') { render(); return { send: send, state: st }; }\n    render();\n    return { send: send, state: st };\n  }\n  // Home Evaluation pending screen (spec V4): the combined link went out (or not).\n  function homeEval(container, pendingRoot, data) {\n    if (!container) return null;\n    var failed = data && data.emailSent === false;\n    // QA 3: sign-up refused by the per-connection cap; the evaluation was still saved as a lead.\n    if (data && data.noAccount) {\n      if (pendingRoot) Array.prototype.slice.call(pendingRoot.querySelectorAll('p')).forEach(function (p) { if (!container.contains(p)) p.style.display = 'none'; });\n      return mount(container, { mode: 'noaccount', homeEval: true });\n    }\n    if (failed && pendingRoot) Array.prototype.slice.call(pendingRoot.querySelectorAll('p')).forEach(function (p) { if (!container.contains(p)) p.style.display = 'none'; });\n    return mount(container, { mode: 'inbox', homeEval: true, context: 'home_evaluation', maskedEmail: (data && data.maskedEmail) || '', sendState: failed ? (data.emailError === 'rate_limited' ? 'limited' : 'failed') : 'sent', onVerified: function () { window.location.href = '/client-portal'; } });\n  }\n  // \"Signed in as admin\" (spec section 5): sold data shown by an admin session with no VOW session.\n  function adminPill(container) {\n    if (!container) return;\n    session().then(function (d) {\n      if (d && d.loggedIn) return;\n      if (container.querySelector && container.querySelector('.oih-admin-pill')) return;\n      var s = document.createElement('span');\n      s.className = 'oih-admin-pill';\n      s.setAttribute('style', 'display:inline-block;margin:6px 0 10px 0;padding:2px 10px;border-radius:980px;background:#f5f5f7;color:#6e6e73;font-size:12px;font-weight:600;letter-spacing:0.02em;');\n      s.textContent = C.admin_pill;\n      s.setAttribute('title', C.admin_pill_title);\n      if (container.firstChild) container.insertBefore(s, container.firstChild); else container.appendChild(s);\n    }).catch(function () { /* no pill */ });\n  }\n  window.__oihVerify = { mount: mount, homeEval: homeEval, adminPill: adminPill, copy: C, esc: esc };\n})();\n";
-const VOW_VERIFY_PAGE_JS = 'window.__oihVerifyCopy = ' + JSON.stringify(VOW_HYGIENE_PAGE_COPY) + ';' + "(function () {\n  var C = window.__oihVerifyCopy || {};\n  var box = document.getElementById('vv-box');\n  var qs = new URLSearchParams(window.location.search);\n  var token = qs.get('token') || '';\n  var setToken = qs.get('set') || '';\n  try { if (window.history && window.history.replaceState) window.history.replaceState(null, '', '/vow-access/verify'); } catch (e) { /* keep going */ }\n  function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('\"').join('&quot;'); }\n  var H = 'margin:0 0 10px 0;font-size:24px;font-weight:600;color:#1d1d1f;text-align:center;';\n  var P = 'margin:0 0 18px 0;font-size:15px;line-height:1.55;color:#6e6e73;text-align:center;';\n  var PILL = 'display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:980px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;background:#1d1d1f;color:#ffffff;border:1px solid #1d1d1f;text-decoration:none;';\n  var LINK = 'display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:none;background:none;font:inherit;font-size:15px;color:#1d1d1f;text-decoration:underline;text-underline-offset:3px;cursor:pointer;';\n  function safe(u) { return typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/' ? u : '/search'; }\n  // QA 1: the link was opened in a browser other than the one that signed up; the owner chooses a password here.\n  function showSetPassword(st, dest) {\n    if (!st) {\n      box.innerHTML = '<p style=\"' + H + '\">' + esc(C.setpw_title) + '</p><p style=\"' + P + '\">' + esc(C.setpw_err_link) + '</p><p style=\"text-align:center;\"><a href=\"/vow-access?tab=signin&amp;forgot=1\" style=\"' + PILL + '\">' + esc(C.setpw_err_link_btn) + '</a></p>';\n      return;\n    }\n    var h = '<form id=\"vv-set\" novalidate style=\"text-align:left;\">';\n    h += '<p style=\"' + H + '\">' + esc(C.setpw_title) + '</p><p style=\"' + P + '\">' + esc(C.setpw_why) + '</p>';\n    h += '<label for=\"vv-pw\" style=\"display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;color:#6e6e73;margin:0 0 6px 0;\">' + esc(C.setpw_label) + '</label>';\n    h += '<div style=\"display:flex;gap:8px;align-items:center;\"><input id=\"vv-pw\" type=\"password\" autocomplete=\"new-password\" minlength=\"8\" aria-describedby=\"vv-pw-hint vv-pw-err\" style=\"flex:1;min-width:0;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 14px;border:1px solid #d2d2d7;border-radius:12px;\" />';\n    h += '<button type=\"button\" id=\"vv-pw-toggle\" aria-controls=\"vv-pw\" aria-pressed=\"false\" style=\"' + LINK + '\">' + esc(C.setpw_show) + '</button></div>';\n    h += '<p id=\"vv-pw-hint\" style=\"margin:6px 0 0 0;font-size:13px;color:#6e6e73;\">' + esc(C.setpw_hint) + '</p>';\n    h += '<p id=\"vv-pw-err\" role=\"alert\" style=\"margin:8px 0 0 0;font-size:14px;color:#b3261e;\"></p>';\n    h += '<p style=\"margin:18px 0 0 0;\"><button type=\"submit\" id=\"vv-pw-save\" style=\"' + PILL + 'width:100%;\">' + esc(C.setpw_btn) + '</button></p></form>';\n    box.innerHTML = h;\n    var inp = document.getElementById('vv-pw'), err = document.getElementById('vv-pw-err'), btn = document.getElementById('vv-pw-save'), tog = document.getElementById('vv-pw-toggle');\n    tog.addEventListener('click', function () {\n      var showing = inp.getAttribute('type') === 'text';\n      inp.setAttribute('type', showing ? 'password' : 'text');\n      tog.textContent = showing ? C.setpw_show : C.setpw_hide;\n      tog.setAttribute('aria-pressed', showing ? 'false' : 'true');\n    });\n    document.getElementById('vv-set').addEventListener('submit', function (ev) {\n      ev.preventDefault();\n      err.textContent = '';\n      var pw = String(inp.value || '');\n      if (pw.length < 8) { err.textContent = C.setpw_err_short; inp.focus(); return; }\n      btn.disabled = true; btn.textContent = C.setpw_working;\n      fetch('/api/vow/set-password', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: st, password: pw }) })\n        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; }); })\n        .then(function (res) {\n          if (res.data && res.data.ok) {\n            var to = safe(res.data.redirect || dest);\n            box.innerHTML = '<p role=\"status\" style=\"' + H + '\">' + esc(C.setpw_ok) + '</p><p style=\"text-align:center;\"><a href=\"' + esc(to) + '\" style=\"' + PILL + '\">' + esc(C.verify_continue) + '</a></p>';\n            setTimeout(function () { window.location.href = to; }, 1400);\n            return;\n          }\n          var e = res.data && res.data.error;\n          btn.disabled = false; btn.textContent = C.setpw_btn;\n          if (e === 'weak_password') err.textContent = C.setpw_err_short;\n          else if (e === 'same_password') err.textContent = C.setpw_err_same;\n          else if (e === 'invalid' || e === 'expired') showSetPassword('', dest);\n          else err.textContent = C.setpw_err_save;\n        })\n        .catch(function () { btn.disabled = false; btn.textContent = C.setpw_btn; err.textContent = C.setpw_err_save; });\n    });\n    try { inp.focus(); } catch (e) { /* focus is optional */ }\n  }\n  function show(state, data) {\n    var dest = safe(data && data.redirect);\n    var h = '';\n    if (state === 'set_password') { showSetPassword((data && data.setToken) || '', dest); return; }\n    if (state === 'ok' || state === 'already') {\n      h += '<p style=\"' + H + '\">' + esc(state === 'ok' ? C.verify_ok_title : C.verify_already) + '</p>';\n      if (state === 'ok') h += '<p style=\"' + P + '\">' + esc(C.verify_ok_body) + '</p>';\n      h += '<p style=\"text-align:center;\"><a href=\"' + esc(dest) + '\" style=\"' + PILL + '\">' + esc(C.verify_continue) + '</a></p>';\n      box.innerHTML = h;\n      if (state === 'ok') setTimeout(function () { window.location.href = dest; }, 1400);\n      return;\n    }\n    if (state === 'expired' || state === 'invalid') {\n      h += '<p style=\"' + H + '\">' + esc(state === 'expired' ? C.verify_expired_title : C.verify_invalid_title) + '</p>';\n      h += '<p style=\"' + P + '\">' + esc(state === 'expired' ? C.verify_expired_body : C.verify_invalid_body) + '</p>';\n      h += '<p style=\"text-align:center;\"><button type=\"button\" id=\"vv-new\" style=\"' + PILL + '\">' + esc(C.verify_expired_btn) + '</button></p><p id=\"vv-hint\" style=\"' + P + 'display:none;\"></p><div id=\"vv-mount\"></div>';\n      box.innerHTML = h;\n      fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {\n        var hint = document.getElementById('vv-hint');\n        if (hint && (!s || !s.loggedIn)) { hint.textContent = C.verify_signin_first; hint.style.display = ''; }\n      }).catch(function () { /* no hint */ });\n      document.getElementById('vv-new').addEventListener('click', function () {\n        fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {\n          if (!s || !s.loggedIn) { window.location.href = '/vow-access?tab=signin&redirect=' + encodeURIComponent('/vow-access?verify=1'); return; }\n          if (s.emailVerified) { show('already', { redirect: dest }); return; }\n          document.getElementById('vv-new').style.display = 'none';\n          var m = window.__oihVerify && window.__oihVerify.mount(document.getElementById('vv-mount'), { mode: 'gate', maskedEmail: s.maskedEmail || '', redirect: dest });\n          if (m) m.send();\n        }).catch(function () { show('error'); });\n      });\n      return;\n    }\n    box.innerHTML = '<p style=\"' + H + '\">' + esc(C.verify_error) + '</p>';\n  }\n  if (setToken) { showSetPassword(/^[0-9a-f]{64}$/.test(setToken) ? setToken : '', '/client-portal'); return; }\n  if (!/^[0-9a-f]{64}$/.test(token)) { show('invalid'); return; }\n  // QA 7 + fix 1: opening the link confirms nothing. Only a tap on the button posts the token, so a mail scanner that\n  // runs this script never confirms the address, never locks the password and never ends a session.\n  box.innerHTML = '<p style=\"' + H + '\">' + esc(C.verify_confirm_title) + '</p><p style=\"' + P + '\">' + esc(C.verify_confirm_lead) + '</p>'\n    + '<p style=\"text-align:center;margin:0;\"><button type=\"button\" id=\"vv-confirm\" style=\"' + PILL + 'min-width:220px;\">' + esc(C.verify_confirm_btn) + '</button></p>';\n  var cb = document.getElementById('vv-confirm');\n  cb.addEventListener('click', function () {\n    if (cb.disabled) return;\n    cb.disabled = true; cb.setAttribute('aria-busy', 'true'); cb.textContent = C.verify_working;\n    fetch('/api/vow/verify', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token }) })\n      .then(function (r) { return r.json().catch(function () { return {}; }); })\n      .then(function (d) { show(d && d.state ? d.state : 'error', d); })\n      .catch(function () { show('error'); });\n  });\n  try { cb.focus(); } catch (e) { /* focus is optional */ }\n})();\n";
+const VOW_VERIFY_CLIENT_JS = "(function () {\n  if (window.__oihVerify) return;\n  var C = {\"gate_eyebrow\":\"ONE MORE STEP\",\"gate_title\":\"Confirm your email to see sold prices\",\"gate_body\":\"Real estate board rules ask us to confirm your email once before showing sold prices. We’ll send a link to {maskedEmail}.\",\"gate_send\":\"Send the link\",\"gate_change\":\"Not your email? Change it\",\"inbox_title\":\"Check your inbox\",\"inbox_body\":\"We sent a link to {maskedEmail}. Open it on any device to unlock sold prices. It works once, within 48 hours.\",\"inbox_junk\":\"Not there after a few minutes? Check your junk or spam folder.\",\"inbox_resend\":\"Send it again\",\"inbox_resend_wait\":\"Send again in {s}s\",\"inbox_resend_wait_sr\":\"You can send another link in {s} seconds\",\"inbox_sent_again\":\"Sent. It can take a minute to arrive.\",\"inbox_change\":\"Wrong email? Change it\",\"inbox_continue\":\"Continue browsing\",\"inbox_failed\":\"We couldn’t send the email just now. Tap Send it again in a minute.\",\"inbox_limited_min_one\":\"You’ve asked for several links. Try again in 1 minute.\",\"inbox_limited_min_other\":\"You’ve asked for several links. Try again in {n} minutes.\",\"inbox_limited_hours_one\":\"You’ve asked for several links. Try again in 1 hour.\",\"inbox_limited_hours_other\":\"You’ve asked for several links. Try again in {n} hours.\",\"inbox_done\":\"Email confirmed. Sold prices are unlocked.\",\"change_question\":\"Is {email} right?\",\"change_label\":\"Correct email address\",\"change_btn\":\"Send the link to this address\",\"change_cancel\":\"Cancel\",\"change_err_invalid\":\"Check the email address and try again.\",\"change_err_taken\":\"That email already has an account. Sign in with it instead.\",\"change_err_taken_link\":\"Sign in\",\"change_err_same\":\"That’s the address we already have. Fix the typo, or tap Cancel.\",\"change_err_verified\":\"Your email is already confirmed. To change it, contact Narges.\",\"change_err_limited\":\"You’ve changed your email several times today. Try again tomorrow.\",\"verify_working\":\"Confirming your email…\",\"verify_ok_title\":\"Email confirmed\",\"verify_ok_body\":\"You’re signed in and sold prices are unlocked. Taking you back…\",\"verify_continue\":\"Continue\",\"verify_already\":\"Your email is already confirmed.\",\"verify_expired_title\":\"This link has expired\",\"verify_expired_body\":\"Links work for 48 hours. We can send you a new one.\",\"verify_expired_btn\":\"Send a new link\",\"verify_signin_first\":\"You’ll sign in first, then we’ll send it.\",\"verify_invalid_title\":\"This link doesn’t work anymore\",\"verify_invalid_body\":\"Each link works only once. We can send you a new one.\",\"verify_error\":\"We couldn’t confirm your email just now. Open the link again in a minute.\",\"he_pending_title\":\"Check your email to see your estimate\",\"he_pending_body\":\"We’ve sent a link to {email}. Tap it to see your home’s estimated value. It works for 48 hours.\",\"he_email_failed\":\"We couldn’t email your link. Narges has your request and will follow up. You can also send the link again.\",\"he_resend\":\"Send the link again\",\"he_change\":\"Wrong email? Change it\",\"portal_banner\":\"Confirm your email to unlock sold prices and open your reports.\",\"portal_report_locked\":\"Opens after you confirm your email\",\"admin_pill\":\"Signed in as admin\",\"admin_pill_title\":\"You see sold data through your admin sign-in. Clients see it only after they sign in and confirm their email.\",\"pw_err_same\":\"Choose a new password. It can’t be the same as your current one.\",\"reg_limited\":\"Too many sign-ups from this connection right now. Please try again in an hour.\",\"setpw_title\":\"Choose a password to finish\",\"setpw_why\":\"For your security, choose a new password to finish confirming your email on this device.\",\"setpw_label\":\"New password\",\"setpw_hint\":\"At least 8 characters.\",\"setpw_show\":\"Show\",\"setpw_hide\":\"Hide\",\"setpw_btn\":\"Save and continue\",\"setpw_working\":\"Saving…\",\"setpw_err_short\":\"Use at least 8 characters.\",\"setpw_err_same\":\"Choose a new password. It can’t be the same as your current one.\",\"setpw_err_save\":\"We couldn’t save your password just now. Try again in a minute.\",\"setpw_ok\":\"Password saved. Your email is confirmed and sold prices are unlocked.\",\"setpw_signed_out\":\"Your password was changed, so you’ve been signed out here. Sign in with your new password.\",\"setpw_err_link\":\"This link has expired or was already used. You can still choose a password: tap Forgot password on the sign-in page and we’ll email you a new link.\",\"setpw_err_link_btn\":\"Reset my password\",\"login_reset_required\":\"This account needs a new password before you can sign in. Open the confirmation link we emailed you, or tap Forgot password.\",\"he_set_password\":\"Your email is confirmed. Choose a password to finish setting up your account, so you can come back to this report anytime.\",\"he_set_password_btn\":\"Choose a password\",\"portal_locked_section\":\"Shows here once you confirm your email.\",\"he_saved_no_account\":\"Narges has your request and will follow up by email or phone.\",\"verify_confirm_title\":\"Confirm your email\",\"verify_confirm_lead\":\"One more tap to confirm your email and unlock sold prices.\",\"verify_confirm_btn\":\"Confirm my email\",\"he_confirm_lead\":\"One more tap to confirm your email and see your estimate.\",\"he_confirm_btn\":\"Confirm and see my home’s value\",\"he_tap_again\":\"That didn’t go through. Tap the button again.\"};\n  function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('\"').join('&quot;'); }\n  function t(k, v) { var s = C[k] || ''; if (v) for (var n in v) s = s.split('{' + n + '}').join(v[n]); return s; }\n  function post(url, body) {\n    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })\n      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; }); });\n  }\n  function session() { return fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }); }\n  // v.inbox.limited: minutes under an hour, else hours; one / other.\n  function limitedText(sec) {\n    var s = Math.max(1, sec || 60);\n    if (s < 3600) { var m = Math.ceil(s / 60); return m === 1 ? C.inbox_limited_min_one : t('inbox_limited_min_other', { n: String(m) }); }\n    var hr = Math.ceil(s / 3600);\n    return hr === 1 ? C.inbox_limited_hours_one : t('inbox_limited_hours_other', { n: String(hr) });\n  }\n  var PILL = 'display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:980px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;box-sizing:border-box;';\n  var PRIMARY = PILL + 'background:#1d1d1f;color:#ffffff;border:1px solid #1d1d1f;';\n  var SECOND = PILL + 'background:#ffffff;color:#1d1d1f;border:1px solid #d2d2d7;';\n  var TEXTBTN = 'display:inline-flex;align-items:center;min-height:44px;padding:0;border:none;background:none;font:inherit;font-size:15px;color:#1d1d1f;text-decoration:underline;text-underline-offset:3px;cursor:pointer;';\n  var H = 'margin:0 0 8px 0;font-size:21px;font-weight:600;color:#1d1d1f;letter-spacing:-0.01em;';\n  var P = 'margin:0 0 14px 0;font-size:15px;line-height:1.55;color:#6e6e73;';\n  function mount(box, o) {\n    if (!box) return null;\n    o = o || {};\n    var st = { mode: o.mode || 'gate', masked: o.maskedEmail || '', send: o.sendState || '', wait: 0, retry: 0, email: '', err: '', context: o.context || '', he: !!o.homeEval, noAccount: !!o.noAccount };\n    var timer = null, poll = null, pollUntil = 0, doneAt = 0;\n    function go() { if (o.onVerified) o.onVerified(); else if (o.redirect) window.location.href = o.redirect; }\n    function render() {\n      var h = '<div class=\"oih-verify\" data-mode=\"' + st.mode + '\" style=\"text-align:left;\">';\n      if (st.mode === 'done') {\n        h += '<p style=\"' + H + '\">' + /* VOW-Q1:BEGIN widget-done */esc(o.doneText || C.inbox_done)/* VOW-Q1:END widget-done */ + '</p>';\n      } else if (st.mode === 'signedout') {\n        h += '<p role=\"status\" style=\"' + P + 'color:#1d1d1f;\">' + esc(C.setpw_signed_out) + '</p>';\n        h += '<a href=\"/vow-access?tab=signin&amp;redirect=' + esc(encodeURIComponent(o.redirect || '/search')) + '\" style=\"' + PRIMARY + 'text-decoration:none;\">' + esc(C.change_err_taken_link) + '</a>';\n      } else if (st.mode === 'noaccount') {\n        h += '<p style=\"' + P + 'color:#1d1d1f;\">' + esc(C.he_saved_no_account) + '</p>';\n        h += '<p style=\"' + P + '\">' + esc(C.reg_limited) + '</p>';\n      } else if (st.mode === 'change') {\n        h += '<p style=\"' + H + '\">' + esc(t('change_question', { email: st.email || st.masked })) + '</p>';\n        h += '<label for=\"oih-v-new\" style=\"display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;color:#6e6e73;margin:0 0 6px 0;\">' + esc(C.change_label) + '</label>';\n        h += '<input id=\"oih-v-new\" type=\"email\" autocomplete=\"email\" value=\"' + esc(st.email) + '\" style=\"width:100%;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 14px;border:1px solid #d2d2d7;border-radius:12px;margin:0 0 12px 0;\" />';\n        if (st.err) h += '<p role=\"alert\" style=\"' + P + 'color:#b3261e;\">' + st.err + '</p>';\n        h += '<div style=\"display:flex;flex-wrap:wrap;gap:10px;\"><button type=\"button\" data-v=\"change-send\" style=\"' + PRIMARY + '\">' + esc(C.change_btn) + '</button><button type=\"button\" data-v=\"change-cancel\" style=\"' + SECOND + '\">' + esc(C.change_cancel) + '</button></div>';\n      } else if (st.mode === 'gate') {\n        h += '<p style=\"font-size:12px;font-weight:600;letter-spacing:0.08em;color:#6e6e73;margin:0 0 8px 0;\">' + esc(C.gate_eyebrow) + '</p>';\n        h += '<p style=\"' + H + '\">' + esc(o.title || C.gate_title) + '</p>';\n        h += '<p style=\"' + P + '\">' + /* VOW-Q1:BEGIN widget-body */esc(o.body ? String(o.body).split('{maskedEmail}').join(st.masked) : t('gate_body', { maskedEmail: st.masked }))/* VOW-Q1:END widget-body */ + '</p>';\n        h += '<button type=\"button\" data-v=\"send\" style=\"' + PRIMARY + '\">' + esc(C.gate_send) + '</button>';\n        h += '<div><button type=\"button\" data-v=\"change\" style=\"' + TEXTBTN + 'margin-top:6px;\">' + esc(C.gate_change) + '</button></div>';\n      } else {\n        var failed = st.send === 'failed', limited = st.send === 'limited';\n        if (st.he && failed) h += '<p style=\"' + P + 'color:#1d1d1f;\">' + esc(C.he_email_failed) + '</p>';\n        else {\n          h += '<p style=\"' + H + '\">' + esc(C.inbox_title) + '</p>';\n          h += '<p style=\"' + P + '\">' + /* VOW-Q1:BEGIN widget-inbox */esc(o.inboxBody ? String(o.inboxBody).split('{maskedEmail}').join(st.masked) : t('inbox_body', { maskedEmail: st.masked }))/* VOW-Q1:END widget-inbox */ + '</p>';\n          h += '<p style=\"' + P + '\">' + esc(C.inbox_junk) + '</p>';\n        }\n        if (failed && !st.he) h += '<p role=\"alert\" style=\"' + P + 'color:#1d1d1f;\">' + esc(C.inbox_failed) + '</p>';\n        if (limited) h += '<p role=\"alert\" style=\"' + P + 'color:#1d1d1f;\">' + esc(limitedText(st.retry || st.wait)) + '</p>';\n        if (st.send === 'again') h += '<p role=\"status\" style=\"' + P + 'color:#1d1d1f;\">' + esc(C.inbox_sent_again) + '</p>';\n        var label = st.wait > 0 ? t('inbox_resend_wait', { s: String(st.wait) }) : (st.he ? C.he_resend : C.inbox_resend);\n        h += '<div aria-live=\"off\" style=\"display:flex;flex-wrap:wrap;gap:10px;align-items:center;\"><button type=\"button\" data-v=\"send\" style=\"' + (st.he && failed ? PRIMARY : SECOND) + '\"' + (st.wait > 0 ? ' disabled aria-disabled=\"true\" aria-label=\"' + esc(t('inbox_resend_wait_sr', { s: String(st.wait) })) + '\"' : '') + '>' + esc(label) + '</button></div>';\n        h += '<div><button type=\"button\" data-v=\"change\" style=\"' + TEXTBTN + 'margin-top:6px;\">' + esc(st.he ? C.he_change : C.inbox_change) + '</button></div>';\n        if (!st.he) h += '<div><a href=\"' + esc(o.continueUrl || o.redirect || '/search') + '\" style=\"' + TEXTBTN + '\">' + esc(C.inbox_continue) + '</a></div>';\n      }\n      h += '</div>';\n      box.innerHTML = h;\n      var inp = box.querySelector('#oih-v-new');\n      if (inp && inp.select) { try { inp.focus(); inp.select(); } catch (e) { /* focus is optional */ } }\n    }\n    function tick() {\n      if (timer) clearInterval(timer);\n      if (st.wait <= 0) return;\n      // Only the button label changes each second (no re-render: focus and screen readers are left alone).\n      timer = setInterval(function () {\n        st.wait -= 1;\n        if (st.wait <= 0) { st.wait = 0; clearInterval(timer); timer = null; }\n        var b = st.mode === 'inbox' && box.querySelector ? box.querySelector('[data-v=\"send\"]') : null;\n        if (!b) return;\n        // The visible count changes every second; the spoken label (v.inbox.resend_wait_sr) every 10 seconds.\n        if (st.wait > 0) { b.textContent = t('inbox_resend_wait', { s: String(st.wait) }); if (st.wait % 10 === 0) b.setAttribute('aria-label', t('inbox_resend_wait_sr', { s: String(st.wait) })); }\n        else { b.textContent = st.he ? C.he_resend : C.inbox_resend; b.disabled = false; b.removeAttribute('aria-disabled'); b.removeAttribute('aria-label'); }\n      }, 1000);\n    }\n    function done() {\n      if (doneAt) return;\n      doneAt = Date.now();\n      if (timer) clearInterval(timer);\n      if (poll) clearInterval(poll);\n      st.mode = 'done';\n      render();\n      setTimeout(go, 1400);\n    }\n    function check() {\n      if (doneAt) return;\n      if (Date.now() > pollUntil) { if (poll) clearInterval(poll); return; }\n      session().then(function (d) {\n        /* VOW-Q1:BEGIN widget-poll */if (d && (o.portal ? d.portalVerified : d.emailVerified)) { done(); return; }/* VOW-Q1:END widget-poll */\n        // Confirmed in another browser (QA 1): this one was signed out; say so, stop polling.\n        if (d && d.signedOut) { if (poll) clearInterval(poll); if (timer) clearInterval(timer); st.mode = 'signedout'; render(); }\n      }).catch(function () { /* try again later */ });\n    }\n    function startPoll() {\n      pollUntil = Date.now() + 15 * 60 * 1000;\n      if (poll) clearInterval(poll);\n      poll = setInterval(check, 10000);\n    }\n    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && st.mode === 'inbox') check(); });\n    function send() {\n      var again = st.mode === 'inbox';\n      post('/api/vow/verify/send', { redirect: o.redirect || '', context: st.context }).then(function (res) {\n        if (res.data && (res.data.already || res.data.verified)) { done(); return; }\n        if (res.status === 429) { st.send = 'limited'; st.retry = res.data.retryAfter || 60; st.wait = Math.min(st.retry, 3600); }\n        else if (res.data && res.data.ok) { st.send = again ? 'again' : 'sent'; if (res.data.maskedEmail) st.masked = res.data.maskedEmail; st.wait = res.data.cooldown || 60; }\n        else st.send = 'failed';\n        st.mode = 'inbox';\n        tick(); startPoll(); render();\n      }).catch(function () { st.send = 'failed'; st.mode = 'inbox'; render(); });\n    }\n    function openChange() {\n      session().then(function (d) { st.email = (d && d.email) || ''; st.err = ''; st.prev = st.mode; st.mode = 'change'; render(); }).catch(function () { st.mode = 'change'; render(); });\n    }\n    function sendChange() {\n      var inp = box.querySelector('#oih-v-new');\n      var v = inp ? String(inp.value || '').trim() : '';\n      post('/api/vow/change-email', { newEmail: v, redirect: o.redirect || '', context: st.context }).then(function (res) {\n        var e = res.data && res.data.error;\n        if (res.data && res.data.ok) { st.masked = res.data.maskedEmail || st.masked; st.send = res.data.sent ? 'sent' : 'failed'; st.wait = res.data.sent ? 60 : 0; st.mode = 'inbox'; tick(); startPoll(); render(); return; }\n        st.email = v;\n        st.err = e === 'taken' ? esc(C.change_err_taken) + ' <a href=\"/vow-access?tab=signin\" style=\"color:#1d1d1f;\">' + esc(C.change_err_taken_link) + '</a>' : /* VOW-Q1:BEGIN widget-change-err */esc(e === 'sold_only' ? 'This address can’t be changed here. If it isn’t your email, please contact Narges.' : e === 'verified' ? C.change_err_verified/* VOW-Q1:END widget-change-err */ : e === 'rate_limited' ? C.change_err_limited : e === 'same' ? C.change_err_same : C.change_err_invalid);\n        render();\n      }).catch(function () { st.err = esc(C.change_err_invalid); render(); });\n    }\n    box.addEventListener('click', function (ev) {\n      var b = ev.target && ev.target.closest ? ev.target.closest('[data-v]') : null;\n      if (!b || b.disabled) return;\n      var a = b.getAttribute('data-v');\n      if (a === 'send') send();\n      else if (a === 'change') openChange();\n      else if (a === 'change-send') sendChange();\n      else if (a === 'change-cancel') { st.mode = st.prev || 'gate'; st.err = ''; render(); }\n    });\n    if (st.mode === 'inbox') { if (st.send === 'sent') st.wait = 60; tick(); startPoll(); }\n    if (st.mode === 'signedout' || st.mode === 'noaccount') { render(); return { send: send, state: st }; }\n    render();\n    return { send: send, state: st };\n  }\n  // Home Evaluation pending screen (spec V4): the combined link went out (or not).\n  function homeEval(container, pendingRoot, data) {\n    if (!container) return null;\n    var failed = data && data.emailSent === false;\n    // QA 3: sign-up refused by the per-connection cap; the evaluation was still saved as a lead.\n    if (data && data.noAccount) {\n      if (pendingRoot) Array.prototype.slice.call(pendingRoot.querySelectorAll('p')).forEach(function (p) { if (!container.contains(p)) p.style.display = 'none'; });\n      return mount(container, { mode: 'noaccount', homeEval: true });\n    }\n    if (failed && pendingRoot) Array.prototype.slice.call(pendingRoot.querySelectorAll('p')).forEach(function (p) { if (!container.contains(p)) p.style.display = 'none'; });\n    return mount(container, { mode: 'inbox', homeEval: true, context: 'home_evaluation', maskedEmail: (data && data.maskedEmail) || '', sendState: failed ? (data.emailError === 'rate_limited' ? 'limited' : 'failed') : 'sent', onVerified: function () { window.location.href = '/client-portal'; } });\n  }\n  // \"Signed in as admin\" (spec section 5): sold data shown by an admin session with no VOW session.\n  function adminPill(container) {\n    if (!container) return;\n    session().then(function (d) {\n      if (d && d.loggedIn) return;\n      if (container.querySelector && container.querySelector('.oih-admin-pill')) return;\n      var s = document.createElement('span');\n      s.className = 'oih-admin-pill';\n      s.setAttribute('style', 'display:inline-block;margin:6px 0 10px 0;padding:2px 10px;border-radius:980px;background:#f5f5f7;color:#6e6e73;font-size:12px;font-weight:600;letter-spacing:0.02em;');\n      s.textContent = C.admin_pill;\n      s.setAttribute('title', C.admin_pill_title);\n      if (container.firstChild) container.insertBefore(s, container.firstChild); else container.appendChild(s);\n    }).catch(function () { /* no pill */ });\n  }\n  window.__oihVerify = { mount: mount, homeEval: homeEval, adminPill: adminPill, copy: C, esc: esc };\n})();\n";
+const VOW_VERIFY_PAGE_JS = 'window.__oihVerifyCopy = ' + JSON.stringify(VOW_HYGIENE_PAGE_COPY) + ';' + "(function () {\n  var C = window.__oihVerifyCopy || {};\n  var box = document.getElementById('vv-box');\n  var qs = new URLSearchParams(window.location.search);\n  var token = qs.get('token') || '';\n  var setToken = qs.get('set') || '';\n  try { if (window.history && window.history.replaceState) window.history.replaceState(null, '', '/vow-access/verify'); } catch (e) { /* keep going */ }\n  function esc(s) { return String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('\"').join('&quot;'); }\n  var H = 'margin:0 0 10px 0;font-size:24px;font-weight:600;color:#1d1d1f;text-align:center;';\n  var P = 'margin:0 0 18px 0;font-size:15px;line-height:1.55;color:#6e6e73;text-align:center;';\n  var PILL = 'display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:980px;font:inherit;font-size:15px;font-weight:500;cursor:pointer;background:#1d1d1f;color:#ffffff;border:1px solid #1d1d1f;text-decoration:none;';\n  var LINK = 'display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:none;background:none;font:inherit;font-size:15px;color:#1d1d1f;text-decoration:underline;text-underline-offset:3px;cursor:pointer;';\n  function safe(u) { return typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/' ? u : '/search'; }\n  // QA 1: the link was opened in a browser other than the one that signed up; the owner chooses a password here.\n  function showSetPassword(st, dest) {\n    if (!st) {\n      box.innerHTML = '<p style=\"' + H + '\">' + esc(C.setpw_title) + '</p><p style=\"' + P + '\">' + esc(C.setpw_err_link) + '</p><p style=\"text-align:center;\"><a href=\"/vow-access?tab=signin&amp;forgot=1\" style=\"' + PILL + '\">' + esc(C.setpw_err_link_btn) + '</a></p>';\n      return;\n    }\n    var h = '<form id=\"vv-set\" novalidate style=\"text-align:left;\">';\n    h += '<p style=\"' + H + '\">' + esc(C.setpw_title) + '</p><p style=\"' + P + '\">' + esc(C.setpw_why) + '</p>';\n    h += '<label for=\"vv-pw\" style=\"display:block;font-size:12px;font-weight:600;letter-spacing:0.04em;color:#6e6e73;margin:0 0 6px 0;\">' + esc(C.setpw_label) + '</label>';\n    h += '<div style=\"display:flex;gap:8px;align-items:center;\"><input id=\"vv-pw\" type=\"password\" autocomplete=\"new-password\" minlength=\"8\" aria-describedby=\"vv-pw-hint vv-pw-err\" style=\"flex:1;min-width:0;box-sizing:border-box;min-height:48px;font-size:16px;padding:10px 14px;border:1px solid #d2d2d7;border-radius:12px;\" />';\n    h += '<button type=\"button\" id=\"vv-pw-toggle\" aria-controls=\"vv-pw\" aria-pressed=\"false\" style=\"' + LINK + '\">' + esc(C.setpw_show) + '</button></div>';\n    h += '<p id=\"vv-pw-hint\" style=\"margin:6px 0 0 0;font-size:13px;color:#6e6e73;\">' + esc(C.setpw_hint) + '</p>';\n    h += '<p id=\"vv-pw-err\" role=\"alert\" style=\"margin:8px 0 0 0;font-size:14px;color:#b3261e;\"></p>';\n    h += '<p style=\"margin:18px 0 0 0;\"><button type=\"submit\" id=\"vv-pw-save\" style=\"' + PILL + 'width:100%;\">' + esc(C.setpw_btn) + '</button></p></form>';\n    box.innerHTML = h;\n    var inp = document.getElementById('vv-pw'), err = document.getElementById('vv-pw-err'), btn = document.getElementById('vv-pw-save'), tog = document.getElementById('vv-pw-toggle');\n    tog.addEventListener('click', function () {\n      var showing = inp.getAttribute('type') === 'text';\n      inp.setAttribute('type', showing ? 'password' : 'text');\n      tog.textContent = showing ? C.setpw_show : C.setpw_hide;\n      tog.setAttribute('aria-pressed', showing ? 'false' : 'true');\n    });\n    document.getElementById('vv-set').addEventListener('submit', function (ev) {\n      ev.preventDefault();\n      err.textContent = '';\n      var pw = String(inp.value || '');\n      if (pw.length < 8) { err.textContent = C.setpw_err_short; inp.focus(); return; }\n      btn.disabled = true; btn.textContent = C.setpw_working;\n      fetch('/api/vow/set-password', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: st, password: pw }) })\n        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, data: d || {} }; }); })\n        .then(function (res) {\n          if (res.data && res.data.ok) {\n            var to = safe(res.data.redirect || dest);\n            box.innerHTML = '<p role=\"status\" style=\"' + H + '\">' + esc(C.setpw_ok) + '</p><p style=\"text-align:center;\"><a href=\"' + esc(to) + '\" style=\"' + PILL + '\">' + esc(C.verify_continue) + '</a></p>';\n            setTimeout(function () { window.location.href = to; }, 1400);\n            return;\n          }\n          var e = res.data && res.data.error;\n          btn.disabled = false; btn.textContent = C.setpw_btn;\n          if (e === 'weak_password') err.textContent = C.setpw_err_short;\n          else if (e === 'same_password') err.textContent = C.setpw_err_same;\n          else if (e === 'invalid' || e === 'expired') showSetPassword('', dest);\n          else err.textContent = C.setpw_err_save;\n        })\n        .catch(function () { btn.disabled = false; btn.textContent = C.setpw_btn; err.textContent = C.setpw_err_save; });\n    });\n    try { inp.focus(); } catch (e) { /* focus is optional */ }\n  }\n  function show(state, data) {\n    var dest = safe(data && data.redirect);\n    var h = '';\n    if (state === 'set_password') { showSetPassword((data && data.setToken) || '', dest); return; }\n    if (state === 'ok' || state === 'already') {\n      h += '<p style=\"' + H + '\">' + esc(state === 'ok' ? C.verify_ok_title : C.verify_already) + '</p>';\n      if (state === 'ok') h += '<p style=\"' + P + '\">' + /* VOW-Q1:BEGIN verify-page-ok */esc(data && data.portal ? 'You’re signed in and your reports are open. Taking you back…' : C.verify_ok_body)/* VOW-Q1:END verify-page-ok */ + '</p>';\n      h += '<p style=\"text-align:center;\"><a href=\"' + esc(dest) + '\" style=\"' + PILL + '\">' + esc(C.verify_continue) + '</a></p>';\n      box.innerHTML = h;\n      if (state === 'ok') setTimeout(function () { window.location.href = dest; }, 1400);\n      return;\n    }\n    if (state === 'expired' || state === 'invalid') {\n      h += '<p style=\"' + H + '\">' + esc(state === 'expired' ? C.verify_expired_title : C.verify_invalid_title) + '</p>';\n      h += '<p style=\"' + P + '\">' + esc(state === 'expired' ? C.verify_expired_body : C.verify_invalid_body) + '</p>';\n      h += '<p style=\"text-align:center;\"><button type=\"button\" id=\"vv-new\" style=\"' + PILL + '\">' + esc(C.verify_expired_btn) + '</button></p><p id=\"vv-hint\" style=\"' + P + 'display:none;\"></p><div id=\"vv-mount\"></div>';\n      box.innerHTML = h;\n      fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {\n        var hint = document.getElementById('vv-hint');\n        if (hint && (!s || !s.loggedIn)) { hint.textContent = C.verify_signin_first; hint.style.display = ''; }\n      }).catch(function () { /* no hint */ });\n      document.getElementById('vv-new').addEventListener('click', function () {\n        fetch('/api/vow/session', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {\n          if (!s || !s.loggedIn) { window.location.href = '/vow-access?tab=signin&redirect=' + encodeURIComponent('/vow-access?verify=1'); return; }\n          if (s.emailVerified) { show('already', { redirect: dest }); return; }\n          document.getElementById('vv-new').style.display = 'none';\n          var m = window.__oihVerify && window.__oihVerify.mount(document.getElementById('vv-mount'), { mode: 'gate', maskedEmail: s.maskedEmail || '', redirect: dest });\n          if (m) m.send();\n        }).catch(function () { show('error'); });\n      });\n      return;\n    }\n    box.innerHTML = '<p style=\"' + H + '\">' + esc(C.verify_error) + '</p>';\n  }\n  if (setToken) { showSetPassword(/^[0-9a-f]{64}$/.test(setToken) ? setToken : '', '/client-portal'); return; }\n  if (!/^[0-9a-f]{64}$/.test(token)) { show('invalid'); return; }\n  // QA 7 + fix 1: opening the link confirms nothing. Only a tap on the button posts the token, so a mail scanner that\n  // runs this script never confirms the address, never locks the password and never ends a session.\n  box.innerHTML = '<p style=\"' + H + '\">' + esc(C.verify_confirm_title) + '</p><p style=\"' + P + '\">' + /* VOW-Q1:BEGIN verify-page-lead */esc(qs.get('p') === '1' ? 'One more tap to confirm your email and open your reports.' : C.verify_confirm_lead)/* VOW-Q1:END verify-page-lead */ + '</p>'\n    + '<p style=\"text-align:center;margin:0;\"><button type=\"button\" id=\"vv-confirm\" style=\"' + PILL + 'min-width:220px;\">' + esc(C.verify_confirm_btn) + '</button></p>';\n  var cb = document.getElementById('vv-confirm');\n  cb.addEventListener('click', function () {\n    if (cb.disabled) return;\n    cb.disabled = true; cb.setAttribute('aria-busy', 'true'); cb.textContent = C.verify_working;\n    fetch('/api/vow/verify', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token }) })\n      .then(function (r) { return r.json().catch(function () { return {}; }); })\n      .then(function (d) { show(d && d.state ? d.state : 'error', d); })\n      .catch(function () { show('error'); });\n  });\n  try { cb.focus(); } catch (e) { /* focus is optional */ }\n})();\n";
 const VOW_VERIFY_SCRIPT_HTML = '<script>' + VOW_VERIFY_CLIENT_JS + '</script>';
 // VOW-HYGIENE:END client-consts
 async function maybeInjectLiveChatWidget(response, request) {
@@ -60430,6 +66595,11 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/blog/api/comment" && request.method === "POST") {
       return handleCommentRequest(request, env);
     }
+    // VOW-TERMS-PRIVACY:BEGIN routes
+    if (url.pathname === "/api/admin/vow-activity" && request.method === "GET") return handleAdminVowActivity(request, env);
+    if (url.pathname === "/api/vow/terms/status" && request.method === "GET") return handleVowTermsStatus(request, env);
+    if (url.pathname === "/api/vow/terms/accept" && request.method === "POST") return handleVowTermsAccept(request, env);
+    // VOW-TERMS-PRIVACY:END routes
     if (url.pathname === "/search/api/results") {
       return handleSearchResults(request, env);
     }
@@ -60557,6 +66727,26 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/api/admin/inquiries/test-candidates" && request.method === "GET") {
       return handleAdminInquiryTestCandidates(request, env);
     }
+    // ADMIN-REDESIGN-B:BEGIN routes
+    if (url.pathname === "/api/admin/today" && request.method === "GET") return handleAdminToday(request, env, ctx);
+    // ADMIN-REDESIGN-B:END routes
+    // ADMIN-REDESIGN-C:BEGIN routes
+    if (url.pathname === "/api/admin/active-buyers" && (request.method === "GET" || request.method === "POST")) return handleAdminActiveBuyers(request, env);
+    // ADMIN-REDESIGN-C:END routes
+    // ADMIN-REDESIGN-N:BEGIN routes
+    if (url.pathname === "/api/admin/gci" && (request.method === "GET" || request.method === "POST")) return handleAdminGci(request, env);
+    // ADMIN-REDESIGN-N:END routes
+    // ADMIN-REDESIGN-L:BEGIN routes
+    if (url.pathname === "/api/admin/closings" && (request.method === "GET" || request.method === "POST")) return handleAdminTransactions(request, env);
+    // ADMIN-REDESIGN-L:END routes
+    // ADMIN-REDESIGN-D:BEGIN routes
+    if (url.pathname === "/api/admin/closings" && (request.method === "GET" || request.method === "POST")) return handleAdminClosings(request, env);
+    // ADMIN-REDESIGN-D:END routes
+    // ADMIN-REDESIGN-J:BEGIN routes
+    if (url.pathname === "/api/admin/inquiries/fub-state" && request.method === "POST") return handleAdminInquiryFubState(request, env);
+    if (url.pathname === "/api/admin/inquiries/file" && request.method === "POST") return handleAdminInquiryFile(request, env);
+    if (url.pathname === "/api/admin/mail-sync/unignore" && request.method === "POST") return handleAdminMailSyncUnignore(request, env);
+    // ADMIN-REDESIGN-J:END routes
     if (url.pathname === "/api/admin/inbox/needs-action" && request.method === "GET") {
       return handleAdminInboxNeedsAction(request, env);
     }
@@ -60766,6 +66956,14 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/api/admin/send-bulk-email" && request.method === "POST") {
       return handleAdminSendBulkEmail(request, env);
     }
+    // ADMIN-TAGS:BEGIN routes
+    if (url.pathname === "/api/admin/contact-tags" && request.method === "GET") {
+      return handleAdminContactTagsGet(request, env);
+    }
+    if (url.pathname === "/api/admin/contact-tags" && request.method === "POST") {
+      return handleAdminContactTagsPost(request, env);
+    }
+    // ADMIN-TAGS:END routes
     if (url.pathname === "/api/admin/notes" && request.method === "GET") {
       return handleAdminNotesList(request, env);
     }
@@ -61607,6 +67805,9 @@ async function runHealthChecks(env) {
 // pass again, so a NEW failure after a fix always alerts immediately rather than waiting out a
 // stale window.
 async function handleScheduledHealthCheck(env) {
+  // VOW-TERMS-PRIVACY:BEGIN cron-prune
+  try { await vowActivityPruneTick(env); } catch (err) { /* best-effort: never blocks the health check */ }
+  // VOW-TERMS-PRIVACY:END cron-prune
   const results = await runHealthChecks(env);
   const failures = results.filter((r) => !r.ok);
   const alertKey = "health_check:alert_sent";
@@ -61710,8 +67911,13 @@ export default {
     }
 // WORKERS-DEV:END redirect
     const env = guardKvQuota(rawEnv);
-    const response = await handleRequest(request, env, ctx);
+    // VOW-TERMS-PRIVACY:BEGIN fetch-hook
+    // VOW terms + privacy: ctx for best-effort activity writes; then the sold-path log and the re-accept answer.
+    VOW_ACTIVITY_CTX.set(request, ctx);
+    await vowActivityPeek(request);
+    const response = await vowTermsAfterResponse(request, env, ctx, await handleRequest(request, env, ctx));
     return maybeInjectLiveChatWidget(response, request);
+    // VOW-TERMS-PRIVACY:END fetch-hook
   },
   async scheduled(event, rawEnv, ctx) {
     const env = guardKvQuota(rawEnv);

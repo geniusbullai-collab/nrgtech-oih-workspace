@@ -68,24 +68,30 @@ async function agCaslLinkRow(env, t) {
 async function agCaslClient(env, tenant, channel, addr) {
   if (!addr) return null;
   const scope = "(user_id = ? OR user_id IN (SELECT id FROM ag_users WHERE tenant_id = ?))";
-  if (channel === "sms") return await env.DB.prepare("SELECT id, name, consent_type, user_id FROM ag_clients WHERE " + scope + " AND phone IS NOT NULL AND " + AG_CASL_PHONE_SQL + " = ? ORDER BY CASE consent_type WHEN 'none' THEN 0 ELSE 1 END LIMIT 1").bind(tenant.owner_user_id || 0, tenant.id, addr).first();
-  return await env.DB.prepare("SELECT id, name, consent_type, user_id FROM ag_clients WHERE " + scope + " AND lower(email) = ? ORDER BY CASE consent_type WHEN 'none' THEN 0 ELSE 1 END LIMIT 1").bind(tenant.owner_user_id || 0, tenant.id, addr).first();
+  const direct = channel === "sms" ? await env.DB.prepare("SELECT id, name, consent_type, user_id FROM ag_clients WHERE " + scope + " AND phone IS NOT NULL AND " + AG_CASL_PHONE_SQL + " = ? ORDER BY CASE consent_type WHEN 'none' THEN 0 ELSE 1 END LIMIT 1").bind(tenant.owner_user_id || 0, tenant.id, addr).first()
+    : await env.DB.prepare("SELECT id, name, consent_type, user_id FROM ag_clients WHERE " + scope + " AND lower(email) = ? ORDER BY CASE consent_type WHEN 'none' THEN 0 ELSE 1 END LIMIT 1").bind(tenant.owner_user_id || 0, tenant.id, addr).first();
+  if (direct) return direct;
+  /* QA part 8 #1: a merged-away email or phone still belongs to the survivor, so an opt-out survives a merge */
+  try { return await env.DB.prepare("SELECT c.id, c.name, c.consent_type, c.user_id FROM ag_client_aliases a JOIN ag_clients c ON c.id = a.client_id WHERE a.kind = ? AND a.value = ? AND (c.user_id = ? OR c.user_id IN (SELECT id FROM ag_users WHERE tenant_id = ?)) ORDER BY CASE c.consent_type WHEN 'none' THEN 0 ELSE 1 END LIMIT 1").bind(channel === "sms" ? "phone" : "email", addr, tenant.owner_user_id || 0, tenant.id).first(); } catch (e) { return null; } /* no aliases table yet */
 }
 async function agCaslOptedOut(env, tenant, channel, addr) {
   await agPrivEnsure(env);
   const c = await agCaslClient(env, tenant, channel, addr);
-  if (c) return c.consent_type === "none" ? { client: c } : null; /* a client's own record is the truth (an agent can record new consent there) */
+  if (c && c.consent_type === "none") return { client: c };
   const o = await env.DB.prepare("SELECT via, created_at FROM ag_casl_optouts WHERE tenant_id = ? AND addr = ?").bind(tenant.id, addr).first();
+  if (o && channel === "sms") return { optout: o, client: c || null }; /* a texted opt-out stands until the person texts START */
+  if (c) return null; /* email: the client's own record is the truth (an agent can record new consent there) */
   return o ? { optout: o } : null;
 }
 /* Who the message is from (CASL s.6(2) + the Regulations s.2: name, the business it is sent for, a mailing address, and an email, phone or
    web address). The signature's own fields come first; the profile's brokerage address and phone fill the gaps. */
-function agCaslIdentity(tenant, user, account) {
+function agCaslIdentity(tenant, user, account, owner) {
   const sig = typeof agSigGet === "function" ? agSigGet(user) : { fields: {} }, f = sig.fields || {};
+  const of = owner && owner.id !== user.id && typeof agSigGet === "function" ? (agSigGet(owner).fields || {}) : {}; /* QA 2: a teammate without an address uses the account owner's (same team office) */
   const name = agClip(user.name, 120) || agClip(user.email, 120);
   const business = [agClip(user.brokerage, 160), tenant && tenant.name && tenant.name !== user.brokerage && tenant.name !== user.name ? agClip(tenant.name, 120) : ""].filter(Boolean).join(", ");
-  const address = agClip(f.address, 200) || agClip(user.brokerage_address, 300);
-  const phone = agClip(f.phone, 40) || agClip(user.brokerage_phone, 40);
+  const address = agClip(f.address, 200) || agClip(user.brokerage_address, 300) || agClip(of.address, 200) || agClip(owner && owner.id !== user.id ? owner.brokerage_address : "", 300);
+  const phone = agClip(f.phone, 40) || agClip(user.brokerage_phone, 40) || agClip(of.phone, 40) || agClip(owner && owner.id !== user.id ? owner.brokerage_phone : "", 40);
   return { name: name, first: String(name).split(/\s+/)[0], business: business, address: address, phone: phone, email: agClip(account || user.email, 200) };
 }
 function agCaslClass(o) {
@@ -109,13 +115,17 @@ async function agCaslPrepare(env, tenant, user, o) {
     const who = out.client ? out.client.name : (channel === "sms" ? agPrettyPhone(o.to) || o.to : o.to);
     return { error: who + " has opted out of your " + (channel === "sms" ? "texts" : "emails") + " (CASL), so NRG Agent won't send this. If it's only about a deal or showing they agreed to, confirm and send it anyway.", code: "casl_opted_out" };
   }
+  const owner = tenant.owner_user_id && tenant.owner_user_id !== user.id ? await env.DB.prepare("SELECT id, name, email, sig_json, brokerage_address, brokerage_phone FROM ag_users WHERE id = ?").bind(tenant.owner_user_id).first() : null;
+  const id = agCaslIdentity(tenant, user, o.account, owner);
+  if (!id.address) { /* QA 2: CASL needs a mailing address on every CEM; nothing goes out without one */
+    await agLog(env, user.id, "casl_no_address", "CEM refused: no mailing address in the signature or profile (sender or account owner)");
+    return { error: "Add your mailing address first: More → Your profile → Brokerage address (or the address in your email signature). Canadian anti-spam law (CASL) requires it on every marketing " + (channel === "sms" ? "text" : "email") + ", so NRG Agent won't send this until it's there.", code: "casl_no_address" };
+  }
   if (out && o.ack) await agLog(env, user.id, "casl_override", channel + " to an opted-out address, confirmed as transactional");
-  const id = agCaslIdentity(tenant, user, o.account);
   const url = await agCaslLink(env, tenant, user, channel, addr);
-  if (!id.address) await agLog(env, user.id, "casl_no_address", "no mailing address in the signature or profile");
   if (channel === "sms") {
-    const already = /reply stop to opt out/i.test(String(o.body || ""));
-    return { ok: true, cem: true, cls: cls, html: "", text: already ? "" : "\n\n" + id.name + (id.business ? ", " + id.business : "") + ". Reply STOP to opt out." + (url ? " " + url : ""), url: url };
+    const b = String(o.body || ""), hasStop = /reply stop to opt out/i.test(b), hasUrl = !!url && b.indexOf(url) >= 0; /* QA 4: only the STOP phrase is never doubled; identification is always added */
+    return { ok: true, cem: true, cls: cls, html: "", text: "\n\n" + id.name + (id.business ? ", " + id.business : "") + "." + (hasStop ? "" : " Reply STOP to opt out.") + (url && !hasUrl ? " " + url : ""), url: url };
   }
   if (url && String(o.body || "").indexOf(url) >= 0) return { ok: true, cem: true, cls: cls, html: "", text: "", url: url };
   const bits = [agEsc(id.name) + (id.business ? ", " + agEsc(id.business) : "")];
@@ -127,7 +137,8 @@ async function agCaslPrepare(env, tenant, user, o) {
 }
 /* Records an opt-out: the link's address goes on the tenant's opt-out list, every matching client across the tenant gets consent 'none',
    the sender gets a to-do and a push. Safe to repeat. */
-async function agCaslRecordOptOut(env, tenantId, userId, channel, addr, via) {
+async function agCaslRecordOptOut(env, tenantId, userId, channel, addr, via, opts) {
+  opts = opts || {};
   await agPrivEnsure(env);
   const now = agNow(), tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(tenantId).first();
   if (!tenant || !addr) return { ok: false };
@@ -137,14 +148,15 @@ async function agCaslRecordOptOut(env, tenantId, userId, channel, addr, via) {
   const scope = "(user_id = ? OR user_id IN (SELECT id FROM ag_users WHERE tenant_id = ?))";
   const match = channel === "sms" ? "phone IS NOT NULL AND " + AG_CASL_PHONE_SQL + " = ?" : "lower(email) = ?";
   const clients = ((await env.DB.prepare("SELECT id, name, user_id, consent_type FROM ag_clients WHERE " + scope + " AND " + match).bind(tenant.owner_user_id || 0, tenantId, addr).all()).results) || [];
-  for (let i = 0; i < clients.length; i++) {
+  try { (((await env.DB.prepare("SELECT c.id, c.name, c.user_id, c.consent_type FROM ag_client_aliases a JOIN ag_clients c ON c.id = a.client_id WHERE a.kind = ? AND a.value = ? AND (c.user_id = ? OR c.user_id IN (SELECT id FROM ag_users WHERE tenant_id = ?))").bind(channel === "sms" ? "phone" : "email", addr, tenant.owner_user_id || 0, tenantId).all()).results) || []).forEach(function(r) { if (!clients.some(function(x) { return x.id === r.id; })) clients.push(r); }); } catch (e) { /* no aliases table yet */ } /* an opt-out from a merged-away address reaches the survivor */
+  for (let i = 0; i < clients.length && !opts.smsOnly; i++) { /* SMS-only keywords leave email consent alone; the opt-out row blocks texts */
     if (clients[i].consent_type === "none" && !fresh) continue;
     await env.DB.prepare("UPDATE ag_clients SET consent_type = 'none', consent_note = ?, consent_at = ?, updated_at = ? WHERE id = ?").bind(note, now, now, clients[i].id).run();
   }
   if (fresh && userId) {
     const who = clients[0] ? clients[0].name : (channel === "sms" ? agPrettyPhone("+1" + addr) : addr);
     await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, client_id, status, source, created_at) VALUES (?,?,?,?,?,?,?,?)")
-      .bind(userId, who + " opted out of your " + (channel === "sms" ? "texts" : "emails"), "NRG Agent recorded it (CASL) and won't send them marketing. A message only about a deal or showing they agreed to still needs your OK.", now.slice(0, 10), clients[0] ? clients[0].id : null, "open", "casl", now).run();
+      .bind(userId, who + " opted out of your " + (channel === "sms" ? "texts" : "emails"), opts.smsOnly ? "They replied with a one-word opt-out to a text. NRG Agent won't text them again; their email consent is unchanged." : "NRG Agent recorded it (CASL) and won't send them marketing. A message only about a deal or showing they agreed to still needs your OK.", now.slice(0, 10), clients[0] ? clients[0].id : null, "open", "casl", now).run();
     try { await agPushUser(env, userId, { title: who + " opted out", body: "They won't get marketing " + (channel === "sms" ? "texts" : "emails") + " from NRG Agent.", url: "/?tab=today", tag: "casl-" + addr.slice(-6), ttl: 3600 }); } catch (e) { /* the to-do is the record */ }
     await agLog(env, userId, "casl_optout", channel + " via " + via);
   }
@@ -166,7 +178,8 @@ async function agCaslUnsubscribe(request, env, url) {
   const user = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(L.user_id).first();
   const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(L.tenant_id).first();
   if (!user || !tenant) return page("This link no longer works.", "", "", 404);
-  const id = agCaslIdentity(tenant, user, null);
+  const owner = tenant.owner_user_id && tenant.owner_user_id !== user.id ? await env.DB.prepare("SELECT id, name, email, sig_json, brokerage_address, brokerage_phone FROM ag_users WHERE id = ?").bind(tenant.owner_user_id).first() : null;
+  const id = agCaslIdentity(tenant, user, null, owner);
   const idHtml = "<p><strong>" + agEsc(id.name) + "</strong>" + (id.business ? "<br>" + agEsc(id.business) : "") + (id.address ? "<br>" + agEsc(id.address) : "") + "<br>" + agEsc(id.email) + (id.phone ? " &middot; " + agEsc(id.phone) : "") + "</p>";
   const what = L.channel === "sms" ? "texts" : "emails";
   if (!post) return page("Stop marketing " + what + " from " + agEsc(id.first) + " sent through NRG Agent?", idHtml, "<form method=\"post\" action=\"/api/casl/unsubscribe\"><input type=\"hidden\" name=\"t\" value=\"" + agEsc(t) + "\"><button type=\"submit\" style=\"font:inherit;padding:10px 18px;border-radius:8px;border:1px solid #13131a;background:#13131a;color:#fff;cursor:pointer\">Unsubscribe</button></form>");
@@ -174,13 +187,16 @@ async function agCaslUnsubscribe(request, env, url) {
   return page("Done. You won't get marketing " + what + " from " + agEsc(id.first) + " through NRG Agent. Messages about a purchase or sale you're part of may still come.", idHtml);
 }
 /* Inbound text: STOP-type keywords record the opt-out (Twilio also blocks further texts to that number on its side). START only notes it. */
-const AG_CASL_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|cancel|end|quit|optout|opt out|opt-out|arret|arrêt)\s*[.!]*\s*$/i;
+const AG_CASL_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|opt-out)\s*[.!]*\s*$/i;
+const AG_CASL_SMSONLY_RE = /^\s*(cancel|end|quit|arret|arrêt)\s*[.!]*\s*$/i; /* QA 8: one-word CANCEL/END stop texts only (Twilio's keywords), never email */
 const AG_CASL_START_RE = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 async function agCaslSmsKeyword(env, tenantId, userId, from, body) {
   if (AG_CASL_STOP_RE.test(String(body || ""))) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "stop"); return "stop"; }
+  if (AG_CASL_SMSONLY_RE.test(String(body || ""))) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "sms_keyword", { smsOnly: true }); return "sms_only"; }
   if (AG_CASL_START_RE.test(String(body || ""))) {
     await agPrivEnsure(env);
-    const addr = agCaslAddr("sms", from), o = await env.DB.prepare("SELECT id FROM ag_casl_optouts WHERE tenant_id = ? AND addr = ?").bind(tenantId, addr).first();
+    const addr = agCaslAddr("sms", from), o = await env.DB.prepare("SELECT id, via FROM ag_casl_optouts WHERE tenant_id = ? AND addr = ?").bind(tenantId, addr).first();
+    if (o && o.via === "sms_keyword") { await env.DB.prepare("DELETE FROM ag_casl_optouts WHERE id = ?").bind(o.id).run(); return "start"; } /* a one-word CANCEL/END undone by START */
     if (o && userId) await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, status, source, created_at) VALUES (?,?,?,?,?,?,?)").bind(userId, agPrettyPhone("+1" + addr) + " texted START", "They opted out earlier. Twilio lets texts through again; NRG Agent keeps them opted out until you record their consent on the client.", agNow().slice(0, 10), "open", "casl", agNow()).run();
     return "start";
   }
@@ -228,12 +244,15 @@ async function agExportData(env, user, tenant) {
     forms: await rows("SELECT id, user_id, deal_id, form_type, title, source, document_id, esign_status, sent_at, completed_at, created_at FROM ag_forms WHERE user_id IN (" + ph + ") ORDER BY id"),
     documents: await rows("SELECT id, user_id, client_id, kind, title, format, size, created_at, key FROM ag_documents WHERE user_id IN (" + ph + ") ORDER BY id"),
     library: owner ? await rows("SELECT id, user_id, title, name, type, size, category, created_at FROM ag_library WHERE user_id IN (" + ph + ") ORDER BY id") : [],
+    whatsapp: await rows("SELECT id, user_id, client_id, direction, from_number, to_number, body, template, status, created_at FROM ag_wa WHERE user_id IN (" + ph + ") ORDER BY created_at"), /* part 7 */
     calendar_events: await rows("SELECT * FROM ag_cal_events WHERE user_id IN (" + ph + ") ORDER BY id"),
     casl_optouts: []
   };
   if (owner) { try { out.casl_optouts = ((await env.DB.prepare("SELECT addr, channel, via, created_at FROM ag_casl_optouts WHERE tenant_id = ? ORDER BY id").bind(tenant.id).all()).results) || []; } catch (e) { out.casl_optouts = []; } }
   return { scope: owner ? "account" : "user", owner: owner, uids: uids, tables: out };
 }
+const AG_EXPORT_DENY_RE = /token|secret|cred|password|passcode|_enc$|hash|api_key|apikey|access_json|session/i; /* QA 7: never export a column that can act as a key (e.g. ag_seller_listings.unsub_token) */
+function agExportClean(rows) { return rows.map(function(r) { const x = {}; Object.keys(r).forEach(function(k) { if (!AG_EXPORT_DENY_RE.test(k)) x[k] = r[k]; }); return x; }); }
 async function agExportZip(env, user, tenant) {
   const d = await agExportData(env, user, tenant), t = d.tables, entries = [], skipped = [];
   let bytes = 0;
@@ -241,11 +260,12 @@ async function agExportZip(env, user, tenant) {
   if (env.FILES) {
     for (let i = 0; i < t.documents.length; i++) {
       const r = t.documents[i], name = "documents/" + r.id + "-" + (typeof agDocFileName === "function" ? agDocFileName(r.title, r.format) : String(r.id) + "." + r.format);
-      if (bytes + (Number(r.size) || 0) > AG_EXPORT_FILE_CAP) { skipped.push(name); continue; }
-      try { const obj = await env.FILES.get(r.key); if (!obj) { skipped.push(name + " (missing)"); continue; } const b = new Uint8Array(await obj.arrayBuffer()); bytes += b.length; entries.push({ name: name, data: b }); } catch (e) { skipped.push(name + " (unreadable)"); }
+      if (bytes + (Number(r.size) || 0) > AG_EXPORT_FILE_CAP) { skipped.push(name); continue; } /* cheap pre-check on the stored size */
+      try { const obj = await env.FILES.get(r.key); if (!obj) { skipped.push(name + " (missing)"); continue; } const b = new Uint8Array(await obj.arrayBuffer()); if (bytes + b.length > AG_EXPORT_FILE_CAP) { skipped.push(name); continue; } bytes += b.length; entries.push({ name: name, data: b }); } catch (e) { skipped.push(name + " (unreadable)"); } /* QA 7: the cap is checked on the real bytes */
     }
   }
   t.documents = docs;
+  Object.keys(t).forEach(function(k) { t[k] = agExportClean(t[k]); });
   const counts = {};
   Object.keys(t).forEach(function(k) { counts[k] = t[k].length; if (t[k].length) entries.push({ name: k + ".csv", data: agCsv(t[k]) }); });
   const meta = { exported_at: agNow(), format: "NRG Agent export v2", scope: d.scope === "account" ? "whole account (owner)" : "your own records", account: { id: tenant.id, name: tenant.name }, exported_by: user.email, counts: counts, document_files: entries.filter(function(e) { return e.name.indexOf("documents/") === 0; }).length, files_not_included: skipped };
@@ -268,18 +288,22 @@ async function agExportApi(request, env, user, tenant, url) {
    It is never filed as a text: until the WhatsApp handler ships (part 7) it is logged and dropped.
    (2) Meta's sender-registration verification code may arrive as an SMS: it never creates a client or a Today item. Only the sender is
    logged (never the code); the code is readable in Twilio's Messaging logs. */
-const AG_SMS_VERIFY_RE = /\b(whatsapp|facebook|meta)\b[^.]{0,80}\bcode\b|\bcode\b[^.]{0,80}\b(whatsapp|facebook|meta)\b/i;
+const AG_SMS_VERIFY_BRAND = /\b(whatsapp|facebook|meta)\b/i;
+const AG_SMS_VERIFY_PHRASE = /\b(verification|registration|confirmation|security|login) code\b|\bcode is\b|\bcode:\s|\bis your (whatsapp|facebook|meta)\b|\bdon't share (this|the) code\b|\bdo not share (this|the) code\b/i;
+/* QA 1: every run of digits (with the separators a phone number uses) counts; a code is one run of 4-8 digits, nothing else numeric. */
+function agSmsDigitRuns(b) { return (String(b).match(/\d(?:[\d\s().+-]*\d)?/g) || []).map(function(r) { return r.replace(/\D/g, "").length; }); }
 function agSmsInboundKind(form) {
   const f = String(form.get("From") || ""), t = String(form.get("To") || ""), b = String(form.get("Body") || "");
   if (/^whatsapp:/i.test(f) || /^whatsapp:/i.test(t)) return "whatsapp";
-  if (AG_SMS_VERIFY_RE.test(b) && /\b\d{3}[- ]?\d{3}\b/.test(b)) return "verification";
+  const runs = agSmsDigitRuns(b);
+  if (b.length <= 320 && AG_SMS_VERIFY_BRAND.test(b) && AG_SMS_VERIFY_PHRASE.test(b) && runs.length === 1 && runs[0] >= 4 && runs[0] <= 8) return "verification"; /* when unsure it is filed as a normal text */
   return null;
 }
 async function agSmsInboundGuard(request, env, url, form) {
   const kind = agSmsInboundKind(form);
   if (!kind) return null;
   const empty = new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>", { headers: { "content-type": "text/xml" } });
-  /* part 7 (next bundle) hands kind "whatsapp" to its WhatsApp handler here */
+  if (kind === "whatsapp" && typeof agWaInbound === "function") return await agWaInbound(request, env, url, form, { verified: true }); /* part 7: filed as WhatsApp, never as a text; the SMS route already checked the signature */
   await agLog(env, null, kind === "whatsapp" ? "whatsapp_on_sms_webhook" : "sms_verification_code", "from " + agClip(String(form.get("From") || ""), 40) + " to " + agClip(String(form.get("To") || ""), 40) + (kind === "whatsapp" ? " (not filed as a text; no WhatsApp handler yet)" : " (code not logged; see Twilio Messaging logs)"));
   return empty;
 }

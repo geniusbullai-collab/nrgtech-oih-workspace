@@ -2044,10 +2044,10 @@ window.__homeEvalWidgetMarkup = "<div class=\"hv-mode\" role=\"group\" aria-labe
     var s = d.querySelector('[data-vow-terms-label]'); if (s) s.textContent = d.open ? C.open : C.closed;
     var c = d.querySelector('[data-vow-terms-chev]'); if (c) c.style.transform = d.open ? 'rotate(180deg)' : '';
   }
-  function openPanel(w) {
+  function openPanel(w, noScroll) {
     var d = w.querySelector('details[data-vow-terms]'); if (!d) return null;
     d.setAttribute('data-opened', '1'); d.open = true; sync(d);
-    try { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* old browsers */ }
+    if (!noScroll) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* old browsers */ } }
     return d;
   }
   document.addEventListener('toggle', function (e) {
@@ -2067,8 +2067,10 @@ window.__homeEvalWidgetMarkup = "<div class=\"hv-mode\" role=\"group\" aria-labe
     if (!t.hasAttribute('data-vow-terms-check')) return;
     var d = w.querySelector('details[data-vow-terms]');
     if (d && d.getAttribute('data-opened') !== '1') {
-      e.preventDefault(); t.checked = false; openPanel(w);
+      e.preventDefault(); t.checked = false; openPanel(w, true);
       if (er) { er.textContent = C.err; er.style.display = ''; }
+      // QA F4: on a phone the opened panel pushes the box below the fold; bring the error (and box) into view.
+      setTimeout(function () { try { (er || t).scrollIntoView({ block: 'center' }); } catch (x) { /* old browsers */ } }, 80);
     } else if (er) { er.style.display = 'none'; }
   }, true);
 })();

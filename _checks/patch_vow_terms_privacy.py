@@ -5,7 +5,8 @@
 
 Background: _team/reports/2026-11-29-vow-terms-review-pack/ 03 (checklist; para 7(c), 7(c)(ix), 19) and 04 (P3, P5, P7,
 the site-change list). Wording: OIH/Admin-Redesign/copy/2026-11-30-vow-terms-privacy-microcopy.md (Content), with Rome's
-picks of 2026-11-30: Privacy Policy 4.1 SHORT (no "an email to Narges also counts"), 4.2-4.6 and 4.8, NOT 4.7 and not
+picks of 2026-11-30: Privacy Policy 4.1 LONG adapted to live Q1 (QA F6: an email to Narges unlocks sold prices only;
+the Client Portal still needs the link), 4.2-4.6 and 4.8, NOT 4.7 and not
 the optional cross-border sentence; footer "Serving Ottawa, including Kanata, Nepean, Barrhaven and Orléans." in email
 footers only; on Home Evaluation the box can't be ticked until the terms panel was opened; re-accept order = terms
 sheet first, then the confirm-email card.
@@ -115,10 +116,11 @@ PRIVACY = [
         ("Listing and market data shown on this site is sourced from the Multiple Listing Service&reg; (MLS&reg;) via SimplyRETS, an authorized data provider, and is owned by the Canadian Real Estate Association (CREA) and its member boards.",
          "Listing and market data on this site comes from the PropTx MLS&reg; System through SimplyRETS, an authorized data provider. PropTx owns the MLS&reg; database, the MLS&reg; data and the listing information, and holds the copyright in them."),
         ("Sold-price data is made available only to visitors who register for and confirm a password-protected account, in line with CREA and local board rules for displaying closed sale data.",
-         "Sold and leased prices are shown only to visitors who have a password-protected account and have confirmed their email address, as the real estate board's rules for displaying sold data require. You confirm your address by opening a confirmation link we email you, or by resetting your password with an emailed link."),
+         "Sold and leased prices are shown only to visitors who have a password-protected account and have confirmed their email address, as the real estate board's rules for displaying sold data require. You confirm your address by opening a confirmation link we email you, or by resetting your password with an emailed link; either one also opens your Client Portal. "
+         "If you have emailed Narges from that address and your email is in her inbox, matched to your inquiry, that unlocks sold prices too. Your Client Portal still opens only after you tap the confirmation link or reset your password with an emailed link."),
         ("Multiple Listing Service&reg;, and REALTOR&reg;.</p>`,",
          "Multiple Listing Service&reg;, and REALTOR&reg;.</p>"
-         + '<p id="vow-activity"><strong>We keep a record of your sold-data activity.</strong> Real estate board rules require us to record how signed-in account holders use sold data. When you are signed in, we record each search for sold or leased homes you run and each sold or leased listing you open: your account email address, what you searched for or opened, and the date and time. We keep this record for '
+         + '<p id="vow-activity"><strong>We keep a record of your sold-data activity.</strong> Real estate board rules require us to record how signed-in account holders use sold data. When you are signed in, we record each search for sold or leased homes you run and each sold or leased listing you open: your account email address, what you searched for or opened, the date and time, and a scrambled (one-way hashed) form of your IP address. We keep this record for '
          + RETENTION_TEXT + ", then delete it. " + ACTIVITY_WHO + "</p>`,"),
     ]),
     ("pp-retention", "we securely delete or anonymize it.</p>`,", [
@@ -165,10 +167,10 @@ PANEL_JS = '''(function () {
     var s = d.querySelector('[data-vow-terms-label]'); if (s) s.textContent = d.open ? C.open : C.closed;
     var c = d.querySelector('[data-vow-terms-chev]'); if (c) c.style.transform = d.open ? 'rotate(180deg)' : '';
   }
-  function openPanel(w) {
+  function openPanel(w, noScroll) {
     var d = w.querySelector('details[data-vow-terms]'); if (!d) return null;
     d.setAttribute('data-opened', '1'); d.open = true; sync(d);
-    try { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* old browsers */ }
+    if (!noScroll) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* old browsers */ } }
     return d;
   }
   document.addEventListener('toggle', function (e) {
@@ -188,8 +190,10 @@ PANEL_JS = '''(function () {
     if (!t.hasAttribute('data-vow-terms-check')) return;
     var d = w.querySelector('details[data-vow-terms]');
     if (d && d.getAttribute('data-opened') !== '1') {
-      e.preventDefault(); t.checked = false; openPanel(w);
+      e.preventDefault(); t.checked = false; openPanel(w, true);
       if (er) { er.textContent = C.err; er.style.display = ''; }
+      // QA F4: on a phone the opened panel pushes the box below the fold; bring the error (and box) into view.
+      setTimeout(function () { try { (er || t).scrollIntoView({ block: 'center' }); } catch (x) { /* old browsers */ } }, 80);
     } else if (er) { er.style.display = 'none'; }
   }, true);
 })();'''
@@ -277,7 +281,10 @@ CLIENT_JS = '''(function () {
         T.sheet(s, function (o) {
           if (o !== 'accepted') return;
           var to = ''; try { to = new URLSearchParams(window.location.search).get('redirect') || ''; } catch (x) { to = ''; }
-          if (to.charAt(0) === '/' && to.charAt(1) !== '/' && to.indexOf('<') === -1 && to.indexOf(':') === -1) window.location.href = to;
+          if (!to) return;
+          // QA F2: resolve like the browser does and go only to this site (no '/%5Cevil.com', '/%09/evil.com', '//x').
+          var u = null; try { u = new URL(to, window.location.href); } catch (x) { u = null; }
+          if (u && u.origin === window.location.origin) window.location.href = u.pathname + u.search + u.hash;
         });
       })
       .catch(function () { return null; });
@@ -313,6 +320,8 @@ const VOW_TERMS_FINAL_UPDATED = "";   // optional "Updated {date}" line on the s
 // Para 19 audit trail. Keep in step with the Privacy Policy wording (patch script RETENTION_TEXT).
 const VOW_ACTIVITY_RETENTION_DAYS = __RETENTION__;
 const VOW_ACTIVITY_EXPORT_MAX = 10000;
+const VOW_ACTIVITY_DEDUPE_MS = 10 * 60 * 1000;   // QA F7: an identical row inside 10 minutes is not written again
+const VOW_ACTIVITY_DAILY_CAP = 500;              // QA F7: rows per email per 24 h
 // Admin sessions are not consumers: a sold view unlocked by the admin session writes no row. Logged actions:
 // sold_search, sold_listing, sold_listing_photos, hai_sold_search, hai_home_history, home_eval_sold_comps.
 const VOW_ACTIVITY_PATHS = ["/search/api/results", "/search/api/listing", "/search/api/listing-photos"];
@@ -465,9 +474,20 @@ async function vowActivityWrite(env, request, { email, action, detail }) {
   if (!env.OIH_DB || !email) return false;
   try {
     await ensureVowActivityTable(env);
+    const e = String(email).trim().toLowerCase();
+    const d = String(detail || "").slice(0, 300);
+    const now = Date.now();
+    // QA F7: no row identical to one written in the last 10 minutes (same email, action, detail), and at most
+    // VOW_ACTIVITY_DAILY_CAP rows per email in 24 h. One indexed read; if it fails, the row is written anyway.
+    try {
+      const c = await env.OIH_DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN action = ? AND detail = ? AND at >= ? THEN 1 ELSE 0 END) AS dup FROM vow_activity_log WHERE email = ? AND at >= ?")
+        .bind(action, d, now - VOW_ACTIVITY_DEDUPE_MS, e, now - 86400000).first();
+      if (c && Number(c.dup) > 0) return "duplicate";
+      if (c && Number(c.n) >= VOW_ACTIVITY_DAILY_CAP) { if (Number(c.n) === VOW_ACTIVITY_DAILY_CAP) console.error("[vow-activity] daily cap reached for one account"); return "capped"; }
+    } catch (err) { /* best-effort: write the row */ }
     const ipHash = await vowActivityIpHash(env, request && request.headers ? request.headers.get("CF-Connecting-IP") : null);
     await env.OIH_DB.prepare("INSERT INTO vow_activity_log (at, email, action, detail, ip_hash) VALUES (?, ?, ?, ?, ?)")
-      .bind(Date.now(), String(email).trim().toLowerCase(), action, String(detail || "").slice(0, 300), ipHash).run();
+      .bind(now, e, action, d, ipHash).run();
     return true;
   } catch (err) {
     console.error("[vow-activity] not written: " + String((err && err.message) || err));
@@ -672,6 +692,10 @@ HE_LOG = ('    // VOW activity (para 19): sold comps shown to the VOW account on
           '    if (soldDataActive && Array.isArray(soldComps) && soldComps.length && vowUser && vowUser.email) await vowActivityRecord(request, env, { email: vowUser.email, action: "home_eval_sold_comps", detail: vowActivityDetail({ address: String(address || "").slice(0, 120) }, "soldComps=" + soldComps.length) });\n')
 HAI_HISTORY_LOG = '            if (soldAllowed && !vowHaiReaccept && visible.some((e) => e.outcome !== "active")) await vowActivityRecord(request, env, { email: vowUser.email, action: "hai_home_history", detail: vowActivityDetail({ address: addr.slice(0, 120) }, "episodes=" + visible.length) });\n'
 
+# QA 2026-11-30 F1: these PRIVACY entries sit in served HTML (privacy page bullets, branded email footer), so their
+# markers must be HTML comments, not // lines that render as visible text.
+HTML_CONTEXT_PRIVACY = {"pp-vow-bullet", "pp-records", "email-footer"}
+
 BLOCKS = [
     ("server", "before", "js", ("async function handleVowRegister(request, env) {\n", (1,)), None),   # content filled below
     ("register-version", "replace", "js", (REG_OLD, (1,)), REG_NEW),
@@ -703,6 +727,9 @@ BLOCKS = [
     ("vow-expired-reaccept", "before", "js", ("          showSuccess();\n", (1,)), VOW_EXPIRED_HOOK),
     # Search page: sold search + listing popup.
     ("search-reaccept", "after", "js", ("    fetch('/search/api/results?' + qs.toString())\n      .then(function (r) {\n", (1,)), SEARCH_HOOK),
+    # QA F3 (existing bug): the 401 sign-in card and the 403 confirm card were wiped by runSearchFetch's catch.
+    ("search-401-keep", "subst", "js", ("            throw new Error('sign in');", "throw new Error('sign in');", "return new Promise(function () {});"), None),
+    ("search-403-keep", "subst", "js", ("            throw new Error('verify');", "throw new Error('verify');", "return new Promise(function () {});"), None),
     ("popup-reaccept", "before", "js", ("        if (res.status === 401) openListingGate(res.data.error === 'password_refresh_required' ? 'refresh' : 'sign_in', res.data);\n", (1,)), POPUP_HOOK),
     # Home Evaluation step 7, both copies (widget first, then the page), and the unticked-box message.
     ("he-terms-widget", "replace", "html", (HE_W_OLD, (1,)), HE_W_NEW),
@@ -712,7 +739,7 @@ BLOCKS = [
     ("he-err-page", "replace", "js", (HE_ERR_OLD, (1,)), HE_ERR_NEW),
     # Privacy Policy (P7 + the activity paragraph) and the email footer.
     ("pp-formsubmit", "after", "html", (PP_FORMSUBMIT_ANCHOR, (1,)), PP_FORMSUBMIT),
-] + [(name, "multi", "js", (key, pairs), None) for name, key, pairs in PRIVACY]
+] + [(name, "multi", "html" if name in HTML_CONTEXT_PRIVACY else "js", (key, pairs), None) for name, key, pairs in PRIVACY]
 
 
 def _fill():

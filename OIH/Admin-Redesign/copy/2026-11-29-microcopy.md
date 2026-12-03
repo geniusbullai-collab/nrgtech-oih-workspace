@@ -501,6 +501,178 @@ Notes for Tech:
 - `listing` and `deal` change from "Listing" / "Deal" to "Listing sheet" / "Deal sheet". On its own, "Listing" on a card reads like an MLS® listing, and "Deal" like a pipeline entry, which OIH doesn’t have. The code comment in `nrg-ai/src/b0_docs.js` confirms deal = deal sheet. Listing sheet is my reading of the `listing` kind; confirm with chat 3 if it means something else.
 - The labels are shared with the live B5 card, so changing them changes that card too. That is intended.
 
+## NRG Agent row (2026-11-30)
+
+A row in **Needs you today** (section 2.3), grey dot, rank 7 after HAIPA and Video Studio. Same count as the phase K badge. Script: `_checks/patch_admin_redesign_b_today.py`.
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `t.tone.grey` | Tone word (existing key) | When you can | 14 |
+| `t.needs.nrg.title.one` | Row title, 1 new document | 1 new NRG Agent document | 26 |
+| `t.needs.nrg.title.other` | Same, 2 or more | {n} new NRG Agent documents | 30 |
+| `t.needs.nrg.title.plus` | Same, over the counted limit | {n}+ new NRG Agent documents | 31 |
+| `t.needs.nrg.sub` | Sub-line. Draft was "New since you last opened this tab" | New since you last opened the NRG Agent tab | 44 |
+| `t.needs.nrg.btn` | Button → the NRG Agent admin tab | Open NRG Agent | 14 |
+
+Notes for Tech:
+- Only the sub-line changes. On the Today page "this tab" reads as Today, so it now names the tab. It no longer reuses `k.nav_badge_title`; the sidebar tooltip keeps its own wording, where "this tab" is right.
+- "Open NRG Agent" matches "Open Inbox" and the sidebar label `k.nav`. It opens the admin tab, not app.nrgtech.ca.
+
+## Phases C/D strings (2026-11-30)
+
+Final wording for the strings in `_checks/patch_admin_redesign_c_buyers.py` (`BX_T`) and `_checks/patch_admin_redesign_d_closings.py` (`CL_T`). Where a row here and a row in 2.6 or 2.8 differ, this section wins. Max is characters at a typical filled value, sized for a 360 px phone: status words sit in the right-hand column of a buyer row (about 25 characters before "…"), helpers sit beside the switch (about 33 characters per line), and the closing sheet's three text buttons share one line (they only just fit at 360 px, so nothing there may get longer).
+
+### C.1 Status words (Active buyers rows and the All list)
+
+One word per row, first match wins. Times use `tdClock` (12-hour, no am/pm), as on Today's schedule.
+
+| Key | When | Text | Max |
+|---|---|---|---|
+| `t.buyers.st.showing` | ShowingTime showing confirmed for today (replaces 2.6’s plain "Showing today") | Showing today · {time} | 21 |
+| `t.buyers.st.meeting` | Calendly booking today | Meeting today · {time} | 21 |
+| `t.buyers.st.notouch` | Amber, with the clock icon, 10+ days quiet. **Changed** from "No touch {n} days" | No contact in {n} days | 23 |
+| `t.buyers.st.preapproved_area` | Pre-approval inquiry with an area | Pre-approved · {area} | 28 (truncates) |
+| `t.buyers.st.preapproved` | Same, no area | Pre-approved | 13 |
+| `t.buyers.st.new` | No pre-approval, first signal under 7 days ago (rolling) | New this week | 14 |
+| `t.buyers.st.lastcontact.today` | **New key.** No pre-approval, first signal 7 to 13 days ago, last contact today | Last contact today | 18 |
+| `t.buyers.st.lastcontact.one` | **New key.** Same, last contact yesterday | Last contact yesterday | 22 |
+| `t.buyers.st.lastcontact.other` | **New key.** Same, 2 to 9 days (10+ is "No contact") | Last contact {n} days ago | 24 |
+| `t.buyers.st.needs_preapproval` | No pre-approval, first signal 14+ days ago | Needs pre-approval | 19 |
+
+Notes for Tech:
+- **"No contact in {n} days"** puts the status, the Needs-you row ("not contacted") and "Last contact" in one word family. "Touch" is CRM shorthand; this reads plainly on her phone. Same amber tone and icon.
+- **Last contact** replaces `'Last contact {age} ago'`, which used `tdAge` and would print "Last contact just now ago" in the first minute. Use whole days with the three keys above; `{n}` is always 2 to 9 here.
+- **The 14-day rule (as briefed): New this week, then Last contact, then Needs pre-approval.** Order after Meeting today: No contact (10+ days) → Pre-approved → no pre-approval and first signal under 7 days: New this week → under 14 days: Last contact → otherwise Needs pre-approval. In `bxBuildPanel` today, `else if (!p.preApproval)` followed by `else if (p.preApproval)` catches everyone, so "New this week" and "Last contact" can never show, and there is no 14-day window. "First signal" = `addedAt`.
+- "New this week" means the last 7 days (rolling), the usual sense of the phrase. No calendar-week code needed.
+
+### C.2 The Active buyer switch (inquiry detail sheet)
+
+The helper wraps at 390 px in the approved preview ("On from a recent inquiry, booking or / showing."). These fit one line at 360 px.
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `bx.switch.label` | Bold label beside the switch | Active buyer | 12 |
+| `bx.switch.auto_on` | Helper, on from the signals. **Changed** from "On from a recent inquiry, booking or showing." | On from their recent activity. | 31 |
+| `bx.switch.auto_off` | Helper, off and no signals. **Changed** from "Not on your Active buyers list." (now says what the switch does) | Turn on to add them to your list. | 33 |
+| `bx.switch.manual_on` | Helper, she turned it on. **Changed** from "Turned on by you." | You turned this on. | 19 |
+| `bx.switch.manual_off` | Helper, she turned it off (hidden whatever the signals say). **Changed** from "Turned off by you. Hidden from Active buyers." | You turned this off. | 20 |
+| `bx.loading` | Helper while the state loads | Loading… | 9 |
+| `bx.switch.err` | Helper when the save fails. **Changed** (the long version wraps to three lines here) | Couldn’t save. Try again. | 25 |
+
+### C.3 Needs you today: quiet buyers row (grey dot, rank 8)
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `bx.needs.title.one` | Row title. **Changed** from "1 active buyer not contacted in 10+ days" | 1 buyer not contacted in 10+ days | 33 |
+| `bx.needs.title.other` | Same, 2 or more. **Changed** from "{n} active buyers not contacted in 10+ days" | {n} buyers not contacted in 10+ days | 36 |
+| `bx.needs.sub` | **New key.** Grey sub-line, the quietest buyer (same shape as "Latest: {name} · {age} ago") | Longest: {name} · {n} days | 36 |
+| `bx.needs.btn` | Button → the All list | See buyers | 11 |
+
+Code change for `bx.needs.sub`: `needsRow` carries only `n`; add the first quiet row’s `name` and `quietDays` (the rows are already sorted quietest first) and fill the sub-line. "Active" was dropped from the title because the row already sits under Today and the button says "buyers"; it saves 7 characters on a two-line title.
+
+### C.4 Active buyers empty state, error and list note (no Follow Up Boss)
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `t.buyers.empty.title` | Empty state (unchanged) | No active buyers right now. | 28 |
+| `t.buyers.empty.sub` (`bx.empty.sub`) | Empty state, grey. **Replaces** 2.6’s Follow Up Boss line and Tech’s 118-character draft | Buyers from inquiries, bookings and showings show up here. | 58 |
+| `t.buyers.error` | Section failed, followed by the usual "Try again" link. **Replaces** 2.6’s Follow Up Boss line. Optional: the generic `t.section_error` ("This part couldn’t load.") is also fine and is what the script uses today | Active buyers couldn’t load. | 28 |
+| `bx.all.note` | Grey line at the top of the All list (unchanged) | Switch someone off to hide them from Active buyers. Nothing is deleted. | 72 |
+| `bx.close` | All list close button (unchanged) | Close | 6 |
+
+Also outside C, same Follow Up Boss problem, seen in the 360 px preview: `t.touch.past_sub` reads "Needs Follow Up Boss last-contact dates". Neutral replacement: **Not tracked here yet** (20), with `t.touch.past_val` "Later" unchanged.
+
+### D.1 Closing sheet outcomes (edit sheet only)
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `cl.mark_closed` | Text button (unchanged) | Mark as closed | 14 |
+| `cl.fell_through` | Text button, and the row’s right-hand word in All closings (unchanged) | Fell through | 12 |
+| `cl.fell_through_sr` | **New key.** `aria-label` on the Fell through button, so a screen reader hears an action | Mark as fell through | 21 |
+| `cl.undo_outcome` | **New key.** Replaces both outcome buttons when the closing already has an outcome (API accepts `outcome: null`) | Move back to upcoming | 21 |
+| `cl.toast.closed` | **New key.** Toast after Mark as closed (today it reuses "Closing saved.") | Marked as closed. | 17 |
+| `cl.toast.fell` | **New key.** Toast after Fell through | Moved to Fell through. | 22 |
+| `cl.toast.undo` | **New key.** Toast after Move back to upcoming | Back on your upcoming list. | 27 |
+| `t.sheet.remove` | Third text button (unchanged) | Remove from list | 17 |
+| `cl.when.past_note` | Hint under a past close date (unchanged) | This will show as Closed. | 26 |
+
+The two outcome labels stay as drafted: they read clearly, and the three buttons already fill the line at 360 px, so a longer label such as "Deal fell through" would wrap.
+
+## Phase J strings (2026-11-30)
+
+Final wording for `_checks/patch_admin_redesign_j_inbox.py` (`JX_T` and the inline F1 / unmatched-email replacements). Narges’s rule holds throughout: filing, never deleting, so no string says remove, delete or restore. Max is characters at a typical filled value ({name} about 14 characters, such as "Sarah Thompson"). Button labels are sized for the small desktop pills: keep them at or under 13. Toast text sits beside the Undo link on a 360 px phone; a long {name} truncates with "…", the verb never does.
+
+### J.1 Card buttons (one row per card, three per tab)
+
+Inbox tab: Archive · Close · Move to Test. Archived: Back to Inbox · Close · Move to Test. Closed: Back to Inbox · Archive · Move to Test. Test: Back to Inbox · Archive · Close.
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `jx.archived` | Button, files the card under Archived (unchanged) | Archive | 7 |
+| `jx.closed` | Button, files it under Closed (unchanged; matches the tab name, the aria-label carries "inquiry") | Close | 5 |
+| `jx.test` | Button, files it under Test (unchanged; same as the live desktop button) | Move to Test | 12 |
+| `jx.inbox` | Button on the Archived, Closed and Test tabs (unchanged) | Back to Inbox | 13 |
+
+### J.2 aria-labels (screen readers hear the action and the person)
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `jx.aria.archived` | Archive button (unchanged) | Archive inquiry from {name} | 40 |
+| `jx.aria.closed` | Close button (unchanged) | Close inquiry from {name} | 38 |
+| `jx.aria.test` | Move to Test button (unchanged) | Move inquiry from {name} to Test | 45 |
+| `jx.aria.inbox` | Back to Inbox button (unchanged) | Move inquiry from {name} back to Inbox | 51 |
+| `jx.unknown` | {name} when the inquiry has no name. **Changed** from "Unknown" | No name | 7 |
+
+aria-labels are not shown, so their max is a guide only.
+
+### J.3 Toasts (8 seconds, role=status, Undo link on the right)
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `jx.toast.archived` | After Archive (unchanged) | Archived · {name} | 30 (name truncates) |
+| `jx.toast.closed` | After Close (unchanged) | Closed · {name} | 30 (name truncates) |
+| `jx.toast.test` | After Move to Test (unchanged) | Moved to Test · {name} | 30 (name truncates) |
+| `jx.toast.inbox` | After Back to Inbox (unchanged) | Back in Inbox · {name} | 30 (name truncates) |
+| `jx.toast.mail` | After archiving an unmatched email (unchanged) | Email archived · {name} | 30 (name truncates) |
+| `jx.toast.mail.noname` | **New key.** Same, when the email has no name or address label (today it prints "Email archived · " with a dangling dot) | Email archived | 14 |
+| `jx.undo` | Link in the toast (unchanged) | Undo | 4 |
+| `jx.restored` | Short toast after Undo works (2 seconds). **Changed** from "Restored", which suggests it had been deleted | Undone | 6 |
+
+### J.4 Errors
+
+| Key | Where | Text | Max |
+|---|---|---|---|
+| `jx.err` | Toast when a filing tap fails; the card comes back (unchanged, same as `bx.switch.err`) | Couldn’t save. Try again. | 25 |
+| `jx.err.undo` | Toast when Undo fails on an inquiry. **Changed** from "Couldn’t undo. Find it in its tab." (which tab was unclear) | Couldn’t undo. It’s in the {tab} tab. | 39 |
+| `jx.err.undo.mail` | **New key.** Same, for an unmatched email (it has no tab to point to) | Couldn’t undo. Nothing was deleted. | 35 |
+
+`{tab}` is the tab the item was just filed into, as its tab label reads: Archived, Closed, Test or Inbox. If Tech would rather not pass `{tab}`, use the mail line ("Couldn’t undo. Nothing was deleted.") for both.
+
+### J.5 Unmatched emails sheet (inline replacements, no keys)
+
+| Patch entry | Where | Text | Max |
+|---|---|---|---|
+| `mail-archive-btn` | Button on each unmatched email. **Changed** from "Ignore" (unchanged from Tech’s draft) | Archive | 7 |
+| `mail-archive-note` | Grey intro line, last sentence (unchanged from Tech’s draft) | Attach one to an existing inquiry by its email address, or archive it. | 71 |
+
+### J.6 Contacts & Occasions (F1, inline replacements, no keys)
+
+Button labels stay in title case like the rest of the admin ("Reply by Email", "View Full Details"); sheet headings are sentence case.
+
+| Patch entry | Where | Text | Max |
+|---|---|---|---|
+| `contacts-add-btn` | Button at the top of the tab, was "+ Add Subscriber" (unchanged from draft) | + Add Contact | 13 |
+| `contacts-add-h` | Add sheet heading, was "Add a subscriber" (unchanged from draft) | Add a contact | 13 |
+| `contacts-import-h` | Import sheet heading, was "Import subscribers from a file" (unchanged from draft) | Import contacts from a file | 27 |
+| `contacts-save-1` / `-2` / `-3` | Save button in the Add sheet, and its reset after saving (unchanged from draft) | Add Contact | 11 |
+
+Notes for Tech:
+- **`jx.unknown` → "No name"**, and prefer the email before it: `it.name || it.email || jxT('jx.unknown')`. "Archived · Unknown" reads like an error; an email address tells her which card went.
+- **`jx.toast.mail.noname`**: in `jxMailArchived`, use it when `label` is empty instead of filling `{name}` with nothing.
+- **`jx.err.undo`** needs `{tab}` from the action that was just undone (archived → Archived, closed → Closed, test → Test, inbox → Inbox). The mail Undo path uses `jx.err.undo.mail`.
+- **"Undone"** replaces "Restored": the toast confirms the Undo tap, it does not suggest anything came back from deletion.
+- Curly apostrophes (’) as everywhere in this file. The JX_T comment "No J keys in … microcopy.md yet" can go.
+
 ## Wording that needs a call
 
 1. **Tone words for the Needs-you dots** (Narges): "Urgent / Today / When you can". Alternative: "Now / Today / Later". UIUX owns the ranking rule; these are only the words.
@@ -509,5 +681,5 @@ Notes for Tech:
 4. **"Closing in 30 days · $ volume"** (Roozbeh): PLAN §2.3 asks for a dollar volume, but the Closing soon sheet (PLAN phase D) has no price field. I wrote the card's sub-line as "Next: {date}". If he wants the volume, the sheet needs an optional "Sale price" field, and that figure would sit on a screen Narges may show clients.
 5. **Inquiries by stage caption** (Roozbeh): the approved preview says "Conditional and Firm stages arrive with the Deals module." Deals is on hold, so that reads as a promise. Recommended: "Conditional and Firm aren’t tracked here yet." Both are in the table.
 6. **"Full day in NRG Agent" link** under Today's schedule (Roozbeh): only useful if Narges's NRG Agent account shows a fuller calendar than Calendly. Keep or drop.
-7. **Active buyers empty state** needs the FUB stage name from decision 3 (Narges).
+7. **Active buyers empty state** needs the FUB stage name from decision 3 (Narges). RESOLVED 2026-11-30: no Follow Up Boss; neutral wording in "Phases C/D strings", C.4.
 8. **Other… status** on Closing soon: free text means words like "Fell through" can appear. Fine for a private list; say if you'd rather keep the list closed to the five words.

@@ -783,7 +783,7 @@ step("NRG Agent accuracy: counts, CMA, attachments, documents bridge", agent_acc
 def agent_market_archive():
     """Narges's list 2026-11-29 (items 1-3, 10, 18). Live: the journey tenant has no MLS feed, so market_summary must explain itself in one
     line; a journey client is archived (leaves the list, shows under Archived), restored, archived again and deleted with an explicit
-    confirmation (refused without it). --local-agent adds the mock-feed table: Active (whole inventory) > New, conditional never counted.
+    confirmation (refused without it). --local-agent adds the mock-feed table: Active (whole inventory) > New, sold conditional counted (2026-12-01).
     Skips when the archive route isn't live (another chat's build). Every row made here is removed again."""
     import hashlib
     A = APP_HOST
@@ -808,8 +808,8 @@ def agent_market_archive():
     if LOCAL:
         call("POST", "/api/setup/feed", {"key": "mock-key", "secret": "mock-secret"}, cookie=cookie)
         m = run("market_summary", {})["result"]
-        if not (m.get("active", {}).get("count", 0) > m.get("new", {}).get("count", 0) >= 1 and "not in this MLS" in str(m.get("sold_conditional")) and "Market Watch" in m.get("reply_rule", "")): raise AssertionError("market_summary: %s" % str(m)[:300])
-        done.append("market table: %d active, %d new, %d sold, conditional not counted" % (m["active"]["count"], m["new"]["count"], m["sold"]["count"]))
+        if not (m.get("active", {}).get("count", 0) > m.get("new", {}).get("count", 0) >= 1 and isinstance(m.get("sold_conditional"), dict) and m["sold_conditional"].get("count", 0) >= 1 and "not in this MLS" in str(m.get("price_changes")) and "Market Watch" in m.get("reply_rule", "")): raise AssertionError("market_summary: %s" % str(m)[:300])
+        done.append("market table: %d active, %d new, %d sold, %d sold conditional" % (m["active"]["count"], m["new"]["count"], m["sold"]["count"], m["sold_conditional"]["count"]))
     else:
         nf = run("market_summary", {})
         if not (nf.get("ok") and "No MLS" in (nf["result"].get("error") or "")): raise AssertionError("feed-less market_summary should explain, got %s" % str(nf)[:200])
@@ -893,6 +893,92 @@ def agent_product_gaps():
         call("POST", "/api/auth/logout", {}, cookie)
     return "; ".join(done) + "; test client removed"
 step("NRG Agent product gaps: CASL, export, Google, calendar, MLS flag, privacy", agent_product_gaps)
+def agent_clients_list():
+    """Part 8 (2026-11-30): Clients vs newsletter subscribers. One subscriber row journey-sub@nrgtech.ca (inserted, like a Mailchimp import) on the
+    journey account: hidden from the default list, present in ?view=subscribers and in a search (marked), a linked to-do makes it a client,
+    paging fields present. Probes first ("view" in the reply) and skips while the change isn't live. Rows are removed in finally."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie=""):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(A + path, data=data, method=method, headers={"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie})
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em = "journey-test@nrgtech.ca"; code = "468024"; sub_email = "journey-sub@nrgtech.ca"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    try:
+        probe = call("GET", "/api/clients", cookie=cookie).json()
+        if "view" not in probe: return "skipped (clients list change not live yet)"
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source = 'journey-sub'", [uid])
+        q("DELETE FROM ag_clients WHERE user_id = ? AND email = ?", [uid, sub_email])
+        q("INSERT INTO ag_clients (user_id, name, email, kind, stage, tags, consent_type, consent_note, source, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [uid, "Journey Sub", sub_email, "subscriber", "nurture", "Newsletter", "express", "journey test row", "mailchimp", started, datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")])
+        sid = q("SELECT id FROM ag_clients WHERE user_id = ? AND email = ?", [uid, sub_email])[0]["id"]
+        d = call("GET", "/api/clients", cookie=cookie).json()
+        if any(c["id"] == sid for c in d["clients"]) or (d.get("counts") or {}).get("subscribers", 0) < 1 or "more" not in d: raise AssertionError("default view: %s" % str(d.get("counts"))[:160])
+        sv = call("GET", "/api/clients?view=subscribers", cookie=cookie).json()
+        if not any(c["id"] == sid and c.get("subscriber") is True for c in sv["clients"]): raise AssertionError("subscribers view missing the row")
+        sq = call("GET", "/api/clients?q=" + urllib.parse.quote("Journey Sub"), cookie=cookie).json()
+        hits = [c for c in sq["clients"] if c["id"] == sid]
+        if not hits or hits[0].get("subscriber") is not True: raise AssertionError("search: %s" % str(sq["clients"])[:200])
+        if call("GET", "/api/clients?q=journey-sub%40nrg", cookie=cookie).json()["clients"][0]["id"] != sid: raise AssertionError("email search")
+        q("INSERT INTO ag_tasks (user_id, title, client_id, status, source, created_at) VALUES (?,?,?,?,?,?)", [uid, "Journey sub to-do", sid, "open", "journey-sub", started])
+        d2 = call("GET", "/api/clients", cookie=cookie).json()
+        if not any(c["id"] == sid and not c.get("subscriber") for c in d2["clients"]): raise AssertionError("a linked to-do should make it a client")
+        dup = call("GET", "/api/clients/%d/duplicates" % sid, cookie=cookie)
+        if dup.status != 200 or not dup.json().get("ok"): raise AssertionError("duplicates route: HTTP %d" % dup.status)
+        if call("POST", "/api/clients/%d/merge" % sid, {"other_id": sid}, cookie=cookie).status != 400: raise AssertionError("merge without confirm should be 400")
+        return "default hides subscribers, subscribers view + search mark them, to-do makes a client, duplicates/merge routes answer; rows removed"
+    finally:
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source = 'journey-sub'", [uid])
+        q("DELETE FROM ag_clients WHERE user_id = ? AND email = ?", [uid, sub_email])
+        call("POST", "/api/auth/logout", {}, cookie)
+step("NRG Agent clients list: subscribers folder, search, paging, duplicates", agent_clients_list)
+def agent_whatsapp():
+    """Part 7 WhatsApp (bundle after the 2026-11-30 product gaps r3). Live-safe: unsigned webhook posts must be refused (403) and nothing is sent;
+    the journey account's tenant has no WhatsApp sender, so the API and the draft card say so. Probes first and skips while not live."""
+    import hashlib
+    A = APP_HOST
+    def call(method, path, body=None, cookie="", form=None):
+        data = json.dumps(body).encode() if body is not None else (form.encode() if form is not None else None)
+        hdrs = {"User-Agent": UA, "content-type": "application/x-www-form-urlencoded" if form is not None else "application/json", "Cookie": cookie}
+        if form is None: hdrs["Origin"] = A
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=60); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    fake = "MessageSid=SMjourney&AccountSid=ACjourney&From=whatsapp%3A%2B16135550100&To=whatsapp%3A%2B13434594450&Body=journey"
+    p1 = call("POST", "/api/whatsapp/twilio", form=fake)
+    if p1.status == 401: return "skipped (WhatsApp routes not live yet)"
+    if p1.status not in (403, 503): raise AssertionError("unsigned WhatsApp webhook should be refused: HTTP %d" % p1.status)
+    if call("POST", "/api/whatsapp/status", form=fake + "&MessageStatus=delivered").status not in (403, 503): raise AssertionError("unsigned status callback should be refused")
+    if call("POST", "/api/sms/twilio", form=fake).status not in (403, 503): raise AssertionError("unsigned post to the SMS webhook should be refused")
+    em = "journey-test@nrgtech.ca"; code = "579135"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d" % v.status)
+    cookie = "ag_session=" + ck.group(1)
+    try:
+        wa = call("GET", "/api/whatsapp", cookie=cookie).json()
+        if not wa.get("ok") or "connected" not in wa: raise AssertionError("GET /api/whatsapp: %s" % str(wa)[:160])
+        if wa.get("connected"): return "journey tenant has a WhatsApp sender; send checks skipped (no real sends from the journey)"
+        sd = call("POST", "/api/whatsapp/send", {"to": "+16135550100", "body": "journey"}, cookie=cookie)
+        if sd.status != 400 or sd.json().get("code") != "wa_not_connected": raise AssertionError("send without a sender should be refused: HTTP %d %s" % (sd.status, sd.body[:120]))
+        dr = call("POST", "/api/tools/run", {"name": "draft_message", "input": {"channel": "whatsapp", "to": "+16135550100", "body": "hi"}}, cookie=cookie).json()
+        if not dr.get("ok") or (dr.get("result") or {}).get("can_send") is not False or "isn't set up" not in (dr.get("result") or {}).get("reply_rule", ""): raise AssertionError("whatsapp draft card: %s" % str(dr)[:200])
+        expect_page(http("GET", "/admin/customers", AD), must=["NRG Agent WhatsApp senders"])
+        return "webhooks refuse unsigned posts, API + draft card without a sender, Admin WhatsApp card; nothing sent"
+    finally:
+        call("POST", "/api/auth/logout", {}, cookie)
+step("NRG Agent WhatsApp: webhooks signed-only, no sender = no send, Admin card", agent_whatsapp)
 def no_exceptions():
     rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])
     if rows: raise AssertionError("%d request_exception logged: %s" % (len(rows), rows[0]["meta"][:200]))

@@ -8,7 +8,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), SRC = path.join(HERE,
 let passes = 0, fails = 0;
 const ok = (c, m, extra) => { console.log((c ? "PASS " : "FAIL ") + m + (c ? "" : "  " + (extra === undefined ? "" : JSON.stringify(extra).slice(0, 600)))); if (c) passes++; else fails++; };
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "nrg-gaps-"));
-const EXPORTS = "\nexport { agMimeBuild as __agMimeBuild, agMimeWord as __agMimeWord, agConnectionSave as __agConnectionSave, agCaslPrepare as __agCaslPrepare, a4MlsAutoRemove as __a4MlsAutoRemove, a4HandleWebhookEvent as __a4HandleWebhookEvent, ensureNrgCustomersTable as __ensureNrgCustomersTable, agGoogleNeedsReconnect as __agGoogleNeedsReconnect };\n";
+const EXPORTS = "\nexport { agApprovalSend as __agApprovalSend, agMimeBuild as __agMimeBuild, agMimeWord as __agMimeWord, agConnectionSave as __agConnectionSave, agCaslPrepare as __agCaslPrepare, a4MlsAutoRemove as __a4MlsAutoRemove, a4HandleWebhookEvent as __a4HandleWebhookEvent, ensureNrgCustomersTable as __ensureNrgCustomersTable, agGoogleNeedsReconnect as __agGoogleNeedsReconnect };\n";
 async function load(tag, transform) {
   let code = fs.readFileSync(SRC, "utf8"); if (transform) code = transform(code);
   const f = path.join(TMP, "w-" + tag + ".mjs"); fs.writeFileSync(f, code + EXPORTS); return await import(pathToFileURL(f).href);
@@ -79,7 +79,7 @@ run("INSERT INTO ag_tenants (id, slug, name, segment, owner_user_id, settings_js
 const O1 = await mkUser("journey-test@nrgtech.ca", "Jordan Harness", 501, "owner", { brokerage_address: "100 Harness Street, Ottawa, ON K1A 0A1", brokerage_phone: "613-555-0100" });
 const M1 = await mkUser("journey-member@nrgtech.ca", "Sam Member", 501, "member");
 const O2 = await mkUser("journey-other@nrgtech.ca", "Other Owner", 502, "owner");
-const G1 = await mkUser("journey-gmail@nrgtech.ca", "Gabi Gmail", 502, "member");
+const G1 = await mkUser("journey-gmail@nrgtech.ca", "Gabi Gmail", 502, "member", { brokerage_address: "200 Gmail Road, Ottawa, ON K2B 0B2" });
 run("UPDATE ag_tenants SET owner_user_id = ? WHERE id = 501", [O1.id]); run("UPDATE ag_tenants SET owner_user_id = ? WHERE id = 502", [O2.id]);
 const tA = q("SELECT * FROM ag_tenants WHERE id = 501")[0], tB = q("SELECT * FROM ag_tenants WHERE id = 502")[0];
 const future = Date.now() + 3600e3;
@@ -176,7 +176,7 @@ ok(q("SELECT COUNT(*) c FROM ag_casl_optouts WHERE addr = '6135550199'")[0].c ==
 // SMS webhook guard (ahead of WhatsApp)
 const cBefore = q("SELECT COUNT(*) c FROM ag_clients")[0].c, sBefore = q("SELECT COUNT(*) c FROM ag_sms")[0].c, tBefore = q("SELECT COUNT(*) c FROM ag_tasks")[0].c, twBefore = sent(/api\.twilio\.com/).length;
 r = await twilioPost({ MessageSid: "SMWA1", From: "whatsapp:+16135550177", To: "whatsapp:+13435550000", Body: "Hi, is 18 Elm still available?" }, true);
-ok(r.status === 200 && q("SELECT COUNT(*) c FROM ag_clients")[0].c === cBefore && q("SELECT COUNT(*) c FROM ag_sms")[0].c === sBefore && sent(/api\.twilio\.com/).length === twBefore && q("SELECT COUNT(*) c FROM ag_events WHERE type = 'whatsapp_on_sms_webhook'")[0].c === 1, "WhatsApp message on the SMS webhook: not filed as a text, no client, no SMS reply, logged");
+ok(r.status === 200 && q("SELECT COUNT(*) c FROM ag_clients")[0].c === cBefore && q("SELECT COUNT(*) c FROM ag_sms")[0].c === sBefore && sent(/api\.twilio\.com/).length === twBefore && q("SELECT COUNT(*) c FROM ag_events WHERE type IN ('whatsapp_on_sms_webhook', 'whatsapp_unrouted')")[0].c === 1, "WhatsApp message on the SMS webhook: not filed as a text, no client, no SMS reply, logged" /* with part 7 it goes to the WhatsApp handler, which logs whatsapp_unrouted when the tenant has no sender */);
 r = await twilioPost({ MessageSid: "SMWA2", From: "+16135550177", To: "whatsapp:+13435550000", Body: "hello" }, true);
 ok(q("SELECT COUNT(*) c FROM ag_sms")[0].c === sBefore, "a whatsapp: To alone is enough to divert it");
 r = await twilioPost({ MessageSid: "SMVER1", From: "+16505550123", To: "+13435550000", Body: "Your WhatsApp Business code is 482-913. Don't share this code with anyone." }, true);
@@ -184,6 +184,41 @@ const vev = q("SELECT detail FROM ag_events WHERE type = 'sms_verification_code'
 ok(q("SELECT COUNT(*) c FROM ag_clients")[0].c === cBefore && q("SELECT COUNT(*) c FROM ag_tasks")[0].c === tBefore && q("SELECT COUNT(*) c FROM ag_sms")[0].c === sBefore && vev.length === 1 && vev[0].detail.indexOf("482") < 0, "Meta verification code SMS: no client, no Today item, logged without the code", vev);
 r = await twilioPost({ MessageSid: "SMREAL1", From: "+16135550188", To: "+13435550000", Body: "Can we see the condo at 4? My code for the lockbox is 123 456" }, true);
 ok(q("SELECT COUNT(*) c FROM ag_sms")[0].c === sBefore + 1, "an ordinary text that mentions a code is still filed");
+console.log("\n# QA fixes 2026-11-30");
+// QA 1: a real lead that mentions Facebook, a code and a phone number is filed as a text
+r = await twilioPost({ MessageSid: "SMQA1", From: "+16135550191", To: "+13435550000", Body: "saw your listing on Facebook, what's the lockbox code? Call me 613-555-0150" }, true);
+ok(q("SELECT COUNT(*) c FROM ag_sms WHERE id = 'SMQA1'")[0].c === 1 && q("SELECT COUNT(*) c FROM ag_clients WHERE phone = '+16135550191'")[0].c === 1, "QA 1: Facebook + 'code' + a phone number is a real lead, filed as a text");
+r = await twilioPost({ MessageSid: "SMQA1b", From: "+16135550192", To: "+13435550000", Body: "WhatsApp code 123456 for the Meta account? My number is 6135550192" }, true);
+ok(q("SELECT COUNT(*) c FROM ag_sms WHERE id = 'SMQA1b'")[0].c === 1, "QA 1: two numbers in the message = unsure = filed as a text");
+r = await twilioPost({ MessageSid: "SMQA1c", From: "+15005550006", To: "+13435550000", Body: "123456 is your WhatsApp Business verification code." }, true);
+ok(q("SELECT COUNT(*) c FROM ag_sms WHERE id = 'SMQA1c'")[0].c === 0, "QA 1: '123456 is your WhatsApp Business verification code.' is dropped as a code");
+// QA 2: teammate without an address uses the owner's; nobody with one = refused
+r = await req("/api/sms/send", { cookie: O1.cookie, json: { to: "613-555-0101", body: "x" } }); // alice opted out earlier: just make sure no crash
+await W.__agConnectionSave(env, tA, { id: M1.id }, "microsoft", { credentials: { access_token: "ms-m", refresh_token: "ms-mr", expires_at: future }, account: "sam@harness.example.com", scopes: "Mail.Send" });
+r = await req("/api/mail/send", { cookie: M1.cookie, json: { to: "teammate.lead@example.com", subject: "Hi", body: "Checking in." } });
+ok(r.status === 200 && /100 Harness Street/.test(lastGraphHtml()) && /sam@harness\.example\.com/.test(lastGraphHtml()), "QA 2: a teammate with no address on file sends with the account owner's mailing address", r.d);
+run("UPDATE ag_users SET brokerage_address = NULL WHERE id = ?", [O1.id]); before = graphSends().length;
+r = await req("/api/mail/send", { cookie: M1.cookie, json: { to: "teammate.lead@example.com", subject: "Hi", body: "Checking in." } });
+ok(r.status === 400 && r.d.code === "casl_no_address" && /mailing address/.test(r.d.error) && graphSends().length === before, "QA 2: no mailing address anywhere: CEM refused with 'add your mailing address', nothing sent", r.d);
+r = await req("/api/mail/send", { cookie: M1.cookie, json: { reply_to: "NOPE", body: "x" } });
+ok(r.d.code !== "casl_no_address", "QA 2: replies are not blocked by a missing address (exempt)");
+run("UPDATE ag_users SET brokerage_address = '100 Harness Street, Ottawa, ON K1A 0A1' WHERE id = ?", [O1.id]);
+// QA 4: a body that already says Reply STOP still gets the identification and link, STOP not doubled
+r = await req("/api/sms/send", { cookie: O1.cookie, json: { to: "613-555-0144", body: "Open house Sunday. Reply STOP to opt out" } });
+twBody = new URLSearchParams(sent(/Messages\.json/).pop().body).get("Body");
+ok(r.status === 200 && /Jordan Harness, Harness Realty Brokerage/.test(twBody) && (twBody.match(/Reply STOP to opt out/gi) || []).length === 1 && /api\/casl\/unsubscribe/.test(twBody), "QA 4: SMS keeps identification + link when the body already has the STOP line", twBody);
+// QA 8: one-word CANCEL by text = texts only
+const carl = client(O1.id, "Carl Cancel", "carl@example.com", "613-555-0155", "express");
+r = await twilioPost({ MessageSid: "SMCAN1", From: "+16135550155", To: "+13435550000", Body: "Cancel" }, true);
+ok(q("SELECT consent_type FROM ag_clients WHERE id = ?", [carl])[0].consent_type === "express" && q("SELECT via FROM ag_casl_optouts WHERE addr = '6135550155'")[0].via === "sms_keyword", "QA 8: one-word CANCEL records a texts-only opt-out; email consent unchanged");
+r = await req("/api/sms/send", { cookie: O1.cookie, json: { to: "613-555-0155", body: "Quick question" } });
+ok(r.status === 400 && r.d.code === "casl_opted_out", "QA 8: no texts after CANCEL", r.d);
+r = await req("/api/mail/send", { cookie: O1.cookie, json: { to: "carl@example.com", subject: "Market note", body: "x" } });
+ok(r.status === 200, "QA 8: email to the same client still allowed", r.d);
+r = await twilioPost({ MessageSid: "SMSTART1", From: "+16135550155", To: "+13435550000", Body: "START" }, true);
+r = await req("/api/sms/send", { cookie: O1.cookie, json: { to: "613-555-0155", body: "Welcome back" } });
+ok(r.status === 200, "QA 8: START undoes a texts-only CANCEL", r.d);
+
 console.log("\n# Part 2: export");
 run("INSERT INTO ag_documents (tenant_id, user_id, client_id, kind, title, format, key, size, created_at) VALUES (501, ?, ?, 'cma', 'CMA 1 Harness St', 'pdf', 'docs/501/h/cma1.pdf', 15, ?)", [O1.id, alice, now]);
 R2.set("docs/501/h/cma1.pdf", Buffer.from("%PDF-1.4 harness"));
@@ -215,6 +250,18 @@ ok(r.status === 200 && /member\.client@example\.com/.test(cl) && !/Alice Express
 r = await req("/api/account/export?format=zip&user_id=" + O2.id + "&tenant_id=502", { cookie: M1.cookie }); z = unzip(r.buf);
 ok(!/Other Owner|Alice In B/.test(z["data.json"].toString()), "IDOR: ids in the query are ignored, no other tenant's data");
 r = await req("/api/account/export?format=zip"); ok(r.status === 401, "signed out: 401", r.status);
+{ const cols = q("PRAGMA table_info(ag_seller_listings)"); const vals = { tenant_id: 501, user_id: M1.id, address: "9 Token Way", address_key: "9 token way", unsub_token: "deadbeefdeadbeefdeadbeefdeadbeef", created_at: now, updated_at: now };
+  cols.filter((c) => c.notnull && c.dflt_value === null && !c.pk && vals[c.name] === undefined).forEach((c) => { vals[c.name] = c.type === "INTEGER" ? 0 : "x"; });
+  run("INSERT INTO ag_seller_listings (" + Object.keys(vals).join(",") + ") VALUES (" + Object.keys(vals).map(() => "?").join(",") + ")", Object.values(vals)); }
+run("INSERT INTO ag_documents (tenant_id, user_id, client_id, kind, title, format, key, size, created_at) VALUES (501, ?, NULL, 'doc', 'Huge file', 'pdf', 'docs/501/huge.pdf', 10, ?)", [M1.id, now]);
+R2.set("docs/501/huge.pdf", Buffer.alloc(21 * 1024 * 1024, 65));
+r = await req("/api/account/export?format=zip", { cookie: M1.cookie }); z = unzip(r.buf);
+ok(r.status === 200 && z["seller_listings.csv"] && !/unsub_token|deadbeef/.test(z["seller_listings.csv"].toString() + z["data.json"].toString()), "QA 7: token columns never exported (ag_seller_listings.unsub_token)");
+ok(!Object.keys(z).some((k) => /Huge/.test(k)) && /too large/.test(z["README.txt"].toString()) && /Huge/.test(z["README.txt"].toString()), "QA 7: 20 MB cap checked on the real bytes (stored size said 10 B)");
+run("UPDATE ag_users SET access_json = ? WHERE id = ?", [JSON.stringify({ allowed: false, reason: "trial_ended", plan: "trial", checked_at: new Date().toISOString() }), M1.id]);
+r = await req("/api/account/export?format=zip", { cookie: M1.cookie }); const r2 = await req("/api/today", { cookie: M1.cookie });
+ok(r.status === 200 && r.headers.get("content-type") === "application/zip" && r2.status === 402, "QA 7: export still works after the trial ends (the rest of the app is 402)", { exp: r.status, today: r2.status });
+run("UPDATE ag_users SET access_json = ? WHERE id = ?", [allowed, M1.id]);
 r = await req("/api/account/export", { cookie: O2.cookie }); ok(r.status === 200 && r.d && r.d.profile && r.d.profile.email === O2.email, "JSON export unchanged (journey contract)");
 for (let i = 0; i < 9; i++) await req("/api/account/export", { cookie: O2.cookie });
 r = await req("/api/account/export?format=zip", { cookie: O2.cookie }); ok(r.status === 429, "rate limit: 11th export in 10 minutes refused", r.status);
@@ -238,6 +285,10 @@ mkSub("sub_keep3", "canceled", 79); mkSub("sub_drop3", "active", 79);
 x = await W.__a4MlsAutoRemove(env, { dropSub: "sub_drop3", keepSub: "sub_keep3", force: true }); ok(!x.done && /canceled/.test(x.why), "carrier not active in Stripe: left for a person", x);
 mkSub("sub_keep4", "active", 79); mkSub("sub_drop4", "active", 79, 2);
 x = await W.__a4MlsAutoRemove(env, { dropSub: "sub_drop4", keepSub: "sub_keep4", force: true }); ok(!x.done && /quantity/.test(x.why), "quantity > 1: left for a person", x);
+mkSub("sub_keepc", "active", 79); STRIPE_SUBS.sub_keepc.cancel_at_period_end = true; mkSub("sub_dropc", "active", 79);
+x = await W.__a4MlsAutoRemove(env, { dropSub: "sub_dropc", keepSub: "sub_keepc", force: true }); ok(!x.done && /set to cancel/.test(x.why), "QA 6: a subscription set to cancel is never the one kept", x);
+mkSub("sub_keepd", "active", 79); STRIPE_SUBS.sub_keepd.cancel_at = 1893456000; mkSub("sub_dropd", "active", 79);
+x = await W.__a4MlsAutoRemove(env, { dropSub: "sub_dropd", keepSub: "sub_keepd", force: true }); ok(!x.done && /set to cancel/.test(x.why), "QA 6: cancel_at set: same", x);
 mkSub("sub_keep5", "active", 79, 1, "year"); mkSub("sub_drop5", "active", 79);
 x = await W.__a4MlsAutoRemove(env, { dropSub: "sub_drop5", keepSub: "sub_keep5", force: true }); ok(x.done, "annual $948 carrier covers a monthly $79 line", x);
 // webhook end to end with the constant ON (a separate build of the same source)
@@ -287,7 +338,7 @@ const subj = (/^Subject: ([\s\S]*?)\r\n(?! )/m.exec(mime) || [])[1] || "";
 const decSubj = subj.split(/\r\n /).map((w) => { const m = /^=\?UTF-8\?B\?([^?]+)\?=$/.exec(w.trim()); return m ? Buffer.from(m[1], "base64").toString("utf8") : w; }).join("");
 ok(decSubj === "Café et visite – samedi à 10 h, très bientôt confirmé pour vous" && subj.split(/\r\n /).every((w) => w.length <= 76), "UTF-8 subject as RFC 2047 encoded-words, folded, decodes exactly", decSubj);
 ok(/^To: buyer\.one@example\.com\r$/m.test(mime) && /^From: "Gabi Gmail" <gabi\.gmail@example\.com>\r$/m.test(mime) && /^MIME-Version: 1\.0\r$/m.test(mime), "From / To / MIME-Version headers");
-const parts = mime.split(/\r\n--nrg_[0-9a-f]{24}(?:--)?\r\n/);
+const parts = mime.split(/\r\n--nrga?_[0-9a-f]{24}(?:--)?\r\n/);
 const htmlPart = parts.find((p) => /^Content-Type: text\/html; charset=UTF-8/.test(p)) || ""; const htmlDec = Buffer.from(htmlPart.split("\r\n\r\n")[1].replace(/\r\n/g, ""), "base64").toString("utf8");
 ok(/Bonjour, voici le résumé\./.test(htmlDec) && /data-casl="1"/.test(htmlDec) && /gabi\.gmail@example\.com/.test(htmlDec), "HTML part (base64 UTF-8) carries the body and the CASL line from part 1");
 const attPart = parts.find((p) => /Content-Disposition: attachment/.test(p)) || "";
@@ -295,6 +346,13 @@ ok(/Content-Disposition: attachment; filename="Rsum-du-march\.pdf"/.test(attPart
 const m2 = W.__agMimeBuild({ fromName: "Zoë Agent", from: "z@example.com", to: "b@example.com", subject: "Hi", html: "<p>x</p>", attachments: [{ name: "Résumé du marché.pdf", contentType: "application/pdf", contentBytes: Buffer.from("abc").toString("base64") }] });
 ok(/filename\*=UTF-8''R%C3%A9sum%C3%A9%20du%20march%C3%A9\.pdf/.test(m2) && /^From: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= <z@example\.com>\r$/m.test(m2) && /^--nrg_[0-9a-f]{24}--\r$/m.test(m2), "MIME unit: RFC 2231 UTF-8 filename, encoded display name, closing boundary");
 ok(W.__agMimeBuild({ from: "a@example.com", to: "b@example.com\r\nBcc: evil@example.com", subject: "Hi\r\nBcc: evil@example.com", html: "x" }).indexOf("\r\nBcc:") < 0, "header injection: CR/LF in To or Subject can't add a header");
+const plainPart = mime.split(/\r\n--nrga_[0-9a-f]{24}(?:--)?\r\n/).find((p) => /^Content-Type: text\/plain; charset=UTF-8/.test(p)) || "";
+const plainDec = plainPart ? Buffer.from(plainPart.split("\r\n\r\n")[1].replace(/\r\n/g, ""), "base64").toString("utf8") : "";
+ok(/multipart\/alternative/.test(mime) && /Bonjour, voici le résumé\./.test(plainDec) && /Unsubscribe \(https:\/\/app\.nrgtech\.ca\/api\/casl\/unsubscribe/.test(plainDec) && !/<[a-z]/.test(plainDec), "QA 8: text/plain alternative carries the body and the unsubscribe link", plainDec.slice(-300));
+// QA 3: automatic sends never through Gmail
+{ const aa = (() => { run("INSERT INTO ag_approvals (user_id, kind, to_addr, subject, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)", [G1.id, "email", "auto.one@example.com", "Hi", "Body", "sending", now, now]); return q("SELECT max(id) AS id FROM ag_approvals")[0].id; })();
+  const gb = gmailSends().length; let res = null; try { res = await W.__agApprovalSend(env, tB, Object.assign({}, q("SELECT * FROM ag_users WHERE id = ?", [G1.id])[0]), aa, true, { claimed: true }); } catch (e) { res = { thrown: String(e) }; }
+  ok(res && res.code === "gmail_tap_only" && gmailSends().length === gb && q("SELECT status FROM ag_approvals WHERE id = ?", [aa])[0].status === "waiting", "QA 3: an automatic send for a Gmail-only user is refused and goes back to Today", res); }
 // token refresh
 run("UPDATE ag_connections SET updated_at = updated_at WHERE kind = 'google'");
 await gsave(G1, tB, FULL, { access_token: "g-old", expires_at: Date.now() - 1000 });
@@ -359,6 +417,10 @@ const revBefore = sent(/oauth2\.googleapis\.com\/revoke/).length;
 r = await req("/api/connections/google/disconnect", { cookie: O1.cookie, json: {} });
 const rv = sent(/oauth2\.googleapis\.com\/revoke/);
 ok(r.d.ok && rv.length === revBefore + 1 && /token=g-r/.test(rv.pop().body) && q("SELECT status FROM ag_connections WHERE kind = 'google' AND user_id = ?", [O1.id])[0].status === "disconnected", "Disconnect revokes at Google and deletes the tokens");
+
+{ await gsave(G1, tB, FULL); const rb = sent(/oauth2\.googleapis\.com\/revoke/).length;
+  r = await req("/api/account/delete", { cookie: G1.cookie, json: { confirm: G1.email } });
+  ok(r.d && r.d.ok && sent(/oauth2\.googleapis\.com\/revoke/).length === rb + 1 && q("SELECT COUNT(*) c FROM ag_users WHERE id = ?", [G1.id])[0].c === 0, "QA 8: deleting the account revokes the Google grant", r.d); }
 
 console.log("\n# Part 6: pages");
 for (const [p, must] of [["/privacy", ["calendar.events.owned", "gmail.send", "asks Google to revoke", "Last updated: 30 November 2026", "Cloudflare D1, KV and R2"]], ["/nrg-agent", ["Gmail sending coming soon"]], ["/", ["Gmail sending coming soon"]]]) {

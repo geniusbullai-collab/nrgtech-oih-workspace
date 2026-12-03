@@ -34,3 +34,8 @@ nrg-ai/src/worker.live.js
 *.m4a
 *.wav
 _claude-backup/chat-merges/
+
+# gitignore additions 2026-12-03 (build copies and backups are regenerable; raw transcripts hold secrets)
+_checks/build/
+nrg-ai/src/worker.*.backup.js
+_claude-backup/transcripts/

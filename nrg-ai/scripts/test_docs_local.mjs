@@ -19,6 +19,7 @@ sql("DELETE FROM ag_users WHERE email = '" + em + "'"); sql("DELETE FROM nrg_age
 sql("INSERT INTO nrg_customers (created_at, updated_at, email, name, segment, billing, package_id, service_ids, stripe_session_id, status, agent_tier) VALUES ('2026-11-10T00:00:00Z','2026-11-10T00:00:00Z','" + em + "','Jordan Test','solo','monthly',NULL,'','cs_test_local_docs','active','solo-pro')");
 sql("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, status, consent_text, consent_at) VALUES ('2026-11-10T00:00:00Z','2026-11-10T00:00:00Z','" + em + "','Jordan Test','solo','converted','c','2026-11-10T00:00:00Z')");
 let s = await signin(em, "778899"); const C = s.cookie;
+sql("UPDATE ag_users SET brokerage_address = '1 Harness Way, Ottawa, ON K1A 0A1' WHERE email = '" + em + "'"); /* 2026-11-30: CASL needs a mailing address before a new email goes out */
 ok(s.d.ok && s.d.access.mls !== false, "pro owner signs in (MLS allowed)", s.d.access);
 let r = await j("/api/profile", { name: "Jordan Test", brokerage: "Maple Lane Realty, Brokerage" }, C); ok(r.d.ok, "profile");
 r = await j("/api/brand", { name: "Maple Lane Realty", tagline: "Homes on the lane", colors: { primary: "#1f4d3a", accent: "#c8a35a" }, fonts: { heading: "Fraunces", body: "Inter" } }, C); ok(r.d.ok, "brand set");

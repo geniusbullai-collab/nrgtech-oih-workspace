@@ -1,3 +1,5 @@
+> **FROZEN 2026-12-03** — copied verbatim into `.claude/memory/status_cross_project.md`, which is the live copy now.
+
 # Saturday list — where we stopped (written by Rome, 2026-11-25; updated 2026-11-29)
 
 Roozbeh hit the weekly usage limit. Start Saturday from here. Live detail: `_team/ROOZBEH-STEPS.md`, `_team/STATUS.md`, `_team/briefs/2026-11-23-narges-feedback/PROGRESS.md`.
@@ -129,3 +131,27 @@ Roozbeh hit the weekly usage limit. Start Saturday from here. Live detail: `_tea
 - 2026-11-30 Narges: "Tulip team pitch confirmed" (no changes). Pitch files `_checks/preview/nrg-agent-team-pitch.*` final for Wed 2 Dec 11:30. Item 15 (From NRG Agent panel) closed as covered by the live NRG Agent tab (Roozbeh).
 - 2026-11-30 OIH /fa PERSIAN PAGE LIVE (0ba0115d): https://ottawaidealhomes.ca/fa. Roozbeh: all needs + progress via Rome only; sub-chats never ask him directly; minimize credit usage.
 - 2026-11-30 Narges: HAI Palsen St sold search PASS; Sina Naderi Shahi confirmed as the seller of 251 Tofino (weekly-update link correct). Only open with her: the G Smith delete check.
+- 2026-11-30 GIT CHECKPOINT 6583748 (1,456 files; videos + _claude-backup/chat-merges excluded via .gitignore; no push). WARNING: old commit 42dca23 holds Cloudflare tokens in `_claude-backup/memory/project_admin_crm_panel.md`. Rotate those tokens or scrub history before any GitHub push.
+- 2026-11-30 Roozbeh: Google app PUBLISHED (In production); Google Calendar/Drive reconnected for info@nrgtech.ca in NRG Agent.
+- 2026-11-30 Q1 safeguard QA SHIP (`OIH/Admin-Redesign/qa/2026-11-30-vow-q1-safeguard-signoff.md`, attack tests 37/0); Rome verified de5a10ac 276/0 on live 0ba0115d. Open decision QA F2: the hourly rematch can make a new sign-up's old Inbox mail "matched" within ~1 h (sold data only, never the portal). Options: (a) count only addresses known before the account (rec, ~0.5 d); (b) only mail before the Q1 deploy; (c) accept.
+- 2026-11-30 WHATSAPP SENDER LIVE: whatsapp:+13434594450 ONLINE, display name "Ottawa Ideal Homes", webhook blank (wired in the next NRG bundle), under Meta portfolio ottawaidealhomes (229983771834537), Messaging Account ID 4771330069816906. Verified by Rome via the Twilio API (read-only). Old Twilio sandbox +14155238886 OFFLINE (ignore).
+- 2026-11-30 OIH Q1 SAFEGUARD LIVE (de5a10ac): "any email counts" for sold prices only, the portal still needs the link. Next: option (a) follow-up, terms/privacy/footer package (QA).
+- 2026-11-30 OIH Q1 (a+) LIVE (ef421b19). Next OIH: terms/privacy/footer (QA SHIP, b0161dc2 on ef421b19, 302/0).
+- 2026-11-30 OIH TERMS/PRIVACY/FOOTER LIVE (b0161dc2): VOW activity log (2-year retention), terms on the HE sign-up, consent + terms version, Privacy Policy fixes, Gatineau out of email footers. Re-accept dormant until the broker approves the final terms.
+- 2026-11-30 NRG AGENT PRODUCT-GAPS BUNDLE LIVE (build 2026-11-30T15:45:00Z, journey 49/49): CASL unsubscribe, PIPEDA export, MLS flag + Phase 2 (auto-remove OFF), gmail.send, calendar.events.owned, Google privacy copy, WhatsApp SMS guard, Clients list A+B. Narges sees a reconnect-Google prompt + a Subscribers folder (1,233). Next NRG: the WhatsApp bundle.
+- 2026-11-30 Roozbeh: GO on the OIH admin new look. Order B → C → D → E+F → J → G, each previewed (390/1280) for his approval before QA and deploy, one at a time.
+- 2026-11-30 WhatsApp inbound VERIFIED: Roozbeh's 2nd test filed in ag_wa (shared number, 2 clients → unattached on Today, as designed). Webhook set manually in the Twilio console (the API write did not stick). Next: Roozbeh sets the sender Live in the admin card; templates wait on Narges's approval, then submission to Meta and ContentSids.
+- 2026-11-30 Roozbeh APPROVED the phase B Today page look → Content wording, QA, then deploy package. Phase C previews next.
+- 2026-11-30 OIH PHASE B TODAY PAGE LIVE (134ad892). Signed-in check by Roozbeh/Narges pending. Phase C (Active buyers) previews in build.
+- 2026-11-30 Roozbeh: Today page "Looks right" (signed-in check PASS).
+- 2026-11-30 WhatsApp sender LIVE in NRG Agent (tenant 1, verified in D1). Roozbeh: continue the OIH redesign C → D → E+F → J → G.
+- 2026-11-30 Roozbeh APPROVED the C (Active buyers) + D (Closing soon) looks, incl. the 14-day pre-approval default → Content, QA, packages; E+F previews next.
+- 2026-11-30 OIH PHASES C (Active buyers, 279bdc84) + D (Closing soon, a79918aa) LIVE. Next: E+F previews (Today as landing page, phone tab bar, sidebar groups), then J, then G.
+- 2026-11-30 Roozbeh APPROVED E+F (Today landing, phone tabs, grouped sidebar, Contacts & Occasions); HAIPA purple kept → QA, packages; J previews next.
+- 2026-11-30: OIH admin redesign E+F LIVE (cd86a344): /admin opens on Today; sidebar grouped CLIENTS / BUSINESS / MARKETING; Subscribers renamed "Contacts & Occasions". Next: phase J (one-tap Archive/Closed/Test), then G.
+- 2026-11-30: OIH admin redesign J LIVE (c94b90dd): one-tap Archive / Close / Move to Test on every Inbox card incl. FUB (D1 only, no FUB write-back), 8 s Undo, small pills on desktop. Next: phase G (HAI chat counter + first-reply time).
+- 2026-11-30 Roozbeh: signed-in Archive + Undo on a Test inquiry works live (phase J click-through done).
+- 2026-11-30: OIH admin redesign COMPLETE: G LIVE (da0f528e): Today shows first email reply median (auto guide emails excluded, no goal line) + HAI chats started (counts from today). Open follow-up: /api/chat (public HAI) has no rate limit (Claude cost + counter inflation).
+- 2026-12-01: HAI chat/report/deliver rate limits LIVE (f304ab92): 20/10 min, 100/day, 10 new chats/h per visitor; 300/h site; reports 5/h; deliver 3/h, 10/day, 3/day per recipient, 50/day site; history trimmed before Claude. Verified on real D1. Live check left 3 hai_rl counter rows (expire on their own; no counter/inquiry touched).
+- 2026-12-01: OIH admin redesign CLOSED by Roozbeh (all phases live; parked extras listed in PLAN.md).
+- 2026-12-01: SimplyRETS fixed PropTx ActiveUnderContract mapping (Cody). NRG Agent sold-conditional market row LIVE (journey 50/50; live 33 conditional in 24 h). Open: OIH Home Evaluation subject history misses ActiveUnderContract (worker.js ~20689, next OIH bundle); seller weekly report conditional wording decision; reply to Cody.

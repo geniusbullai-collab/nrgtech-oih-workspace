@@ -1334,7 +1334,9 @@
           return r.json().then(function (d) {
             document.getElementById('list-pane').innerHTML = '<div id="oih-sold-verify" style="max-width:520px;margin:0 auto;padding:16px 0;"></div>';
             if (window.__oihVerify) window.__oihVerify.mount(document.getElementById('oih-sold-verify'), { mode: 'gate', maskedEmail: (d && d.maskedEmail) || '', redirect: '/search', onVerified: function () { runSearchFetch(); } });
-            throw new Error('verify');
+            // VOW-TERMS-PRIVACY:BEGIN search-403-keep
+            return new Promise(function () {});
+            // VOW-TERMS-PRIVACY:END search-403-keep
           });
         }
         // VOW-HYGIENE:END search-403
@@ -1343,7 +1345,9 @@
             var reason = (d && d.reason) || 'Sold prices are available to clients with a free account.';
             var link = (d && d.signInUrl) || '/vow-access?redirect=/search';
             document.getElementById('list-pane').innerHTML = '<div class="listings-status" style="text-align:center;padding:28px 16px;"><p style="font-size:16px;font-weight:600;margin:0 0 6px 0;">' + reason + '</p><p style="margin:0 0 14px 0;color:#6e6e73;">It takes a minute and it is free.</p><a href="' + link + '" style="display:inline-block;background:#1d1d1f;color:#fff;border-radius:980px;padding:11px 22px;text-decoration:none;font-weight:500;">Sign in or create an account</a></div>';
-            throw new Error('sign in');
+            // VOW-TERMS-PRIVACY:BEGIN search-401-keep
+            return new Promise(function () {});
+            // VOW-TERMS-PRIVACY:END search-401-keep
           });
         }
         if (!r.ok) throw new Error('bad status'); return r.json();
@@ -2471,7 +2475,10 @@ window.__setCommunityMapCategory = function (containerId, category) {
         T.sheet(s, function (o) {
           if (o !== 'accepted') return;
           var to = ''; try { to = new URLSearchParams(window.location.search).get('redirect') || ''; } catch (x) { to = ''; }
-          if (to.charAt(0) === '/' && to.charAt(1) !== '/' && to.indexOf('<') === -1 && to.indexOf(':') === -1) window.location.href = to;
+          if (!to) return;
+          // QA F2: resolve like the browser does and go only to this site (no '/%5Cevil.com', '/%09/evil.com', '//x').
+          var u = null; try { u = new URL(to, window.location.href); } catch (x) { u = null; }
+          if (u && u.origin === window.location.origin) window.location.href = u.pathname + u.search + u.hash;
         });
       })
       .catch(function () { return null; });
@@ -2490,10 +2497,10 @@ window.__setCommunityMapCategory = function (containerId, category) {
     var s = d.querySelector('[data-vow-terms-label]'); if (s) s.textContent = d.open ? C.open : C.closed;
     var c = d.querySelector('[data-vow-terms-chev]'); if (c) c.style.transform = d.open ? 'rotate(180deg)' : '';
   }
-  function openPanel(w) {
+  function openPanel(w, noScroll) {
     var d = w.querySelector('details[data-vow-terms]'); if (!d) return null;
     d.setAttribute('data-opened', '1'); d.open = true; sync(d);
-    try { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (x) { /* old browsers */ }
+    if (!noScroll) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* old browsers */ } }
     return d;
   }
   document.addEventListener('toggle', function (e) {
@@ -2513,8 +2520,10 @@ window.__setCommunityMapCategory = function (containerId, category) {
     if (!t.hasAttribute('data-vow-terms-check')) return;
     var d = w.querySelector('details[data-vow-terms]');
     if (d && d.getAttribute('data-opened') !== '1') {
-      e.preventDefault(); t.checked = false; openPanel(w);
+      e.preventDefault(); t.checked = false; openPanel(w, true);
       if (er) { er.textContent = C.err; er.style.display = ''; }
+      // QA F4: on a phone the opened panel pushes the box below the fold; bring the error (and box) into view.
+      setTimeout(function () { try { (er || t).scrollIntoView({ block: 'center' }); } catch (x) { /* old browsers */ } }, 80);
     } else if (er) { er.style.display = 'none'; }
   }, true);
 })();

@@ -72,10 +72,11 @@ COPY = {
     "mail_subject_portal": "Confirm your email to open your reports",  # v.mail.subject_portal
     "mail_preheader_portal": "Confirm once and your reports on ottawaidealhomes.ca are ready.",  # v.mail.preheader_portal
     "mail_body_portal": "Tap the button below to confirm this is your email address. Your reports and messages on ottawaidealhomes.ca open as soon as you do.",  # v.mail.body_portal
+    "mail_ignore_portal": "Didn’t create an account? Please tap the button anyway. It signs out anyone else using this address and lets you choose your own password.",  # QA 2026-11-30 F3 (lead wording)
     "verify_confirm_lead_portal": "One more tap to confirm your email and open your reports.",  # v.verify.confirm_lead_portal
     "verify_ok_body_portal": "You’re signed in and your reports are open. Taking you back…",  # v.verify.ok_body_portal
     # Not in Content's doc (the heart on a listing card, signed in but the portal locked): Tech wording, for Content.
-    "fav_locked_toast": "PLACEHOLDER Confirm your email to save homes. <a href=\"/client-portal\">Open your portal</a> to get the link.",
+    "fav_locked_toast": "Confirm your email to save homes. <a href=\"/client-portal\">Open your portal</a> to get the link.",
 }
 INLINE_JSON_KEYS = ("change_err_sold_only", "verify_confirm_lead_portal", "verify_ok_body_portal")  # land inside JS string lines
 PLACEHOLDER_KEYS = [k for k, v in COPY.items() if v.startswith("PLACEHOLDER ")]
@@ -205,6 +206,10 @@ MAIL_BODY_OLD = """      + '<p style="margin:0 0 12px 0;">' + escapeHtml(M.body)
 """
 MAIL_BODY_NEW = """      + '<p style="margin:0 0 12px 0;">' + escapeHtml(soldOnly ? VOW_Q1_COPY.mail_body_portal : M.body) + "</p>"
 """
+MAIL_IGNORE_OLD = """      + '<p style="margin:0 0 12px 0;">' + escapeHtml(M.expiry) + " " + escapeHtml(M.ignore) + "</p>"
+"""
+MAIL_IGNORE_NEW = """      + '<p style="margin:0 0 12px 0;">' + escapeHtml(M.expiry) + " " + escapeHtml(soldOnly ? VOW_Q1_COPY.mail_ignore_portal : M.ignore) + "</p>"
+"""
 MAIL_CALL_OLD = """  const sent = await sendVowVerifyEmail(env, { to: email, name, token });
 """
 MAIL_CALL_NEW = """  const vowQ1Mail = await vowVerifiedRecordSafe(env, email);
@@ -313,6 +318,7 @@ HUNKS = [
     ("mail-sig", "replace", "line", MAIL_SIG_OLD, MAIL_SIG_NEW),
     ("mail-head", "replace", "line", MAIL_HEAD_OLD, MAIL_HEAD_NEW),
     ("mail-body", "replace", "line", MAIL_BODY_OLD, MAIL_BODY_NEW),
+    ("mail-ignore", "replace", "line", MAIL_IGNORE_OLD, MAIL_IGNORE_NEW),
     ("mail-call", "replace", "line", MAIL_CALL_OLD, MAIL_CALL_NEW),
     ("session", "replace", "line", SESSION_OLD, SESSION_NEW),
     ("portal-early", "replace", "line", PORTAL_OLD, PORTAL_NEW),
@@ -338,7 +344,7 @@ INSIDE = {"q1-switch": "server", "inbox-only": "server", "helpers": "server", "m
           "verify-portal": "server", "session": "session", "portal-early": "portal-early", "he-confirm": "he-confirm",
           "portal-banner": "portal-banner", "widget-poll": "client-consts", "widget-body": "client-consts",
           "portal-locked-lists": "portal-banner", "verify-ok-portal": "server", "change-sold-only": "server", "mail-sig": "server",
-          "mail-head": "server", "mail-body": "server", "mail-call": "server", "widget-inbox": "client-consts",
+          "mail-head": "server", "mail-body": "server", "mail-ignore": "server", "mail-call": "server", "widget-inbox": "client-consts",
           "widget-done": "client-consts", "widget-change-err": "client-consts", "verify-page-lead": "client-consts",
           "verify-page-ok": "client-consts"}
 

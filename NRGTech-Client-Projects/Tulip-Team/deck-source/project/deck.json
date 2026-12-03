@@ -1,0 +1,19 @@
+{
+  "v": 5,
+  "createdOnFiles": {"v": 1, "at": "2026-12-02T14:05:00Z"},
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "NRG Agent for Tulip Team",
+  "order": ["cover", "problem", "what", "day", "team", "crm", "guardrails", "start", "close"],
+  "sections": {
+    "s1": {"description": "Why a large team needs an assistant in every agent’s pocket.", "start": "cover"},
+    "s2": {"description": "What NRG Agent does today, live, for each agent.", "start": "what"},
+    "s3": {"description": "The team layer: team view in the app and a team CRM built for Tulip.", "start": "team"},
+    "s4": {"description": "Guardrails, how we start and the ask.", "start": "guardrails"}
+  },
+  "faces": {
+    "inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"},
+    "ibm-plex-mono": {"family": "IBM Plex Mono", "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&display=swap"}
+  },
+  "designSystems": []
+}

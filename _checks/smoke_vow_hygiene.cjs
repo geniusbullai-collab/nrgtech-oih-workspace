@@ -34,6 +34,7 @@ module.exports = async function vowHygieneSmoke({ check, vm, assert, src, inline
           return { value: app.get(key).value }; }
         if (/FROM inquiry_activity WHERE lower\(email\) = \? AND type = 'vow_password_reset'/.test(q)) return activity.find((x) => x.email === a[0] && x.type === 'vow_password_reset') || null;
         if (/FROM mailbox_messages WHERE direction = 'inbound'/.test(q)) return (opts.inbound || []).includes(a[0]) ? { id: 1 } : null;
+        if (/FROM inquiries WHERE lower\(email\) = \? AND category != 'vow_registration' AND created_at < \?/.test(q)) return (opts.priorInquiry || []).includes(a[0]) ? { id: 1, t: 1 } : null; // VOW-Q1-KNOWN (option a+)
         return null; },
       async run() { sql.push(q);
         if (opts.d1Fail && opts.d1Fail(q)) throw new Error('D1 down');
@@ -242,7 +243,8 @@ module.exports = async function vowHygieneSmoke({ check, vm, assert, src, inline
   });
   await check('VOW hygiene T18 + Q1: older accounts are confirmed on their next sold view from a completed emailed reset; an email to Narges counts when VOW_INBOUND_EMAIL_PROVES_ADDRESS is on (on per Roozbeh 2026-11-30); others stay unconfirmed; no bulk email', async () => {
     fresh();
-    W = world({ inbound: ['smoke-in@nrgtech.ca'] });
+    W = world({ inbound: ['smoke-in@nrgtech.ca'], priorInquiry: ['smoke-in@nrgtech.ca'] });
+    W.kv.set('vow:user:smoke-in@nrgtech.ca', JSON.stringify({ email: 'smoke-in@nrgtech.ca', createdAt: Date.now() })); // known before the account (Q1 option a)
     W.activity.push({ email: 'smoke-reset@nrgtech.ca', type: 'vow_password_reset', detail: 'x' });
     assert.equal(await T.vowEmailVerified(W.env, 'smoke-reset@nrgtech.ca'), true); assert.equal(JSON.parse(W.app.get('vow:verified:smoke-reset@nrgtech.ca').value).via, 'password_reset');
     assert.equal(await T.vowEmailVerified(W.env, 'smoke-nobody@nrgtech.ca'), false);

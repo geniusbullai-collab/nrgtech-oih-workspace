@@ -1,3 +1,5 @@
+> **FROZEN 2026-12-03** — copied verbatim into `.claude/memory/status_cross_project.md`, which is the live copy now.
+
 # Roozbeh's step queue — kept by Rome (one step at a time, 2026-11-25)
 
 Rule: Roozbeh stays in the Rome chat. Rome gives ONE step, waits for his reply, then the next. Deploy commands from task chats jump the queue when ready (one at a time).

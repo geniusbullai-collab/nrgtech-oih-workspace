@@ -31,7 +31,7 @@ START, END = "/* B0_AGENT_START */", "/* B0_AGENT_END */"
 # Same order as scripts/patch_b0_agent.py; keep the two lists in step.
 MODULES = ["b0_deals", "b0_showings", "b0_agent_app", "b0_brand", "b0_docs", "b0_library", "b0_team", "b0_agent_client"]
 # 2026-11-30 product-gaps bundle: b0_google before b0_agent_app, b0_privacy before b0_agent_client (same order as patch_b0_agent.py)
-MODULES.insert(MODULES.index("b0_agent_app"), "b0_google"); MODULES.insert(MODULES.index("b0_agent_client"), "b0_privacy")
+MODULES.insert(MODULES.index("b0_agent_app"), "b0_google"); MODULES.insert(MODULES.index("b0_agent_client"), "b0_privacy"); MODULES.insert(MODULES.index("b0_agent_client"), "b0_whatsapp")  # part 7 (WhatsApp bundle)
 
 args = sys.argv[1:]
 def flag(name):

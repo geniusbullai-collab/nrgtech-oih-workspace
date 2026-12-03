@@ -1381,16 +1381,48 @@ function inlineScriptsParse(html, label) {
   // --- VOW Q1 "any email counts" (only when _checks/patch_vow_q1_inbound.py has been applied; checks live in smoke_vow_q1_inbound.cjs) ---
   if (fs.existsSync(path.join(__dirname, 'smoke_vow_q1_inbound.cjs'))) await require('./smoke_vow_q1_inbound.cjs')({ check, vm, assert, src, inlineScriptsParse });
   else console.log('  SKIP  VOW Q1 any-email-counts: smoke_vow_q1_inbound.cjs not present');
+  // --- VOW Q1 option (a), known before the account (only when _checks/patch_vow_q1_known_before.py has been applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_vow_q1_known_before.cjs'))) await require('./smoke_vow_q1_known_before.cjs')({ check, vm, assert, src });
   // --- OIH clean-up 2026-11-28 (only when _checks/patch_oih_cleanup_2026_11_28.py has been applied; checks live in smoke_cleanup_1128.cjs) ---
   await require('./smoke_cleanup_1128.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse });
   // --- OIH /fa Persian page + Persian FAQ (only when _checks/patch_oih_fa_page.py has been applied; checks live in smoke_fa.cjs) ---
   await require('./smoke_fa.cjs')({ check, ctx, vm, assert, src, inlineScriptsParse });
   // --- OIH admin redesign phase K, NRG Agent tab (only when _checks/patch_admin_redesign_k_nrg_tab.py has been applied; checks live in smoke_phase_k.cjs) ---
   await require('./smoke_phase_k.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase B, Today page (only when _checks/patch_admin_redesign_b_today.py has been applied; checks live in smoke_admin_today.cjs) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_today.cjs'))) await require('./smoke_admin_today.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  else console.log('  SKIP  Today page (phase B): smoke_admin_today.cjs not present');
+  // --- OIH admin contact tags (only when _checks/patch_admin_contact_tags.py has been applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_contact_tags.cjs'))) await require('./smoke_admin_contact_tags.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin tag filter merge (only when _checks/patch_admin_tag_filter_merge.py has been applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_tag_filter_merge.cjs'))) await require('./smoke_admin_tag_filter_merge.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase C, Active buyers (only when _checks/patch_admin_redesign_c_buyers.py has been applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_buyers.cjs'))) await require('./smoke_admin_buyers.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase D, Closing soon (only when _checks/patch_admin_redesign_d_closings.py has been applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_closings.cjs'))) await require('./smoke_admin_closings.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign round 2, phase L: Transactions & Conditions (checks live in smoke_admin_transactions.cjs; SKIP if absent, DEPLOY-LOCK rule 5) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_transactions.cjs'))) await require('./smoke_admin_transactions.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  else console.log('  SKIP  Transactions & Conditions (phase L): smoke_admin_transactions.cjs not present');
+  // --- OIH admin redesign round 2, phase N: Goals & GCI (checks live in smoke_admin_goals.cjs; SKIP if absent, DEPLOY-LOCK rule 5) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_goals.cjs'))) await require('./smoke_admin_goals.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  else console.log('  SKIP  Goals & GCI (phase N): smoke_admin_goals.cjs not present');
+  // --- OIH admin redesign phases E (Today landing, phone tabs) and F (sidebar headings), only when applied ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_landing.cjs'))) await require('./smoke_admin_landing.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_sidebar.cjs'))) await require('./smoke_admin_sidebar.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase J, Inbox quick actions (only when applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_inbox_j.cjs'))) await require('./smoke_admin_inbox_j.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin redesign phase G, Today counters (only when applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_counters.cjs'))) await require('./smoke_admin_counters.cjs')({ check, vm, assert, src, inlineScriptsParse });
   // --- HAI sold search by street (only when _checks/patch_hai_sold_street.py has been applied; checks live in smoke_hai_sold_street.cjs) ---
   await require('./smoke_hai_sold_street.cjs')({ check, vm, assert, src });
   // --- VOW terms + privacy (only when _checks/patch_vow_terms_privacy.py has been applied; checks live in smoke_vow_terms_privacy.cjs) ---
   await require('./smoke_vow_terms_privacy.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- HAI chat rate limit (only when _checks/patch_hai_chat_rate_limit.py has been applied; checks live in smoke_hai_rate_limit.cjs) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_hai_rate_limit.cjs'))) await require('./smoke_hai_rate_limit.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  // --- OIH admin 2026-12-01: Inbox "Needs you" pins + Today deep link, Today blog 30-day window, Active buyers FUB tag (each only when its patch is applied) ---
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_needs_you.cjs'))) await require('./smoke_admin_needs_you.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_blog_window.cjs'))) await require('./smoke_admin_blog_window.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  if (fs.existsSync(path.join(__dirname, 'smoke_admin_buyers_fub_tag.cjs'))) await require('./smoke_admin_buyers_fub_tag.cjs')({ check, vm, assert, src });
 
   // --- B6: own report PDFs attached to admin emails (only when _checks/patch_b6_cma_attach.py has been applied) ---
   if (typeof T.attachOwnReportPdfs !== 'function') {

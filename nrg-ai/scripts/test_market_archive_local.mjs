@@ -25,10 +25,17 @@ const sold1 = (await run("search_listings", { status: "sold", days: 1, max_resul
 ok(m && m.active && m.active.count > 0 && !m.active.at_least && !m.active.approx, "item 1: whole-region active is a full count (X-Total-Count path)", m && m.active);
 ok(m && actAll && !actAll.truncated && m.active.count === actAll.count, "item 1: the count header equals the row-by-row count of active listings (any list date)", { header: m && m.active, rows: actAll && actAll.count });
 ok(m && m.active.count > new1.count, "item 1: active (whole inventory) is larger than new in the last 24 h", { active: m.active.count, new: new1.count });
-ok(m && m.new.count === new1.count + m.new.already_sold && m.sold.count === sold1.count, "new = active listed in the window (+ any already sold); sold = search_listings sold 24 h", { m: [m.new, m.sold], s: [new1.count, sold1.count] });
+ok(m && m.new.count === new1.count + m.new.already_sold + m.new.already_conditional && m.sold.count === sold1.count, "new = active listed in the window (+ any already sold); sold = search_listings sold 24 h", { m: [m.new, m.sold], s: [new1.count, sold1.count] });
 ok(m && m.window.label === "last 24 h" && /^[A-Z][a-z]{2} \d{1,2}:\d{2} (am|pm)$/.test(m.window.from) && /^[A-Z][a-z]{2} \d{1,2}:\d{2} (am|pm)$/.test(m.window.to), "window boundaries in Ottawa time", m && m.window);
-ok(m && m.sold_conditional === "not in this MLS® feed" && m.price_changes === "not in this MLS® feed" && !("count" in Object(m.sold_conditional)), "item 3: no conditional or price-change number", m && [m.sold_conditional, m.price_changes]);
-ok(m && /Market Watch/.test(m.reply_rule) && /not the new listings/.test(m.reply_rule) && /never guess a number/.test(m.reply_rule) && /take a while to reach this feed/.test(m.market_watch_note), "reply rule: window, Market Watch line, active is not new", m && m.reply_rule);
+// 2026-12-01: conditional sales are in the feed (SimplyRETS fixed the PropTx mapping); price changes still aren't
+const pend1 = (await run("search_listings", { status: "pending", days: 1, max_results: 20 })).result;
+ok(m && m.sold_conditional && m.sold_conditional.count >= 1 && m.sold_conditional.count === pend1.count && m.price_changes === "not in this MLS® feed", "item 3: sold conditional counted (= search_listings pending 24 h), price changes not counted", m && [m.sold_conditional, pend1 && pend1.count, m.price_changes]);
+ok(pend1 && pend1.listings.length >= 1 && pend1.listings.every((l) => l.sold_price == null && l.sold == null && l.price > 0), "conditional rows carry the list price only (no agreed price, no sale date)", pend1 && pend1.listings);
+ok(m && m.sold_conditional.escape >= 1 && m.new.already_conditional >= 1 && pend1 && pend1.listings.some((l) => l.mls === "X8800208" && l.price === 579000 && l.sold_price == null && l.close_date == null) && !pend1.listings.some((l) => l.mls === "X8800209"), "escape counted, new includes already-conditional, a conditional row with sale fields shows list price only, leased conditional left out", m && [m.sold_conditional, m.new, pend1 && pend1.listings.map((l) => l.mls)]);
+const pr = (await run("search_listings", { status: "pending", type: "rental", days: 1, max_results: 20 })).result;
+ok(pr && pr.listings.some((l) => l.mls === "X8800209" && l.sold_price == null), "leased conditional only under rentals", pr && pr.listings);
+ok(pend1 && /last change/.test(pend1.note || "") && /agreed price isn't public/.test(pend1.note || "") && /conditional sales/.test(pend1.reply_rule || ""), "pending search: honest note + normal reply rule", pend1 && [pend1.note, pend1.reply_rule]);
+ok(m && /Market Watch/.test(m.reply_rule) && /not the new listings/.test(m.reply_rule) && /never guess a number/.test(m.reply_rule) && /never give or guess one/.test(m.reply_rule) && /price changes aren't in the MLS/.test(m.reply_rule) && /take a while to reach this feed/.test(m.market_watch_note), "reply rule: window, Market Watch line, active is not new", m && m.reply_rule);
 ok(m && typeof m.feed_updated === "string" && / (am|pm)$/.test(m.feed_updated), "feed freshness (X-SimplyRETS-LastUpdate) carried in Ottawa time", m && m.feed_updated);
 const k = (await run("market_summary", { area: "Kanata" })).result;
 const kAll = (await run("search_listings", { status: "active", area: "Kanata", max_results: 20 })).result;
@@ -39,8 +46,8 @@ ok(c7 && c7.window.label === "last 7 days" && c7.sold.count >= m.sold.count && c
 // chat: one table card, no listing cards
 r = await j("/api/chat", { message: "market today" }, C);
 const mc = cardOf(r, "market");
-ok(mc && mc.rows.length === 3 && mc.rows[0][0] === "Active" && /any list date/.test(mc.rows[0][2]) && mc.rows[1][0] === "New" && mc.rows[2][0] === "Sold" && !cardOf(r, "listings"), "item 18: chat shows one market table, no property cards", r.d && r.d.cards);
-ok(mc && /Sold conditional and price changes aren't in this MLS® feed/.test(mc.foot) && /rentals and commercial/.test(mc.foot) && /Ottawa time/.test(mc.window), "table footnote: what isn't counted, window in Ottawa time", mc);
+ok(mc && mc.rows.length === 4 && mc.rows[0][0] === "Active" && /any list date/.test(mc.rows[0][2]) && mc.rows[1][0] === "New" && mc.rows[2][0] === "Sold" && mc.rows[3][0] === "Sold conditional" && /last change/.test(mc.rows[3][2]) && !cardOf(r, "listings"), "item 18: chat shows one market table (with sold conditional), no property cards", r.d && r.d.cards);
+ok(mc && /^Price changes aren't in this MLS® feed/.test(mc.foot) && !/Sold conditional/.test(mc.foot) && /rentals and commercial/.test(mc.foot) && /Ottawa time/.test(mc.window), "table footnote: what isn't counted, window in Ottawa time", mc);
 // search_listings active with no window is labelled Active, with a days window New
 r = await j("/api/chat", { message: "listings in kanata" }, C); const lc = cardOf(r, "listings");
 ok(lc && /^Active · /.test(lc.title), "search_listings without a window: card says Active", lc && lc.title);

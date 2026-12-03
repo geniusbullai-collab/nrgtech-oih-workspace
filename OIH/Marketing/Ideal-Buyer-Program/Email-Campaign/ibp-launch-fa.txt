@@ -1,0 +1,48 @@
+Ideal Buyer Program
+Your ideal home. Plus $2,000 to make it yours.
+
+Hello *|IF:FNAME|**|FNAME|**|ELSE:|*there*|END:IF|*,
+
+I have something new to share. When you buy a home with me as your buyer's representative, I now give you a $2,000 Welcome Home Gift after closing, in gift cards from the retailer you choose. I fund it personally, from my share of the commission.
+
+It is for the part that comes after the keys: the sofa, the paint, the movers, the first proper clean. That is when a house starts to feel like yours.
+
+$2,000, IN GIFT CARDS, WITHIN 30 DAYS OF CLOSING
+One $2,000 gift card from one retailer, or two $1,000 gift cards from two. Leon's, The Brick, Home Depot, RONA, a moving company or a cleaning service. Any retailer that sells gift cards can qualify. Full details: https://ottawaidealhomes.ca/buyers/terms?utm_source=mailchimp&utm_medium=email&utm_campaign=ibp-launch-2026-12&utm_content=gift-terms
+
+WHO QUALIFIES
+- You sign an exclusive Buyer Representation Agreement with Royal LePage Team Realty naming me, with the program schedule attached, before any offer and by March 31, 2027.
+- Your purchase is a residential home in the Ottawa area at $500,000 or more.
+- Your lender permits it; I give you a one-page note to share with them.
+
+THREE STEPS, IN THE ORDER THEY HAPPEN
+1. Book a free consultation. Thirty minutes about your budget, timeline and neighbourhoods. No obligation.
+2. Sign the agreement. The Buyer Representation Agreement, with the Ideal Buyer Program schedule attached.
+3. Close, then choose your gift. Within 30 days, I buy the gift card and bring it to you.
+
+Book a free consultation: https://calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program&utm_source=mailchimp&utm_medium=email&utm_campaign=ibp-launch-2026-12&utm_content=steps-cta
+
+KNOW SOMEONE BUYING?
+Many of you are happily settled. If a friend or family member is planning to buy in Ottawa, please forward this email. I would be glad to help them the same way, and the First-Time Buyer Guide is a good place to start.
+
+Get the First-Time Buyer Guide: https://ottawaidealhomes.ca/buyer-guide?utm_source=mailchimp&utm_medium=email&utm_campaign=ibp-launch-2026-12&utm_content=guide-cta
+
+Warmly,
+Narges Shahsavarani
+REALTOR®, Royal LePage Team Realty, Brokerage
+(613) 263 4943 · narges@ottawaidealhomes.ca
+https://ottawaidealhomes.ca/buyers?utm_source=mailchimp&utm_medium=email&utm_campaign=ibp-launch-2026-12&utm_content=program-page
+
+پ.ن. برای دوستان فارسی‌زبان: اگر در حال خرید خانه در اتاوا هستید، در برنامهٔ Ideal Buyer یک هدیهٔ ۲٬۰۰۰ دلاری «به خانه خوش آمدید» به‌صورت کارت هدیه، پس از انتقال سند، به شما می‌دهم.
+شرط آن قرارداد نمایندگی خریدار با من تا ۳۱ مارس ۲۰۲۷ و خرید خانهٔ مسکونی ۵۰۰٬۰۰۰ دلار به بالا در منطقهٔ اتاوا است؛ شرایط کامل در ottawaidealhomes.ca/buyers/terms.
+خوشحال می‌شوم به فارسی هم صحبت کنیم؛ کافی است به همین ایمیل پاسخ دهید.
+
+--
+$2,000 Welcome Home Gift given after closing as a gift card from the retailer of your choice, on qualifying residential purchases of $500,000 or more in the Ottawa area, under an exclusive Buyer Representation Agreement signed before your offer and by March 31, 2027. Subject to lender approval. Not combinable with other offers. Never given as cash. Full terms: https://ottawaidealhomes.ca/buyers/terms?utm_source=mailchimp&utm_medium=email&utm_campaign=ibp-launch-2026-12&utm_content=footer-terms
+
+Not intended to solicit buyers or sellers currently under contract with another brokerage. Royal LePage Team Realty, Brokerage, independently owned and operated.
+
+You are receiving this email because you have worked with Narges, asked about a home, or subscribed at ottawaidealhomes.ca. Your details are kept by Ottawa Ideal Homes and are never sold.
+
+Unsubscribe: *|UNSUB|*
+Ottawa Ideal Homes · *|LIST:ADDRESSLINE|*

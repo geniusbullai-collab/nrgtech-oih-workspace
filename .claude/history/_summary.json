@@ -1,0 +1,13 @@
+{
+ "files": 290,
+ "redactions": 5991,
+ "second_scan_leftovers": 0,
+ "seconds": 561,
+ "by_project": {
+  "OIH": 186,
+  "NRG Agent": 10,
+  "NRGTech": 74,
+  "Clients": 1,
+  "unclassified": 19
+ }
+}

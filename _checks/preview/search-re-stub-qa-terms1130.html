@@ -1,0 +1,2401 @@
+<!doctype html>
+<html lang="en">
+<head><script>
+(function(){
+  var mode = new URLSearchParams(location.search).get('stub') || '401';
+  window.__qaLog = [];
+  var J = function (status, body, headers) { return Promise.resolve(new Response(JSON.stringify(body), { status: status, headers: Object.assign({ 'content-type': 'application/json' }, headers || {}) })); };
+  window.fetch = function (u, o) {
+    u = String(u); window.__qaLog.push(u);
+    if (u.indexOf('/search/api/results') !== -1 && u.indexOf('transactionType=sold') !== -1) {
+      if (mode === '401') return J(401, { error: 'sign_in_required', sold: true, reason: 'Sold prices are available to clients with a free account.', signInUrl: '/vow-access?redirect=/search' });
+      if (mode === '403') return J(403, { error: 'email_unverified', sold: true, maskedEmail: 'q***@nrgtech.ca', signInUrl: '/vow-access?redirect=/search' });
+      if (mode === 'reaccept') return J(403, { error: 'terms_reaccept_required', required: true, version: '2027-01-15', panelHtml: '<p>panel</p>' }, { 'x-oih-terms': 'reaccept' });
+    }
+    if (u.indexOf('/search/api/results') !== -1) return J(200, { listings: [], near: null, sold: false });
+    if (u.indexOf('/api/vow/session') !== -1) return J(200, { signedIn: false });
+    return J(200, {});
+  };
+})();
+</script>
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Search Listings &mdash; Ottawa Ideal Homes</title>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Ottawa Ideal Homes" />
+<meta property="og:title" content="Search Listings — Ottawa Ideal Homes" />
+<meta property="og:description" content="Search Ottawa-area homes by price, location, beds and baths, with local knowledge from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage." />
+<meta property="og:url" content="https://ottawaidealhomes.ca/search" />
+<link rel="canonical" href="https://ottawaidealhomes.ca/search" />
+<meta property="og:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Search Listings — Ottawa Ideal Homes" />
+<meta name="twitter:description" content="Search Ottawa-area homes by price, location, beds and baths, with local knowledge from Narges Shahsavarani, REALTOR®, Royal LePage Team Realty, Brokerage." />
+<meta name="twitter:image" content="https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg" />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="apple-mobile-web-app-title" content="Ottawa Ideal Homes" /><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "bc6ed2a264bb4b64a9173658e7e4bf5b"}'></script><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://ottawaidealhomes.ca/#narges","name":"Narges Shahsavarani","alternateName":["نرگس شاهسوارانی"],"jobTitle":"Sales Representative","url":"https://ottawaidealhomes.ca/narges","image":["https://ottawaidealhomes.ca/media/narges-square-1200.jpg","https://ottawaidealhomes.ca/media/narges-share-1200x630.jpg"],"telephone":"+1-613-263-4943","email":"narges@ottawaidealhomes.ca","knowsLanguage":["en","fa"],"worksFor":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"sameAs":["https://www.instagram.com/ottawaidealhomes/","https://www.youtube.com/@ottawaidealhomes","https://www.facebook.com/Ottawaidealhomes","https://www.royallepage.ca/en/agent/ontario/ottawa/narges-shahsavarani/75007/","https://www.realtor.ca/agent/2135650/narges-shahsavarani-1723-carling-avenue-suite-1-ottawa-ontario-k2a1c8","https://iranianagent.com/agent/narges-shahsavarani"],"award":"Sales Achievement Award, Royal LePage (2022)"},{"@type":"RealEstateAgent","@id":"https://ottawaidealhomes.ca/#business","name":"Ottawa Ideal Homes","description":"Buying and selling homes in Ottawa, in English and Persian","url":"https://ottawaidealhomes.ca/","logo":"https://ottawaidealhomes.ca/media/oih-logo-512.png","image":"https://ottawaidealhomes.ca/media/oih-share-1200x630.jpg","telephone":"+1-613-263-4943","founder":{"@id":"https://ottawaidealhomes.ca/#narges"},"parentOrganization":{"@id":"https://ottawaidealhomes.ca/#brokerage"},"address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"},"areaServed":[{"@type":"City","name":"Ottawa"},{"@type":"Place","name":"Kanata"},{"@type":"Place","name":"Barrhaven"},{"@type":"Place","name":"Orléans"},{"@type":"Place","name":"Nepean"},{"@type":"Place","name":"Stittsville"},{"@type":"Place","name":"Riverside South"}],"knowsLanguage":["en","fa"],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"19:00"}]},{"@type":"Organization","@id":"https://ottawaidealhomes.ca/#brokerage","name":"Royal LePage Team Realty, Brokerage","legalName":"Team Realty Inc.","url":"https://www.royallepage.ca/en/office/ontario/ottawa/royal-lepage-team-realty/498/","address":{"@type":"PostalAddress","streetAddress":"1723 Carling Avenue","addressLocality":"Ottawa","addressRegion":"ON","postalCode":"K2A 1C8","addressCountry":"CA"}}]}</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ffffff; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#1d1d1f; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 32px 24px 96px 24px; }
+  .eyebrow { text-align:center; color:#6e6e73; font-size:13px; font-weight:600; letter-spacing:0.08em; margin-bottom:14px; }
+  h1 { text-align:center; font-size: clamp(28px, 4.5vw, 40px); font-weight:600; letter-spacing:-0.01em; line-height:1.2; margin:0 0 12px 0; }
+  .sub { text-align:center; color:#6e6e73; font-size:16px; line-height:1.6; margin:0 0 36px 0; }
+
+  .progress { display:flex; justify-content:center; gap:8px; margin-bottom:40px; }
+  .progress-dot { width:8px; height:8px; border-radius:50%; background:#d2d2d7; transition:background .2s ease; }
+  .progress-dot.active { background:#1d1d1f; }
+  .progress-dot.done { background:#8a8a8f; }
+
+  .step { display:none; }
+  .step.active { display:block; }
+  .step-title { text-align:center; font-size:22px; font-weight:600; letter-spacing:-0.01em; margin:0 0 8px 0; }
+  .step-hint { text-align:center; color:#8a8a8f; font-size:14px; margin:0 0 28px 0; }
+
+  .opt-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .opt-card {
+    border:1px solid #d2d2d7; background:#ffffff; border-radius:16px; padding:20px 16px;
+    font-size:16px; font-weight:500; color:#1d1d1f; cursor:pointer; text-align:center; font-family:inherit;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .opt-card:hover { border-color:#1d1d1f; }
+  .opt-card.selected { border-color:#1d1d1f; background:#1d1d1f; color:#ffffff; }
+  .opt-grid.two-col { grid-template-columns:1fr 1fr; }
+  .opt-grid.three-col { grid-template-columns:1fr 1fr 1fr; }
+
+  .field-row { margin-bottom:20px; }
+  .field-row label { display:block; font-size:13px; font-weight:600; color:#6e6e73; letter-spacing:0.04em; margin-bottom:8px; }
+  select.field-select {
+    display:block; width:100%; appearance:none; -webkit-appearance:none;
+    background:#ffffff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="9" viewBox="0 0 14 9"><path d="M1 1l6 6 6-6" stroke="%231d1d1f" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>') no-repeat right 18px center;
+    border:1px solid #d2d2d7; border-radius:12px; padding:14px 40px 14px 16px;
+    font-size:16px; font-family:inherit; color:#1d1d1f; cursor:pointer;
+  }
+  select.field-select:focus { outline:2px solid #1d1d1f; outline-offset:1px; }
+  .field-pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+
+  .step-nav { display:flex; justify-content:space-between; align-items:center; margin-top:32px; }
+  .btn-back {
+    border:none; background:none; color:#6e6e73; font-size:15px; font-weight:500; cursor:pointer; font-family:inherit; padding:12px 4px;
+  }
+  .btn-back:hover { color:#1d1d1f; }
+  .quick-edit-only { display:none; }
+  .quick-edit-active .quick-edit-only { display:inline-block; }
+  .results-chip.editable { background:#ffffff; cursor:pointer; font-family:inherit; }
+  .results-chip.editable:hover { border-color:#1d1d1f; color:#1d1d1f; }
+  .btn-next {
+    border:none; border-radius:980px; background:#1d1d1f; color:#ffffff; padding:14px 32px;
+    font-size:16px; font-weight:500; cursor:pointer; font-family:inherit;
+  }
+  .btn-next:disabled { opacity:0.4; cursor:default; }
+
+  .summary-list { border-top:1px solid #eee; margin-top:8px; }
+  .summary-row { display:flex; justify-content:space-between; padding:14px 0; border-bottom:1px solid #eee; font-size:15px; }
+  .summary-row .k { color:#6e6e73; }
+  .summary-row .v { color:#1d1d1f; font-weight:500; }
+
+  .results-panel { display:none; text-align:center; }
+  .results-panel.active { display:block; }
+  .results-icon { margin:0 auto 20px auto; width:56px; height:56px; border-radius:50%; background:#f5f5f7; display:flex; align-items:center; justify-content:center; }
+  .results-panel h2 { font-size:24px; font-weight:600; letter-spacing:-0.01em; margin:0 0 12px 0; }
+  .results-panel p { color:#6e6e73; font-size:16px; line-height:1.6; margin:0 0 8px 0; }
+  .results-criteria { display:inline-flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:20px 0 28px 0; }
+  .results-chip { border:1px solid #d2d2d7; border-radius:980px; padding:7px 14px; font-size:13px; color:#3a3a3c; }
+  .listing-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; margin:0 0 28px 0; text-align:left; }
+  .listing-card { border:1px solid #eee; border-radius:16px; overflow:hidden; background:#ffffff; cursor:pointer; transition:box-shadow .15s ease, transform .15s ease; }
+  .listing-card:hover { box-shadow:0 8px 24px rgba(0,0,0,0.1); transform:translateY(-2px); }
+  .lc-photo-wrap { position:relative; }
+  .lc-badge { position:absolute; bottom:8px; right:8px; font-size:11px; font-weight:600; letter-spacing:0.02em; padding:4px 10px; border-radius:980px; }
+  .listing-card img { width:100%; height:130px; object-fit:cover; display:block; background:#f5f5f7; }
+  .listing-card .lc-photo-placeholder { width:100%; height:130px; background:#f5f5f7; }
+  .listing-card .lc-body { padding:12px 14px; }
+  .listing-card .lc-price { font-size:15px; font-weight:600; color:#1d1d1f; margin:0 0 4px 0; }
+  .listing-card .lc-addr { font-size:13px; color:#3a3a3c; margin:0 0 6px 0; line-height:1.4; }
+  .listing-card .lc-mls { margin:0 0 4px 0 !important; letter-spacing:.01em; }
+  .listing-card .lc-meta { font-size:12px; color:#8a8a8f; margin:0; }
+  .load-more-listings {
+    display:block; margin:4px auto 24px auto; border:1px solid #d2d2d7; background:#ffffff;
+    border-radius:980px; padding:11px 26px; font-size:14px; font-weight:500; color:#1d1d1f;
+    cursor:pointer; font-family:inherit;
+  }
+  .load-more-listings:hover { border-color:#1d1d1f; }
+  .listings-status { color:#6e6e73; font-size:15px; margin:0 0 20px 0; }
+  .results-cta { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:8px; }
+  .results-cta a { border-radius:980px; padding:14px 28px; font-size:15px; font-weight:500; text-decoration:none; }
+  .results-cta .primary { background:#1d1d1f; color:#ffffff; }
+  .results-cta .secondary { background:#ffffff; color:#1d1d1f; border:1px solid #1d1d1f; }
+  .start-over { display:block; margin-top:24px; color:#8a8a8f; font-size:14px; text-decoration:underline; cursor:pointer; border:none; background:none; font-family:inherit; }
+
+  .lm-overlay {
+    /* z-index high enough to clear Leaflet's own internal panes/controls (map tiles/markers/
+       popups/zoom-control stack up to z-index:1000 inside .leaflet-container) — otherwise the
+       map view renders visually on top of this modal instead of behind it. */
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 5000;
+    display: none; align-items: flex-start; justify-content: center;
+    padding: 24px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .lm-overlay.active { display: flex; }
+  /* VOW-LISTING-GATE:BEGIN modal-css */
+  .lm-panel.lm-gate-only .lm-gallery-main, .lm-panel.lm-gate-only .lm-thumbs, .lm-panel.lm-gate-only .lm-body > *:not(.lm-sold-gate) { display: none !important; }
+  .lm-panel.lm-gate-only .lm-body { padding-top: 64px; }
+  .lm-panel.lm-gate-only .lm-sold-gate { border: none; background: transparent; padding: 0; margin: 0; }
+  .lm-sold-gate { border: 1px solid #e5e5ea; background: #f5f5f7; border-radius: 18px; padding: 22px 20px; margin: 16px 0 4px 0; }
+  .lm-sold-gate[hidden] { display: none; }
+  .lm-gate-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #6e6e73; margin: 0 0 8px 0; }
+  .lm-sold-gate h3 { margin: 0 0 8px 0; font-size: 22px; font-weight: 600; color: #1d1d1f; letter-spacing: -0.01em; outline: none; }
+  .lm-sold-gate p { margin: 0 0 18px 0; font-size: 15px; line-height: 1.55; color: #6e6e73; }
+  .lm-sold-gate .lm-gate-note { margin: 14px 0 0 0; font-size: 13px; }
+  .lm-sold-gate-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .lm-sold-gate-actions a, .lm-sold-gate-actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 980px; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; box-sizing: border-box; }
+  .lm-sold-gate-primary { background: #1d1d1f; color: #ffffff; border: 1px solid #1d1d1f; }
+  .lm-sold-gate-secondary { background: #ffffff; color: #1d1d1f; border: 1px solid #d2d2d7; }
+  .lm-sold-gate .lm-gate-text { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0; border: none; background: none; font: inherit; font-size: 15px; color: #1d1d1f; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .lm-gate-icon { width: 44px; height: 44px; color: #6e6e73; margin: 0 0 12px 0; display: block; }
+  .lm-skel { height: 14px; border-radius: 7px; background: #f0f0f2; margin: 0 0 12px 0; width: 70%; }
+  .lm-skel-photo { height: 180px; border-radius: 14px; width: 100%; margin-bottom: 20px; }
+  .lm-skel-short { width: 42%; }
+  .lm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lm-sold-line { font-size: 15px; color: #6e6e73; margin: 6px 0 0 0; }
+  .lm-sold-line[hidden] { display: none; }
+  /* VOW-LISTING-GATE:END modal-css */
+  .lm-panel {
+    background: #ffffff; border-radius: 20px; max-width: 720px; width: 100%;
+    margin: 24px auto; position: relative; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+  }
+  .lm-close {
+    position: absolute; top: 14px; right: 14px; z-index: 5;
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: rgba(255,255,255,0.92); color: #1d1d1f; font-size: 22px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .lm-scroll { max-height: 92vh; overflow-y: auto; }
+  .lm-gallery-main { position: relative; background: #f5f5f7; aspect-ratio: 16 / 10; }
+  .lm-gallery-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lm-gallery-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px;
+    border-radius: 50%; border: none; background: rgba(0,0,0,0.42); color: #ffffff; font-size: 24px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .lm-gallery-prev { left: 12px; }
+  .lm-gallery-next { right: 12px; }
+  .lm-gallery-count {
+    position: absolute; bottom: 12px; right: 12px; background: rgba(0,0,0,0.55); color: #ffffff;
+    font-size: 12px; padding: 4px 10px; border-radius: 980px;
+  }
+  .lm-thumbs { display: flex; gap: 6px; padding: 10px 12px; overflow-x: auto; background: #f5f5f7; }
+  .lm-thumbs img {
+    width: 56px; height: 42px; object-fit: cover; border-radius: 8px; cursor: pointer;
+    opacity: 0.55; flex-shrink: 0; border: 2px solid transparent;
+  }
+  .lm-thumbs img.active { opacity: 1; border-color: #1d1d1f; }
+  .lm-body { padding: 24px 28px 32px 28px; }
+  .lm-badges { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .lm-badge { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; padding: 5px 11px; border-radius: 980px; }
+  .lm-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .lm-price { font-size: 28px; font-weight: 600; color: #1d1d1f; letter-spacing: -0.01em; }
+  .lm-status { font-size: 12px; font-weight: 600; color: #6e6e73; text-transform: uppercase; letter-spacing: 0.06em; background: #f5f5f7; padding: 5px 12px; border-radius: 980px; white-space: nowrap; }
+  .lm-address { font-size: 16px; color: #1d1d1f; margin-top: 6px; font-weight: 500; }
+  .lm-city { font-size: 14px; color: #6e6e73; margin-top: 2px; }
+  .lm-mls { font-size: 12.5px; color: #8a8a8f; margin-top: 4px; letter-spacing: .01em; }
+  .lm-stats { display: flex; gap: 24px; margin-top: 18px; padding: 16px 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+  .lm-stat { display: flex; flex-direction: column; }
+  .lm-stat-num { font-size: 18px; font-weight: 600; color: #1d1d1f; }
+  .lm-stat-label { font-size: 12px; color: #8a8a8f; }
+  .lm-cta-row { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+  .lm-btn { border-radius: 980px; padding: 13px 24px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: inherit; border: none; text-align: center; }
+  .lm-btn-primary { background: #1d1d1f; color: #ffffff; }
+  .lm-btn-secondary { background: #ffffff; color: #1d1d1f; border: 1px solid #1d1d1f; }
+  .lm-whatsapp-link { font-size: 13px; color: #6e6e73; text-decoration: underline; }
+  .lm-section { margin-top: 28px; }
+  .lm-section h3 { font-size: 13px; font-weight: 600; color: #6e6e73; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 12px 0; }
+  .lm-section p { font-size: 14.5px; line-height: 1.65; color: #3a3a3c; margin: 0; white-space: pre-wrap; }
+  .lm-facts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .lm-fact { display: flex; justify-content: space-between; font-size: 14px; padding: 9px 0; border-bottom: 1px solid #f0f0f0; }
+  .lm-fact-k { color: #6e6e73; }
+  .lm-fact-v { color: #1d1d1f; font-weight: 500; text-align: right; }
+  .lm-mortgage { background: #f5f5f7; border-radius: 16px; padding: 20px; }
+  .lm-mortgage-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .lm-mortgage-fields label { display: block; font-size: 11px; font-weight: 600; color: #6e6e73; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .lm-mortgage-fields input {
+    width: 100%; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; box-sizing: border-box; background: #ffffff; color: #1d1d1f;
+  }
+  .lm-mortgage-result { margin-top: 16px; text-align: center; padding-top: 16px; border-top: 1px solid #e3e2dd; }
+  .lm-mortgage-payment { font-size: 26px; font-weight: 600; color: #1d1d1f; }
+  .lm-mortgage-meta { font-size: 12px; color: #6e6e73; margin-top: 6px; }
+  .lm-mortgage-link { display: block; text-align: center; font-size: 12.5px; color: #6e6e73; text-decoration: underline; margin-top: 14px; }
+  .lm-form-section form { display: flex; flex-direction: column; gap: 12px; }
+  .lm-field-row label { display: block; font-size: 11px; font-weight: 600; color: #6e6e73; letter-spacing: 0.04em; margin-bottom: 5px; }
+  .lm-field-row input, .lm-field-row textarea {
+    width: 100%; border: 1px solid #d2d2d7; border-radius: 10px; padding: 10px 12px;
+    font-size: 14px; font-family: inherit; box-sizing: border-box; color: #1d1d1f;
+  }
+  .lm-field-row textarea { min-height: 70px; resize: vertical; }
+  .lm-honey { position: absolute; left: -9999px; }
+  .lm-consent-check { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: #6e6e73; margin: 4px 0 16px 0; cursor: pointer; line-height: 1.5; }
+  .lm-consent-check input { margin-top: 3px; flex-shrink: 0; }
+  .lm-form-err { color: #c0392b; font-size: 13px; margin: 0 0 12px 0; }
+  .lm-form-sent { background: #f5f5f7; border-radius: 12px; padding: 20px; text-align: center; font-size: 14px; color: #1d1d1f; }
+  .lm-disclaimer { font-size: 11.5px; color: #8a8a8f; margin-top: 24px; line-height: 1.5; }
+  @media (max-width: 640px) {
+    .lm-body { padding: 20px; }
+    .lm-facts-grid { grid-template-columns: 1fr; }
+  }
+
+
+  .map-view-toggle { display:inline-flex; border:1px solid #d2d2d7; border-radius:980px; padding:3px; margin-bottom:16px; }
+  .map-view-toggle button { border:none; background:none; border-radius:980px; padding:8px 18px; font-size:13px; font-weight:500; color:#6e6e73; cursor:pointer; font-family:inherit; }
+  .map-view-toggle button.active { background:#1d1d1f; color:#ffffff; }
+  .map-view-pane { display:none; }
+  .map-view-pane.active { display:block; }
+  .map-view-canvas { width:100%; height:420px; border-radius:16px; overflow:hidden; border:1px solid #eee; background:#f5f5f7; }
+  .map-view-empty { text-align:center; padding:60px 20px; color:#8a8a8f; font-size:14px; }
+  /* Wrapper is what Leaflet actually positions at the marker's lat/lng (zero-size, see iconSize:
+     [0,0] in MAP_VIEW_JS) — the pin itself is absolutely positioned off that exact point and
+     self-centers via transform, so it renders correctly regardless of how long the price text is
+     (a fixed iconSize/iconAnchor pair can't do that for variable-width content). */
+  .oih-map-pin-wrap { position:relative; }
+  .oih-map-pin {
+    position:absolute; left:0; top:0; transform:translate(-50%,-100%);
+    display:inline-flex; align-items:center; justify-content:center;
+    background:#1d1d1f; color:#ffffff; border-radius:8px; padding:5px 9px;
+    font-size:11.5px; font-weight:700; line-height:1; letter-spacing:-0.01em;
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    white-space:nowrap; box-sizing:border-box;
+    box-shadow:0 2px 8px rgba(0,0,0,0.28); border:1.5px solid #ffffff; cursor:pointer;
+  }
+  .oih-map-pin:after {
+    content:''; position:absolute; left:50%; bottom:-6px; width:8px; height:8px;
+    margin-left:-4px; background:#1d1d1f; transform:rotate(45deg);
+    border-right:1.5px solid #ffffff; border-bottom:1.5px solid #ffffff; z-index:-1;
+  }
+  .leaflet-popup-content-wrapper { border-radius:12px; }
+  .oih-map-popup { font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; min-width:150px; }
+  .oih-map-popup img { width:100%; height:80px; object-fit:cover; border-radius:8px; display:block; margin-bottom:6px; background:#f5f5f7; }
+  .oih-map-popup .p { font-size:13.5px; font-weight:600; color:#1d1d1f; margin:0 0 2px 0; }
+  .oih-map-popup .a { font-size:11.5px; color:#6e6e73; margin:0; line-height:1.4; }
+
+
+  .near-search-row { display:none; gap:8px; flex-wrap:wrap; margin:0 0 16px 0; text-align:left; }
+  .near-search-row input { flex:1 1 220px; border:1px solid #d2d2d7; border-radius:980px; padding:12px 18px; font-size:14px; font-family:inherit; color:#1d1d1f; }
+  .near-search-row input:focus { outline:2px solid #1d1d1f; outline-offset:1px; }
+  .near-search-row select { border:1px solid #d2d2d7; border-radius:980px; padding:12px 16px; font-size:13.5px; font-family:inherit; color:#1d1d1f; background:#ffffff; cursor:pointer; }
+  .near-search-row button { border:none; border-radius:980px; padding:12px 22px; font-size:14px; font-weight:500; font-family:inherit; cursor:pointer; white-space:nowrap; }
+  .near-search-row .near-go { background:#1d1d1f; color:#ffffff; }
+  .near-search-row .near-clear { background:#ffffff; color:#6e6e73; border:1px solid #d2d2d7; display:none; }
+  .near-input-wrap { position:relative; flex:1 1 220px; min-width:0; }
+  /* The map library stacks its tiles and zoom buttons at z-index 400-1000; keep that inside the map
+     box and lift the search row, so the suggestion list opens over the map. */
+  .near-search-row { position:relative; z-index:30; }
+  #listings-box { position:relative; z-index:0; isolation:isolate; }
+  .near-input-wrap input { width:100%; box-sizing:border-box; }
+  .near-suggest { position:absolute; top:calc(100% + 6px); left:0; right:0; z-index:60; background:#ffffff; border:1px solid #d2d2d7; border-radius:16px; box-shadow:0 12px 32px rgba(0,0,0,0.12); overflow:hidden; text-align:left; }
+  .near-suggest-item { display:flex; align-items:baseline; gap:8px; padding:11px 16px; cursor:pointer; font-size:14px; color:#1d1d1f; }
+  .near-suggest-item + .near-suggest-item { border-top:1px solid #f0f0f2; }
+  .near-suggest-item.active, .near-suggest-item:hover { background:#f5f5f7; }
+  .near-suggest-main { font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .near-suggest-sub { color:#6e6e73; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1; }
+  .near-suggest-kind { margin-left:auto; font-size:10.5px; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; color:#8a8a8f; white-space:nowrap; }
+  .near-status { font-size:12.5px; color:#6e6e73; margin:-10px 0 16px 0; text-align:left; }
+
+  .alert-box { margin-top:32px; padding-top:28px; border-top:1px solid #eee; text-align:center; }
+  .alert-title { font-size:16px; font-weight:600; color:#1d1d1f; margin:0 0 6px 0; }
+  .alert-sub { font-size:14px; color:#6e6e73; margin:0 0 18px 0; }
+  .alert-row { display:flex; gap:8px; max-width:420px; margin:0 auto; flex-wrap:wrap; justify-content:center; }
+  .alert-email {
+    flex:1 1 220px; border:1px solid #d2d2d7; border-radius:980px; padding:13px 20px;
+    font-size:15px; font-family:inherit; color:#1d1d1f;
+  }
+  .alert-email:focus { outline:2px solid #1d1d1f; outline-offset:1px; }
+  .alert-btn {
+    border:none; border-radius:980px; background:#1d1d1f; color:#ffffff; padding:13px 24px;
+    font-size:15px; font-weight:500; cursor:pointer; font-family:inherit; white-space:nowrap;
+  }
+  .honey-alert { position:absolute; left:-9999px; top:-9999px; }
+
+  .alert-confirm { text-align:center; padding:60px 0; }
+  .alert-confirm-icon { margin:0 auto 20px auto; width:56px; height:56px; border-radius:50%; background:#f5f5f7; display:flex; align-items:center; justify-content:center; }
+  .alert-confirm h2 { font-size:24px; font-weight:600; letter-spacing:-0.01em; margin:0 0 12px 0; }
+  .alert-confirm p { color:#6e6e73; font-size:16px; line-height:1.6; margin:0 0 28px 0; }
+  .alert-confirm a { border-radius:980px; background:#1d1d1f; color:#ffffff; padding:14px 28px; font-size:15px; font-weight:500; text-decoration:none; }
+</style>
+</head>
+<body>
+<style>
+  .oih-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    position: relative;
+    background: #ffffff;
+  }
+  .oih-hdr-logo { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-right { display: flex; align-items: center; gap: 22px; }
+
+  .oih-hdr-nav-desktop { display: none; align-items: center; gap: 20px; }
+  .oih-hdr-nav-desktop a {
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .oih-hdr-more { position: relative; }
+  .oih-hdr-more summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 5px;
+    font-size: 14px; color: #1d1d1f;
+  }
+  .oih-hdr-more summary::-webkit-details-marker { display: none; }
+  .oih-hdr-more summary::marker { content: ""; }
+  .oih-hdr-more-arrow {
+    width: 7px; height: 7px; border-right: 1.5px solid #1d1d1f; border-bottom: 1.5px solid #1d1d1f;
+    transform: rotate(45deg); transition: transform .15s ease; flex-shrink: 0;
+  }
+  .oih-hdr-more[open] .oih-hdr-more-arrow { transform: rotate(-135deg); }
+  .oih-hdr-more-panel {
+    position: absolute; top: calc(100% + 14px); left: 0; background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 12px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    padding: 8px; min-width: 190px; display: flex; flex-direction: column; z-index: 9999;
+  }
+  .oih-hdr-more-panel a {
+    padding: 10px 12px; border-radius: 8px; font-size: 14px; color: #1d1d1f;
+    text-decoration: none; white-space: nowrap;
+  }
+  .oih-hdr-more-panel a:hover { background: #f5f5f7; }
+  @media (min-width: 900px) {
+    .oih-hdr-nav-desktop { display: flex; }
+    .oih-hdr-nav-mobile { display: none; }
+  }
+  .oih-hdr-phone { display: flex; align-items: center; color: #1d1d1f; flex-shrink: 0; }
+  .oih-hdr-cta {
+    background: #1d1d1f;
+    color: #ffffff !important;
+    border-radius: 980px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .oih-hdr-burger {
+    display: flex;
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #1d1d1f;
+    flex-shrink: 0;
+  }
+  @media (min-width: 900px) {
+    .oih-hdr-burger { display: none; }
+  }
+  .oih-hdr-nav-mobile {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 4px 24px 20px;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    z-index: 9999;
+  }
+  .oih-hdr-nav-mobile.oih-open { display: flex; }
+  .oih-hdr-nav-mobile > a {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: #1d1d1f;
+    text-decoration: none;
+    font-size: 15px;
+  }
+  /* Categories render identically in the mobile panel as they do on desktop (a <details>
+     dropdown with an expand/collapse arrow) — these overrides only reset positioning so the
+     panel expands in place (pushing content down) instead of floating absolutely like the
+     desktop version does. */
+  .oih-hdr-nav-mobile .oih-hdr-more {
+    position: static;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more summary {
+    padding: 12px 0;
+    font-size: 15px;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel {
+    position: static;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0 0 8px 16px;
+    min-width: 0;
+  }
+  .oih-hdr-nav-mobile .oih-hdr-more-panel a {
+    padding: 10px 0;
+    border-radius: 0;
+    font-size: 14px;
+    color: #3a3a3c;
+    border-bottom: none;
+  }
+</style>
+<header class="oih-hdr">
+  <a class="oih-hdr-logo" href="https://ottawaidealhomes.ca/" aria-label="Ottawa Ideal Homes — Home"><svg viewBox="26 24 75 81" style="width:1.574em;height:1.7em;display:inline-block;vertical-align:0;margin-right:0.204em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg></a>
+  <div class="oih-hdr-right">
+    <div class="oih-hdr-nav-desktop">
+      <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-desktop">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+    </div>
+    <button class="oih-hdr-burger" id="oih-hdr-burger" type="button" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5h16v1.5H4z" fill="currentColor"/><path d="M4 15h16v1.5H4z" fill="currentColor"/></svg>
+    </button>
+    <a class="oih-hdr-phone" href="tel:+16132634943" aria-label="Call Ottawa Ideal Homes">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1L6.6 10.8z" fill="currentColor"/></svg>
+    </a>
+    <a class="oih-hdr-cta" href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+  </div>
+  <nav class="oih-hdr-nav-mobile" id="oih-hdr-nav-mobile">
+    <a href="https://ottawaidealhomes.ca/">Home</a>
+      <a href="/services">Services</a>
+      <a href="/listings">Listings</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Tools<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/hai">Ask HAI</a>
+        <a href="/search">Property Search</a>
+        <a href="/home-evaluation">Home Evaluation</a>
+        <a href="/mortgage-calculator">Mortgage Calculator</a>
+        <a href="/pre-approval-estimator">Pre-Approval Estimator</a>
+        <a href="/net-proceeds-calculator">Net Proceeds Calculator</a>
+      </div>
+    </details>
+      <a href="/client-portal">Client Portal</a>
+      <a href="/resources/buyers-guide">Resource Hub</a>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>Contact<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="/consultation">Free Consultation</a>
+        <a href="/buyers">Ideal Buyer Program</a>
+        <a href="/contact">Contact Us</a>
+        <a href="https://ottawaidealhomes.ca/narges/">Meet Narges</a>
+      </div>
+    </details>
+      <details class="oih-hdr-more" name="oih-nav-mobile">
+      <summary>About<span class="oih-hdr-more-arrow"></span></summary>
+      <div class="oih-hdr-more-panel">
+        <a href="https://ottawaidealhomes.ca/about/">About Us</a>
+        <a href="/blog">Blog</a>
+        <a href="/testimonials">Testimonials</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/faq">FAQ</a>
+      </div>
+    </details>
+  </nav>
+</header>
+<script>
+(function () {
+  var btn = document.getElementById('oih-hdr-burger');
+  var nav = document.getElementById('oih-hdr-nav-mobile');
+  if (!btn || !nav) return;
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    nav.classList.toggle('oih-open');
+  });
+  nav.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { nav.classList.remove('oih-open'); });
+  });
+  document.addEventListener('click', function (e) {
+    if (nav.classList.contains('oih-open') && !nav.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      nav.classList.remove('oih-open');
+    }
+  });
+  window.addEventListener('resize', function () {
+    if (window.innerWidth >= 900) nav.classList.remove('oih-open');
+  });
+})();
+</script>
+<div style="height:68px" aria-hidden="true"></div>
+<div class="wrap">
+<div class="eyebrow">FIND YOUR HOME</div>
+  <h1>Search Ottawa Listings</h1>
+  <p class="sub">A few quick questions and we'll point you to the right homes &mdash; from Narges's own listings to the full local MLS.</p>
+
+  <div class="progress" id="progress">
+    <span class="progress-dot" data-step="1"></span>
+    <span class="progress-dot" data-step="2"></span>
+    <span class="progress-dot" data-step="3"></span>
+    <span class="progress-dot" data-step="4"></span>
+    <span class="progress-dot" data-step="5"></span>
+    <span class="progress-dot" data-step="6"></span>
+  </div>
+
+  <form id="search-wizard">
+    <div class="step" data-step="1">
+      <p class="step-title">I'm looking to&hellip;</p>
+      <div class="opt-grid two-col">
+        <button class="opt-card" type="button" data-field="transactionType" data-value="buy" data-label="Buy">Buy</button>
+        <button class="opt-card" type="button" data-field="transactionType" data-value="rent" data-label="Rent">Rent</button>
+        <button class="opt-card" type="button" data-field="transactionType" data-value="sold" data-label="Sold">See what sold<small style="display:block;font-size:12px;color:#6e6e73;font-weight:400;margin-top:3px;">Sold prices, for signed-in clients</small></button>
+      </div>
+      <div class="step-nav"><button class="btn-back quick-edit-only" type="button" data-back>&larr; Cancel</button><span></span></div>
+    </div>
+
+    <div class="step" data-step="2">
+      <p class="step-title">Residential or commercial?</p>
+      <div class="opt-grid two-col">
+        <button class="opt-card" type="button" data-field="category" data-value="residential" data-label="Residential">Residential</button>
+        <button class="opt-card" type="button" data-field="category" data-value="commercial" data-label="Commercial">Commercial</button>
+      </div>
+      <div class="step-nav">
+        <button class="btn-back" type="button" data-back>&larr; Back</button>
+        <span></span>
+      </div>
+    </div>
+
+    <div class="step" data-step="3">
+      <p class="step-title" id="type-step-title">What type of property?</p>
+      <div class="opt-grid two-col cat-residential">
+        <button class="opt-card" type="button" data-field="propertyType" data-value="detached" data-label="Detached">Detached</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="semi" data-label="Semi-Detached">Semi-Detached</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="condo" data-label="Condo">Condo</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="townhouse" data-label="Townhouse">Townhouse</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="multi-family" data-label="Multi-Family">Multi-Family</button>
+<button class="opt-card" type="button" data-field="propertyType" data-value="any" data-label="Any Type">Any Type</button>
+      </div>
+      <div class="opt-grid two-col cat-commercial" style="display:none">
+        <button class="opt-card" type="button" data-field="commercialType" data-value="Retail" data-label="Retail">Retail</button>
+<button class="opt-card" type="button" data-field="commercialType" data-value="OfficeSpace" data-label="Office">Office</button>
+<button class="opt-card" type="button" data-field="commercialType" data-value="Industrial" data-label="Industrial">Industrial</button>
+<button class="opt-card" type="button" data-field="commercialType" data-value="Business" data-label="Business">Business</button>
+<button class="opt-card" type="button" data-field="commercialType" data-value="UnimprovedLand" data-label="Land">Land</button>
+<button class="opt-card" type="button" data-field="commercialType" data-value="any" data-label="Any Type">Any Type</button>
+      </div>
+      <div class="step-nav">
+        <button class="btn-back" type="button" data-back>&larr; Back</button>
+        <span></span>
+      </div>
+    </div>
+
+    <div class="step" data-step="4">
+      <p class="step-title">Where in the Ottawa area?</p>
+      <p class="step-hint">Select one or more areas</p>
+      <div class="opt-grid two-col">
+        <button class="opt-card" type="button" data-field="area" data-value="Ottawa" data-label="Ottawa (All Areas)">Ottawa (All Areas)</button>
+<button class="opt-card" type="button" data-field="area" data-value="Kanata" data-label="Kanata">Kanata</button>
+<button class="opt-card" type="button" data-field="area" data-value="Stittsville" data-label="Stittsville">Stittsville</button>
+<button class="opt-card" type="button" data-field="area" data-value="Barrhaven" data-label="Barrhaven">Barrhaven</button>
+<button class="opt-card" type="button" data-field="area" data-value="Westboro" data-label="Westboro &amp; Hintonburg">Westboro &amp; Hintonburg</button>
+<button class="opt-card" type="button" data-field="area" data-value="Orleans" data-label="Orleans">Orleans</button>
+<button class="opt-card" type="button" data-field="area" data-value="Nepean" data-label="Nepean">Nepean</button>
+<button class="opt-card" type="button" data-field="area" data-value="Ottawa Centre" data-label="Centretown &amp; Downtown">Centretown &amp; Downtown</button>
+<button class="opt-card" type="button" data-field="area" data-value="Manotick" data-label="Manotick">Manotick</button>
+<button class="opt-card" type="button" data-field="area" data-value="Gatineau" data-label="Gatineau">Gatineau</button>
+      </div>
+      <div class="step-nav">
+        <button class="btn-back" type="button" data-back>&larr; Back</button>
+        <button class="btn-next" type="button" id="area-next">Next &rarr;</button>
+      </div>
+    </div>
+
+    <div class="step" data-step="5">
+      <p class="step-title" id="price-step-title">Price &amp; size</p>
+      <div class="cat-residential">
+        <div class="field-row">
+          <label>PRICE RANGE</label>
+          <div class="field-pair">
+            <select class="field-select" id="minPrice"><option value="0">No Min</option>
+<option value="200000">$200K</option>
+<option value="300000">$300K</option>
+<option value="400000">$400K</option>
+<option value="500000">$500K</option>
+<option value="600000">$600K</option>
+<option value="700000">$700K</option>
+<option value="800000">$800K</option>
+<option value="900000">$900K</option>
+<option value="1000000">$1M</option>
+<option value="1250000">$1.3M</option>
+<option value="1500000">$1.5M</option>
+<option value="2000000">$2M</option></select>
+            <select class="field-select" id="maxPrice"><option value="200000">$200K</option>
+<option value="300000">$300K</option>
+<option value="400000">$400K</option>
+<option value="500000">$500K</option>
+<option value="600000">$600K</option>
+<option value="700000">$700K</option>
+<option value="800000">$800K</option>
+<option value="900000">$900K</option>
+<option value="1000000">$1M</option>
+<option value="1250000">$1.3M</option>
+<option value="1500000">$1.5M</option>
+<option value="2000000">$2M</option>
+<option value="0" selected>No Max</option></select>
+          </div>
+        </div>
+        <div class="field-row">
+          <label>BEDROOMS &amp; BATHROOMS</label>
+          <div class="field-pair">
+            <select class="field-select" id="beds">
+              <option value="0">Any Beds</option>
+              <option value="1">1+ Bed</option>
+              <option value="2">2+ Beds</option>
+              <option value="3">3+ Beds</option>
+              <option value="4">4+ Beds</option>
+              <option value="5">5+ Beds</option>
+            </select>
+            <select class="field-select" id="baths">
+              <option value="0">Any Baths</option>
+              <option value="1">1+ Bath</option>
+              <option value="2">2+ Baths</option>
+              <option value="3">3+ Baths</option>
+              <option value="4">4+ Baths</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <label>HOME FEATURES (OPTIONAL)</label>
+          <div class="field-pair" id="featGrid" style="row-gap:10px;">
+            <select class="field-select" id="featBasement">
+              <option value="">Any Basement</option>
+              <option value="finished">Finished Basement</option>
+              <option value="walkout">Walk-out Basement</option>
+            </select>
+            <select class="field-select" id="featGarage">
+              <option value="">Garage: Any</option>
+              <option value="attached">Attached Garage</option>
+              <option value="any">Any Garage</option>
+            </select>
+            <select class="field-select" id="featParking" style="display:none">
+              <option value="">Parking: Any</option>
+              <option value="yes">Parking Included</option>
+              <option value="no">No Parking</option>
+            </select>
+            <select class="field-select" id="featLot">
+              <option value="">Any Lot Size</option>
+              <option value="3000">3,000+ sq ft Lot</option>
+              <option value="5000">5,000+ sq ft Lot</option>
+              <option value="7500">7,500+ sq ft Lot</option>
+              <option value="10000">10,000+ sq ft Lot</option>
+              <option value="21780">Half an Acre+</option>
+              <option value="43560">1 Acre+</option>
+            </select>
+            <select class="field-select" id="featCondoFee">
+              <option value="">Any Condo Fee</option>
+              <option value="300">Condo Fee up to $300/mo</option>
+              <option value="400">Condo Fee up to $400/mo</option>
+              <option value="500">Condo Fee up to $500/mo</option>
+              <option value="600">Condo Fee up to $600/mo</option>
+              <option value="800">Condo Fee up to $800/mo</option>
+            </select>
+            <select class="field-select" id="featSetting">
+              <option value="">Any Setting</option>
+              <option value="green">Backs onto Green Space</option>
+              <option value="water">Waterfront</option>
+            </select>
+          </div>
+          <p style="font-size:12.5px;line-height:1.45;color:#6e6e73;margin:8px 0 0 0;">Not every listing states these details. Listings that confirm them come first; listings that don&rsquo;t say come after.</p>
+        </div>
+      </div>
+      <div class="cat-commercial" style="display:none">
+        <div class="field-row">
+          <label>MINIMUM SIZE</label>
+          <select class="field-select" id="minSqft">
+            <option value="0">Any Size</option>
+            <option value="1000">1,000+ sqft</option>
+            <option value="2500">2,500+ sqft</option>
+            <option value="5000">5,000+ sqft</option>
+            <option value="10000">10,000+ sqft</option>
+            <option value="25000">25,000+ sqft</option>
+          </select>
+        </div>
+      </div>
+      <div class="step-nav">
+        <button class="btn-back" type="button" data-back>&larr; Back</button>
+        <button class="btn-next" type="button" data-next-from-price>Review Search &rarr;</button>
+      </div>
+    </div>
+
+    <div class="step" data-step="6">
+      <p class="step-title">Review your search</p>
+      <div class="summary-list" id="summary-list"></div>
+      <div class="step-nav">
+        <button class="btn-back" type="button" data-back>&larr; Back</button>
+        <button class="btn-next" type="button" id="submit-search">Search Listings &rarr;</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="results-panel" id="results-panel">
+    <div class="results-icon"><svg viewBox="26 24 75 81" style="width:1.296em;height:1.4em;display:inline-block;vertical-align:0;margin-right:0.168em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M48,24 L26,38 L26,105 L48,105 L48,76 L79,76 L79,105 L101,105 L101,38 L79,24 L79,58 L48,58 Z"/></svg></div>
+    <h2 id="results-heading">Your Search Is Ready</h2>
+    <p id="results-intro">We're putting the finishing touches on live MLS search, so results aren't showing automatically just yet &mdash; but here's exactly what you're looking for:</p>
+    <div class="results-criteria" id="results-criteria"></div>
+    <div class="near-search-row" id="near-search-row">
+      <div class="near-input-wrap">
+        <input type="text" id="near-search-input" placeholder="Neighbourhood, address or place" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="near-suggest" />
+        <div class="near-suggest" id="near-suggest" role="listbox" style="display:none"></div>
+      </div>
+      <select id="near-radius-select">
+        <option value="1">Within 1 km</option>
+        <option value="3" selected>Within 3 km</option>
+        <option value="5">Within 5 km</option>
+        <option value="10">Within 10 km</option>
+      </select>
+      <button type="button" class="near-go" id="near-go-btn">Search</button>
+      <button type="button" class="near-clear" id="near-clear-btn">Clear</button>
+    </div>
+    <p class="near-status" id="near-status" style="display:none"></p>
+    <div class="map-view-toggle" id="view-toggle" style="display:none">
+      <button type="button" class="active" data-view="list">List</button>
+      <button type="button" data-view="map">Map</button>
+    </div>
+    <div id="listings-box">
+      <div class="map-view-pane active" id="list-pane"></div>
+      <div class="map-view-pane" id="map-pane"><div class="map-view-canvas" id="search-map-canvas"></div></div>
+    </div>
+    <p id="results-outro">Send this to Narges directly and she'll hand-pick matching listings for you right away &mdash; including options that haven't hit public search yet.</p>
+    <div class="results-cta">
+      <a class="primary" href="https://wa.me/16132634943" target="_blank" rel="noopener">Message Narges on WhatsApp</a>
+      <a class="secondary" href="/consultation">Book a Free Consultation</a>
+    </div>
+
+    <div class="alert-box">
+      <p class="alert-title">Get Notified When a Match Goes Live</p>
+      <p class="alert-sub">Leave your email and we'll reach out the moment a listing fits what you're looking for.</p>
+      <form id="alert-form">
+        <input type="text" name="_honey" class="honey-alert" tabindex="-1" autocomplete="off" />
+        <input type="hidden" name="Looking to" id="alert-transactionType" />
+        <input type="hidden" name="Category" id="alert-category" />
+        <input type="hidden" name="Property type" id="alert-propertyType" />
+        <input type="hidden" name="Area" id="alert-area" />
+        <input type="hidden" name="Price range" id="alert-priceRange" />
+        <input type="hidden" name="Bedrooms" id="alert-beds" />
+        <input type="hidden" name="Bathrooms" id="alert-baths" />
+        <input type="hidden" name="Minimum size" id="alert-minsize" />
+        <div class="alert-row">
+          <input type="email" name="email" class="alert-email" placeholder="you@example.com" required />
+          <button class="alert-btn" type="submit">Notify Me</button>
+        </div>
+      </form>
+    </div>
+
+    <button class="start-over" type="button" id="start-over">&larr; Start a New Search</button>
+  </div>
+</div>
+</div>
+<footer class="wp-block-template-part">
+<p class="oih-ftr-brokerage" style="max-width:820px;margin:6px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;line-height:1.55;color:#1d1d1f">Narges Shahsavarani, REALTOR® &middot; Royal LePage Team Realty, Brokerage, Independently Owned and Operated<br><span style="color:#6e6e73">1723 Carling Avenue, Ottawa, ON K2A 1C8</span></p>
+<div style="max-width:640px;margin:10px auto 12px;padding:0 24px;text-align:center;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px">
+    <span style="display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;font-size:13px;color:#1d1d1f">
+      <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" style="flex-shrink:0">
+        <path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z"/>
+        <path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z"/>
+        <path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24s.85 6.91 2.34 9.88l7.35-5.7z"/>
+        <path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z"/>
+      </svg>
+      <span style="display:inline-flex;gap:1px" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg><svg width="12" height="12" viewBox="0 0 24 24" fill="#FBBC05"><path d="M12 2l2.9 6.9L22 9.5l-5.5 5 1.6 7.4L12 18l-6.1 3.9L7.5 14.5 2 9.5l7.1-.6L12 2z"/></svg></span>
+      <span>Enjoyed working with us?</span>
+    </span>
+    <a class="oih-ftr-btn primary" href="https://search.google.com/local/writereview?placeid=ChIJP1cozQV0m40RRVm7n1LB0V4" target="_blank" rel="noopener">Rate Us on Google</a>
+  </div>
+</div></footer>
+<script>
+(function () {
+  var state = { transactionType: '', category: 'residential', propertyType: '', propertyTypeLabel: '', commercialType: '', commercialTypeLabel: '', area: '', areaLabel: '' };
+  var currentStep = 1;
+  var TOTAL_STEPS = 6;
+  // Commercial and residential share the exact same step sequence (1 Buy/Rent, 2 Category,
+  // 3 Type, 4 Area, 5 Price & Size, 6 Review) — only step 3's and step 5's fields differ by
+  // category (see updateCategoryVisibility below). Step 4 (Area) applies to both: commercial has
+  // no price-range filter (for-lease commercial prices as a $/sq ft/year rate, not a comparable
+  // dollar figure to for-sale's total price, so one shared price scale would be nonsensical) — so
+  // step 5 shows a size-only field for commercial instead of price/beds/baths, but Area still
+  // narrows the results the same way it does for residential.
+  function updateCategoryVisibility() {
+    var isCommercial = state.category === 'commercial';
+    Array.prototype.forEach.call(document.querySelectorAll('.cat-residential'), function (el) { el.style.display = isCommercial ? 'none' : ''; });
+    Array.prototype.forEach.call(document.querySelectorAll('.cat-commercial'), function (el) { el.style.display = isCommercial ? '' : 'none'; });
+    var typeTitle = document.getElementById('type-step-title');
+    if (typeTitle) typeTitle.textContent = isCommercial ? 'What type of commercial property?' : 'What type of property?';
+    var priceTitle = document.getElementById('price-step-title');
+    if (priceTitle) priceTitle.textContent = isCommercial ? 'Minimum size' : 'Price & size';
+  }
+  // Quick-edit mode: set when a criteria chip on the results page is clicked, so the visitor
+  // can change just that one facet without walking the whole 5-step wizard again. Reuses the
+  // existing step 1-4 opt-card UI as-is; the only behavior change is where "select a value" and
+  // "back" lead — straight back to re-run the search instead of the next/previous wizard step.
+  var quickEditMode = false;
+
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var dots = Array.prototype.slice.call(document.querySelectorAll('.progress-dot'));
+  var wizard = document.getElementById('search-wizard');
+  var resultsPanel = document.getElementById('results-panel');
+
+  function enterQuickEdit(step) {
+    quickEditMode = true;
+    wizard.classList.add('quick-edit-active');
+    showStep(step);
+  }
+  function exitQuickEdit() {
+    quickEditMode = false;
+    wizard.classList.remove('quick-edit-active');
+  }
+
+  function showStep(n) {
+    currentStep = n;
+    steps.forEach(function (s) {
+      s.classList.toggle('active', parseInt(s.getAttribute('data-step'), 10) === n);
+    });
+    dots.forEach(function (d) {
+      var ds = parseInt(d.getAttribute('data-step'), 10);
+      d.classList.toggle('active', ds === n);
+      d.classList.toggle('done', ds < n);
+    });
+    if (n === 5 && typeof updateFeatureFields === 'function') updateFeatureFields();
+    wizard.style.display = 'block';
+    resultsPanel.classList.remove('active');
+    window.scrollTo({ top: wizard.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+  }
+
+  // Rent's realistic price range ($900-$17K/month) is a completely different scale from Buy's
+  // ($200K-$2M) — swapping the price step's options based on transactionType, rather than using
+  // one fixed purchase-price scale for both, avoids nonsensical choices like "$2M" as a rent cap.
+  var BUY_PRICES = [0, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000, 1250000, 1500000, 2000000];
+  var RENT_PRICES = [0, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 5000, 7500, 10000, 15000];
+  function fmtBuyPrice(n) {
+    if (n >= 1000000) return '$' + (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1) + 'M';
+    return '$' + Math.round(n / 1000) + 'K';
+  }
+  function fmtRentPrice(n) { return '$' + n.toLocaleString(); }
+  function buildPriceOptions(prices, isMin, formatter) {
+    var list = isMin ? prices : prices.slice(1).concat([0]);
+    return list.map(function (p) {
+      if (p === 0) return '<option value="0"' + (isMin ? '' : ' selected') + '>' + (isMin ? 'No Min' : 'No Max') + '</option>';
+      return '<option value="' + p + '">' + formatter(p) + '</option>';
+    }).join('');
+  }
+  function updatePriceOptions() {
+    var isRent = state.transactionType === 'rent';
+    var prices = isRent ? RENT_PRICES : BUY_PRICES;
+    var formatter = isRent ? fmtRentPrice : fmtBuyPrice;
+    document.getElementById('minPrice').innerHTML = buildPriceOptions(prices, true, formatter);
+    document.getElementById('maxPrice').innerHTML = buildPriceOptions(prices, false, formatter);
+  }
+
+  // "Condo" reads as "Apartment" while renting — same underlying subtype=Apartment filter either
+  // way (see fetchSimplyRetsListings()'s condoRentSubtype handling), just the label real visitors
+  // actually search under differs by transaction type (renters say "apartment," buyers say
+  // "condo"). User's explicit choice (2026-08-17) over adding it as a separate always-visible
+  // option.
+  // Home Features (2026-09-15, user review): condos get parking and condo fee instead of basement,
+  // garage and lot size; the condo fee shows for condos only, and not to renters. A hidden field is
+  // cleared so it never filters.
+  function updateFeatureFields() {
+    var t = state.propertyType || 'any';
+    var rent = state.transactionType === 'rent';
+    var show = {
+      featBasement: t !== 'condo',
+      featGarage: t !== 'condo',
+      featLot: t !== 'condo',
+      featParking: t === 'condo',
+      featCondoFee: !rent && t === 'condo',
+      featSetting: true
+    };
+    Object.keys(show).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = show[id] ? '' : 'none';
+      if (!show[id]) el.value = '';
+    });
+  }
+
+  function updateCondoLabel() {
+    var card = document.querySelector('.opt-card[data-field="propertyType"][data-value="condo"]');
+    if (!card) return;
+    var label = state.transactionType === 'rent' ? 'Apartment' : 'Condo';
+    card.textContent = label;
+    card.setAttribute('data-label', label);
+    if (state.propertyType === 'condo') state.propertyTypeLabel = label;
+  }
+
+  // Area (step 4) is deliberately excluded here — it's multi-select, wired separately below,
+  // since picking more than one area needs its own "don't auto-advance, don't clear siblings"
+  // behavior instead of this single-select-and-advance pattern.
+  document.querySelectorAll('.opt-card').forEach(function (card) {
+    if (card.getAttribute('data-field') === 'area') return;
+    card.addEventListener('click', function () {
+      var field = card.getAttribute('data-field');
+      var value = card.getAttribute('data-value');
+      var label = card.getAttribute('data-label');
+      var group = card.closest('.opt-grid');
+      group.querySelectorAll('.opt-card').forEach(function (c) { c.classList.remove('selected'); });
+      card.classList.add('selected');
+      state[field] = value;
+      state[field + 'Label'] = label;
+      if (field === 'transactionType') {
+        updatePriceOptions();
+        updateCondoLabel();
+      }
+      if (field === 'category') {
+        updateCategoryVisibility();
+      }
+      setTimeout(function () {
+        if (quickEditMode) {
+          exitQuickEdit();
+          showResults();
+        } else if (currentStep < 5) {
+          showStep(currentStep + 1);
+        }
+      }, 180);
+    });
+  });
+
+  // Areas (step 4) — multi-select: clicking a card toggles it independently rather than
+  // clearing its siblings, and there's an explicit "Next" button instead of auto-advancing,
+  // since the visitor may want to pick several before moving on. "Ottawa (All Areas)" is
+  // exclusive with every other area (picking it clears the rest, and picking any other area
+  // clears it) since it already means "no area filter at all" — combining it with a specific
+  // neighborhood wouldn't narrow anything.
+  var selectedAreas = [];
+  function syncAreaState() {
+    state.area = selectedAreas.map(function (a) { return a.value; }).join(',');
+    state.areaLabel = selectedAreas.map(function (a) { return a.label; }).join(', ');
+  }
+  document.querySelectorAll('.opt-card[data-field="area"]').forEach(function (card) {
+    card.addEventListener('click', function () {
+      var value = card.getAttribute('data-value');
+      var label = card.getAttribute('data-label');
+      var group = card.closest('.opt-grid');
+      if (value === 'Ottawa') {
+        group.querySelectorAll('.opt-card').forEach(function (c) { c.classList.remove('selected'); });
+        card.classList.add('selected');
+        selectedAreas = [{ value: value, label: label }];
+      } else {
+        var ottawaCard = group.querySelector('.opt-card[data-value="Ottawa"]');
+        if (ottawaCard) ottawaCard.classList.remove('selected');
+        selectedAreas = selectedAreas.filter(function (a) { return a.value !== 'Ottawa'; });
+        var alreadyPicked = selectedAreas.some(function (a) { return a.value === value; });
+        if (alreadyPicked) {
+          card.classList.remove('selected');
+          selectedAreas = selectedAreas.filter(function (a) { return a.value !== value; });
+        } else {
+          card.classList.add('selected');
+          selectedAreas.push({ value: value, label: label });
+        }
+      }
+      syncAreaState();
+    });
+  });
+  document.getElementById('area-next').addEventListener('click', function () {
+    if (quickEditMode) {
+      exitQuickEdit();
+      showResults();
+    } else {
+      showStep(5);
+    }
+  });
+
+  document.querySelectorAll('[data-back]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (quickEditMode) {
+        exitQuickEdit();
+        showResults();
+      } else {
+        showStep(Math.max(1, currentStep - 1));
+      }
+    });
+  });
+
+  document.querySelector('[data-next-from-price]').addEventListener('click', function () {
+    if (state.category === 'commercial') {
+      state.minSqft = document.getElementById('minSqft').value;
+    } else {
+      state.minPrice = document.getElementById('minPrice').value;
+      state.maxPrice = document.getElementById('maxPrice').value;
+      state.beds = document.getElementById('beds').value;
+      state.baths = document.getElementById('baths').value;
+      state.basement = document.getElementById('featBasement').value;
+      state.garage = document.getElementById('featGarage').value;
+      state.minLotSqft = document.getElementById('featLot').value;
+      state.parking = document.getElementById('featParking').value;
+      state.fireplace = '';
+      state.maxCondoFee = document.getElementById('featCondoFee').value;
+      state.setting = document.getElementById('featSetting').value;
+    }
+    if (quickEditMode) {
+      exitQuickEdit();
+      showResults();
+      return;
+    }
+    renderSummary();
+    showStep(6);
+  });
+
+  function priceLabel(v) {
+    var n = parseInt(v, 10);
+    if (n === 0) return null;
+    if (n >= 1000000) return '$' + (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1) + 'M';
+    return '$' + Math.round(n / 1000) + 'K';
+  }
+
+  // Each item carries the wizard step that edits it, so the results page can render these as
+  // clickable chips (see showResults() below) — clicking one jumps straight to that step via
+  // enterQuickEdit() instead of making the visitor start a whole new search.
+  function sqftLabel(v) {
+    var n = parseInt(v, 10);
+    return n && n !== 0 ? n.toLocaleString() + '+ sqft' : null;
+  }
+
+  function buildCriteria() {
+    var items = [];
+    items.push({ label: state.transactionType === 'rent' ? 'Renting' : state.transactionType === 'sold' ? 'Sold' : 'Buying', step: 1 });
+    items.push({ label: state.categoryLabel || 'Residential', step: 2 });
+    if (state.category === 'commercial') {
+      items.push({ label: state.commercialTypeLabel || 'Any Type', step: 3 });
+      items.push({ label: state.areaLabel || 'Anywhere', step: 4 });
+      var sq = sqftLabel(state.minSqft);
+      if (sq) items.push({ label: sq, step: 5 });
+      return items;
+    }
+    items.push({ label: state.propertyTypeLabel || 'Any Type', step: 3 });
+    items.push({ label: state.areaLabel || 'Anywhere', step: 4 });
+    var minL = priceLabel(state.minPrice);
+    var maxL = priceLabel(state.maxPrice);
+    items.push({ label: (minL || 'No Min') + ' – ' + (maxL || 'No Max'), step: 5 });
+    if (state.beds && state.beds !== '0') items.push({ label: state.beds + '+ Beds', step: 5 });
+    if (state.baths && state.baths !== '0') items.push({ label: state.baths + '+ Baths', step: 5 });
+    featureLabels().forEach(function (f) { items.push({ label: f, step: 5 }); });
+    return items;
+  }
+
+  function featureLabels() {
+    var out = [];
+    if (state.basement === 'finished') out.push('Finished Basement');
+    else if (state.basement === 'walkout') out.push('Walk-out Basement');
+    if (state.garage === 'attached') out.push('Attached Garage');
+    else if (state.garage === 'any') out.push('Any Garage');
+    var lot = parseInt(state.minLotSqft, 10);
+    if (lot === 43560) out.push('1 Acre+ Lot');
+    else if (lot === 21780) out.push('Half an Acre+ Lot');
+    else if (lot > 0) out.push(lot.toLocaleString() + '+ sq ft Lot');
+    if (state.parking === 'yes') out.push('Parking Included');
+    else if (state.parking === 'no') out.push('No Parking');
+    if (parseInt(state.maxCondoFee, 10) > 0) out.push('Condo Fee up to $' + parseInt(state.maxCondoFee, 10) + '/mo');
+    if (state.setting === 'green') out.push('Backs onto Green Space');
+    else if (state.setting === 'water') out.push('Waterfront');
+    return out;
+  }
+
+  function criteriaRows() {
+    if (state.category === 'commercial') {
+      return [
+        ['Looking to', state.transactionType === 'buy' ? 'For Sale' : 'For Lease'],
+        ['Category', 'Commercial'],
+        ['Property type', state.commercialTypeLabel || 'Any'],
+        ['Area', state.areaLabel || 'Anywhere'],
+        ['Minimum size', sqftLabel(state.minSqft) || 'Any Size'],
+      ];
+    }
+    return [
+      ['Looking to', state.transactionType === 'buy' ? 'Buy' : 'Rent'],
+      ['Category', 'Residential'],
+      ['Property type', state.propertyTypeLabel || 'Any'],
+      ['Area', state.areaLabel || 'Anywhere'],
+      ['Price range', (priceLabel(state.minPrice) || 'No Min') + ' – ' + (priceLabel(state.maxPrice) || 'No Max')],
+      ['Bedrooms', state.beds && state.beds !== '0' ? state.beds + '+' : 'Any'],
+      ['Bathrooms', state.baths && state.baths !== '0' ? state.baths + '+' : 'Any'],
+      ['Home features', featureLabels().length ? featureLabels().join(', ') : 'Any'],
+    ];
+  }
+
+  function renderSummary() {
+    var list = document.getElementById('summary-list');
+    list.innerHTML = criteriaRows().map(function (r) {
+      return '<div class="summary-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
+    }).join('');
+  }
+
+  function escapeHtmlClient(s) {
+    var div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
+  }
+
+  var LISTINGS_PAGE_SIZE = 12;
+  var pagedListings = [];
+  var pagedShownCount = 0;
+
+  function listingCardHtml(l, idx) {
+    var img = l.photo
+      ? '<img src="' + escapeHtmlClient(l.photo) + '" alt="" loading="lazy" />'
+      : '<div class="lc-photo-placeholder"></div>';
+    var badge = window.__getTopBadge ? window.__getTopBadge(l) : null;
+    var badgeHtml = badge ? '<span class="lc-badge" style="' + window.__badgeStyle(badge) + '">' + escapeHtmlClient(badge.label) + '</span>' : '';
+    var isSold = l.closePrice != null && l.closePrice > 0;
+    if (isSold) badgeHtml = '<span class="lc-badge" style="background:#1d1d1f;color:#fff;">Sold</span>';
+    var price = isSold
+      // ADMIN-REDESIGN-A:BEGIN search-date
+      ? 'Sold $' + Math.round(l.closePrice).toLocaleString() + (l.closeDate ? ' · ' + new Date(l.closeDate).toLocaleDateString('en-CA', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '') + (l.price ? ' (listed $' + Math.round(l.price).toLocaleString() + ')' : '')
+      // ADMIN-REDESIGN-A:END search-date
+      : l.price ? '$' + Math.round(l.price).toLocaleString() + (l.listingType === 'CLE' ? (l.price <= 150 ? '/sq ft/yr' : ' (as listed)') : '') : '';
+    var meta = [];
+    if (l.beds) meta.push(l.beds + ' bd');
+    if (l.baths) meta.push(l.baths + ' ba');
+    if (!l.beds && !l.baths && l.subTypeText) meta.push(l.subTypeText);
+    if (l.sqft) meta.push(l.sqft + ' sqft');
+    var feats = [];
+    if (l.basementFinish === 'finished') feats.push('Finished basement');
+    else if (l.basementFinish === 'partial') feats.push('Partly finished basement');
+    if (l.garageKind === 'attached') feats.push('Attached garage');
+    else if (l.garageKind === 'detached') feats.push('Detached garage');
+    else if (l.garageKind === 'underground') feats.push('Underground parking');
+    if (l.basementFeatures && l.basementFeatures.indexOf('walk-out') !== -1) feats.push('Walk-out basement');
+    if (l.featureMatch && l.featureMatch.fireplace === 'yes') feats.push('Fireplace');
+    if (l.condoFee) feats.push('$' + Number(l.condoFee).toLocaleString() + '/mo condo fee');
+    if (l.settingLabels && l.settingLabels.length) feats.push.apply(feats, l.settingLabels);
+    var unstated = [];
+    var unstatedNames = { lot: 'lot size', condoFee: 'condo fee', greenSpace: 'backing onto green space', waterfront: 'waterfront' };
+    if (l.featureMatch) { Object.keys(l.featureMatch).forEach(function (k) { if (l.featureMatch[k] === 'not stated') unstated.push(unstatedNames[k] || k); }); }
+    var addr = l.address || l.city || '';
+    return '<div class="listing-card" data-idx="' + idx + '" role="button" tabindex="0"><div class="lc-photo-wrap">' + img + badgeHtml + '</div><div class="lc-body">'
+      + '<p class="lc-price">' + escapeHtmlClient(price) + '</p>'
+      + '<p class="lc-addr">' + escapeHtmlClient(addr) + '</p>'
+      + (l.id ? '<p class="lc-meta lc-mls">MLS&reg; ' + escapeHtmlClient(String(l.id)) + '</p>' : '')
+      + '<p class="lc-meta">' + escapeHtmlClient(meta.join(' · ')) + '</p>'
+      + (feats.length ? '<p class="lc-meta" style="margin-top:2px;">' + escapeHtmlClient(feats.join(' · ')) + '</p>' : '')
+      + (unstated.length ? '<p class="lc-meta" style="margin-top:2px;font-style:italic;">' + escapeHtmlClient('Not stated on the listing: ' + unstated.join(', ')) + '</p>' : '')
+      + '</div></div>';
+  }
+
+  function appendListingsPage() {
+    var grid = document.getElementById('listing-grid-inner');
+    var loadMoreBtn = document.getElementById('load-more-listings');
+    var nextBatch = pagedListings.slice(pagedShownCount, pagedShownCount + LISTINGS_PAGE_SIZE);
+    var startIdx = pagedShownCount;
+    grid.insertAdjacentHTML('beforeend', nextBatch.map(function (l, i) { return listingCardHtml(l, startIdx + i); }).join(''));
+    Array.prototype.slice.call(grid.querySelectorAll('.listing-card:not([data-wired])')).forEach(function (card) {
+      card.setAttribute('data-wired', '1');
+      card.addEventListener('click', function () {
+        var idx = parseInt(card.getAttribute('data-idx'), 10);
+        if (window.__openListingModal) window.__openListingModal(pagedListings[idx]);
+      });
+    });
+    pagedShownCount += nextBatch.length;
+    var remaining = pagedListings.length - pagedShownCount;
+    if (remaining > 0) {
+      loadMoreBtn.style.display = '';
+      loadMoreBtn.textContent = 'Load More (' + remaining + (remaining === 1 ? ' more)' : ' more)');
+    } else {
+      loadMoreBtn.style.display = 'none';
+    }
+  }
+
+  var mapRendered = false;
+  var currentView = 'list';
+
+  function renderListings(listings) {
+    pagedListings = listings || [];
+    pagedShownCount = 0;
+    mapRendered = false;
+    var toggle = document.getElementById('view-toggle');
+    var nearRow = document.getElementById('near-search-row');
+    var listPane = document.getElementById('list-pane');
+    if (!pagedListings.length) {
+      if (selectedAreas.length === 1 && selectedAreas[0].value === 'Gatineau') {
+        document.getElementById('results-heading').textContent = 'Gatineau — Coming Soon';
+        document.getElementById('results-intro').textContent = "We're working on adding live Gatineau listings to this search — it's on a separate Quebec real estate board from the rest of this feed. In the meantime, reach out to Narges directly for Gatineau options.";
+      } else {
+        document.getElementById('results-heading').textContent = 'No Exact Matches Yet';
+        document.getElementById('results-intro').textContent = "Nothing in the public listings matches every filter right now — but Narges often has access to homes before they go public. Here's what you searched for:";
+      }
+      listPane.innerHTML = '';
+      toggle.style.display = 'none';
+      // No "near an address" proximity search for commercial — fetchCommercialListings() has no
+      // near/radiusKm support yet, unlike the residential path.
+      nearRow.style.display = state.category === 'commercial' ? 'none' : 'flex';
+      return;
+    }
+    document.getElementById('results-heading').textContent = 'Your Search Results';
+    document.getElementById('results-intro').textContent = pagedListings.length + (pagedListings.length === 1 ? ' listing matches' : ' listings match') + " what you're looking for:";
+    document.getElementById('results-outro').textContent = 'Want a closer look, or listings before they hit public search? Reach out to Narges directly.';
+    listPane.innerHTML = '<div class="listing-grid" id="listing-grid-inner"></div><button class="load-more-listings" id="load-more-listings" type="button" style="display:none"></button>';
+    document.getElementById('load-more-listings').addEventListener('click', appendListingsPage);
+    appendListingsPage();
+    toggle.style.display = 'inline-flex';
+    nearRow.style.display = state.category === 'commercial' ? 'none' : 'flex';
+    if (currentView === 'map') window.__renderListingsMap('search-map-canvas', pagedListings);
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('#view-toggle button')).forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      currentView = btn.getAttribute('data-view');
+      Array.prototype.slice.call(document.querySelectorAll('#view-toggle button')).forEach(function (b) { b.classList.toggle('active', b === btn); });
+      document.getElementById('list-pane').classList.toggle('active', currentView === 'list');
+      document.getElementById('map-pane').classList.toggle('active', currentView === 'map');
+      if (currentView === 'map') window.__renderListingsMap('search-map-canvas', pagedListings);
+    });
+  });
+
+  // MLS_INTEGRATION: fetches real listings from /search/api/results (backed by SimplyRETS) for
+  // residential, or /search/api/commercial-results for commercial — two separate endpoints/data
+  // pools, same reasoning as fetchCommercialListings() being a separate function server-side. On
+  // any failure (network error, non-OK response), the catch below intentionally does nothing —
+  // leaving the server-rendered "coming soon" heading/intro/outro text untouched is the fallback.
+  function runSearchFetch() {
+    document.getElementById('list-pane').innerHTML = '<p class="listings-status">Loading matching listings…</p>';
+    if (state.category === 'commercial') {
+      var commQs = new URLSearchParams({
+        mode: state.transactionType === 'rent' ? 'lease' : 'sale',
+        subtype: state.commercialType || 'any',
+        minSqft: state.minSqft || '0',
+        area: state.area || '',
+      });
+      fetch('/search/api/commercial-results?' + commQs.toString())
+        .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+        .then(function (data) { renderListings(data.listings); })
+        .catch(function () { document.getElementById('list-pane').innerHTML = ''; });
+      return;
+    }
+    var params = {
+      transactionType: state.transactionType || '',
+      propertyType: state.propertyType || '',
+      area: state.area || '',
+      minPrice: state.minPrice || '',
+      maxPrice: state.maxPrice || '',
+      beds: state.beds || '',
+      baths: state.baths || ''
+    };
+    if (state.basement) params.basement = state.basement;
+    if (state.garage) params.garage = state.garage;
+    if (state.minLotSqft) params.minLotSqft = state.minLotSqft;
+    if (state.parking) params.parking = state.parking;
+    if (state.maxCondoFee) params.maxCondoFee = state.maxCondoFee;
+    if (state.setting === 'green') params.greenSpace = '1';
+    if (state.setting === 'water') params.waterfront = '1';
+    if (state.near) {
+      params.near = state.near;
+      params.radiusKm = state.radiusKm != null ? state.radiusKm : 3;
+      if (state.nearPlaceId) { params.nearPlaceId = state.nearPlaceId; if (state.nearSession) params.nearSession = state.nearSession; }
+    }
+    var qs = new URLSearchParams(params);
+    var statusEl = document.getElementById('near-status');
+    fetch('/search/api/results?' + qs.toString())
+      .then(function (r) {
+        // VOW-TERMS-PRIVACY:BEGIN search-reaccept
+        if (r.status === 403 && r.headers.get('x-oih-terms') === 'reaccept' && window.__oihTerms) {
+          return r.json().then(function (d) {
+            window.__oihTerms.gateCard(document.getElementById('list-pane'), d, function () { runSearchFetch(); });
+            return new Promise(function () {});
+          });
+        }
+        // VOW-TERMS-PRIVACY:END search-reaccept
+        // VOW-HYGIENE:BEGIN search-403
+        if (r.status === 403) {
+          return r.json().then(function (d) {
+            document.getElementById('list-pane').innerHTML = '<div id="oih-sold-verify" style="max-width:520px;margin:0 auto;padding:16px 0;"></div>';
+            if (window.__oihVerify) window.__oihVerify.mount(document.getElementById('oih-sold-verify'), { mode: 'gate', maskedEmail: (d && d.maskedEmail) || '', redirect: '/search', onVerified: function () { runSearchFetch(); } });
+            // VOW-TERMS-PRIVACY:BEGIN search-403-keep
+            return new Promise(function () {});
+            // VOW-TERMS-PRIVACY:END search-403-keep
+          });
+        }
+        // VOW-HYGIENE:END search-403
+        if (r.status === 401) {
+          return r.json().then(function (d) {
+            var reason = (d && d.reason) || 'Sold prices are available to clients with a free account.';
+            var link = (d && d.signInUrl) || '/vow-access?redirect=/search';
+            document.getElementById('list-pane').innerHTML = '<div class="listings-status" style="text-align:center;padding:28px 16px;"><p style="font-size:16px;font-weight:600;margin:0 0 6px 0;">' + reason + '</p><p style="margin:0 0 14px 0;color:#6e6e73;">It takes a minute and it is free.</p><a href="' + link + '" style="display:inline-block;background:#1d1d1f;color:#fff;border-radius:980px;padding:11px 22px;text-decoration:none;font-weight:500;">Sign in or create an account</a></div>';
+            // VOW-TERMS-PRIVACY:BEGIN search-401-keep
+            return new Promise(function () {});
+            // VOW-TERMS-PRIVACY:END search-401-keep
+          });
+        }
+        if (!r.ok) throw new Error('bad status'); return r.json();
+      })
+      .then(function (data) {
+        // VOW-HYGIENE:BEGIN search-pill
+        renderListings(data.listings); if (qs.get('transactionType') === 'sold' && window.__oihVerify) window.__oihVerify.adminPill(document.getElementById('list-pane'));
+        // VOW-HYGIENE:END search-pill
+        if (data.near) {
+          if (data.near.resolved) {
+            var nearName = data.near.name || state.near;
+            if (data.near.isArea) nearSetAreaOption(nearName);
+            statusEl.textContent = data.near.isArea
+              ? (data.near.radiusKm ? 'Showing homes in ' + nearName + ' and up to ' + data.near.radiusKm + ' km around it.' : 'Showing homes in ' + nearName + '.')
+              : 'Showing homes within ' + data.near.radiusKm + ' km of ' + (data.near.label || state.near) + '.';
+            statusEl.style.display = '';
+            document.getElementById('near-clear-btn').style.display = '';
+          } else {
+            statusEl.textContent = 'Couldn\'t find that location — showing all results instead.';
+            statusEl.style.display = '';
+          }
+        } else {
+          statusEl.style.display = 'none';
+          document.getElementById('near-clear-btn').style.display = 'none';
+        }
+      })
+      .catch(function () { document.getElementById('list-pane').innerHTML = ''; });
+  }
+
+  function showResults() {
+    var criteriaEl = document.getElementById('results-criteria');
+    criteriaEl.innerHTML = buildCriteria()
+      .map(function (c) { return '<button type="button" class="results-chip editable" data-step="' + c.step + '">' + escapeHtmlClient(c.label) + '</button>'; })
+      .join('');
+    Array.prototype.slice.call(criteriaEl.querySelectorAll('.results-chip')).forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        enterQuickEdit(parseInt(chip.getAttribute('data-step'), 10));
+      });
+    });
+    var alertFieldIds = { 'Looking to': 'alert-transactionType', 'Category': 'alert-category', 'Property type': 'alert-propertyType', 'Area': 'alert-area', 'Price range': 'alert-priceRange', 'Bedrooms': 'alert-beds', 'Bathrooms': 'alert-baths', 'Minimum size': 'alert-minsize' };
+    // Clear every hidden alert field first — criteriaRows() only returns rows relevant to the
+    // current category (e.g. commercial has no Area/Price range/Bedrooms/Bathrooms), so without
+    // this a stale value from an earlier residential search (before a quick-edit switch to
+    // Commercial, or vice versa) could otherwise leak into the alert-signup submission.
+    Object.keys(alertFieldIds).forEach(function (k) {
+      var el = document.getElementById(alertFieldIds[k]);
+      if (el) el.value = '';
+    });
+    criteriaRows().forEach(function (r) {
+      var el = document.getElementById(alertFieldIds[r[0]]);
+      if (el) el.value = r[1];
+    });
+    wizard.style.display = 'none';
+    resultsPanel.classList.add('active');
+    window.scrollTo({ top: resultsPanel.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+    runSearchFetch();
+  }
+
+  document.getElementById('submit-search').addEventListener('click', showResults);
+
+  // Near box suggestions (2026-09-18): neighbourhoods, addresses and places; picking an area offers
+  // "Only in <area>" as the distance choice.
+  var nearItems = [];
+  var nearActive = -1;
+  var nearPicked = null;
+  var nearTimer = null;
+  var nearSeq = 0;
+  function nearNewSession() { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+  function nearSetAreaOption(name) {
+    var sel = document.getElementById('near-radius-select');
+    var opt = document.getElementById('near-radius-area');
+    if (name) {
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.id = 'near-radius-area';
+        opt.value = '0';
+        sel.insertBefore(opt, sel.firstChild);
+      }
+      opt.textContent = 'Only in ' + name;
+    } else if (opt) {
+      if (sel.value === '0') sel.value = '3';
+      opt.remove();
+    }
+  }
+  function nearCloseSuggest() {
+    var box = document.getElementById('near-suggest');
+    box.style.display = 'none';
+    document.getElementById('near-search-input').setAttribute('aria-expanded', 'false');
+    nearActive = -1;
+  }
+  function nearRenderSuggest() {
+    var box = document.getElementById('near-suggest');
+    var input = document.getElementById('near-search-input');
+    if (!nearItems.length) { nearCloseSuggest(); return; }
+    box.innerHTML = nearItems.map(function (s, i) {
+      var kind = s.kind === 'area' ? 'Area' : s.kind === 'address' ? 'Address' : 'Place';
+      return '<div class="near-suggest-item' + (i === nearActive ? ' active' : '') + '" role="option" id="near-opt-' + i + '" data-idx="' + i + '" aria-selected="' + (i === nearActive ? 'true' : 'false') + '">'
+        + '<span class="near-suggest-main">' + escapeHtmlClient(s.main || s.label) + '</span>'
+        + (s.secondary ? '<span class="near-suggest-sub">' + escapeHtmlClient(s.secondary) + '</span>' : '')
+        + '<span class="near-suggest-kind">' + kind + '</span></div>';
+    }).join('');
+    box.style.display = 'block';
+    input.setAttribute('aria-expanded', 'true');
+    if (nearActive >= 0) input.setAttribute('aria-activedescendant', 'near-opt-' + nearActive); else input.removeAttribute('aria-activedescendant');
+  }
+  function nearPick(i) {
+    var s = nearItems[i];
+    if (!s) return;
+    nearPicked = s;
+    document.getElementById('near-search-input').value = s.label;
+    nearSetAreaOption(s.kind === 'area' ? (s.main || s.label) : null);
+    if (s.kind === 'area') document.getElementById('near-radius-select').value = '0';
+    nearCloseSuggest();
+  }
+  document.getElementById('near-search-input').addEventListener('input', function () {
+    var input = this;
+    nearPicked = null;
+    nearSetAreaOption(null);
+    if (!state.nearSession) state.nearSession = nearNewSession();
+    clearTimeout(nearTimer);
+    var v = input.value.trim();
+    if (v.length < 2) { nearItems = []; nearCloseSuggest(); return; }
+    var seq = ++nearSeq;
+    nearTimer = setTimeout(function () {
+      fetch('/api/address-autocomplete?mode=near&session=' + encodeURIComponent(state.nearSession) + '&q=' + encodeURIComponent(v))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (seq !== nearSeq) return;
+          nearItems = (d && d.suggestions) || [];
+          nearActive = -1;
+          nearRenderSuggest();
+        })
+        .catch(function () {});
+    }, 250);
+  });
+  document.getElementById('near-suggest').addEventListener('mousedown', function (e) {
+    var el = e.target.closest('.near-suggest-item');
+    if (!el) return;
+    e.preventDefault();
+    nearPick(parseInt(el.getAttribute('data-idx'), 10));
+    document.getElementById('near-go-btn').click();
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.near-input-wrap')) nearCloseSuggest();
+  });
+
+  document.getElementById('near-go-btn').addEventListener('click', function () {
+    var nearText = document.getElementById('near-search-input').value.trim();
+    state.near = nearText;
+    state.nearPlaceId = nearPicked && nearPicked.label === nearText && nearPicked.placeId ? nearPicked.placeId : '';
+    var radiusVal = parseFloat(document.getElementById('near-radius-select').value);
+    state.radiusKm = isNaN(radiusVal) ? 3 : radiusVal;
+    nearCloseSuggest();
+    runSearchFetch();
+  });
+  document.getElementById('near-search-input').addEventListener('keydown', function (e) {
+    var open = document.getElementById('near-suggest').style.display !== 'none';
+    if (e.key === 'ArrowDown' && nearItems.length) { e.preventDefault(); nearActive = (nearActive + 1) % nearItems.length; nearRenderSuggest(); return; }
+    if (e.key === 'ArrowUp' && nearItems.length) { e.preventDefault(); nearActive = nearActive <= 0 ? nearItems.length - 1 : nearActive - 1; nearRenderSuggest(); return; }
+    if (e.key === 'Escape') { nearCloseSuggest(); return; }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (open && nearActive >= 0) nearPick(nearActive);
+      document.getElementById('near-go-btn').click();
+    }
+  });
+  document.getElementById('near-clear-btn').addEventListener('click', function () {
+    state.near = '';
+    state.nearPlaceId = '';
+    state.nearSession = '';
+    nearPicked = null;
+    nearSetAreaOption(null);
+    document.getElementById('near-search-input').value = '';
+    document.getElementById('near-clear-btn').style.display = 'none';
+    document.getElementById('near-status').style.display = 'none';
+    runSearchFetch();
+  });
+
+  var alertForm = document.getElementById('alert-form');
+  if (alertForm) {
+    alertForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (document.querySelector('.honey-alert').value) return; // bot honeypot
+      var alertBtn = alertForm.querySelector('.alert-btn');
+      alertBtn.disabled = true;
+      var criteriaParts = [];
+      ['alert-transactionType', 'alert-category', 'alert-propertyType', 'alert-area', 'alert-priceRange', 'alert-beds', 'alert-baths', 'alert-minsize'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.value) criteriaParts.push(el.value);
+      });
+      fetch('/api/inquiry', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          category: 'listing_alert',
+          name: 'Website Visitor',
+          email: alertForm.querySelector('.alert-email').value.trim(),
+          message: 'Wants to be notified when a matching listing goes live: ' + criteriaParts.join(', '),
+          consentMarketing: true
+        })
+      })
+        .then(function () { window.location.href = '/search?alert=1'; })
+        .catch(function () { window.location.href = '/search?alert=1'; });
+    });
+  }
+
+  document.getElementById('start-over').addEventListener('click', function () {
+    state = { transactionType: '', category: 'residential', propertyType: '', propertyTypeLabel: '', commercialType: '', commercialTypeLabel: '', area: '', areaLabel: '' };
+    selectedAreas = [];
+    document.querySelectorAll('.opt-card').forEach(function (c) { c.classList.remove('selected'); });
+    updateCategoryVisibility();
+    showStep(1);
+  });
+
+  showStep(1);
+
+  // Deep link for a specific listing (e.g. /search?mlsId=246089557) — backs the admin Inbox's
+  // "View Listing" link, a real shareable URL on our own site instead of MLS/third-party. Safe to
+  // reference window.__openListingModal here even though it's defined by a LATER <script> tag
+  // (LISTING_MODAL_JS below) — by the time this fetch's response actually arrives, every
+  // synchronous script tag on the page (including that one) has already finished executing.
+  var deepLinkMlsId = new URLSearchParams(window.location.search).get('mlsId');
+  if (deepLinkMlsId) {
+    // VOW-LISTING-GATE:BEGIN deeplink
+    // The popup script loads later on this page, so open once every script has run; the popup shows a state
+    // for every answer (loading, listing, sign-in, refresh, gone, error), never the bare wizard.
+    var deepLinkMls = new URLSearchParams(window.location.search).get('mls') || '';
+    var openDeepLink = function () { if (window.__openListingByMlsId) window.__openListingByMlsId(deepLinkMlsId, deepLinkMls); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openDeepLink);
+    else openDeepLink();
+    // VOW-LISTING-GATE:END deeplink
+  }
+})();
+</script>
+
+<div class="lm-overlay" id="lm-overlay" role="dialog" aria-modal="true" aria-label="Property details">
+  <div class="lm-panel">
+    <button class="lm-close" id="lm-close" type="button" aria-label="Close">&times;</button>
+    <div class="lm-scroll">
+      <div class="lm-gallery-main">
+        <img id="lm-gallery-img" src="" alt="" />
+        <button class="lm-gallery-nav lm-gallery-prev" id="lm-gallery-prev" type="button" aria-label="Previous photo">&lsaquo;</button>
+        <button class="lm-gallery-nav lm-gallery-next" id="lm-gallery-next" type="button" aria-label="Next photo">&rsaquo;</button>
+        <div class="lm-gallery-count" id="lm-gallery-count"></div>
+      </div>
+      <div class="lm-thumbs" id="lm-thumbs"></div>
+
+      <div class="lm-body">
+        <div class="lm-badges" id="lm-badges"></div>
+        <div class="lm-header">
+          <div class="lm-price" id="lm-price"></div>
+          <div class="lm-status" id="lm-status"></div>
+        </div>
+        <div class="lm-address" id="lm-address"></div>
+        <div class="lm-city" id="lm-city"></div>
+        <div class="lm-mls" id="lm-mls"></div>
+
+        <!-- VOW-LISTING-GATE:BEGIN modal-html -->
+        <div class="lm-sold-line" id="lm-sold-line" hidden></div>
+        <div class="lm-sold-gate" id="lm-sold-gate" role="region" aria-live="polite" aria-labelledby="lm-sold-gate-title" hidden></div>
+        <!-- VOW-LISTING-GATE:END modal-html -->
+        <div class="lm-stats" id="lm-stats"></div>
+
+        <div class="lm-cta-row">
+          <button class="lm-btn lm-btn-primary" id="lm-btn-showing" type="button">Schedule a Showing</button>
+          <button class="lm-btn lm-btn-secondary" id="lm-btn-info" type="button">Request Information</button>
+          <a class="lm-whatsapp-link" id="lm-whatsapp" href="https://wa.me/16132634943" target="_blank" rel="noopener">or message Narges on WhatsApp</a>
+        </div>
+
+        <div class="lm-section" id="lm-desc-section">
+          <h3>Description</h3>
+          <p id="lm-desc"></p>
+        </div>
+
+        <div class="lm-section" id="lm-facts-section">
+          <h3>Property Details</h3>
+          <div class="lm-facts-grid" id="lm-facts-grid"></div>
+        </div>
+
+        <div class="lm-section" id="lm-mortgage-section">
+          <h3>Mortgage Calculator</h3>
+          <div class="lm-mortgage">
+            <div class="lm-mortgage-fields">
+              <div>
+                <label for="lm-mortgage-price">PURCHASE PRICE</label>
+                <input type="number" id="lm-mortgage-price" min="0" step="1000" />
+              </div>
+              <div>
+                <label for="lm-mortgage-down">DOWN PAYMENT</label>
+                <input type="number" id="lm-mortgage-down" min="0" step="1000" />
+              </div>
+              <div>
+                <label for="lm-mortgage-rate">INTEREST RATE (%)</label>
+                <input type="number" id="lm-mortgage-rate" min="0" step="0.01" value="5.24" />
+              </div>
+              <div>
+                <label for="lm-mortgage-amort">AMORTIZATION (YEARS)</label>
+                <input type="number" id="lm-mortgage-amort" min="1" step="1" value="25" />
+              </div>
+            </div>
+            <div class="lm-mortgage-result">
+              <div class="lm-mortgage-payment"><span id="lm-mortgage-payment">&mdash;</span> <span style="font-size:14px;font-weight:500;color:#6e6e73">/month</span></div>
+              <div class="lm-mortgage-meta"><span id="lm-mortgage-down-pct"></span> &middot; CMHC: <span id="lm-mortgage-cmhc"></span></div>
+            </div>
+            <a class="lm-mortgage-link" id="lm-mortgage-full-link" href="/mortgage-calculator" target="_blank" rel="noopener">Full breakdown with payoff time &amp; total interest &rarr;</a>
+          </div>
+        </div>
+
+        <div class="lm-section lm-form-section" id="lm-form-section" style="display:none">
+          <h3 id="lm-form-title">Request Information</h3>
+          <form id="lm-form">
+            <input type="hidden" id="lm-form-subject" value="" />
+            <input type="text" class="lm-honey" tabindex="-1" autocomplete="off" />
+            <input type="hidden" id="lm-form-property" value="" />
+            <input type="hidden" id="lm-form-type" value="" />
+            <div class="lm-field-row"><label for="lm-form-name">NAME</label><input type="text" id="lm-form-name" required /></div>
+            <div class="lm-field-row"><label for="lm-form-email">EMAIL</label><input type="email" id="lm-form-email" required /></div>
+            <div class="lm-field-row"><label for="lm-form-phone">PHONE</label><input type="tel" id="lm-form-phone" /></div>
+            <div class="lm-field-row"><label for="lm-form-message">MESSAGE</label><textarea id="lm-form-message"></textarea></div>
+            <label class="lm-consent-check"><input type="checkbox" id="lm-form-consent-marketing" /> Also send me occasional Ottawa real estate market updates by email (optional).</label>
+            <p class="lm-form-err" id="lm-form-err" style="display:none">Something went wrong sending this — please try WhatsApp or email instead.</p>
+            <button class="lm-btn lm-btn-primary" type="submit" id="lm-form-submit">Send</button>
+          </form>
+          <div class="lm-form-sent" id="lm-form-sent" style="display:none">Thanks &mdash; Narges will be in touch shortly.</div>
+        </div>
+
+        <p class="lm-disclaimer">Listing information is believed accurate but not guaranteed &mdash; please verify all details directly. Mortgage estimate is illustrative only and does not constitute a loan offer.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__oihMaps = window.__oihMaps || {};
+function __oihLoadLeaflet() {
+  if (window.__oihLeafletPromise) return window.__oihLeafletPromise;
+  window.__oihLeafletPromise = new Promise(function (resolve, reject) {
+    if (window.L) { resolve(window.L); return; }
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(link);
+    var script = document.createElement('script');
+    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.onload = function () { resolve(window.L); };
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+  return window.__oihLeafletPromise;
+}
+function __oihFmtMoneyShort(n) {
+  if (n == null) return '';
+  if (n >= 1000000) return '$' + (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1) + 'M';
+  if (n >= 1000) return '$' + Math.round(n / 1000) + 'K';
+  return '$' + n;
+}
+window.__renderListingsMap = function (containerId, listings) {
+  var container = document.getElementById(containerId);
+  if (!container) return;
+  var geocoded = (listings || []).filter(function (l) { return l.lat != null && l.lng != null; });
+  if (!geocoded.length) {
+    container.innerHTML = '<div class="map-view-empty">No mapped listings in this set yet — coordinates are still populating for some results.</div>';
+    return;
+  }
+  __oihLoadLeaflet().then(function (L) {
+    container.innerHTML = '';
+    if (window.__oihMaps[containerId]) { window.__oihMaps[containerId].remove(); }
+    var map = L.map(container, { scrollWheelZoom: false });
+    window.__oihMaps[containerId] = map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+      subdomains: 'abc'
+    }).addTo(map);
+    var markers = [];
+    geocoded.forEach(function (l) {
+      // Commercial lease listings (listingType 'CLE') price as a $/sq ft/year net rate, not a
+      // flat total — the short pin label needs the "/ft²" qualifier or it reads as a suspiciously
+      // cheap total price. A handful of listings have listPrice entered as a flat total instead
+      // (a real feed inconsistency, not a bug) — values above ~150 are never a genuine Ottawa net
+      // rate, so skip the qualifier for those rather than asserting a wrong unit.
+      var isPlausibleRate = l.listingType === 'CLE' && l.price != null && l.price <= 150;
+      var priceLabel = __oihFmtMoneyShort(l.price) + (isPlausibleRate ? '/ft²' : '');
+      var icon = L.divIcon({
+        className: 'oih-map-pin-wrap',
+        html: '<div class="oih-map-pin">' + priceLabel + '</div>',
+        iconSize: [0, 0]
+      });
+      var marker = L.marker([l.lat, l.lng], { icon: icon }).addTo(map);
+      var img = l.photo ? '<img src="' + l.photo + '" alt="" />' : '';
+      var addr = l.address || l.city || '';
+      marker.bindPopup('<div class="oih-map-popup">' + img + '<p class="p">' + priceLabel + (isPlausibleRate ? '/yr' : '') + '</p><p class="a">' + addr + '</p>' + (l.id ? '<p class="a">MLS&reg; ' + String(l.id).replace(/[<>&"]/g, '') + '</p>' : '') + '</div>');
+      marker.on('click', function () {
+        if (window.__openListingModal) window.__openListingModal(l);
+      });
+      markers.push(marker);
+    });
+    if (markers.length === 1) {
+      map.setView([geocoded[0].lat, geocoded[0].lng], 14);
+    } else {
+      map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [30, 30] });
+    }
+    setTimeout(function () { map.invalidateSize(); }, 50);
+  });
+};
+
+// Generic point-of-interest map for Community Hub pages — plots named landmarks/neighbourhoods
+// (schools, shopping, attractions, sub-areas) as small, category-specific animated icon markers
+// (house/cap/bag/star, each in its category's colour with a subtle pulsing ring), distinct from
+// __renderListingsMap's price-tag pins (this isn't MLS data, just static local info). Reuses the
+// same __oihLoadLeaflet() loader/cache so a page embedding both this AND the mlsPreview listings
+// map only pays Leaflet's load cost once.
+var __oihCommunityPinIcons = {
+  neighbourhood: '<path d="M12 3.2 3 10.5V21h6.5v-6.5h5V21H21V10.5L12 3.2Z"/>',
+  school: '<path d="M12 4 22 9 12 14 2 9 12 4Z"/><path d="M6 10.5V15c0 1.5 2.5 3.5 6 3.5s6-2 6-3.5v-4.5L12 14 6 10.5Z"/>',
+  shopping: '<path d="M5 8h14l-1.2 12.5a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="#ffffff" stroke-width="1.6"/>',
+  attraction: '<path d="M12 2.5l2.9 6 6.6.7-4.9 4.5 1.3 6.5L12 16.9l-5.9 3.3 1.3-6.5-4.9-4.5 6.6-.7z"/>',
+  dining: '<path d="M8.6 2a.9.9 0 0 1 .9.9v5.4c0 1.1-.6 2.1-1.5 2.6V21a1 1 0 1 1-2 0v-10.1C5.1 10.4 4.5 9.4 4.5 8.3V2.9a.9.9 0 1 1 1.8 0v4.6h.4V2.9a.9.9 0 0 1 .9-.9h1z"/><path d="M17.3 2c-2 0-3.2 2.6-3.2 5.9 0 2.1.8 3.7 2 4.4V21a1 1 0 1 0 2 0V2h-.8z"/>',
+};
+// Points are grouped into one Leaflet layerGroup per category (neighbourhood/school/shopping/
+// dining/attraction) so only ONE category's pins are ever on the map at a time — showing every
+// category at once with a realistic pin count per community would crowd/overlap badly, especially
+// zoomed out or on mobile. window.__setCommunityMapCategory swaps which layer is attached to the
+// map; the calling page wires that to its category-toggle buttons (see cd-map-legend markup).
+window.__renderCommunityMap = function (containerId, points, center, zoom, opts) {
+  var container = document.getElementById(containerId);
+  if (!container || !points || !points.length) return;
+  __oihLoadLeaflet().then(function (L) {
+    container.innerHTML = '';
+    if (window.__oihMaps[containerId]) { window.__oihMaps[containerId].remove(); }
+    var map = L.map(container, { scrollWheelZoom: false }).setView(center, zoom || 12);
+    window.__oihMaps[containerId] = map;
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+      subdomains: 'abc'
+    }).addTo(map);
+    var layers = {};
+    points.forEach(function (p, idx) {
+      var svg = __oihCommunityPinIcons[p.category] || __oihCommunityPinIcons.attraction;
+      var icon = L.divIcon({
+        className: 'cd-pin-wrap',
+        html: '<div class="cd-pin" style="--pin-color:' + p.color + '">'
+          + '<span class="cd-pin-pulse" style="animation-delay:' + ((idx % 6) * 0.35) + 's"></span>'
+          + '<span class="cd-pin-badge"><svg viewBox="0 0 24 24">' + svg + '</svg></span>'
+          + '</div>',
+        iconSize: [0, 0]
+      });
+      var marker = L.marker([p.lat, p.lng], { icon: icon });
+      var linkHtml = p.url ? '<a class="l" href="' + p.url + '" target="_blank" rel="noopener">Visit website &rarr;</a>' : '';
+      marker.bindPopup('<div class="oih-map-popup"><p class="p">' + p.name + '</p><p class="a">' + (p.note || '') + '</p>' + linkHtml + '</div>');
+      var cat = p.category || 'attraction';
+      if (!layers[cat]) layers[cat] = L.layerGroup();
+      marker.addTo(layers[cat]);
+    });
+    map.__catLayers = layers;
+    var defaultCat = (opts && opts.defaultCategory) || 'neighbourhood';
+    if (layers[defaultCat]) layers[defaultCat].addTo(map);
+    setTimeout(function () { map.invalidateSize(); }, 50);
+  });
+};
+window.__setCommunityMapCategory = function (containerId, category) {
+  var map = window.__oihMaps[containerId];
+  if (!map || !map.__catLayers) return;
+  Object.keys(map.__catLayers).forEach(function (cat) {
+    var layer = map.__catLayers[cat];
+    if (cat === category) { if (!map.hasLayer(layer)) layer.addTo(map); }
+    else if (map.hasLayer(layer)) { map.removeLayer(layer); }
+  });
+};
+</script>
+<script>
+(function () {
+  var overlay = document.getElementById('lm-overlay');
+  if (!overlay) return;
+  var current = null;
+  var photos = [];
+  var galleryIdx = 0;
+
+  function fmtMoney(n) {
+    if (n === null || n === undefined || !isFinite(n)) return '—';
+    return '$' + Math.round(n).toLocaleString('en-CA');
+  }
+  function escHtml(s) {
+    var div = document.createElement('div');
+    div.textContent = s == null ? '' : String(s);
+    return div.innerHTML;
+  }
+
+  // Status badges — single shared implementation (exposed via window so both /search's and
+  // HAI's own card-rendering code can use it, same pattern as window.__openListingModal below).
+  // Derived from real MLS field population checked 2026-08-17: mls.statusText ("New"/"Price
+  // Change"/"Extension"), originalListPrice vs listPrice (more precise than statusText alone for
+  // detecting an actual price drop), and virtualTourUrl presence. mls.status itself is always
+  // "Active" for us since fetchSimplyRetsListings() only ever requests status=Active listings.
+  function getListingBadges(l) {
+    // VOW-CONTRACT-DATE:BEGIN popup-badges
+    var lmBadgeSt = String(l.status || '').toLowerCase();
+    var lmBadgeCond = lmIsConditionalRecord(l);
+    if ((lmBadgeCond || lmBadgeSt === 'sold' || lmBadgeSt === 'closed') && l.statusText !== 'Sold' && l.statusText !== 'Leased') {
+      var lmBadgeCopy = (typeof LM_GATE_COPY === 'object' && LM_GATE_COPY) || { badge_conditional: 'Conditional', leased: 'Leased', sold: 'Sold' };
+      var lmBadgeLabel = lmBadgeCond ? lmBadgeCopy.badge_conditional : ((l.listingType === 'RNT' || l.listingType === 'CLE') ? lmBadgeCopy.leased : lmBadgeCopy.sold);
+      return [{ key: 'sold', label: lmBadgeLabel, bg: '#1d1d1f', color: '#ffffff' }];
+    }
+    // VOW-CONTRACT-DATE:END popup-badges
+    var badges = [];
+    // Sold/Leased is a standalone terminal state (VOW sold-comps results, 2026-08-17) — none of
+    // the active-listing badges below apply, and it must never fall through to the "Active"
+    // fallback at the bottom, which would be actively wrong on a home that's already sold.
+    if (l.statusText === 'Sold' || l.statusText === 'Leased') {
+      badges.push({ key: 'sold', label: l.statusText, bg: '#1d1d1f', color: '#ffffff' });
+      return badges;
+    }
+    if (l.originalListPrice && l.price && l.originalListPrice > l.price) {
+      badges.push({ key: 'reduced', label: 'Price Reduced', bg: '#a8402b', color: '#ffffff' });
+    } else if (l.statusText === 'Price Change') {
+      badges.push({ key: 'changed', label: 'Price Change', bg: '#6e6e73', color: '#ffffff' });
+    }
+    if (l.statusText === 'New') badges.push({ key: 'new', label: 'New', bg: '#1d1d1f', color: '#ffffff' });
+    if (l.statusText === 'Extension') badges.push({ key: 'extended', label: 'Extended', bg: '#6e6e73', color: '#ffffff' });
+    if (l.virtualTourUrl) badges.push({ key: 'tour', label: 'Virtual Tour', bg: '#ffffff', color: '#1d1d1f', outline: true });
+    badges.push({ key: 'active', label: 'Active', bg: '#1a8f4c', color: '#ffffff' });
+    return badges;
+  }
+  var CARD_BADGE_PRIORITY = ['reduced', 'new', 'changed', 'tour', 'extended', 'active'];
+  function getTopBadge(l) {
+    var all = getListingBadges(l);
+    for (var i = 0; i < CARD_BADGE_PRIORITY.length; i++) {
+      for (var j = 0; j < all.length; j++) {
+        if (all[j].key === CARD_BADGE_PRIORITY[i]) return all[j];
+      }
+    }
+    return all[all.length - 1];
+  }
+  function badgeStyle(b) {
+    return 'background:' + b.bg + ';color:' + b.color + (b.outline ? ';border:1px solid ' + b.color : '');
+  }
+  window.__getListingBadges = getListingBadges;
+  window.__getTopBadge = getTopBadge;
+  window.__badgeStyle = badgeStyle;
+
+  function renderGallery() {
+    var img = document.getElementById('lm-gallery-img');
+    var count = document.getElementById('lm-gallery-count');
+    var thumbs = document.getElementById('lm-thumbs');
+    var prevBtn = document.getElementById('lm-gallery-prev');
+    var nextBtn = document.getElementById('lm-gallery-next');
+    if (!photos.length) {
+      img.style.display = 'none';
+      count.textContent = '';
+      thumbs.innerHTML = '';
+      prevBtn.style.display = 'none';
+      nextBtn.style.display = 'none';
+      return;
+    }
+    img.style.display = '';
+    img.src = photos[galleryIdx];
+    img.alt = '';
+    count.textContent = (galleryIdx + 1) + ' / ' + photos.length;
+    var showNav = photos.length > 1;
+    prevBtn.style.display = showNav ? '' : 'none';
+    nextBtn.style.display = showNav ? '' : 'none';
+    thumbs.style.display = showNav ? '' : 'none';
+    if (showNav) {
+      thumbs.innerHTML = photos.map(function (p, i) {
+        return '<img src="' + escHtml(p) + '" data-i="' + i + '" class="' + (i === galleryIdx ? 'active' : '') + '" loading="lazy" alt="" />';
+      }).join('');
+      Array.prototype.slice.call(thumbs.querySelectorAll('img')).forEach(function (t) {
+        t.addEventListener('click', function () {
+          galleryIdx = parseInt(t.getAttribute('data-i'), 10);
+          renderGallery();
+        });
+      });
+    }
+  }
+
+  document.getElementById('lm-gallery-prev').addEventListener('click', function () {
+    if (!photos.length) return;
+    galleryIdx = (galleryIdx - 1 + photos.length) % photos.length;
+    renderGallery();
+  });
+  document.getElementById('lm-gallery-next').addEventListener('click', function () {
+    if (!photos.length) return;
+    galleryIdx = (galleryIdx + 1) % photos.length;
+    renderGallery();
+  });
+
+  function periodicRate(annualRate, paymentsPerYear) {
+    var semiAnnualRate = annualRate / 2;
+    return Math.pow(1 + semiAnnualRate, 2 / paymentsPerYear) - 1;
+  }
+  function paymentAmount(principal, i, n) {
+    if (n <= 0) return 0;
+    if (i === 0) return principal / n;
+    return principal * i / (1 - Math.pow(1 + i, -n));
+  }
+  function calcMortgage() {
+    var priceEl = document.getElementById('lm-mortgage-price');
+    var downEl = document.getElementById('lm-mortgage-down');
+    var price = parseFloat(priceEl.value) || 0;
+    var down = parseFloat(downEl.value) || 0;
+    if (down > price) { down = price; downEl.value = price; }
+    if (down < 0) { down = 0; downEl.value = 0; }
+    var downPercent = price > 0 ? (down / price) * 100 : 0;
+    var principal = Math.max(0, price - down);
+    var cmhc = 0;
+    if (price > 0 && downPercent < 20 && principal > 0) {
+      var premiumRate = downPercent >= 15 ? 0.028 : (downPercent >= 10 ? 0.031 : 0.04);
+      cmhc = principal * premiumRate;
+    }
+    var financed = principal + cmhc;
+    var annualRate = (parseFloat(document.getElementById('lm-mortgage-rate').value) || 0) / 100;
+    var years = parseInt(document.getElementById('lm-mortgage-amort').value, 10) || 25;
+    var i = periodicRate(annualRate, 12);
+    var payment = paymentAmount(financed, i, years * 12);
+    document.getElementById('lm-mortgage-payment').textContent = fmtMoney(payment);
+    document.getElementById('lm-mortgage-down-pct').textContent = (Math.round(downPercent * 10) / 10) + '% down';
+    document.getElementById('lm-mortgage-cmhc').textContent = cmhc > 0 ? (fmtMoney(cmhc) + ' added to principal') : 'Not required';
+    var link = document.getElementById('lm-mortgage-full-link');
+    link.href = '/mortgage-calculator?price=' + Math.round(price) + '&down=' + Math.round(down) + '&rate=' + encodeURIComponent(document.getElementById('lm-mortgage-rate').value) + '&years=' + years;
+  }
+  ['lm-mortgage-price', 'lm-mortgage-down', 'lm-mortgage-rate', 'lm-mortgage-amort'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', calcMortgage);
+    el.addEventListener('change', calcMortgage);
+  });
+
+  function openModal(listing) {
+    current = listing || {};
+    document.getElementById('lm-badges').innerHTML = getListingBadges(current).map(function (b) {
+      return '<span class="lm-badge" style="' + badgeStyle(b) + '">' + escHtml(b.label) + '</span>';
+    }).join('');
+    // Listing objects from /search and /api/chat only carry the single cover photo now (the
+    // full gallery isn't embedded in list responses — see simplifyListing()'s comment for why).
+    // Show that immediately, then fetch the real gallery in the background and swap it in once
+    // it arrives; the current !== listing check guards against the user having opened a
+    // different listing before this fetch resolves.
+    photos = current.photo ? [current.photo] : [];
+    galleryIdx = 0;
+    renderGallery();
+    if (current.mlsId) {
+      fetch('/search/api/listing-photos?mlsId=' + encodeURIComponent(current.mlsId))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (current !== listing) return;
+          if (data.photos && data.photos.length) {
+            photos = data.photos;
+            galleryIdx = 0;
+            renderGallery();
+          }
+        })
+        .catch(function () {});
+    }
+
+    document.getElementById('lm-price').textContent = current.price ? (fmtMoney(current.price) + (current.listingType === 'CLE' ? (current.price <= 150 ? '/sq ft/yr' : ' (as listed)') : '')) : 'Price upon request';
+    document.getElementById('lm-status').textContent = current.listingType === 'RNT' ? 'For Rent' : (current.listingType === 'CLE' ? 'For Lease' : 'For Sale');
+    document.getElementById('lm-address').textContent = current.address || '';
+    document.getElementById('lm-city').textContent = current.city || '';
+    document.getElementById('lm-mls').textContent = current.id ? ('MLS® ' + current.id) : '';
+
+    var stats = [];
+    if (current.beds) stats.push([current.beds, current.beds === 1 ? 'Bed' : 'Beds']);
+    if (current.baths) stats.push([current.baths, current.baths === 1 ? 'Bath' : 'Baths']);
+    if (current.sqft) stats.push([Math.round(current.sqft).toLocaleString(), 'Sqft']);
+    document.getElementById('lm-stats').innerHTML = stats.map(function (s) {
+      return '<div class="lm-stat"><span class="lm-stat-num">' + escHtml(s[0]) + '</span><span class="lm-stat-label">' + escHtml(s[1]) + '</span></div>';
+    }).join('');
+
+    var descSection = document.getElementById('lm-desc-section');
+    if (current.remarks) {
+      document.getElementById('lm-desc').textContent = current.remarks;
+      descSection.style.display = '';
+    } else {
+      descSection.style.display = 'none';
+    }
+
+    var facts = [];
+    if (current.style) facts.push(['Style', current.style]);
+    if (current.subTypeText) facts.push(['Type', current.subTypeText]);
+    if (current.parkingSpaces) facts.push(['Parking', current.parkingSpaces + (current.parkingSpaces === 1 ? ' space' : ' spaces')]);
+    if (current.heating) facts.push(['Heating', current.heating]);
+    if (current.cooling && current.cooling !== 'None') facts.push(['Cooling', current.cooling]);
+    if (current.basementText) facts.push(['Basement', current.basementText]);
+    if (current.garageText) facts.push(['Garage', current.garageText]);
+    if (current.fireplaceFeatures) facts.push(['Fireplace', /gas|wood|electric|propane|pellet|ethanol/i.test(current.fireplaceFeatures) ? current.fireplaceFeatures : 'Yes (' + String(current.fireplaceFeatures).toLowerCase() + ')']);
+    if (current.lotLabel) facts.push(['Lot Size', current.lotLabel]);
+    else if (current.lotSizeArea && !current.lotSource) facts.push(['Lot Size', Math.round(current.lotSizeArea).toLocaleString() + ' ' + (current.lotSizeUnits || 'sqft')]);
+    if (current.taxAnnualAmount) facts.push(['Annual Property Tax', fmtMoney(current.taxAnnualAmount) + (current.taxYear ? ' (' + current.taxYear + ')' : '')]);
+    if (current.condoFee) facts.push(['Condo Fee', fmtMoney(current.condoFee) + ' / month']);
+    if (current.settingLabels && current.settingLabels.length) facts.push(['Setting', current.settingLabels.join(', ')]);
+    if (current.neighbourhood) facts.push(['Neighbourhood', current.neighbourhood]);
+    if (current.inclusions) facts.push(['Included', current.inclusions, true]);
+    if (current.condoAmenities && current.condoAmenities !== 'None') facts.push(['Building Amenities', current.condoAmenities, true]);
+    var factsGrid = document.getElementById('lm-facts-grid');
+    var factsSection = document.getElementById('lm-facts-section');
+    if (facts.length) {
+      factsGrid.innerHTML = facts.map(function (f) {
+        return '<div class="lm-fact"' + (f[2] ? ' style="grid-column:1 / -1;"' : '') + '><span class="lm-fact-k">' + escHtml(f[0]) + '</span><span class="lm-fact-v">' + escHtml(f[1]) + '</span></div>';
+      }).join('');
+      factsSection.style.display = '';
+    } else {
+      factsSection.style.display = 'none';
+    }
+
+    var mortgageSection = document.getElementById('lm-mortgage-section');
+    if (current.listingType === 'RNT' || current.listingType === 'CLE' || !current.price) {
+      mortgageSection.style.display = 'none';
+    } else {
+      mortgageSection.style.display = '';
+      document.getElementById('lm-mortgage-price').value = Math.round(current.price);
+      document.getElementById('lm-mortgage-down').value = Math.round(current.price * 0.1);
+      calcMortgage();
+    }
+
+    document.getElementById('lm-form-section').style.display = 'none';
+    document.getElementById('lm-form').style.display = '';
+    document.getElementById('lm-form-sent').style.display = 'none';
+    document.getElementById('lm-form-err').style.display = 'none';
+    document.getElementById('lm-form-submit').disabled = false;
+    document.getElementById('lm-form').reset();
+
+    // VOW-LISTING-GATE:BEGIN modal-open
+    lmApplySoldState(current);
+    // VOW-LISTING-GATE:END modal-open
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('lm-close').addEventListener('click', closeModal);
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('active')) closeModal();
+  });
+
+  function openForm(type) {
+    document.getElementById('lm-form-title').textContent = type;
+    document.getElementById('lm-form-type').value = type;
+    var propLabel = (current.address || 'Property') + (current.id ? ' (MLS# ' + current.id + ')' : '');
+    document.getElementById('lm-form-property').value = propLabel;
+    document.getElementById('lm-form-subject').value = type + ' — ' + (current.address || 'Property Inquiry');
+    var section = document.getElementById('lm-form-section');
+    section.style.display = '';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.getElementById('lm-btn-showing').addEventListener('click', function () { openForm('Schedule a Showing'); });
+  document.getElementById('lm-btn-info').addEventListener('click', function () { openForm('Request Information'); });
+
+  document.getElementById('lm-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (document.querySelector('.lm-honey').value) return; // bot honeypot
+    var errEl = document.getElementById('lm-form-err');
+    var submitBtn = document.getElementById('lm-form-submit');
+    errEl.style.display = 'none';
+    submitBtn.disabled = true;
+    var propLabel = document.getElementById('lm-form-property').value;
+    var typeLabel = document.getElementById('lm-form-type').value;
+    var userMessage = document.getElementById('lm-form-message').value.trim();
+    fetch('/api/inquiry', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        category: 'listing_inquiry',
+        name: document.getElementById('lm-form-name').value.trim(),
+        email: document.getElementById('lm-form-email').value.trim(),
+        phone: document.getElementById('lm-form-phone').value.trim(),
+        address: propLabel,
+        topic: typeLabel,
+        message: (typeLabel ? typeLabel + ' — ' : '') + (userMessage || '(no additional message)'),
+        consentMarketing: document.getElementById('lm-form-consent-marketing').checked,
+        // Full structured listing context, so the admin Inbox can show the actual property (photo,
+        // price, beds/baths, a real "View Listing" link) instead of just a flattened address
+        // string buried in the message text — this was previously missing entirely.
+        details: {
+          requestType: typeLabel,
+          mlsId: current.mlsId || null,
+          listingId: current.id || null,
+          address: current.address || null,
+          city: current.city || null,
+          price: current.price || null,
+          beds: current.beds || null,
+          baths: current.baths || null,
+          photo: current.photo || null
+        }
+      })
+    })
+      .then(function (r) { if (!r.ok) throw new Error('bad status'); return r.json(); })
+      .then(function () {
+        document.getElementById('lm-form').style.display = 'none';
+        document.getElementById('lm-form-sent').style.display = '';
+      })
+      .catch(function () {
+        submitBtn.disabled = false;
+        errEl.style.display = '';
+      });
+  });
+
+  // VOW-LISTING-GATE:BEGIN modal-js
+  // Listing popup states (VOW gate, 2026-11-29; uiux spec A7): loading, active, sold signed out (sign-in card),
+  // sold signed in (sold header, sold price and date; no For Sale, showing, inquiry or mortgage calculator),
+  // password refresh, not in the feed, upstream error with Try again. __openListingByMlsId(mlsId, mls) is the
+  // /search?mlsId= deep link; __openListingGate(kind, info) opens the popup as one card.
+  var LM_GATE_COPY = {"loading":{"title":"Loading this home…"},"sign_in":{"eyebrow":"SOLD LISTING","title":"Sign in to see this sale","body":"Sold prices are available to clients with a free account. It takes a minute and it is free.","primary":"Sign in","secondary":"Create a free account","note":"You’ll come right back to this home.","link":"Search homes for sale"},"refresh":{"eyebrow":"SOLD LISTING","title":"Refresh your password to see this sale","body":"Sold prices need a password set within the last 90 days.","primary":"Refresh password","note":"You’ll come right back to this home.","link":"Search homes for sale"},"gone":{"title":"No longer available in the MLS® feed","body":"This listing has left the MLS® feed, so its details can’t be shown here anymore.","body_with_id":"MLS® {listingId} has left the feed, so its details can’t be shown here anymore.","primary":"Search homes for sale","link":"Ask Narges"},"error":{"title":"This home couldn’t load right now","body":"Check your connection and try again.","primary":"Try again","secondary":"Close"},"sold":"Sold","leased":"Leased","listed":"Listed {price}","sold_on":"Sold {date}","closes_on":"Closes {date}","leased_on":"Leased {date}","dom":"{n} days on market","facts_only_price":"Sold price: sign in to see it","vow_context":"Sign in to see the sold home you opened. You’ll come right back to it.","api_reason":"Sold prices are available to clients with a free account.","api_reason_refresh":"Sold prices need a password set within the last 90 days."};
+  // VOW-CONTRACT-DATE:BEGIN popup-copy
+  (function (u) { for (var k in u) { if (u[k] && typeof u[k] === 'object' && LM_GATE_COPY[k]) { for (var j in u[k]) LM_GATE_COPY[k][j] = u[k][j]; } else { LM_GATE_COPY[k] = u[k]; } } })({"loading":{"title":"Loading this home…"},"error":{"title":"This home couldn’t load right now","body":"Check your connection, then try again.","secondary":"Close"},"listed":"Listed {price}","sold_on":"Sold {date}","closes_on":"Closes {date}","leased_on":"Leased {date}","lease_starts":"Lease starts {date}","dom":"{n} days on market","dom_one":"1 day on market","conditional_on":"Conditional sale · {date}","conditional":"Conditional sale","badge_conditional":"Conditional","ask_about":"Ask about this home","request_info":"Request Information"});
+  function lmIsConditionalRecord(l) {
+    if (!l) return false;
+    var st = String(l.status || '').toLowerCase().split(' ').join('').split('_').join('');
+    var tx = String(l.statusText || '').toLowerCase();
+    if (st === 'closed' || tx === 'sold' || tx === 'leased') return false;
+    return !!l.conditional || st === 'pending' || st === 'activeundercontract' || st === 'conditional' || tx.indexOf('conditional') !== -1;
+  }
+  // VOW-CONTRACT-DATE:END popup-copy
+  var lmPanel = overlay.querySelector('.lm-panel');
+  var lmDeepLinked = false;
+  var lmLast = { mlsId: '', mls: '' };
+  var lmSeq = 0;
+  function lmIsClosed(l) {
+    if (!l) return false;
+    var st = String(l.statusText || '').toLowerCase();
+    // VOW-CONTRACT-DATE:BEGIN popup
+    return l.status === 'Closed' || st === 'sold' || st === 'leased' || !!l.soldHidden || (l.closePrice != null && l.closePrice !== 0) || l.closeDate != null || l.contractDate != null || String(l.status || '').toLowerCase() === 'sold' || lmIsConditionalRecord(l);
+    // VOW-CONTRACT-DATE:END popup
+  }
+  function lmSoldWord(l) {
+    var st = String(l.statusText || '').toLowerCase();
+    return (st === 'leased' || l.listingType === 'RNT' || l.listingType === 'CLE') ? LM_GATE_COPY.leased : LM_GATE_COPY.sold;
+  }
+  function lmDay(d) {
+    var dt = new Date(d);
+    if (!d || isNaN(dt.getTime())) return '';
+    // Feed dates are calendar dates at 00:00Z; read them in UTC or Ottawa shows the day before.
+    return dt.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+  function lmLocal(u) { return (typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/') ? u : ''; }
+  function lmReturnPath(l) {
+    if (l && l.mlsId) return '/search?mlsId=' + encodeURIComponent(l.mlsId);
+    if (lmLast.mlsId) return '/search?mlsId=' + encodeURIComponent(lmLast.mlsId);
+    return window.location.pathname + window.location.search;
+  }
+  function lmSignInUrl(kind, info) {
+    var u = lmLocal(info && info.signInUrl);
+    if (!u) u = '/vow-access?' + (kind === 'refresh' ? 'expired=1' : 'tab=signin') + '&redirect=' + encodeURIComponent(lmReturnPath(info && info.listing));
+    return u;
+  }
+  function lmCardHtml(kind, info) {
+    var c = LM_GATE_COPY[kind] || LM_GATE_COPY.error;
+    if (kind === 'loading') {
+      return '<div class="lm-skel lm-skel-photo"></div><div class="lm-skel"></div><div class="lm-skel lm-skel-short"></div><div class="lm-skel lm-skel-short"></div><p class="lm-sr" id="lm-sold-gate-title">' + escHtml(c.title) + '</p>';
+    }
+    var h = '';
+    if (kind === 'gone') h += '<svg class="lm-gate-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M8 22 L24 9 L40 22"/><path d="M12 19 V39 H36 V19"/><path d="M21 39 V29 H27 V39"/></svg>';
+    if (c.eyebrow) h += '<div class="lm-gate-eyebrow">' + escHtml(c.eyebrow) + '</div>';
+    h += '<h3 id="lm-sold-gate-title" tabindex="-1">' + escHtml(c.title) + '</h3>';
+    var body = c.body;
+    if (kind === 'gone' && info && info.mls) body = c.body_with_id.split('{listingId}').join(info.mls);
+    h += '<p>' + escHtml(body) + '</p><div class="lm-sold-gate-actions">';
+    if (kind === 'sign_in') {
+      var signIn = lmSignInUrl('sign_in', info);
+      h += '<a class="lm-sold-gate-primary" id="lm-sold-gate-primary" href="' + escHtml(signIn) + '">' + escHtml(c.primary) + '</a>';
+      h += '<a class="lm-sold-gate-secondary" id="lm-sold-gate-secondary" href="' + escHtml(signIn.split('tab=signin').join('tab=register')) + '">' + escHtml(c.secondary) + '</a>';
+    } else if (kind === 'refresh') {
+      h += '<a class="lm-sold-gate-primary" id="lm-sold-gate-primary" href="' + escHtml(lmSignInUrl('refresh', info)) + '">' + escHtml(c.primary) + '</a>';
+    } else if (kind === 'gone') {
+      h += '<a class="lm-sold-gate-primary" id="lm-sold-gate-primary" href="/search" data-lm-act="close">' + escHtml(c.primary) + '</a>';
+    } else {
+      h += '<button class="lm-sold-gate-primary" id="lm-sold-gate-primary" type="button" data-lm-act="retry">' + escHtml(c.primary) + '</button>';
+      h += '<button class="lm-sold-gate-secondary" id="lm-sold-gate-secondary" type="button" data-lm-act="close">' + escHtml(c.secondary) + '</button>';
+    }
+    h += '</div>';
+    if (c.note) h += '<p class="lm-gate-note">' + escHtml(c.note) + '</p>';
+    if (kind === 'sign_in' || kind === 'refresh') h += '<button class="lm-gate-text" id="lm-sold-gate-link" type="button" data-lm-act="close">' + escHtml(c.link) + '</button>';
+    if (kind === 'gone') h += '<a class="lm-gate-text" id="lm-sold-gate-link" href="/contact">' + escHtml(c.link) + '</a>';
+    return h;
+  }
+  function lmShowGate(kind, info) {
+    var box = document.getElementById('lm-sold-gate');
+    if (!box) return;
+    box.innerHTML = lmCardHtml(kind, info || {});
+    box.setAttribute('data-state', kind);
+    box.setAttribute('aria-busy', kind === 'loading' ? 'true' : 'false');
+    box.hidden = false;
+    var t = document.getElementById('lm-sold-gate-title');
+    if (t && kind !== 'loading' && t.focus) { try { t.focus({ preventScroll: true }); } catch (e) { /* older browsers */ } }
+  }
+  function lmHideGate() {
+    var box = document.getElementById('lm-sold-gate');
+    if (box) { box.hidden = true; box.innerHTML = ''; box.setAttribute('data-state', ''); }
+  }
+  function lmApplySoldState(l) {
+    // VOW-CONTRACT-DATE:BEGIN popup-cond-guard
+    if (l && lmIsConditionalRecord(l) && l.closePrice != null) l = Object.assign({}, l, { closePrice: null });
+    var lmShowBtn = document.getElementById('lm-btn-showing');
+    var lmInfoBtn = document.getElementById('lm-btn-info');
+    if (lmShowBtn) lmShowBtn.style.display = '';
+    if (lmInfoBtn) lmInfoBtn.textContent = LM_GATE_COPY.request_info;
+    // VOW-CONTRACT-DATE:END popup-cond-guard
+    if (lmPanel) lmPanel.classList.remove('lm-gate-only');
+    var cta = overlay.querySelector('.lm-cta-row');
+    var line = document.getElementById('lm-sold-line');
+    if (line) { line.hidden = true; line.textContent = ''; }
+    if (!lmIsClosed(l)) {
+      if (cta) cta.style.display = '';
+      lmHideGate();
+      return;
+    }
+    if (cta) cta.style.display = 'none';
+    var mortgage = document.getElementById('lm-mortgage-section');
+    var formSection = document.getElementById('lm-form-section');
+    if (mortgage) mortgage.style.display = 'none';
+    if (formSection) formSection.style.display = 'none';
+    var word = lmSoldWord(l);
+    var per = (l.listingType === 'RNT' || l.listingType === 'CLE') ? '/mo' : '';
+    document.getElementById('lm-status').textContent = word;
+    if (l.closePrice != null && l.closePrice > 0) {
+      document.getElementById('lm-price').textContent = word + ' ' + fmtMoney(l.closePrice) + per;
+      var bits = [];
+      var listed = l.originalListPrice || l.price;
+      if (listed && listed !== l.closePrice) bits.push(LM_GATE_COPY.listed.split('{price}').join(fmtMoney(listed) + per));
+      var d = l.closeDate || l.contractDate;
+      var day = lmDay(d);
+      // VOW-CONTRACT-DATE:BEGIN popup-lease-date
+      if (day) bits.push((word === LM_GATE_COPY.leased ? (new Date(d).getTime() > Date.now() ? LM_GATE_COPY.lease_starts : LM_GATE_COPY.leased_on) : new Date(d).getTime() > Date.now() ? LM_GATE_COPY.closes_on : LM_GATE_COPY.sold_on).split('{date}').join(day));
+      // VOW-CONTRACT-DATE:END popup-lease-date
+      // VOW-CONTRACT-DATE:BEGIN popup-dom
+      if (l.daysOnMarket) bits.push((l.daysOnMarket === 1 ? LM_GATE_COPY.dom_one : LM_GATE_COPY.dom).split('{n}').join(String(l.daysOnMarket)));
+      // VOW-CONTRACT-DATE:END popup-dom
+      if (line && bits.length) { line.textContent = bits.join(' · '); line.hidden = false; }
+      lmHideGate();
+    } else {
+      // VOW-CONTRACT-DATE:BEGIN popup-conditional
+      if (l.soldHidden) {
+        document.getElementById('lm-price').textContent = LM_GATE_COPY.facts_only_price;
+        lmShowGate('sign_in', { signInUrl: l.signInUrl, listing: l });
+      } else {
+        // Conditional deal: the list price stays public, the agreed price never shows; the date is VOW-only (the
+        // server only sends it to a signed-in visitor). A closed record without its price keeps the old header.
+        var isCond = lmIsConditionalRecord(l);
+        document.getElementById('lm-price').textContent = isCond && l.price ? fmtMoney(l.price) + per : word;
+        if (isCond) {
+          // Live inventory (Rome, 2026-11-29): the inquiry button stays, relabelled; no showing, no mortgage calculator.
+          document.getElementById('lm-status').textContent = LM_GATE_COPY.badge_conditional;
+          if (cta) cta.style.display = '';
+          if (lmShowBtn) lmShowBtn.style.display = 'none';
+          if (lmInfoBtn) lmInfoBtn.textContent = LM_GATE_COPY.ask_about;
+        }
+        var cbits = [];
+        if (l.price && !isCond) cbits.push(LM_GATE_COPY.listed.split('{price}').join(fmtMoney(l.price) + per));
+        var cday = lmDay(l.contractDate || l.closeDate);
+        cbits.push(cday ? LM_GATE_COPY.conditional_on.split('{date}').join(cday) : LM_GATE_COPY.conditional);
+        if (l.daysOnMarket && !isCond) cbits.push((l.daysOnMarket === 1 ? LM_GATE_COPY.dom_one : LM_GATE_COPY.dom).split('{n}').join(String(l.daysOnMarket)));
+        if (line) { line.textContent = cbits.join(' · '); line.hidden = false; }
+        lmHideGate();
+      }
+      // VOW-CONTRACT-DATE:END popup-conditional
+    }
+  }
+  function openListingGate(kind, info) {
+    current = {};
+    if (lmPanel) lmPanel.classList.add('lm-gate-only');
+    lmShowGate(kind, info || {});
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function lmForgetDeepLink() {
+    if (!lmDeepLinked) return;
+    lmDeepLinked = false;
+    lmSeq++;
+    try {
+      var qs = new URLSearchParams(window.location.search);
+      qs.delete('mlsId');
+      qs.delete('mls');
+      var rest = qs.toString();
+      if (window.history && window.history.replaceState) window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + (window.location.hash || ''));
+    } catch (e) { /* the page still works with the id in the address */ }
+  }
+  function lmClose() { closeModal(); lmForgetDeepLink(); }
+  function openListingByMlsId(mlsId, mls) {
+    var id = String(mlsId || '');
+    var shown = String(mls || '');
+    if (shown.length > 20 || !/^[A-Za-z0-9]*$/.test(shown)) shown = '';
+    lmDeepLinked = true;
+    lmLast = { mlsId: id, mls: shown };
+    var seq = ++lmSeq;
+    openListingGate('loading', {});
+    fetch('/search/api/listing?mlsId=' + encodeURIComponent(id), { credentials: 'same-origin' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) { return { status: r.status, data: data || {} }; });
+      })
+      .then(function (res) {
+        if (seq !== lmSeq || !overlay.classList.contains('active')) return;
+        // VOW-HYGIENE:BEGIN popup-pill
+        if (res.status === 200 && res.data.listing && res.data.sold && window.__oihVerify) setTimeout(function () { window.__oihVerify.adminPill(document.getElementById('lm-mls')); }, 0);
+        // VOW-HYGIENE:END popup-pill
+        if (res.status === 200 && res.data.listing) { openModal(res.data.listing); return; }
+        // VOW-HYGIENE:BEGIN popup-verify
+        if (res.status === 403 && res.data.error === 'email_unverified') { lmOpenVerifyGate(res.data, id, shown); return; }
+        // VOW-HYGIENE:END popup-verify
+        // VOW-TERMS-PRIVACY:BEGIN popup-reaccept
+        if (res.status === 403 && res.data.error === 'terms_reaccept_required' && window.__oihTerms) { lmClose(); window.__oihTerms.sheet(res.data, function (o) { if (o === 'accepted') openListingByMlsId(id, shown); }); return; }
+        // VOW-TERMS-PRIVACY:END popup-reaccept
+        if (res.status === 401) openListingGate(res.data.error === 'password_refresh_required' ? 'refresh' : 'sign_in', res.data);
+        else if (res.status === 404 || res.status === 400) openListingGate('gone', { mls: shown });
+        else openListingGate('error', {});
+      })
+      .catch(function () { if (seq === lmSeq && overlay.classList.contains('active')) openListingGate('error', {}); });
+  }
+  (function () {
+    var box = document.getElementById('lm-sold-gate');
+    if (box) box.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-lm-act]') : null;
+      if (!t) return;
+      var act = t.getAttribute('data-lm-act');
+      if (act === 'close') { e.preventDefault(); lmClose(); }
+      else if (act === 'retry') { e.preventDefault(); openListingByMlsId(lmLast.mlsId, lmLast.mls); }
+    });
+    var x = document.getElementById('lm-close');
+    if (x) x.addEventListener('click', lmForgetDeepLink);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) lmForgetDeepLink(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lmForgetDeepLink(); });
+  })();
+  window.__openListingGate = openListingGate;
+  window.__openListingByMlsId = openListingByMlsId;
+  // VOW-HYGIENE:BEGIN popup-funcs
+  // VOW hygiene (spec V3): a signed-in visitor whose email is unconfirmed gets the confirm card in the popup, no record.
+  function lmOpenVerifyGate(info, id, shown) {
+    openListingGate('loading', {});
+    var box = document.getElementById('lm-sold-gate');
+    box.setAttribute('data-state', 'verify');
+    box.setAttribute('aria-busy', 'false');
+    box.innerHTML = '';
+    if (window.__oihVerify) window.__oihVerify.mount(box, { mode: 'gate', maskedEmail: (info && info.maskedEmail) || '', redirect: '/search?mlsId=' + encodeURIComponent(id), onVerified: function () { openListingByMlsId(id, shown); } });
+  }
+  // VOW-HYGIENE:END popup-funcs
+  // VOW-LISTING-GATE:END modal-js
+  window.__openListingModal = openModal;
+})();
+</script>
+</body>
+</html>

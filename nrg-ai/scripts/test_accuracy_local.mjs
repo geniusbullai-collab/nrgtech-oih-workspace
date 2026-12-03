@@ -24,6 +24,7 @@ sql("DELETE FROM ag_events WHERE type = 'docs_bridge'");
 sql("INSERT INTO nrg_customers (created_at, updated_at, email, name, segment, billing, package_id, service_ids, stripe_session_id, status, agent_tier) VALUES ('2026-11-24T00:00:00Z','2026-11-24T00:00:00Z',?,'Jordan Test','solo','monthly',NULL,'','cs_test_local_acc','active','solo-pro')", [em]);
 sql("INSERT INTO nrg_agent_waitlist (created_at, updated_at, email, name, segment, status, consent_text, consent_at) VALUES ('2026-11-24T00:00:00Z','2026-11-24T00:00:00Z',?,'Jordan Test','solo','converted','c','2026-11-24T00:00:00Z')", [em]);
 let s = await signin(em, "246800"); const C = s.cookie;
+sql("UPDATE ag_users SET brokerage_address = ? WHERE email = ?", ["1 Harness Way, Ottawa, ON K1A 0A1", em]); /* 2026-11-30: CASL needs a mailing address before a new email goes out */
 ok(s.d.ok && s.d.access.mls !== false, "pro owner signs in", s.d);
 await j("/api/profile", { name: "Jordan Test", brokerage: "Maple Lane Realty, Brokerage" }, C);
 let r = await j("/api/setup/feed", { key: "mock-key", secret: "mock-secret" }, C); ok(r.d && r.d.ok, "mock feed connected", r.d);
@@ -66,9 +67,9 @@ const run = async (input) => (await j("/api/tools/run", { name: "search_listings
 let sold = await run({ status: "sold", days: 1 }), pend = await run({ status: "pending", days: 1 }), act = await run({ status: "active", days: 1 }), sold7 = await run({ status: "sold", days: 7 });
 ok(sold && sold.ok && sold.result.count >= 2 && sold.result.status === "sold" && sold.result.window.label === "last 24 h" && /reported/.test(sold.result.window.basis) && sold.result.listings.every((l) => l.sold_price), "B2 sold in the last 24 h counts sales on old listings (by the sale date)", sold);
 ok(sold && sold.result.listings.some((l) => l.address === "31 Elm Grove") && !sold.result.listings.some((l) => l.address === "400 Trim Road"), "B2 sold window uses the sale-reported date, not the listing date or the closing date", sold && sold.result.listings.map((l) => l.address));
-ok(pend && pend.result.count >= 1 && pend.result.status === "pending" && pend.result.listings.some((l) => l.address === "9 Cedar Court") && pend.result.listings.every((l) => /9 Cedar Court|44 Oak Path/.test(l.address)), "B2 pending = Pending + ActiveUnderContract only (never actives)", pend); /* 44 Oak Path changed 'one day ago' at 15:00 UTC: inside the 24 h window only before 15:00 UTC */
-ok(pend && /not reliably in this MLS® feed/.test(pend.result.reply_rule) && /Never say there were 0 conditional sales/.test(pend.result.reply_rule), "B2 pending reply: conditional sales aren't reliably in this feed, never a number", pend && pend.result.reply_rule);
-{ const pend7 = (await run({ status: "pending", days: 7 })).result; ok(pend7.count === 2 && pend7.listings.every((l) => /9 Cedar Court|44 Oak Path/.test(l.address)), "B2 pending over 7 days = both fixture conditional sales (Pending + ActiveUnderContract)", pend7); }
+ok(pend && pend.result.count >= 1 && pend.result.status === "pending" && pend.result.listings.some((l) => l.address === "9 Cedar Court") && pend.result.listings.every((l) => /9 Cedar Court|44 Oak Path|6 New Street/.test(l.address)), "B2 pending = Pending + ActiveUnderContract only (never actives)", pend); /* 44 Oak Path changed 'one day ago' at 15:00 UTC: inside the 24 h window only before 15:00 UTC */
+ok(pend && /conditional sales/.test(pend.result.reply_rule) && /last change/.test(pend.result.reply_rule) && /agreed price isn't public/.test(pend.result.reply_rule) && pend.result.listings.every((l) => l.sold_price == null), "B2 pending reply (2026-12-01: conditional sales are in the feed): count with the last-change note, list price only", pend && pend.result.reply_rule);
+{ const pend7 = (await run({ status: "pending", days: 7 })).result; ok(pend7.count === 3 && pend7.listings.every((l) => /9 Cedar Court|44 Oak Path|6 New Street/.test(l.address)), "B2 pending over 7 days = the three fixture conditional sales (Pending + ActiveUnderContract, escape included; the leased conditional stays out)", pend7); }
 ok(act && act.result.count > 0 && act.result.listings.every((l) => !l.sold_price), "B2 new listings stay actives", act);
 ok(sold7 && sold7.result.count > sold.result.count, "B2 7-day sold count is larger", { d1: sold.result.count, d7: sold7.result.count });
 ok(/'2 sales in Ottawa \(OREB\) in the last 24 h'|Say '\d+ sales/.test(sold.result.reply_rule), "B2 reply rule = ai-model's (count + scope + window)", sold.result.reply_rule);
@@ -80,7 +81,7 @@ ok(lc && lc.title === "Sold · last 24 h · Ottawa (OREB)" && lc.total >= 2, "B2
 ok(lc && lc.listings.every((l) => !l.sold_price || (l.price === l.sold_price && l.list_price)), "QA2 sold card rows show the sold price (list price kept as list_price)", lc && lc.listings.map((l) => [l.price, l.sold_price, l.list_price]));
 ok(sold && !sold.result.listings.some((l) => l.address === "5 Lease Lane") && !sold7.result.listings.some((l) => l.address === "5 Lease Lane"), "QA3 a Closed/Leased row priced like a sale is not counted as a sale", sold && sold.result.listings.map((l) => l.address));
 r = await j("/api/chat", { message: "pending today in Barrhaven" }, C);
-ok(r.d && r.d.ok && !cardOf(r, "listings"), "QA1 an empty pending search shows no listings card", r.d && r.d.cards);
+ok(r.d && r.d.ok && cardOf(r, "listings") && cardOf(r, "listings").total === 0, "QA1 (2026-12-01) an empty pending search shows its 0 card like any other status", r.d && r.d.cards);
 r = await j("/api/chat", { message: "pending today in Kanata" }, C); lc = cardOf(r, "listings");
 ok(lc && lc.title === "Sold conditional · last 24 h · Kanata", "B2 pending card title", lc && lc.title);
 
@@ -136,7 +137,7 @@ ok(dr && dr.attach.length === 0, "B6 (QA) a reply about the same address with no
   ok(tr && tr.ok && (tr.attached || []).length === 0 && /nothing attached; pass attach_document_ids/.test(tr.note || ""), "B6 draft result says nothing was attached and how to attach", tr); }
 r = await j("/api/mail/send", { to: "client@example.com", subject: "Your CMA", body: "Open it here: https://app.nrgtech.ca/api/documents/" + cmaId + "/file?dl=1 thanks" }, C);
 { const sent = await (await fetch(APP + "/__local/sent")).json(); const last = sent.filter((x) => /sendMail/.test(x.path)).pop(); const msg = JSON.parse(last.body).message;
-  ok(r.d.ok && msg.attachments && msg.attachments.length === 1 && !/api\/documents|nrgtech\.ca/.test(msg.body.content), "B6 /api/mail/send (bypassing draft_message) still turns the app link into the file", { att: msg.attachments && msg.attachments.length }); }
+  ok(r.d.ok && msg.attachments && msg.attachments.length === 1 && !/api\/documents/.test(msg.body.content), "B6 /api/mail/send (bypassing draft_message) still turns the app link into the file" /* 2026-11-30: the CASL footer now carries an app.nrgtech.ca unsubscribe link, so only a document link is a failure */, { att: msg.attachments && msg.attachments.length }); }
 sql("UPDATE ag_documents SET size = ? WHERE id = ?", [4 * 1024 * 1024, cmaId]);
 r = await j("/api/chat", { message: "email the link to document " + cmaId + " to client@example.com" }, C);
 dr = cardOf(r, "draft");

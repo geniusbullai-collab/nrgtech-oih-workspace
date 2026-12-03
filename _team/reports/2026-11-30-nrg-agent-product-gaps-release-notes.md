@@ -1,6 +1,109 @@
 # NRG Agent product gaps: release notes (Tech, 2026-11-30)
 
-**Status: built and tested offline. NOT deployed.** Parts 1 to 6 are in this bundle. Part 7 (WhatsApp) is **split out to the next bundle**, as Rome offered. Only its SMS-webhook guard is included here, because it protects the Twilio number during Meta sender registration.
+**Status: built and tested offline. NOT deployed.** In this bundle: parts 1 to 6, the QA fixes (revision 2, below), and part 8 (the Clients list fix, spec Parts A and B). Part 7 (WhatsApp) moves to the next bundle; only its SMS-webhook guard is included here, because it protects the Twilio number during Meta sender registration.
+
+## Revision 2 (2026-11-30): QA "not ready" fixes, then part 8
+
+### QA fixes
+
+**Blockers**
+1. **Verification-code guard** (`agSmsInboundKind`). An SMS counts as Meta's code only when all of these hold:
+   - it uses Meta/WhatsApp/Facebook wording **and** a code phrase ("verification code", "code is", and similar);
+   - it contains exactly one run of digits, 4 to 8 long, with no other number in the message;
+   - it is 320 characters or shorter.
+   Anything else is filed as a normal text. QA's example ("saw your listing on Facebook, what's the lockbox code? Call me 613-555-0150") is now a harness case and is filed as a lead.
+2. **Missing mailing address.** The identification now falls back, in order: the sender's signature, the sender's profile, the account owner's signature, the owner's profile. User 6 (Narges's teammate) therefore sends with Narges's address. If no address exists anywhere, a marketing email or text is **refused** with code `casl_no_address` and the message "Add your mailing address first…". Nothing goes out without an address.
+
+**Should-fix**
+
+3. **Automatic sends never use Gmail.** `agApprovalSend` now passes `auto` into `agMailSend`. For an automatic send:
+   - if Outlook is connected, it goes through Outlook;
+   - otherwise it is refused with `gmail_tap_only`, and the approval goes back to Today.
+4. **SMS footer.** The identification and the link are always added. Only the "Reply STOP" phrase is skipped, and only when the body already contains it.
+5. **`test_accuracy_local.mjs`.** The B6 check now uses the regex `/api\/documents/` (the CASL footer contains an app.nrgtech.ca link). The harness passes.
+6. **Phase 2 keep-side check.** A subscription with `cancel_at_period_end` or `cancel_at` set is never the one kept.
+7. **Export.**
+   - Columns matching `token`, `secret`, `cred`, `hash`, `session`, `password`, `api_key` or ending in `_enc` are removed. `ag_seller_listings.unsub_token` is the case that prompted this.
+   - The 20 MB cap is now checked on the real file bytes.
+   - `/api/account/export` stays open after a trial or plan ends (PIPEDA), and the paywall screen has an "Export my data (ZIP)" button. The rest of the app still answers 402.
+8. **Minor.**
+   - A one-word CANCEL, END, QUIT or ARRET by text stops texts only: an SMS-only opt-out row, email consent left unchanged. START undoes it. STOP, STOPALL, UNSUBSCRIBE and OPT OUT still set consent to none.
+   - Deleting the account now revokes Google for every user it deletes.
+   - Gmail sends are `multipart/alternative`: a text/plain part (links kept as "text (url)") and the HTML part.
+
+**Narges's Google connection.** Narges connected Google at 2026-11-30T15:11:18Z with the old scope (`calendar.events`). After this deploy:
+- More shows "reconnect to enable Gmail sending";
+- her calendar keeps working;
+- she can still add events with her current grant;
+- Gmail sending starts after she reconnects.
+
+### Part 8: Clients list vs newsletter subscribers (Parts A and B)
+Agent-tagged subscribers keep importing (Roozbeh, 2026-11-30).
+
+**Part A (list).** In `b0_team.js`:
+- `agSubOnlySql`: a single subscriber-only predicate (spec §2) that every list, count and assistant window uses.
+- `agClientsScoped`:
+  - `view=subscribers`;
+  - the default view hides subscribers; a search finds them, after real clients;
+  - search covers name, email, tags, areas and kind, plus phone digits when the query has 4 or more digits;
+  - pages of 200 (`offset`, `more`);
+  - `counts.mine` counts real clients only; `counts.subscribers` is new.
+- `agTeamMatchClient` and `agFubUpsert` use the phone fallback only when the number appears once in the tenant (shared office lines no longer match).
+
+Changes in the app (`patch_clients_list_2026_11_30.py`, 18 hooks):
+- `agLeadProcess`: a subscriber who sends an inquiry becomes a lead, stage new.
+- `agMcSync`: no `updated_at` change when nothing changed.
+- `find_clients`: an empty query returns clients only; results carry `subscriber: true`. The tool description was updated: **AI Model should review that wording.**
+- `agFindClient`: real clients first.
+- The mail-triage window and Today's follow-ups and counts leave subscribers out.
+
+Screens:
+- a folder row at the top of Clients;
+- a Subscribers view with a back link, a hint box, and Subscriber / Unsubscribed pills;
+- Show more;
+- on the detail page: a subscriber pill, **Make a client** (`POST /api/clients/<id>/kind`), and a back link to the list the person came from.
+
+**Part B (duplicates).**
+- New table `ag_client_aliases`, created automatically by the existing ensure step.
+- `GET /api/clients/<id>/duplicates`: same full name, different email; also the same phone gives "likely". Pairs where both are subscribers are listed but not suggested. Two different FUB ids are flagged as blocked.
+- `POST /api/clients/<id>/merge {other_id, confirm:true}` runs as one D1 batch. Survivor order: real client, then FUB-linked, then older.
+  - linked records are repointed (11 tables, plus `co_client_id`);
+  - the loser's email, phone and fub_id are kept as aliases;
+  - consent: none wins; tags are combined; a "Merged from" line is added;
+  - a `client_merged` event stores a snapshot of the loser.
+  - It refuses: no confirm (400), two FUB ids (409 "merge them in Follow Up Boss"), another holder's client (404).
+- Imports check aliases: Mailchimp (email), FUB (fub_id and email), web leads (email), and the inbound mail window.
+- Not changed: JSON-held ids in `ag_forms` and `ag_memory`.
+- Screens: a possible-duplicate card and a merge sheet with the Merge (confirm) button.
+
+**Browser check** (local, isolated DB, as the journey account with 30 long-email subscribers):
+- 390 px and 360 px: 0 horizontal overflow; the folder row is above the fold (65 px tall).
+- Focus moves to "‹ Back to clients" (44 px). No touch target under 44 px.
+- The detail page shows the pill, Make a client and "‹ Subscribers".
+- I adjusted one thing: the subscriber pill is centred and long emails wrap.
+
+**Deploy recipe for revision 2.** Run `patch_clients_list_2026_11_30.py` straight after `patch_product_gaps_2026_11_30.py`. `b0_team.js` is a direct module edit, so no hooks are needed for it. I replayed the recipe from live and it matches the working build.
+
+### Revision 3: QA's five part-8 items
+1. An opt-out survives a merge. `agCaslClient` and `agCaslRecordOptOut` now also look up `ag_client_aliases` by email and by phone.
+   Harness case: an unsubscribed subscriber merged into a client, then a draft to the old email. The draft is flagged and the send is refused.
+2. Deletion now covers aliases and merge snapshots.
+   - Client delete removes the client's `ag_client_aliases` rows and its `client_merged` snapshots.
+   - Account delete (`agDeleteUserData`, hook P9) removes the user's aliases and their `client_merged` events.
+   - The snapshot is stored as complete JSON. Long fields are shortened (details to 1,500 characters, other fields to 300) instead of cutting the JSON string.
+3. A merge fills the survivor's blank `areas`, `budget`, `legal_name`, `address`, `dob`, `lawyer_name`, `lawyer_firm` and `lawyer_email` from the loser. The survivor's own values are kept.
+4. The subscriber-only test also counts these as activity: `ag_listing_alerts`, `ag_documents`, `ag_cal_events`, and `ag_approvals` with status sent. A waiting draft does not count.
+5. The list sort now breaks ties with `c.id DESC`.
+
+**Tests**
+- `test_clients_list_local` 48/48 (8 new cases)
+- `test_product_gaps_local` 111/111
+- team 102/0
+- ESLint and syntax checks OK
+- the recipe replayed from live matches the working build
+
+---
+(Revision 1 follows; where it disagrees with revision 2, revision 2 wins.)
 
 ## Base and stacking
 - The base is live build `2026-11-30T14:30:32Z`. `module_drift.py` showed that `b0_agent_app.js` and `b0_agent_client.js` in the working tree were older than live: they were missing cma_revise and H17. I replaced both files with the live modules (`--extract`) and then built on top. Every other module already matched live.
@@ -18,19 +121,24 @@
 - **Outside my blocks, live changes only in my copy** (privacy page, tile, KB line). `a4`, `a5` and `a4b` matched live before I edited them.
 
 ### Files (sha256)
-| File | sha256 |
+| File | sha256 (revision 3) |
 |---|---|
-| `nrg-ai/src/b0_google.js` (NEW) | 3beaaaba8249144be105b2b53f61ce468baee809be7498c7e620c3e1f384d0ed |
-| `nrg-ai/src/b0_privacy.js` (NEW) | 9b775dd1583f1dc55659fdbaea5a6263e87e94d3d08ec3197d360c49fde9c531 |
-| `nrg-ai/src/b0_agent_app.js` (live + hooks) | b5be007af923921a103499c9583db98f37592843189b603fbd86e08b76b8911c |
-| `nrg-ai/src/b0_agent_client.js` (live + hooks) | 35c9b857210a78992c23d095d8a49187ae9f86c3b8f48ecd3b6caaa33205630b |
-| `nrg-ai/src/a4_checkout.js` | ee712e54907ba72ead95a1e9107bae247e60553b21355e8cd8ad717db10b3d9a |
+| `nrg-ai/src/b0_google.js` (NEW) | bdcaabe849d632a9dbca25d8535088522a647e76e9dda1f15b259b1f26e8f85d |
+| `nrg-ai/src/b0_privacy.js` (NEW) | 0406e0c19578e939e062ccdf460b86112a1c405426ff4c23de17374a02326953 |
+| `nrg-ai/src/b0_team.js` (part 8) | 96c474002007d494585a8280ace4f55be92af02115382344f041160c7b34004a |
+| `nrg-ai/src/b0_agent_app.js` (live + hooks) | 5ae0497defa92011d2e57a77f831d39656c231d5ce6623cb5148e783989e979e |
+| `nrg-ai/src/b0_agent_client.js` (live + hooks) | 8ecbb70385e7b54fdb899819ba4f5a78c21c236d6af63528c58820635ab4fec4 |
+| `nrg-ai/src/a4_checkout.js` | 6d74577d5fadd9ffcce1098d277e854f163a8062e049eed5ee4ec008d3971480 |
 | `nrg-ai/src/a5_admin.js` | 614b339fe1f421571a40c4b2a6f9a85b5c0a2558f4052a13acb72ba2154418b7 |
 | `nrg-ai/src/a2_site.js` | 25a1a17ff4a5cb58cb3452bcb9d9f2460671ceb6c38beb0459dbcd951f15e500 |
 | `nrg-ai/kb/03_packages.md` | 421fdbfe9c4fb56df946b977c90d3f83ad84324acceebc6fd1b2d06d3526d143 |
-| `nrg-ai/src/worker.js` (built) | adf75f23c050fb60f97d14e724bd303f648f569d1f49bcc9049ad6529b2fe631 |
+| `nrg-ai/src/worker.js` (built) | 4d40025ef534ad4480eb5304afc6ae67137fd0b7077dc304e41d5025ad198d8d |
+| `scripts/patch_product_gaps_2026_11_30.py` | 19de3a6deaa87f403d4db5e66e79bbae9d8a976de3d232d648447898f157e351 |
+| `scripts/patch_clients_list_2026_11_30.py` (NEW) | 905cd86bd8bebfc021c21a91c8d3de9c69583edaebc7ce94260545f417d24850 |
+| `scripts/patch_privacy_google_2026_11_30.py` | bc04219a9b151084d0d78baf6241fe38f53d8047f1b414b9137be51964ea144f |
+| `scripts/journey_test.py` (2 probe-first steps) | d6cd49364648fa9f550c06bcf136c00ed655925c845b3fa0b940b932d448a8bd |
 
-**Scripts.** New: `scripts/patch_product_gaps_2026_11_30.py`, `scripts/patch_privacy_google_2026_11_30.py`, `scripts/test_product_gaps_local.mjs`. Edited:
+**Scripts.** New: `scripts/patch_product_gaps_2026_11_30.py`, `scripts/patch_clients_list_2026_11_30.py`, `scripts/patch_privacy_google_2026_11_30.py`, `scripts/test_product_gaps_local.mjs`, `scripts/test_clients_list_local.mjs`. Harness fixtures updated so the test users have a mailing address (the CASL send block): `test_docs_local.mjs`, `test_library_local.mjs`, `test_accuracy_local.mjs`. Edited:
 - `scripts/journey_test.py`: one new step, which probes first and skips while the bundle isn't live.
 - `scripts/patch_b0_agent.py` and `scripts/module_drift.py`: the two new modules added to the module order. In `module_drift.py` the original `MODULES` line is kept and the two modules are inserted after it, so the showings harness's documentation check still passes.
 
@@ -167,6 +275,13 @@ The /nrg-agent and home tile and note use stage 1 ("Gmail sending coming soon").
 
 ## Tests (offline)
 ```
+REVISION 2:
+test_product_gaps_local.mjs   ALL PASS (111/111)   (adds QA 1-8 cases)
+test_clients_list_local.mjs   ALL PASS (48/48)     (spec §6 checks 1-13 + QA part-8 items)
+test_accuracy_local 'ALL PASSED' · team 102/0 · showings 272/272 · account, leads, golive, docs, deals, library, brand, setup, health, mailchimp, occasions: ALL PASSED (isolated DB)
+journey steps "product gaps" + "clients list" (local --local-agent): 2/2 PASS; both skip on today's live
+node --check OK · SYNTAX OK · eslint OK · lint_routes OK · recipe from live == working build
+REVISION 1:
 test_product_gaps_local.mjs   ALL PASS (92/92)   (own SQLite + mocks; nothing leaves the machine)
 test_showings_local 272/272 · team 102/0 · account, leads, golive, docs, deals, library, brand, setup, health, mailchimp, occasions: ALL PASSED
    (run on an isolated DB and ports 8796/8797, so no shared local data was touched)
@@ -189,4 +304,4 @@ node --check OK · syntax_check.sh SYNTAX OK · eslint_check.sh OK · lint_route
 2. Approve the deploy. Rome runs it, holding the lock.
 3. Decide whether to flip `A4_MLS_AUTO_REMOVE` to true after QA reviews it.
 
-**Live test records:** none. The journey step creates `journey-casl@nrgtech.ca` and removes it again in the same step. Everything else was read-only D1 SELECTs plus the zero-effect Stripe probes described in Part 3.
+**Live test records:** none. When run, the journey steps create `journey-casl@nrgtech.ca` and `journey-sub@nrgtech.ca` client rows on the journey account and delete them in `finally`. Earlier: The journey step creates `journey-casl@nrgtech.ca` and removes it again in the same step. Everything else was read-only D1 SELECTs plus the zero-effect Stripe probes described in Part 3.

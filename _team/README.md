@@ -12,3 +12,5 @@ Roozbeh talks to **Rome** (Chief of Staff; defined in `/CLAUDE.md`). Rome briefs
 | `INTEGRATIONS.md` | Which connectors and accounts the team can reach, how, and what is still to connect | Rome / Ops |
 
 Deep history lives in Claude's memory (`~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/`, indexed by `MEMORY.md`) and in `_claude-backup/chat-merges/*/` (full transcripts, digests and HANDOVER files of the pre-2026-11-20 chats).
+
+> **FROZEN 2026-12-03.** Rome and the specialist team were retired. `PLAYBOOK.md` (deploy recipes, brand kits, wording rules), `projects/*.md`, `INTEGRATIONS.md`, `briefs/` and `reports/` remain the reference; the live status boards moved to `.claude/memory/status_*.md`. See `CLAUDE.md` §Claude-HQ.

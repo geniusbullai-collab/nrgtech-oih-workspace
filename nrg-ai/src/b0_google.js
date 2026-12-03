@@ -48,10 +48,19 @@ function agMimeFilename(name) {
   if (/^[\x20-\x7e]*$/.test(n)) return "filename=\"" + n + "\"";
   return "filename*=UTF-8''" + encodeURIComponent(n).replace(/['()*]/g, function(c) { return "%" + c.charCodeAt(0).toString(16).toUpperCase(); });
 }
-/* o: { fromName, from, to, subject, html, attachments: [{ name, contentType, contentBytes (base64) }] } → the whole message as a string. */
+/* Plain-text version of an email body: block ends become new lines, links keep their address, entities decoded. */
+function agHtmlToText(html) {
+  return String(html || "").replace(/<(style|script)[\s\S]*?<\/\1>/gi, "").replace(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, function(m, href, txt) { const t = txt.replace(/<[^>]+>/g, "").trim(); return /^mailto:/i.test(href) || t === href ? t : t + " (" + href + ")"; })
+    .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h[1-6]|table)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&middot;/g, "·").replace(/&reg;/g, "®").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+/* o: { fromName, from, to, subject, html, text?, attachments: [{ name, contentType, contentBytes (base64) }] } → the whole message as a string. */
 function agMimeBuild(o) {
   const head = ["From: " + agMimeAddr(o.fromName, o.from), "To: " + agMimeAddr("", o.to), "Subject: " + agMimeWord(o.subject || "(no subject)"), "MIME-Version: 1.0", "Date: " + new Date().toUTCString().replace("GMT", "+0000")];
-  const htmlPart = "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + agMimeB64Text(o.html || "");
+  /* QA 8: multipart/alternative, a text/plain part first (from the same HTML), then the HTML */
+  const alt = "nrga_" + agRandomHex(12);
+  const textPart = "Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + agMimeB64Text(o.text != null ? o.text : agHtmlToText(o.html || ""));
+  const htmlPart = "Content-Type: multipart/alternative; boundary=\"" + alt + "\"\r\n\r\n--" + alt + "\r\n" + textPart + "\r\n--" + alt + "\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" + agMimeB64Text(o.html || "") + "\r\n--" + alt + "--";
   const atts = Array.isArray(o.attachments) ? o.attachments : [];
   if (!atts.length) return head.join("\r\n") + "\r\n" + htmlPart + "\r\n";
   const b = "nrg_" + agRandomHex(12);

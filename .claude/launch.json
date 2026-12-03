@@ -90,6 +90,30 @@
         "/Users/roozbeh/NRGTech Website-Code-Claude/OIH/Admin-Redesign"
       ],
       "port": 8767
+    },
+    {
+      "name": "admin-contact-tags-preview",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8769",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_checks/preview"
+      ],
+      "port": 8769
+    },
+    {
+      "name": "oih-admin-transactions-preview",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/node",
+      "runtimeArgs": [
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_checks/preview/serve_admin_transactions.cjs",
+        "worker.js",
+        "8795"
+      ],
+      "port": 8795
     }
   ]
 }

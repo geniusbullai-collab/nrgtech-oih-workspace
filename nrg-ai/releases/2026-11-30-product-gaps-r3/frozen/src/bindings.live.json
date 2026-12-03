@@ -1,0 +1,105 @@
+[
+ {
+  "name": "AG_TOKEN_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "ANTHROPIC_API_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "CALENDLY_EVENT_URL",
+  "type": "secret_text"
+ },
+ {
+  "database_id": "2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7",
+  "id": "2be650e1-6b61-49ee-9d11-9e2fe4a8e3a7",
+  "name": "DB",
+  "type": "d1"
+ },
+ {
+  "bucket_name": "nrgtech-client-files",
+  "name": "FILES",
+  "type": "r2_bucket"
+ },
+ {
+  "name": "GOOGLE_ADS_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_CONVERSION",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_CUSTOMER_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_DEVELOPER_TOKEN",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_ADS_REFRESH_TOKEN",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_MAPS_API_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_OAUTH_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "GOOGLE_OAUTH_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
+  "name": "MS_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "MS_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
+  "name": "PAGESPEED_API_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "RESEND_API_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "STRIPE_PORTAL_LOGIN_URL",
+  "type": "secret_text"
+ },
+ {
+  "name": "STRIPE_SECRET_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "STRIPE_WEBHOOK_SECRET",
+  "type": "secret_text"
+ },
+ {
+  "name": "TWILIO_ACCOUNT_SID",
+  "type": "secret_text"
+ },
+ {
+  "name": "TWILIO_AUTH_TOKEN",
+  "type": "secret_text"
+ },
+ {
+  "name": "VAPID_PRIVATE_KEY",
+  "type": "secret_text"
+ },
+ {
+  "name": "VAPID_PUBLIC_KEY",
+  "type": "secret_text"
+ }
+]

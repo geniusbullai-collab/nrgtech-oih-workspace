@@ -1,6 +1,6 @@
 #!/bin/zsh
 # read-only OIH D1 query helper: oihq.sh "<sql>"
-TOK=$(grep -hoE "cfut_[A-Za-z0-9_-]{30,}" ~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/project_admin_crm_panel.md | head -1)
+TOK=$(sed -n 's/^OIH_CF_API_TOKEN=//p' ~/.config/nrgtech/credentials.env | tr -d "\"'" | head -1)  # OIH account token, kept only in credentials.env (2026-12-03)
 ACC=bba261f11dc077c63d4f202002ae133a; DB=92fd3f53-5457-47d3-9ae7-713587e4d577
 python3 - "$1" "$TOK" "$ACC" "$DB" <<'PY'
 import sys,json,urllib.request

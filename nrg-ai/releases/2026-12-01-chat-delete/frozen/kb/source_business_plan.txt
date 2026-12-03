@@ -1,0 +1,1288 @@
+  
+
+**N R G T E C H**
+
+  
+
+**INTERNAL BUSINESS PLAN**
+
+*A 360° Digital Solutions Platform for the Real Estate Industry*
+
+**Ontario & Canada**
+
+**CONFIDENTIAL — FOR INTERNAL USE**
+
+Parts I–VI: Company & Market · Services & Roadmap · Operations · Brand Kit · Website Handbook · Appendices
+
+Prepared by: Narges Shahsavarani, Founder
+
+info@nrgtech.ca  ·  nrgtech.ca
+
+Complete draft — July 28, 2026  
+
+# **Table of Contents**
+
+  **PART I — COMPANY & MARKET FOUNDATION**
+
+**1.**  **Executive Summary**  *—  The plan in brief*
+
+**2.**  **Company Overview**  *—  Mission, structure, founder, jurisdiction*
+
+**3.**  **Industry & Market Analysis**  *—  Ontario/Canada real estate market, PropTech trends*
+
+**4.**  **Regulatory & Compliance Landscape**  *—  RECO, CREA DDF, CASL, PIPEDA*
+
+**5.**  **Competitive Landscape & Benchmarking**  *—  10-site benchmark, positioning map*
+
+**6.**  **Target Customers & Segmentation**  *—  Solo agents, teams, brokerages*
+
+  **PART II — SERVICES, PRODUCT ARCHITECTURE & EXPANSION ROADMAP**
+
+**7.**  **The 360° Digital Solutions Vision**  *—  Full future-state service catalog*
+
+**8.**  **Service Catalog Detail**  *—  All 7 launch service buckets + expansion categories*
+
+**9.**  **Phase-by-Phase Expansion Roadmap**  *—  Phase 1 launch through Phase 5 platform*
+
+**10.**  **Packaging, Tiers & Pricing Strategy**  *—  Starter/Growth/Team, à la carte, bundles*
+
+  **PART III — OPERATIONS & BUSINESS INFRASTRUCTURE**
+
+**11.**  **Technology Stack & Vendor Architecture**  *—  Full confirmed tool stack + costs*
+
+**12.**  **Operating Model & Client Delivery Process**  *—  Discovery to growth workflow*
+
+**13.**  **Organization, Team & Hiring Plan**  *—  Founder role, phase-based hiring*
+
+**14.**  **Sales & Client Acquisition Strategy**  *—  How NRGTech wins its own clients*
+
+**15.**  **Financial Plan**  *—  Real cost model, 3-year projection framework*
+
+**16.**  **Risk Analysis & Mitigation**  *—  Compliance, vendor, execution risk*
+
+  **PART IV — BRAND IDENTITY & VISUAL SYSTEM**
+
+**17.**  **Brand Strategy & Positioning**  *—  Positioning, personality, voice, tagline*
+
+**18.**  **Logo & Brand Marks**  *—  Final logo, lettermark, favicon*
+
+**19.**  **Colour System**  *—  Final 5-role palette + supporting values*
+
+**20.**  **Typography System**  *—  Filena + Montserrat, full type scale*
+
+**21.**  **Imagery, Iconography & Visual Motifs**  *—  Photography, icons, graphic motifs*
+
+**22.**  **UI Components & Layout System**  *—  Grid, buttons, cards, shadows, forms*
+
+**23.**  **Brand Application Guide**  *—  Business card, social, deck, email signature*
+
+**24.**  **Canva Brand Kit Build-Out**  *—  Step-by-step kit setup guide*
+
+  **PART V — WORDPRESS WEBSITE BUILD HANDBOOK**
+
+**25.**  **Website Strategy & Sitemap**  *—  Goals, full page list, user journeys*
+
+**26.**  **Technical Setup**  *—  Hosting, domain, theme/plugin stack, DDF/IDX*
+
+**27.**  **Page-by-Page Build Guide**  *—  Every page, block by block*
+
+**28.**  **SEO/GEO, Analytics & Compliance Setup**  *—  Technical SEO, GA4, CASL, security*
+
+**29.**  **Launch Checklist & QA**  *—  Pre-launch testing, go-live sequence*
+
+**30.**  **Post-Launch Maintenance & Content Cadence**  *—  Ongoing update/content schedule*
+
+  **PART VI — APPENDICES**
+
+**A.**  **Glossary of Terms**  *—  DDF, IDX, CASL, GEO/AEO, etc.*
+
+**B.**  **Vendor & Tool Directory**  *—  Every tool, link, and cost*
+
+**C.**  **Templates & Checklists**  *—  Reusable summary*
+
+**D.**  **Source Documents Referenced**  *—  Drive files and benchmark sites*  
+
+  **PART I — COMPANY & MARKET FOUNDATION**
+
+  
+
+# **1. Executive Summary**
+
+## **The Business**
+
+NRGTech is a Canadian digital services company built exclusively for the real estate industry — solo agents, growing teams, and brokerages, starting in Ontario with expansion across Canada. Founded by Narges Shahsavarani, NRGTech's premise is that real estate professionals are underserved by two extremes: generic web/marketing agencies that don't understand MLS data or Canadian compliance, and enterprise platforms (BoldTrail/kvCORE, BoomTown, Lofty) priced and packaged for large U.S. teams. NRGTech's opportunity is the space between — a coherent, right-sized, compliance-native digital platform delivered with the personal service a solo agent or small brokerage actually wants.
+
+## **The Launch Offer and the Larger Vision**
+
+NRGTech's first commercial offer covers website build & hosting, landing pages, SEO/GEO, essential integrations (CREA DDF/IDX, CASL consent, analytics), CRM, marketing automation, and content marketing, sold as three tiers (Starter, Growth, Team/Brokerage) plus à la carte services and bundles. This is Phase 1 of a five-phase roadmap, not the ceiling of the business.
+
+The strategic direction is to grow NRGTech into a complete 360° digital solutions provider for real estate: every service a solo agent, team, or brokerage needs to run their digital presence — website, MLS/IDX, CRM, marketing automation, SEO/GEO/AEO, paid media, reputation management, content and social production, creative production, virtual tours and video, e-signature and compliance tooling, brokerage back-office integrations, and AI-enabled tools — delivered under one roof, one contract, one relationship.
+
+## **Market Opportunity**
+
+Ontario is home to Canada's largest and most competitive real estate market, regulated by RECO and served through CREA's national Data Distribution Facility and board-level feeds. Buyer search behaviour is shifting toward mobile-first, hyper-local discovery and AI-generated answers — a shift most existing agencies, including the direct competitors benchmarked in Part I, are not yet built around.
+
+## **Brand & Execution**
+
+Part IV of this plan carries the complete, finalized brand kit — logo, lettermark, colour system, typography, and UI standards — and Part V translates that system directly into a step-by-step WordPress build handbook, so nrgtech.ca becomes the first proof point of both the service offering and the brand.
+
+## **Financial Snapshot**
+
+NRGTech's baseline agency overhead runs approximately $526/month before scale-up, rising to roughly $740/month at Team/Brokerage-level volume (Part III, Chapter 15), against blended tier pricing of $225–$1,600+/month per client plus one-time setup fees of $900–$7,000+. Margins are healthy at the top of each pricing band once labour is priced at a sustainable hourly rate.
+
+## **What This Document Is For**
+
+This plan is the single internal reference for building NRGTech through every phase of growth — the document a new hire is onboarded with, the checklist a new service line is launched against, and, if the timing is right, the foundation of a future investor deck.
+
+# **2. Company Overview**
+
+## **Mission**
+
+Give every Canadian real estate professional — regardless of team size or budget — a digital presence and technology stack that performs at the level of the top 1% of the market.
+
+## **Vision**
+
+To be the digital infrastructure layer for Canadian real estate: the single platform an agent, team, or brokerage runs their entire online business on, from their first website to their hundredth transaction.
+
+## **Values**
+
+**—**  Compliance-first — RECO, CREA DDF, and CASL requirements are built into every deliverable, not bolted on afterward.
+
+**—**  Transparent pricing — every tier and add-on has a real, published price; anything outside them is scoped and quoted, never guessed.
+
+**—**  One team, one system — no hand-offs between a web vendor, a marketing vendor, and a compliance vendor.
+
+**—**  Plain-spoken expertise — technical requirements get explained, not hidden behind jargon or hype (see Part IV, Chapter 17 for the full voice guide).
+
+## **Legal Structure & Jurisdiction**
+
+NRGTech operates as a Canadian business based in Ontario, serving clients under Ontario's Real Estate Council of Ontario (RECO) framework at launch, with the technical and compliance architecture (CREA DDF, board-level IDX, CASL, PIPEDA) built to extend to other provinces as the client base grows outside Ontario. Recommended structure: incorporate provincially in Ontario initially, revisiting federal incorporation once operating in multiple provinces at meaningful volume — a decision for the founder and an accountant/lawyer to finalize, not one this plan makes on their behalf.
+
+## **Founder Profile**
+
+Narges Shahsavarani, Founder. NRGTech is founder-led at launch, with the founder directly responsible for client delivery, sales, and product decisions through Phase 1 and into Phase 2, before the hiring plan in Chapter 13 begins adding dedicated roles.
+
+## **Location**
+
+Ontario, Canada — serving the Greater Toronto Area and broader Ontario market at launch, with the technology and compliance foundation to expand to other Canadian provinces in later phases.
+
+# **3. Industry & Market Analysis**
+
+## **The Canadian Real Estate Market**
+
+Ontario is Canada's largest real estate market by transaction volume, anchored by the Greater Toronto Area and served primarily through the Toronto Regional Real Estate Board (TRREB) alongside dozens of smaller regional boards across the province. Nationally, real estate transactions flow through CREA's Data Distribution Facility (DDF), which standardizes how listing data reaches consumer-facing websites — the technical backbone every real estate website in Canada depends on, and the reason a generic web agency without DDF experience is structurally disadvantaged against a specialist.
+
+## **PropTech & Digital Services Landscape**
+
+The market NRGTech competes in splits into three tiers, detailed fully in Chapter 5's competitive benchmarking: enterprise all-in-one platforms built for large U.S. teams (BoldTrail/kvCORE, BoomTown, Lofty), premium boutique agencies serving top-producing agents (Luxury Presence), and a long tail of small web/marketing shops serving individual Canadian agents (EZMedia, Virtual Roots) with varying degrees of technical depth and design quality. No competitor identified in this research combines Canadian compliance depth, MLS/DDF technical fluency, and a genuinely premium brand system at a price accessible to a solo agent — which is precisely NRGTech's opening.
+
+## **The AI Search Shift**
+
+Buyer and seller search behaviour is moving beyond classic Google rankings toward AI-generated answers — ChatGPT, Google AI Overviews, Perplexity — a shift that rewards structured, authoritative, well-organized content and penalizes the thin, templated pages most agent websites still run. NRGTech's SEO service line is built around Generative Engine Optimization (GEO) from day one rather than retrofitting it later, a genuine and current differentiator against competitors still optimizing purely for traditional search.
+
+## **Market Timing**
+
+Three trends converge in NRGTech's favour: rising buyer expectations for a fast, mobile, data-rich website experience; growing agent frustration with fragmented, non-integrated tool stacks (a CRM here, a website there, a separate ad account); and a real, current gap in AI-search readiness across nearly every competitor and client site reviewed in this plan's benchmarking. None of these trends require NRGTech to invent new demand — they require executing better than the current field on demand that already exists.
+
+# **4. Regulatory & Compliance Landscape**
+
+## **RECO — Real Estate Council of Ontario**
+
+RECO regulates real estate professionals and brokerages operating in Ontario, including rules around advertising, disclosure, and referral arrangements — relevant to NRGTech wherever a client site features preferred-partner referrals, testimonials, or claims about past sales results. NRGTech's role is to build sites and content that make RECO compliance easy for the client, not to provide legal advice — client-facing materials should always carry a note that final compliance responsibility sits with the licensed professional.
+
+## **CREA Data Distribution Facility (DDF)**
+
+DDF is the national system through which CREA authorizes listing data to flow to third-party websites like the ones NRGTech builds. Every client requires their own DDF authorization through their board/CREA RealtorLink account — NRGTech configures the technical integration (via RealtyPress, confirmed in Part III's tech stack) but does not and cannot authorize the data feed on the client's behalf.
+
+## **Board-Level IDX**
+
+Beyond the national DDF feed, most boards (TRREB, REBGV, Centris, and others) require separate board-level IDX agreements with their own fees and rules, which is why board-specific IDX is priced and quoted per project in Part II's pricing rather than folded into the base tiers — the scope varies too much board to board to standardize.
+
+## **CASL — Canada's Anti-Spam Legislation**
+
+Every marketing automation, email, and SMS feature NRGTech builds must capture and log CASL-compliant consent before a client's leads can be contacted. This is built into every tier as standard (confirmed in Part II's service catalog) rather than sold as a premium add-on, because operating without it is a compliance liability for the client, not an optional nicety.
+
+## **PIPEDA — Personal Information Protection and Electronic Documents Act**
+
+Federal privacy law governing how client and lead personal information is collected, stored, and used — relevant to every CRM, form, and analytics integration NRGTech configures. Standard practice: clear privacy policies on every site built, minimal data retention defaults, and encrypted storage for lead data wherever the tech stack supports it.
+
+## **E-Signature & Real Estate Transaction Law**
+
+Ontario recognizes electronic signatures for most real estate transaction documents, which is why e-signature setup (DocuSign or dotloop, per Part III's tech stack) is offered as a service line — but the underlying transaction compliance remains the licensed professional's and their brokerage's responsibility, not NRGTech's.
+
+# **5. Competitive Landscape & Benchmarking**
+
+Ten sites were reviewed in detail for this plan, split into two categories: five direct/adjacent competitors offering services similar to NRGTech's, and five sample realtor websites showing what those competitors' output actually looks like in the field.
+
+## **Category 1 — Direct & Platform Competitors**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Competitor\*\* | \*\*Positioning\*\* | \*\*Where NRGTech Differs\*\* |
+| EZMedia | Legacy Ontario web/marketing shop, template-driven, aggressive sales language, dated stock-photo aesthetic | Modern, minimal brand system; transparent published pricing instead of a locked-in monthly contract structure |
+| Avenue (avenuehq.com) | Clean modern SaaS-style website builder, generic tech-blue visual identity | Real-estate-specific compliance depth (DDF/CASL) and a premium, editorial brand register instead of generic SaaS |
+| INCOM Real Estate | Consumer listing portal, not a service provider — included for market awareness | Not a direct competitor; relevant as a demand-side reference point only |
+| MyRealPage | DIY template marketplace for Canadian agents, mass-market and functional | Full-service delivery and brand system vs. a self-serve template; GEO/AI-search readiness |
+| Luxury Presence | The premium benchmark: editorial photography, AI-forward product suite, roster of top U.S./Canadian agents | NRGTech is positioned just below this tier on price while matching its design register, with deeper Canadian compliance specialization |
+
+  
+
+## **Category 2 — Realtor Website Samples**
+
+valley-realestate.ca, monicaflores.ca, nancybenson.com, and dinaplemieux.ca were reviewed as live output from EZMedia and Avenue respectively. The EZMedia-built sites lean on cluttered homepage IDX search widgets, stock imagery, and testimonial carousels; the Avenue-built site (dinaplemieux.ca) is the cleanest of the group — warm editorial tone, neighbourhood-card layout — and is the closest existing benchmark to NRGTech's own target aesthetic. lwolf.com (Lone Wolf Technologies) is enterprise back-office software rather than a website provider, useful as a benchmark for brokerage back-office integration in later phases (Part II, Chapter 7) and for its plain-spoken, human-plus-tech tagline register.
+
+## **Positioning Map**
+
+On a simple two-axis view — price (accessible to premium) against design/technical sophistication (templated to bespoke) — EZMedia and MyRealPage sit in the accessible-templated quadrant, BoldTrail/kvCORE and BoomTown sit in the premium-bespoke-but-enterprise quadrant (priced for large teams), Luxury Presence sits in the premium-bespoke quadrant, and Avenue sits mid-market. NRGTech's target position is the open quadrant: bespoke-quality design and technical depth, at accessible-to-mid-market pricing — a combination none of the ten sites reviewed currently occupies.
+
+# **6. Target Customers & Segmentation**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Segment\*\* | \*\*Profile\*\* | \*\*Primary Needs\*\* |
+| Solo Agents | Independent REALTOR®, 1–3 years to established, budget-conscious, time-poor | A website and CRM that don't require a marketing department to run; transparent, predictable monthly cost (Starter tier) |
+| Growing Teams | 2–8 agents under one brand, a lead agent/team lead making purchasing decisions | Team-level lead routing, shared CRM, consistent brand across every agent's individual presence (Growth tier) |
+| Brokerages | Multi-agent offices, often with an existing legacy website or back-office system | Multi-agent site architecture, brokerage-wide compliance, integration with existing back-office tools (Team/Brokerage tier, Part II Ch. 9 Phase 3+) |
+| Franchise Networks | Multi-location brands (longer-term target, Phase 4–5) | Standardized, brand-compliant site templates deployable per location at scale |
+
+Buyer persona in one line, for copywriting reference throughout Part V: an agent who has outgrown a free brokerage template but isn't ready to pay enterprise-platform prices, wants to look credible in front of a $1.5M listing, and doesn't have time to manage six separate logins to do it.
+
+  **PART II — SERVICES, PRODUCT ARCHITECTURE & EXPANSION ROADMAP**
+
+  
+
+# **7. The 360° Digital Solutions Vision**
+
+NRGTech's launch offer (Chapter 8) is deliberately scoped to what a small founder-led team can deliver at a consistently high standard. The larger vision — built out phase by phase in Chapter 9 — is to become the single platform a Canadian real estate professional runs their entire digital business on, replacing the fragmented stack of a website vendor, a separate CRM, a separate ad manager, and a separate compliance consultant with one accountable relationship.
+
+## **The Full Future-State Catalog**
+
+**—**  Web presence — website build & hosting, landing pages, multi-agent/brokerage site architecture.
+
+**—**  Data & discovery — CREA DDF/IDX integration, board-level IDX, SEO & GEO/AEO optimization.
+
+**—**  Client relationship systems — CRM, marketing automation, lead routing, reputation & review management.
+
+**—**  Content & creative — content marketing, social media management, photography/video coordination, virtual tours.
+
+**—**  Paid growth — Google/Meta ads management, paid social, retargeting.
+
+**—**  Compliance & transactions — CASL consent infrastructure, e-signature integration, brokerage back-office integrations.
+
+**—**  Intelligence — AI-enabled tools: automated listing descriptions, AI-assisted lead qualification, predictive market content.
+
+Every one of these categories already exists as a named line item somewhere in this plan — either in the Phase 1 launch catalog (Chapter 8), the à la carte menu, or a defined future phase (Chapter 9). Nothing in the 360° vision is aspirational filler; each piece has a phase, a vendor path, or a pricing model already attached to it.
+
+# **8. Service Catalog Detail**
+
+## **Phase 1 Launch Catalog — The Seven Core Buckets**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Bucket\*\* | \*\*What's Included\*\* | \*\*Sold As\*\* |
+| Website Build & Hosting | WordPress site on Astra Business Toolkit theme, Cloudways hosting, brand-kit-aligned design (Part IV/V) | Included in every tier |
+| Landing Pages | Single-page and multi-page campaign builds for listings, open houses, lead magnets | Included in tier or à la carte |
+| SEO & GEO | Technical SEO, local/GEO optimization, schema markup, AI-answer-engine readiness | Included in tier or à la carte retainer |
+| Integrations | CREA DDF/IDX, CASL consent capture, GA4/Search Console, e-signature hookup | Included in tier + per-project board IDX |
+| CRM | GoHighLevel sub-account: pipelines, forms, lead capture, contact management | Included in tier or à la carte |
+| Marketing Automation | Email/SMS drip campaigns, lead nurture sequences, CASL-compliant automation | Included in tier or à la carte |
+| Content Marketing | Blog articles, buyer/seller guides, newsletter, social content calendar (Canva/Buffer) | Included in tier or à la carte |
+
+  
+
+## **À La Carte Menu — For Clients With an Existing Site**
+
+For agents and teams who already have a website and want a single service added rather than a full rebuild, every Phase 1 capability is also sold individually. Full pricing sits in Chapter 10; the service list itself:
+
+**—**  SEO/GEO Retainer (existing site) — monthly, local/GEO optimization, schema, GBP integration.
+
+**—**  Social Media Management — monthly posting and content calendar on the client's own channels.
+
+**—**  Content Marketing Only — blog articles, buyer/seller guides, quarterly newsletter, no social posting.
+
+**—**  CRM & Marketing Automation — one-time GoHighLevel sub-account build-out, plus an optional monthly retainer.
+
+**—**  Landing Page — Single, or a 3–5 page bundle, each with an optional monthly maintenance line.
+
+**—**  DDF/IDX Integration Add-on — for an existing WordPress site with no MLS feed yet, including the RealtyPress Premium license.
+
+**—**  Google/Meta Ads Management — one-time account/pixel setup plus a monthly management retainer.
+
+**—**  Reputation & Review Management — one-time setup plus a monthly monitoring retainer.
+
+**—**  CASL Compliance & Consent Setup — consent logging, form audit, spam protection review.
+
+**—**  E-Signature Setup & Integration — one-time DocuSign/dotloop hookup, or a monthly resale option if NRGTech manages the client's e-signature seat directly.
+
+## **Bundles**
+
+Five pre-packaged combinations exist for à la carte clients who want more than one service at a built-in discount — the Visibility Bundle, Content & Social Bundle, Lead Engine Bundle (setup and monthly), and MLS Launch Bundle. Full pricing and margin detail is in Chapter 10.
+
+# **9. Phase-by-Phase Expansion Roadmap**
+
+## **Phase 1 — Launch (Months 0–6)**
+
+The seven-bucket core catalog from Chapter 8, sold as three tiers (Starter/Growth/Team) plus à la carte and bundles. Founder-led delivery, no hires yet (Chapter 13). Goal: 10–15 active clients, a working, repeatable delivery process (Chapter 12), and nrgtech.ca itself live as the first proof point of the brand system.
+
+## **Phase 2 — Consolidate & Specialize (Months 6–14)**
+
+**—**  Add paid media management (Google/Meta ads) as a standing service line, not just a quote-based add-on.
+
+**—**  Formalize the reputation & review management line into an always-on retainer offering.
+
+**—**  First hire: a part-time or contract content/social specialist (Chapter 13), freeing the founder to focus on sales and delivery oversight.
+
+**—**  Begin board-level IDX relationships beyond CREA DDF (TRREB and one additional board) so board-specific IDX moves from purely quote-based to a semi-productized offering.
+
+## **Phase 3 — Team & Brokerage Depth (Months 14–24)**
+
+**—**  Multi-agent and brokerage-wide site architecture becomes a named, productized offering rather than a custom quote every time.
+
+**—**  Brokerage back-office integrations (e.g., connecting to Lone Wolf-style transaction systems) added as a formal service line.
+
+**—**  Second and third hires: a delivery/project coordinator and a dedicated web developer (Chapter 13).
+
+**—**  Target: 30–40 active clients, at-scale overhead tier reached (Chapter 15).
+
+## **Phase 4 — Platform Features (Year 2–3)**
+
+**—**  AI-enabled tools: automated listing description generation, AI-assisted lead qualification and scoring inside the CRM, predictive local-market content.
+
+**—**  Virtual tour and video production coordination added as a service line, partnering with or contracting specialist videographers rather than building in-house production capacity.
+
+**—**  Expansion beyond Ontario into a second Canadian province, using the DDF-first architecture that was built to be province-agnostic from day one (Chapter 4).
+
+## **Phase 5 — Full Platform (Year 3+)**
+
+**—**  NRGTech operates as the complete digital operations layer for its clients: web, data, CRM, content, paid, compliance, and intelligence, under one contract.
+
+**—**  Franchise-network-level offering: standardized, brand-compliant site templates deployable per location at scale (Chapter 6's franchise segment).
+
+**—**  Potential platform productization: packaging NRGTech's internal delivery tooling (client onboarding, brand-kit-to-website pipeline) as a licensable system for other agencies — the point at which this plan becomes genuinely relevant to an outside investor conversation.
+
+# **10. Packaging, Tiers & Pricing Strategy**
+
+Pricing below reflects NRGTech's actual cost model: a $50/hour blended labor rate, real vendor costs from the confirmed tech stack (Chapter 11), and allocated overhead based on a weighted client mix of 2 Starter, 2 Growth, and 1 Team/Brokerage client (complexity weights 1×/2×/4×, consistent with each tier's actual draw on shared tools). Every figure in this chapter is a true-cost figure, not a rounded estimate.
+
+## **Tier Pricing & True Cost**
+
+|  |  |  |  |
+| :-: | :-: | :-: | :-: |
+| \*\*Tier\*\* | \*\*Setup Fee\*\* | \*\*Monthly Subscription\*\* | \*\*Total True Cost / mo\*\* |
+| Starter | $900 – $1,500 | $225 – $300 | $207.61 (overhead $52.61 + hosting $5 + labor $150) |
+| Growth | $1,900 – $3,000 | $425 – $575 | $413.21 (overhead $105.21 + hosting $8 + labor $300) |
+| Team / Brokerage | $3,800 – $7,000 | $950 – $1,600 | $922.42 (overhead $210.42 + hosting $12 + labor $700) |
+
+  
+
+### **Margin Detail**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tier\*\* | \*\*Monthly Margin (Low → High)\*\* | \*\*Setup Margin (Low → High)\*\* |
+| Starter | $17.39 (7.7%) → $92.39 (30.8%) | $11.00 (1.2%) → $611.00 (40.7%) |
+| Growth | $11.79 (2.8%) → $161.79 (28.1%) | $261.00 (13.7%) → $1,361.00 (45.4%) |
+| Team / Brokerage | $27.58 (2.9%) → $677.58 (42.3%) | $661.00 (17.4%) → $3,861.00 (55.2%) |
+
+  
+
+Starter is intentionally thin-margin — priced as a client-acquisition tier, foot-in-the-door pricing rather than a profit centre. Growth, Team/Brokerage, and the à la carte/bundle menu carry the real margin. Labor is the dominant cost lever in every tier at a $50/hour blended rate; raising that rate toward NRGTech's true target hourly value is the single biggest lever for improving margin as the business scales — a decision to revisit each pricing cycle, not a one-time setting.
+
+### **À La Carte Pricing (Selected)**
+
+|  |  |  |  |
+| :-: | :-: | :-: | :-: |
+| \*\*Service\*\* | \*\*Type\*\* | \*\*Price\*\* | \*\*Margin %\*\* |
+| SEO/GEO Retainer | Monthly | $425 | 34.1% |
+| Social Media Management | Monthly | $400 | 20.0% |
+| Content Marketing Only | Monthly | $525 | 21.0% |
+| CRM & Automation — Setup | One-time | $650 | 23.1% |
+| Landing Page — Single | One-time | $500 | 40.0% |
+| DDF/IDX Integration Add-on | One-time | $650 | 17.1% |
+| Google/Meta Ads — Monthly | Monthly | $350 (or 12% of spend) | 14.3% |
+| Reputation Management — Monthly | Monthly | $275 | 21.8% |
+| CASL Compliance Setup | One-time | $350 | 28.6% |
+| E-Signature Setup | One-time | $300 | 33.3% |
+
+  
+
+### **Bundles**
+
+|  |  |  |  |
+| :-: | :-: | :-: | :-: |
+| \*\*Bundle\*\* | \*\*Bundle Price\*\* | \*\*Client Saves\*\* | \*\*Margin %\*\* |
+| Visibility Bundle (SEO/GEO + Reputation, monthly) | $600 | $100 (14.3%) | 17.5% |
+| Content & Social Bundle (monthly) | $825 | $100 (10.8%) | 10.9% |
+| Lead Engine Bundle — Setup | $1,050 | $100 (8.7%) | 23.8% |
+| Lead Engine Bundle — Monthly | $325 | $25 (7.1%) | 24.6% |
+| MLS Launch Bundle (DDF/IDX + CASL + E-Sign) | $1,175 | $125 (9.6%) | 15.8% |
+
+  
+
+Board-specific IDX (TRREB, REBGV, Centris, and similar) is deliberately excluded from every base tier and quoted per project — the scope and board fees vary too much to fold into a standard price without either overcharging a client on a single-board market or undercharging in a multi-board one.
+
+  **PART III — OPERATIONS & BUSINESS INFRASTRUCTURE**
+
+  
+
+# **11. Technology Stack & Vendor Architecture**
+
+Every tool below is a confirmed, currently-in-use or currently-selected vendor — not a placeholder. Costs are CAD, checked July 2026, and split into Agency Overhead (a fixed cost NRGTech absorbs), Agency Overhead – Scale-Up (the upgrade path once client volume grows past current capacity), and Per-Client Pass-Through (billed into that specific client's fee).
+
+## **Foundational Accounts**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| Domain — nrgtech.ca (GoDaddy) | Agency Overhead | $1.67/mo (amortized annual) |
+| Google Workspace Business Starter | Agency Overhead | $7.00/mo (1 mailbox, annual billing) |
+| Meta Business Suite / Google Analytics 4 / Search Console / reCAPTCHA | Agency Overhead | Free |
+
+  
+
+## **Hosting & Website**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| Cloudways — DigitalOcean Premium, 1GB/1vCPU/25GB NVMe (Toronto DC) | Agency Overhead | $14.00/mo |
+| Cloudways upgrade — 2GB/2vCPU/50GB NVMe | Scale-Up (3–4+ sites/board IDX) | $24.00/mo |
+| Astra "Business Toolkit" theme (up to 1,000 sites) | Agency Overhead | $279/yr + $23.25/mo, pooled |
+
+  
+
+## **DDF / IDX Integration**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| RealtyPress Premium plugin | Per-Client Pass-Through | $139.00 one-time, per WP install |
+| Board-specific IDX (TRREB / REBGV / Centris, etc.) | Per-Client Pass-Through | Quote-based, priced per project |
+
+  
+
+## **CRM & Marketing Automation**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| GoHighLevel Unlimited (agency plan, white-label) | Agency Overhead | $297.00/mo |
+| GoHighLevel usage overage (SMS/voice/AI) | Per-Client Pass-Through | \\\~$60.00/mo average |
+
+  
+
+## **SEO & GEO**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| SE Ranking — Core plan (10 projects) | Agency Overhead | $103.20/mo |
+| SE Ranking — Growth plan upgrade | Scale-Up (Team/Brokerage volume) | $223.20/mo |
+
+  
+
+## **Content Marketing**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| Canva Pro | Agency Overhead | $15.00/mo (annual billing) |
+| Buffer Essentials (5 channels) | Agency Overhead | $25.00/mo, scales per channel |
+
+  
+
+## **Integrations & Add-Ons**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Tool / Service\*\* | \*\*Category\*\* | \*\*Cost\*\* |
+| DocuSign Standard | Optional Add-on (client-elective) | $25.00/mo per user |
+| Zapier Professional | Agency Overhead | $19.99/mo (750 tasks) |
+| Zapier Team upgrade | Scale-Up (750+ tasks) | $103.50/mo |
+| SendGrid Essentials (transactional email) | Agency Overhead | $19.95/mo (100,000 emails) |
+
+  
+
+## **Overhead Totals**
+
+|  |  |
+| :-: | :-: |
+| \*\*Metric\*\* | \*\*Value\*\* |
+| Baseline agency overhead — monthly | $526.06 |
+| At-scale agency overhead (Team/Brokerage volume) | $739.57 |
+| Per-client one-time pass-through — RealtyPress | $139.00 |
+| Per-client monthly pass-through — GoHighLevel usage | $60.00 (avg) |
+
+# **12. Operating Model & Client Delivery Process**
+
+## **Delivery Pipeline**
+
+**—**  Discovery — intake questionnaire, brokerage/RECO registration check, current tool audit, DDF/IDX authorization status confirmed with the client before any build work starts.
+
+**—**  Proposal & Contract — tier or à la carte selection (Chapter 10), scope and price confirmed in writing, board-level IDX quoted separately if applicable.
+
+**—**  Onboarding — domain/hosting setup, brand-kit intake (existing logo or new NRGTech brand build), CASL consent baseline established from day one.
+
+**—**  Build — website (Part V handbook), CRM/automation configuration, DDF/IDX integration, content and SEO foundation — built against the brand kit (Part IV) as the visual standard regardless of tier.
+
+**—**  QA & Launch — cross-device testing, IDX feed verification, CASL consent flow test, analytics/tracking verification, go-live (Part V, Chapter 29 checklist).
+
+**—**  Growth & Retainer — ongoing SEO/GEO, content, CRM management per the client's tier or à la carte retainer; quarterly check-in to flag upsell opportunities (bundles, additional à la carte services) as the client's business grows.
+
+## **Client Communication Standard**
+
+One point of contact throughout (the founder at launch; a delivery coordinator from Phase 3 onward, Chapter 13), a shared project tracker visible to the client, and a fixed cadence of updates during build (weekly) and during retainer (monthly). This single-point-of-contact structure is itself part of NRGTech's differentiation against the hand-off-heavy experience typical of larger, siloed agencies.
+
+# **13. Organization, Team & Hiring Plan**
+
+## **Phase 1 — Founder-Led**
+
+Narges Shahsavarani handles sales, delivery, and product decisions directly for every client. No hires. This keeps quality consistent while the delivery process (Chapter 12) and brand system (Part IV) are still being proven in the field.
+
+## **Phase 2 — First Hire**
+
+A part-time or contract content/social specialist, freeing the founder's time for sales and delivery oversight as client count grows past what founder-only bandwidth can sustain at the Chapter 12 communication standard.
+
+## **Phase 3 — Delivery Team**
+
+**—**  Delivery/Project Coordinator — owns the day-to-day client communication cadence and project tracking described in Chapter 12, reporting to the founder.
+
+**—**  Web Developer — takes over WordPress build execution (Part V) under the founder's design/brand direction, freeing the founder to focus on strategy, sales, and quality control.
+
+## **Phase 4–5 — Scaled Team**
+
+Additional hires added against demonstrated need rather than a fixed headcount target: a second developer once build volume requires it, a dedicated SEO/GEO specialist once that retainer base is large enough to justify a full-time role, and eventually an account management layer once the client base is too large for the founder to personally oversee every relationship.
+
+## **Hiring Principle**
+
+Every hire is justified by the labor-hour math already built into the pricing model (Chapter 10) — a new hire should be funded by the incremental revenue their added capacity unlocks, not added ahead of demonstrated need.
+
+# **14. Sales & Client Acquisition Strategy**
+
+## **Primary Channels**
+
+**—**  Referral network — brokerage relationships and word-of-mouth from satisfied Starter/Growth clients; the single lowest-cost-of-acquisition channel and the priority to cultivate first.
+
+**—**  Direct outreach — targeted outreach to solo agents and small teams using the one-page proposal format already built (the condensed version of NRGTech's own proposal, itself a live example of NRGTech's content and design standard).
+
+**—**  NRGTech's own website as proof point — nrgtech.ca, once live (Part V), demonstrates the exact SEO/GEO, design, and technical standard being sold, and should rank for GEO-relevant, Ontario-specific real-estate-marketing search terms.
+
+**—**  Real estate board and association touchpoints — sponsorships, presence at local board events, and content contributed to board newsletters, positioning NRGTech as a known specialist rather than a generic web vendor.
+
+**—**  Case studies — every completed client project becomes a case study once permission is secured, used in outreach and on the website itself.
+
+## **Sales Process**
+
+Initial conversation → one-page proposal (tier-fit recommendation based on the prospect's team size and current tools) → discovery call → full proposal/contract → Chapter 12's delivery pipeline. The one-page proposal format exists specifically to keep the first ask small and legible, rather than opening with the full internal-style scope document.
+
+## **Positioning in Outreach**
+
+Lead with the two things every competitor in Chapter 5's benchmarking is weakest on: genuine Canadian compliance depth (DDF/CASL/RECO) and AI-search readiness (GEO/AEO) — not with generic "we build websites" language.
+
+# **15. Financial Plan**
+
+## **Cost Model Recap**
+
+NRGTech's real, current cost structure (Chapter 11): baseline agency overhead of $526.06/month, rising to $739.57/month once the business crosses into Team/Brokerage-level volume and the scale-up tier tools (Cloudways upgrade, SE Ranking Growth, Zapier Team) are triggered. Labor is priced at a $50/hour blended rate in the current model — the single biggest lever on every margin figure in Chapter 10, and the first assumption to revisit as NRGTech's own time becomes more valuable with experience and reputation.
+
+## **Break-Even**
+
+At baseline overhead ($526.06/mo) and Starter-tier-only pricing (thinnest margin by design, Chapter 10), NRGTech's fixed monthly costs are covered by roughly 3 Growth-tier-equivalent clients at the low end of their pricing range, or a smaller mix once any Team/Brokerage client is added — confirming the tier structure's intent: Starter earns the client relationship, Growth and Team/Brokerage carry the business.
+
+### **Three-Year Illustrative Growth Framework**
+
+The table below is a directional planning scenario built from the real per-tier true-cost model (Chapter 10) and the client targets already set in the Phase 1–3 roadmap (Chapter 9) — a working assumption set to be replaced with actuals as the business operates, not an audited forecast.
+
+|  |  |  |  |
+| :-: | :-: | :-: | :-: |
+| \*\*Year\*\* | \*\*Active Clients (mix)\*\* | \*\*Illustrative Monthly Recurring Revenue\*\* | \*\*Team\*\* |
+| Year 1 | \\\~12 (6 Starter / 4 Growth / 2 Team) | $5,500 – $6,800 | Founder only |
+| Year 2 | \\\~25 (12 Starter / 8 Growth / 5 Team) | $12,000 – $15,000 | Founder + 1 (Phase 2 hire) |
+| Year 3 | \\\~40 (18 Starter / 14 Growth / 8 Team) | $20,000 – $26,000 | Founder + delivery coordinator + developer (Phase 3) |
+
+  
+
+One-time setup fees (Chapter 10: $900–$7,000+ per new client depending on tier) are additional to the recurring figures above and should be tracked separately as project revenue rather than blended into the monthly recurring number — they fund build-phase labor directly and are not a reliable base for ongoing overhead coverage.
+
+## **Reinvestment Priorities**
+
+**—**  Filena font licensing and proper web-embedding, ahead of the Part V website launch.
+
+**—**  The Phase 2 and Phase 3 hires (Chapter 13), timed to actual client-volume triggers rather than a calendar date.
+
+**—**  Scale-up tool tier upgrades (Chapter 11) triggered by client volume, not pre-purchased ahead of need.
+
+# **16. Risk Analysis & Mitigation**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Risk\*\* | \*\*Description\*\* | \*\*Mitigation\*\* |
+| Compliance | RECO advertising rules, CASL consent, PIPEDA data handling errors expose NRGTech and its clients | Compliance built into every tier as standard (Chapter 4, Chapter 8), not sold as a premium add-on; clear disclaimers that final compliance responsibility sits with the licensed professional |
+| Vendor concentration | Heavy reliance on Cloudways, RealtyPress, and GoHighLevel — a major price change or outage from any one vendor affects every client at once | Document vendor contracts/renewal dates centrally (Appendix B); revisit alternatives annually rather than assuming permanence |
+| Founder bottleneck | Phase 1 is entirely founder-led; illness, overload, or a slow sales month has an outsized effect on delivery | Chapter 12's documented delivery pipeline and Chapter 13's phased hiring plan exist specifically to remove single-person dependency as soon as volume justifies it |
+| Font licensing | Filena is a paid, unlicensed-for-web font; using it on the live site before licensing it is a legal and technical risk | Explicit line item in Chapter 15's reinvestment priorities; Montserrat (free) covers every other typographic need in the interim |
+| Board-level IDX variability | Each real estate board's IDX fee and agreement terms differ; underpricing a multi-board client is a real margin risk | Board IDX is deliberately quote-based and excluded from every base tier (Chapter 10) — priced per actual scope, never estimated |
+| Client concentration | Early on, losing even one Team/Brokerage client materially affects revenue given small client counts | Sales strategy (Chapter 14) deliberately targets a mix of tiers rather than chasing only the largest accounts first |
+| Competitive response | A benchmarked competitor (Chapter 5) could adopt a similar compliance-first, GEO-forward positioning | NRGTech's brand system (Part IV) and the founder's direct-service model are harder to replicate quickly than a marketing message — the durable moat is delivery quality and compliance depth, not the positioning statement alone |
+
+  **PART IV — BRAND IDENTITY & VISUAL SYSTEM**
+
+  
+
+# **17. Brand Strategy & Positioning**
+
+## **Brand Essence**
+
+NRGTech is the digital backbone for Ontario and Canadian real estate professionals who want to look and operate like the top tier of the market — without enterprise-platform pricing, and without losing the personal relationship of working with a small, dedicated team.
+
+## **Positioning Statement**
+
+For solo agents, growing teams, and brokerages across Ontario and Canada who need a serious digital presence but are underserved by generic web agencies and priced out of enterprise U.S. platforms, NRGTech is the digital solutions partner built specifically for real estate — pairing compliance-native technical work (MLS/DDF, CASL, RECO) with a minimal, premium brand system, delivered by a team that treats every client like their only client. Unlike EZMedia, Virtual Roots, or DIY builders like myRealPage, NRGTech is built around where buyer search behaviour is actually going — AI-generated answers, not just Google rankings. Unlike BoldTrail/kvCORE or BoomTown, NRGTech doesn't ask a solo agent to pay for, or navigate, a platform built for 50-agent teams.
+
+## **Brand Personality**
+
+**—**  Minimal — restraint over noise: one flat colour per logo element, one accent colour per interaction, no cluttered homepage search widgets like the competitor sites benchmarked in Part I.
+
+**—**  Modern — geometric typography, flat design, GEO/AEO-aware positioning; no dated stock photography or carousel testimonials.
+
+**—**  Premium — boutique-brokerage register: editorial photography, generous whitespace, positioned closer to Luxury Presence's tier than to a template marketplace.
+
+**—**  Grounded — Brown as a material, architectural accent; real Canadian photography; plain-spoken copy with no hype or false urgency.
+
+**—**  Precise — the logo's own Bold/Regular weight contrast is the brand's visual thesis: precision communicated through restraint, not decoration.
+
+## **Voice & Tone**
+
+Confident, not hype-driven. Plain-spoken expertise — technical requirements (DDF, CASL, RECO) get explained clearly, not buried in jargon or oversold with vague superlatives. Real numbers over adjectives. Warm but professional: never cold-corporate, never over-familiar.
+
+|  |  |
+| :-: | :-: |
+| \*\*Do\*\* | \*\*Don't\*\* |
+| Use concrete numbers and specifics | Use vague superlatives ("game-changing," "revolutionary") |
+| Explain the why behind technical requirements | Bury clients in jargon with no context |
+| Write in second person, direct address | Write in distant, third-person marketing-speak |
+| One clear call-to-action per section | Stack multiple CTAs or urgency banners |
+| Cite specific, real client outcomes | Use generic testimonial platitudes |
+
+  
+
+## **Tagline**
+
+Recommended primary: “Real Estate's Digital Foundation.” Descriptive rather than clever, in the register of the benefit-driven taglines used across the premium end of the category (Luxury Presence: “The growth platform for real estate's top performers”) — and it holds up across every phase of the roadmap, not just the website-and-marketing launch.
+
+Alternates: “Built for Real Estate. Built to Last.”  /  “Your Digital Presence, Precisely Built.”
+
+Secondary, social-only line (not for the master lockup): “Powering Real Estate's Digital Presence” — a subtle, one-time nod to “NRG” as energy, kept out of the primary brand system so the wordmark doesn't lean on a pun.
+
+# **18. Logo & Brand Marks (Final)**
+
+## **Primary Logo — on Cream**
+
+|  |
+| :-: |
+| \*\*NRG\*\*TECH |
+
+  
+
+**Open in Canva:** https://www.canva.com/d/JORemN\_G0UtVLzN
+
+## **Primary Logo — on Ink Navy (reversed)**
+
+|  |
+| :-: |
+| \*\*NRG\*\*TECH |
+
+  
+
+**Open in Canva:** https://www.canva.com/d/nJZUtZcBWrmpqil
+
+Filena typeface throughout: “NRG” Bold, “TECH” Regular, both flat Teal (4FA7B8), no rule. Background is chosen by context — Cream for light pages, reversed Ink Navy for dark sections. Avoid placing the logo on Deep Blue or Brown backgrounds without testing contrast first.
+
+## **Lettermark (Final)**
+
+|  |
+| :-: |
+| \*\*NRG\*\* |
+
+  
+
+*The literal “NRG” portion of the logo, Filena Bold, Teal on Ink Navy. Source file for favicon, app icon, social avatar, watermarks.*
+
+**Open in Canva:** https://www.canva.com/d/ZojLYke5uIJUDzu
+
+# **19. Colour System (Final)**
+
+|  |  |  |  |
+| :-: | :-: | :-: | :-: |
+| \*\*Swatch\*\* | \*\*Name / Hex\*\* | \*\*Role\*\* | \*\*Notes\*\* |
+|   | \*\*Cream — EBE2D7\*\* | 1\\. Primary page background | \\\~55–60% of any layout |
+|   | \*\*Deep Blue — 1F4E8C\*\* | 2\\. Primary text | On light (Cream) backgrounds |
+|   | \*\*Deep Blue — 1F4E8C\*\* | 3\\. Primary accent (buttons, links, CTAs) | Same hex as primary text |
+|   | \*\*Teal — 4FA7B8\*\* | 4\\. Secondary accent (logo/mark colour) | Logo, lettermark, hover states |
+|   | \*\*Brown — 6F5A45\*\* | 5\\. Tertiary accent | Captions, borders, grounding |
+
+  
+
+Carried-over supporting values, not part of the five core roles but still active in the system: Ink Navy (0E213B) — lettermark background, reversed logo background, all dark sections. Error Red (A64B3A) — introduced in Chapter 22 for form validation only, the one functional colour added outside your five roles.
+
+# **20. Typography System (Final)**
+
+Filena for the logo and short hero-headline moments (all-caps only, no lowercase — paid font, needs a web-embedding licence before launch). Montserrat for everything else (free, Google Fonts).
+
+|  |  |  |  |  |
+| :-: | :-: | :-: | :-: | :-: |
+| \*\*Element\*\* | \*\*Font\*\* | \*\*Size / Weight\*\* | \*\*Text colour\*\* | \*\*Background\*\* |
+| \*\*H1 — Hero headline\*\* | Filena, all caps, tracked +3% | 44–64px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*H1 on dark section\*\* | Filena, all caps, tracked +3% | 44–64px | Cream \\\#EBE2D7 | Ink Navy \\\#0E213B |
+| \*\*H2 — Section title\*\* | Montserrat SemiBold | 32–40px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*H3\*\* | Montserrat SemiBold | 26–30px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*H4\*\* | Montserrat Medium | 20–22px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*H5\*\* | Montserrat Medium | 17–18px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*H6 / Eyebrow label\*\* | Montserrat SemiBold, uppercase | 12–13px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*Body text\*\* | Montserrat Regular | 17–18px / 1.6 lh | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*Body text on dark\*\* | Montserrat Regular | 17–18px | Cream \\\#EBE2D7 | Ink Navy \\\#0E213B |
+| \*\*Links (default, underlined)\*\* | Montserrat Medium, underline | body size | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+| \*\*Links (hover/active)\*\* | Montserrat Medium, underline | body size | Teal \\\#4FA7B8 | Cream \\\#EBE2D7 |
+| \*\*Captions / meta\*\* | Montserrat Regular | 13–14px | Brown \\\#6F5A45 | Cream \\\#EBE2D7 |
+| \*\*Primary button\*\* | Montserrat SemiBold, uppercase | 14–15px | Cream \\\#EBE2D7 | Deep Blue \\\#1F4E8C |
+| \*\*Primary button (hover)\*\* | Montserrat SemiBold | 14–15px | Cream \\\#EBE2D7 | Teal \\\#4FA7B8 |
+| \*\*Secondary / outline button\*\* | Montserrat SemiBold | 14–15px | Deep Blue \\\#1F4E8C | Cream \\\#EBE2D7 |
+
+# **21. Imagery, Iconography & Visual Motifs**
+
+## **Photography Direction**
+
+Real photography only — no generic realtor stock (handshakes, dangling keys, red SOLD signs), which is exactly the register EZMedia and InCom operate in and exactly what NRGTech should look nothing like.
+
+### **Property & Architecture**
+
+**—**  Real Ontario/Canadian homes and streetscapes, natural light, clean compositions with deliberate negative space reserved for text overlay.
+
+**—**  Colour grading: warm highlights (echoing Cream/Brown), Deep-Blue-leaning shadows — avoid oversaturated blue sky or red accents that fight the palette.
+
+### **People**
+
+**—**  Real agents and teams, candid over posed, natural expressions, consistent edit across every photo used.
+
+**—**  Never stock photography of generic “actors playing realtors” — if a client can't supply real photography yet, use typographic or graphic treatments instead of a stock placeholder.
+
+### **Text-on-Image Rule**
+
+Never place text directly on busy photography. Use an Ink Navy scrim at 40–55% opacity behind text, or better, a solid Cream or Ink Navy panel beneath the text entirely — cleaner and more in keeping with the minimal direction than a gradient overlay.
+
+## **Icon System**
+
+**—**  Line icons only, 2px stroke at a 24×24 base grid, rounded caps/joins — never filled icons, never mixed with filled icons on the same page.
+
+**—**  Colour: Deep Blue default (functional/navigational), Brown (decorative/category — e.g. property-type icons), Teal (interactive states only — hover, active, selected).
+
+**—**  Sizing: 16px inline/caption, 20px body/buttons, 24px standalone/feature, 32–40px feature blocks and cards.
+
+## **Graphic Motifs**
+
+**—**  Negative space is the primary motif — restraint is the visual signature, not a decorative pattern.
+
+**—**  Thin single rules (1–2px, Teal or Brown) used sparingly as section dividers — a repurposing of the retired logo underline as a UI element rather than a logo feature.
+
+**—**  Optional open-corner bracket accent (two short perpendicular lines, Teal or Brown) on feature cards or quote blocks — a quiet nod to the NRG lettermark's geometry without being literal.
+
+**—**  No gradients, no drop shadows beyond the elevation system in Chapter 22, no busy textures or patterns.
+
+# **22. UI Components & Layout System**
+
+## **Grid & Spacing**
+
+12-column responsive grid, max content width 1280px, 24px gutters, side margins 5–8% of viewport (minimum 24px on mobile). Spacing scale, 4px base unit — use only these values for padding and margin: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128px.
+
+## **Buttons**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*State\*\* | \*\*Primary button\*\* | \*\*Secondary / outline\*\* |
+| Default | Cream text on Deep Blue fill, 8px radius | Deep Blue text + 1.5px border on Cream |
+| Hover | Cream text on Teal fill | Cream text on Deep Blue fill |
+| Disabled | Brown fill @30% opacity, Cream text @60% | Brown border + text, both @40% opacity |
+
+Padding: 14px vertical / 28px horizontal. Type: Montserrat SemiBold, uppercase, tracked +2%, 14–15px.
+
+## **Cards**
+
+Cream or Cream-tint (E3D9CB) background, 12px corner radius, Level-1 shadow (below), optional 1px Brown border at 15% opacity for definition without a hard line.
+
+## **Forms**
+
+**—**  Inputs: Cream/white background, 1px Brown-tint border by default, 2px Deep Blue border on focus. Labels in Brown; placeholder text Brown at 60% opacity.
+
+**—**  Error state: introduces Error Red (A64B3A) — the one functional colour outside your five roles, needed because forms require a validation colour and none of the five reads as “error” on its own. Chosen as a muted brick-red so it stays inside the warm-cool family instead of clashing as a pure red.
+
+**—**  Success/confirmation state: reuses Teal rather than adding a second new colour — keeps the system to one deliberate addition.
+
+## **Shadows / Elevation**
+
+All shadows are Ink Navy-based, increasing in blur and opacity with elevation: Level 1 (cards) — 0 2px 8px rgba(14,33,59,0.08). Level 2 (dropdowns, popovers) — 0 6px 16px rgba(14,33,59,0.12). Level 3 (modals) — 0 16px 32px rgba(14,33,59,0.18).
+
+## **Navigation & Backgrounds**
+
+**—**  Header: Cream background, logo left, Montserrat Medium nav links in Deep Blue, active/hover state a Teal underline; sticky on scroll with a Level-1 shadow once scrolled.
+
+**—**  Footer: Ink Navy background, reversed logo, Cream text and links, Teal on hover.
+
+**—**  Backgrounds: Cream (primary), Cream-tint E3D9CB (alternating sections, for depth without a hard border), Ink Navy (dark sections).
+
+# **23. Brand Application Guide**
+
+## **Business Card**
+
+Front — Cream background, logo lockup (Cream version) centered. Back — Ink Navy background, lettermark top-left, contact details in Cream (Montserrat Regular) with a single thin Teal rule dividing name from title/company.
+
+|  |  |
+| :-: | :-: |
+| \*\*NRG\*\*TECH | \*\*NRG\*\* Narges Shahsavarani, Founderinfo@nrgtech.ca  ·  nrgtech.ca |
+
+## **Email Signature**
+
+Name in Deep Blue (Montserrat SemiBold), title/company in Brown (Montserrat Regular), a 32px lettermark icon, links in Teal, all left-aligned with a thin Teal rule beneath the name block.
+
+## **Social Media**
+
+**—**  Profile avatar: lettermark on Ink Navy (square-cropped).
+
+**—**  Feed post template: Cream background, Deep Blue headline (Montserrat Bold), thin Teal rule, Brown caption line, small logo lockup in a corner.
+
+**—**  Story template: full-bleed photography, Ink Navy scrim, Cream text overlay, lettermark small in a corner.
+
+## **Presentation Deck**
+
+**—**  Title slide: Ink Navy background, reversed logo centered, large Cream title text.
+
+**—**  Content slide master: Cream background, Deep Blue header, Teal rule under the header, Brown footer/page number.
+
+## **Website**
+
+Full page-by-page treatment lives in Part V (WordPress Website Build Handbook) — the visual language there follows everything defined in this Part IV exactly: Cream/Ink Navy backgrounds, Deep Blue/Teal/Brown colour roles, Filena for the hero headline only, Montserrat everywhere else.
+
+# **24. Canva Brand Kit Build-Out**
+
+There's no automated way to register a Brand Kit from here — Canva's Brand Kit setup (logos, colours, fonts) is a manual step in the Canva UI, including custom font uploads, which require a file upload. This is a step-by-step handbook for doing that setup once, so every future design pulls the right assets automatically.
+
+### **1. Logos**
+
+Brand \> Brand Kit \> Logos. Upload all three: “NRGTech Logo — Cream,” “NRGTech Logo — Reversed,” “NRGTech Lettermark.” Export each from the finalized Canva files linked in Chapter 18 as transparent PNG.
+
+### **2. Colours**
+
+Brand \> Brand Kit \> Colours. Add all seven values in this system with matching labels: Cream EBE2D7, Deep Blue 1F4E8C, Teal 4FA7B8, Brown 6F5A45, Ink Navy 0E213B, Error Red A64B3A, Cream-Tint E3D9CB.
+
+### **3. Fonts**
+
+Montserrat is already in Canva's default library — set it as a brand font directly, no upload needed. Filena is a paid, licensed font: once purchased, upload the font files under Brand Kit \> Fonts \> Upload a Font (requires a Canva Pro or Teams plan). Until it's licensed, leave a placeholder note in the kit so no one substitutes a random display font in its place.
+
+### **4. Brand Templates**
+
+Build reusable Canva templates for each recurring asset in Chapter 23 — social post, story, business card, presentation — tagged to this Brand Kit, so generating a new one (via Canva's UI or the brand\_kit\_id parameter) automatically pulls the correct logo, colours, and fonts rather than defaulting to a generic Canva template.
+
+### **5. Folder Structure & Governance**
+
+**—**  One “NRGTech Master Brand Assets” folder, with Logo / Colour / Templates subfolders.
+
+**—**  Only Brand Kit admins edit the kit itself; everyone else duplicates a template rather than editing the original.
+
+**—**  Naming convention for saved designs: “NRGTech-\[Asset Type\]-\[Context\]-\[Date/Version\]” — the same convention used for every document in this business plan.
+
+  **PART V — WORDPRESS WEBSITE BUILD HANDBOOK**
+
+  
+
+# **25. Website Strategy & Sitemap**
+
+This handbook covers two builds using the identical process and brand system: nrgtech.ca itself (NRGTech's own marketing site, the first proof point of the brand — Chapter 9) and every future client website. Chapter 27 walks nrgtech.ca specifically, page by page; the same block-level method applies to any client site, substituting that client's own content and, where relevant, adding the IDX/DDF listing-search functionality nrgtech.ca itself does not need.
+
+## **Goals**
+
+**—**  Convert visiting agents/teams/brokerages into discovery calls (Chapter 14's sales process).
+
+**—**  Demonstrate the brand system (Part IV) and technical standard in production, not just on paper.
+
+**—**  Rank for Ontario-specific, GEO/AEO-relevant search terms around real estate digital marketing and websites.
+
+## **Sitemap — nrgtech.ca**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Page\*\* | \*\*Purpose\*\* | \*\*Primary CTA\*\* |
+| Home | First impression, full value proposition, tier overview | Book a discovery call |
+| About | Founder story, mission, brand personality in action | Book a discovery call |
+| Services | Full Chapter 8 catalog, tier and à la carte overview | View pricing |
+| Pricing / Packages | Starter/Growth/Team tiers + à la carte + bundles | Book a discovery call |
+| Case Studies | Proof of delivery once available; placeholder structure at launch | Book a discovery call |
+| Blog / Resources | GEO/SEO content engine, buyer/seller and agent-facing guides | Subscribe / related CTA |
+| Contact | Discovery call booking, direct contact details | Submit / book |
+| Privacy Policy & Terms | PIPEDA compliance, CASL consent language | None (reference page) |
+
+  
+
+## **User Journeys**
+
+**—**  Cold prospect via search or referral → Home → Services or Pricing → Contact.
+
+**—**  Warm referral with a specific need → Home → Pricing (tier fit) → Contact, or directly to a blog post answering their specific question, GEO-style.
+
+**—**  Returning client researching an upsell → Services or Pricing (à la carte/bundles) → Contact.
+
+# **26. Technical Setup**
+
+## **Hosting & Domain**
+
+**—**  Domain: nrgtech.ca, registered via GoDaddy (Chapter 11).
+
+**—**  Hosting: Cloudways, DigitalOcean Premium 1GB/1vCPU/25GB NVMe, Toronto data centre — keeps latency low for the Ontario-first audience and keeps client data in Canada, relevant to the PIPEDA posture described in Chapter 4.
+
+**—**  SSL: Cloudways free auto-installed SSL, forced HTTPS site-wide.
+
+## **WordPress Core Setup**
+
+**—**  Fresh WordPress install via Cloudways one-click installer.
+
+**—**  Theme: Astra, activated on the "Business Toolkit" license (Chapter 11) — chosen for its block-editor-native flexibility and clean starting markup, which keeps the brand-kit-exact colour and type values (Part IV) easy to apply without theme-imposed defaults fighting the design.
+
+**—**  Page builder: native WordPress block editor (Gutenberg) plus Astra's site-building tools — no third-party page builder plugin, keeping the stack lean and fast.
+
+## **Plugin Stack**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Plugin\*\* | \*\*Purpose\*\* | \*\*Notes\*\* |
+| RealtyPress Premium | CREA DDF/IDX listing feed (client sites only) | Not installed on nrgtech.ca — NRGTech is not a listing site |
+| Yoast SEO or Rank Math | Technical SEO, schema markup, sitemap.xml | Paired with SE Ranking (Chapter 11) for tracking |
+| WP Rocket or equivalent caching plugin | Performance/Core Web Vitals | Required for GEO readiness — slow sites are penalized by AI crawlers same as by users |
+| Wordfence or equivalent security plugin | Firewall, malware scanning, login hardening | Standard on every build, client and NRGTech alike |
+| CASL-compliant form plugin (WPForms or Gravity Forms) + GoHighLevel form embed | Contact/lead capture with consent checkbox logging | Consent language and logging configured per Chapter 28 |
+| Updraft or Cloudways native backups | Automated daily backup | Non-negotiable on every site before go-live |
+
+  
+
+## **Brand Kit Implementation in WordPress**
+
+**—**  Global Colours (Astra Customizer \> Global Colours): Cream EBE2D7 as Background, Deep Blue 1F4E8C as Text and Primary accent, Teal 4FA7B8 as Secondary accent, Brown 6F5A45 as Tertiary/caption colour, Ink Navy 0E213B for dark sections and the footer.
+
+**—**  Global Typography: Montserrat set as the site-wide font family (Google Fonts, free, no licensing blocker — Chapter 20). Filena reserved for the hero H1 only, added as a custom web font once licensed (Chapter 15's reinvestment priority) — until then, hero headlines render in Montserrat Bold/SemiBold as a safe, on-brand fallback exactly as noted in Part IV.
+
+**—**  Buttons: primary/secondary button styles configured to match Chapter 22's exact states (default, hover, disabled) as global Astra button presets, not set page-by-page.
+
+**—**  Logo: reversed (Teal-on-Ink-Navy) logo in the header on Cream background per Chapter 18 — actually the Cream-background primary lockup in the header, reversed lockup in the Ink-Navy footer.
+
+# **27. Page-by-Page Build Guide**
+
+## **Home Page**
+
+### **Block 1 — Header (sticky)**
+
+Logo (primary lockup, Cream background) left. Nav links, Montserrat Medium, Deep Blue: Services, Pricing, Case Studies, Blog, About, Contact. Primary button, right-aligned: "Book a Discovery Call." Sticky on scroll with a Level-1 shadow once scrolled (Chapter 22).
+
+### **Block 2 — Hero**
+
+Background: Cream. Eyebrow label (Deep Blue, uppercase, Montserrat SemiBold): "DIGITAL SOLUTIONS FOR REAL ESTATE." H1 (Filena/Montserrat Bold fallback, Deep Blue, 44–64px): "REAL ESTATE'S DIGITAL FOUNDATION." Subheadline (Montserrat Regular, 17–18px, Deep Blue): "Websites, MLS integration, CRM, and marketing built specifically for Ontario and Canadian real estate professionals — compliant, minimal, and built to grow with you." Primary button: "Book a Discovery Call." Secondary/outline button: "See Pricing." Supporting image: real property/architecture photography per Chapter 21's direction, right half of the hero on desktop, generous negative space preserved around the headline.
+
+### **Block 3 — Trust / Compliance Strip**
+
+Cream-tint (E3D9CB) background, three short items in a row, each with a line icon (Chapter 21): "CREA DDF & Board IDX Ready" · "CASL-Compliant by Default" · "Built for RECO-Regulated Ontario Agents." This block exists specifically to lead with the compliance depth identified as NRGTech's real differentiator in Chapter 3 and Chapter 14.
+
+### **Block 4 — The Three Tiers (Overview)**
+
+H2, Deep Blue: "Built for Where You Are Today." Three cards (Chapter 22 card style, Cream-tint background, 12px radius, Level-1 shadow), one per tier: Starter ("From $900 setup · $225/mo"), Growth ("From $1,900 setup · $425/mo"), Team/Brokerage ("From $3,800 setup · $950/mo") — each card: 3–4 bullet feature summary and a "Learn More" secondary button linking to Pricing. Full detail and the complete à la carte/bundle menu live on the Pricing page, not duplicated here.
+
+### **Block 5 — The Seven Services**
+
+H2: "Everything Your Digital Presence Needs, One Team." A seven-item icon grid (Chapter 8's buckets: Website Build & Hosting, Landing Pages, SEO & GEO, Integrations, CRM, Marketing Automation, Content Marketing), each item a short label plus one-line description, Deep Blue line icons on Cream. Links through to the Services page.
+
+### **Block 6 — Why NRGTech (Positioning)**
+
+Ink Navy background (dark section), Cream text. H2: "Not a Generic Agency. Not an Enterprise Platform." Two-column comparison echoing Chapter 5's positioning map in plain language: left column "Generic web agencies" (no MLS/DDF fluency, no CASL-native builds, templated design) with a muted treatment; right column "NRGTech" (Teal-highlighted) listing the actual differentiators. No competitor named directly on the public site — comparisons stay categorical, not company-specific, consistent with the plain-spoken, non-hype voice in Chapter 17.
+
+### **Block 7 — Featured Case Study / Placeholder**
+
+At launch, before real client case studies exist, this block runs as a founder-story credibility block instead: photo, 2–3 sentence founder bio pulled from the About page, and a quote-style pull statement about why NRGTech exists (drawn from Chapter 2's mission). Replace with a real client case study card as soon as the first is available (Chapter 14).
+
+### **Block 8 — Final CTA**
+
+Cream-tint background, centered. H2: "Let's Build Your Digital Foundation." One sentence of supporting copy, primary button: "Book a Discovery Call."
+
+### **Block 9 — Footer**
+
+Ink Navy background, reversed logo, four columns: Quick Links (sitemap), Services (Chapter 8's seven buckets, linked), Contact (info@nrgtech.ca, location line, social icons in Teal), Legal (Privacy Policy, Terms). Bottom bar: "© \[Year\] NRGTech. All rights reserved." in Brown-on-Ink-Navy at reduced size.
+
+## **About Page**
+
+### **Block 1 — Header/Hero**
+
+Cream background. H1: "Built by Someone Who Actually Understands Real Estate Technology." Founder photo, right-aligned, real photography per Chapter 21.
+
+### **Block 2 — Founder Story**
+
+Deep Blue body copy, Montserrat Regular, 2–3 short paragraphs in first person from Narges Shahsavarani: the gap identified in Chapter 3 (generic agencies vs. enterprise platforms), why NRGTech exists, and the compliance-first, plain-spoken approach from Chapter 17's voice guide.
+
+### **Block 3 — Mission & Values**
+
+H2: "What We Believe." Chapter 2's five values (Compliance-first, Transparent pricing, One team one system, Plain-spoken expertise) presented as a simple icon list, not a dense paragraph.
+
+### **Block 4 — CTA**
+
+Same Final CTA block pattern as Home.
+
+## **Services Page**
+
+### **Block 1 — Hero**
+
+H1: "A Complete Digital Toolkit, Built for Real Estate." Subheadline referencing the 360° vision (Chapter 7) without overpromising features not yet live.
+
+### **Block 2 — Seven Service Sections**
+
+One full-width section per Chapter 8 bucket (Website Build & Hosting, Landing Pages, SEO & GEO, Integrations, CRM, Marketing Automation, Content Marketing), alternating Cream and Cream-tint backgrounds for rhythm (Chapter 22's alternating-section pattern). Each section: H3 title, 2–3 sentence description in plain-spoken voice, 3-bullet "what's included," and — where relevant — a note on which tier includes it by default versus available à la carte.
+
+### **Block 3 — À La Carte & Bundles Teaser**
+
+Short block: "Already have a website? Add exactly what you need." Links through to the Pricing page's à la carte section (Chapter 10).
+
+### **Block 4 — CTA**
+
+Final CTA block, same pattern as Home.
+
+## **Pricing / Packages Page**
+
+### **Block 1 — Hero**
+
+H1: "Straightforward Pricing, No Surprises." One sentence reinforcing Chapter 2's transparent-pricing value directly.
+
+### **Block 2 — Tier Comparison Table**
+
+Full three-column tier table (Starter/Growth/Team) with setup fee and monthly subscription ranges exactly as priced in Chapter 10, feature checklist per tier, and a primary button under each: "Book a Discovery Call." Board-level IDX and any quote-based item explicitly flagged "Quoted per project" rather than given a number, matching Chapter 10's true-cost discipline.
+
+### **Block 3 — À La Carte Menu**
+
+Accordion-style list of every Chapter 10 à la carte service with its price, grouped by category (SEO & GEO, Social & Content, CRM & Automation, Landing Pages, DDF/IDX, Ads/Reputation/Compliance).
+
+### **Block 4 — Bundles**
+
+Card grid of the five Chapter 10 bundles, each showing the bundle price and the client's dollar savings versus buying components separately — the savings framing directly mirrors the real bundle economics in the pricing model.
+
+### **Block 5 — FAQ**
+
+Accordion FAQ addressing the questions a real prospect actually has: "Do I need my own DDF/RealtorLink authorization?" (yes — Chapter 4), "What if my board isn't TRREB?" (board IDX quoted per project — Chapter 10), "Is CASL consent really included?" (yes, standard on every tier — Chapter 4).
+
+## **Case Studies Page**
+
+At launch: a clean placeholder structure — H1 "Real Results, Coming Soon" with the founder-credibility block from Home's Block 7, so the page isn't empty but also doesn't fabricate results. Each real client case study added later follows a fixed template: challenge, what NRGTech built, and (with client permission) a concrete outcome or quote — never a vague testimonial platitude, consistent with Chapter 17's Do/Don't table.
+
+## **Blog / Resources Page**
+
+Index page: Cream background, card grid of posts (image, title, one-line excerpt, category tag in Brown). Categories aligned to GEO strategy (Chapter 28): "For Agents," "For Buyers & Sellers," "Compliance & Technology." Individual post template: H1 title, byline/date in Brown, body copy in the standard 17–18px Montserrat Regular block style, structured with clear H2/H3 subheadings and short paragraphs — deliberately structured for AI-answer-engine readability (Chapter 28), not just human scanning.
+
+## **Contact Page**
+
+### **Block 1 — Hero + Form**
+
+H1: "Let's Talk About Your Digital Presence." Two-column layout: left, a short paragraph plus direct contact details (info@nrgtech.ca); right, the CASL-compliant contact form (name, email, phone, brokerage/team size, message, and a consent checkbox with logged timestamp per Chapter 28).
+
+### **Block 2 — What Happens Next**
+
+Three-step mini-list matching Chapter 14's sales process: "1. We respond within one business day. 2. A short discovery call. 3. A written proposal tailored to your team."
+
+## **Privacy Policy & Terms Page**
+
+Standard PIPEDA-compliant privacy policy (what's collected, why, how it's stored, third parties involved — GoHighLevel, Google Analytics, SendGrid) plus CASL-specific language on consent and unsubscribe rights (Chapter 4). Terms of service covering website use and, separately, a note that service agreements for client engagements are governed by each client's individual signed contract, not this page. Legal review recommended before this page goes live — this handbook provides the structure and required disclosures, not a substitute for a lawyer's sign-off.
+
+# **28. SEO/GEO, Analytics & Compliance Setup**
+
+## **Technical SEO Foundation**
+
+**—**  XML sitemap submitted to Google Search Console; robots.txt reviewed for unintended blocks.
+
+**—**  Schema markup: Organization schema site-wide, LocalBusiness schema on Contact, Article schema on every blog post — schema is the single highest-leverage technical step for AI-answer-engine visibility (Chapter 3's GEO shift).
+
+**—**  Core Web Vitals: caching plugin (Chapter 26) plus image compression on every uploaded photo, target LCP under 2.5s.
+
+## **GEO/AEO Content Structure**
+
+**—**  Every page and post written with a clear, direct-answer opening paragraph before any supporting detail — the structure AI answer engines extract from most reliably.
+
+**—**  Descriptive H2/H3 subheadings that read as real questions where natural ("Do I need my own DDF authorization?") rather than generic section labels.
+
+**—**  Internal linking between Services, Pricing, and relevant blog posts to reinforce topical authority around "real estate website Ontario," "CREA DDF integration," and similar terms identified in ongoing SE Ranking tracking.
+
+## **Analytics & Tracking**
+
+**—**  Google Analytics 4 property connected, key events configured: discovery-call button clicks, contact form submissions, pricing page views.
+
+**—**  Google Search Console verified and connected.
+
+**—**  SE Ranking project created (Chapter 11) tracking the core GEO/SEO keyword set from day one, not added after launch.
+
+## **CASL & Consent Setup**
+
+**—**  Every form on the site includes an explicit, unchecked-by-default consent checkbox with clear language ("I agree to receive emails from NRGTech about..."), logged with timestamp and IP per submission.
+
+**—**  Every marketing email includes a working unsubscribe link and NRGTech's identification/contact information in the footer, per CASL requirements.
+
+**—**  Consent records exportable/auditable from GoHighLevel — verified during setup, not assumed.
+
+## **Security & Compliance Baseline**
+
+**—**  Forced HTTPS, security plugin firewall active, login attempts rate-limited (Chapter 26).
+
+**—**  Daily automated backups verified with at least one manual restore test before launch.
+
+**—**  Privacy Policy and Terms pages live before the site accepts any form submissions.
+
+# **29. Launch Checklist & QA**
+
+## **Pre-Launch Testing**
+
+**—**  Cross-device and cross-browser check: desktop, tablet, mobile — Chrome, Safari, Edge.
+
+**—**  Every internal link and CTA button clicked and verified, no dead links.
+
+**—**  Contact form submission tested end-to-end, including the CASL consent checkbox and its logging.
+
+**—**  Brand-kit accuracy pass: colours match Chapter 19's exact hex values, typography matches Chapter 20's mapping table element by element, logo usage matches Chapter 18's context rules (Cream background vs. reversed).
+
+**—**  Page speed test (Core Web Vitals) on the homepage and one representative content page.
+
+**—**  Spelling/grammar and voice-consistency pass against Chapter 17's Do/Don't table.
+
+## **Go-Live Sequence**
+
+**—**  Final backup taken immediately before DNS cutover.
+
+**—**  DNS pointed to Cloudways; SSL certificate re-verified once live.
+
+**—**  Google Search Console and GA4 re-verified against the live domain (not the staging URL).
+
+**—**  XML sitemap resubmitted from the live domain.
+
+**—**  Social media profiles updated with the live URL; email signature (Chapter 23) updated to include it.
+
+## **Post-Launch Same-Day Checks**
+
+**—**  Confirm analytics is recording real visits.
+
+**—**  Submit a test contact form on the live site and confirm the lead lands correctly in GoHighLevel.
+
+**—**  Spot-check the site on a real mobile device, not just a browser emulator.
+
+# **30. Post-Launch Maintenance & Content Cadence**
+
+## **Ongoing Technical Maintenance**
+
+**—**  Weekly: WordPress core, theme, and plugin updates applied on staging first, then production.
+
+**—**  Monthly: backup restore spot-check, broken-link scan, Core Web Vitals re-check.
+
+**—**  Quarterly: full security plugin audit, SSL renewal check, vendor cost/renewal review against Chapter 11's stack.
+
+## **Content Cadence**
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Content Type\*\* | \*\*Cadence\*\* | \*\*Owner (Phase 1)\*\* |
+| Blog post (GEO-structured) | 2–4 per month | Founder, or Phase 2 content specialist once hired |
+| Social content calendar | 3–5 posts/week per channel | Founder via Canva/Buffer (Chapter 11) |
+| Case study addition | As each client project completes and grants permission | Founder |
+| SEO/GEO keyword & ranking review | Monthly, via SE Ranking | Founder |
+
+  
+
+This cadence is deliberately identical to what NRGTech sells to Growth and Team/Brokerage clients (Chapter 8) — nrgtech.ca should never fall short of the standard it's selling, since it is itself the most visible proof point of the brand and the service.
+
+  **PART VI — APPENDICES**
+
+  
+
+# **A. Glossary of Terms**
+
+|  |  |
+| :-: | :-: |
+| \*\*Term\*\* | \*\*Definition\*\* |
+| DDF | CREA's Data Distribution Facility — the national system authorizing listing data to flow from a real estate board to a third-party website. |
+| IDX | Internet Data Exchange — the general term for a listing-search feed on a website; in Canada, board-level IDX often sits alongside or instead of national DDF, with its own agreement and fees. |
+| RECO | Real Estate Council of Ontario — the provincial regulator for real estate professionals and brokerages operating in Ontario. |
+| CASL | Canada's Anti-Spam Legislation — governs consent requirements for commercial electronic messages (email, SMS). |
+| PIPEDA | Personal Information Protection and Electronic Documents Act — federal privacy law governing personal data collection, storage, and use. |
+| GEO | Generative Engine Optimization — optimizing content to be surfaced and cited correctly by AI-generated answers (ChatGPT, Google AI Overviews, Perplexity), distinct from traditional keyword-ranking SEO. |
+| AEO | Answer Engine Optimization — closely related to GEO; structuring content so it is easily extracted as a direct answer by AI and voice search systems. |
+| TRREB | Toronto Regional Real Estate Board — the largest real estate board in Canada by transaction volume. |
+| CRM | Customer Relationship Management system — in this plan, GoHighLevel, used for pipelines, forms, and marketing automation. |
+| Core Web Vitals | Google's set of page-speed and user-experience performance metrics, also relevant to AI crawler accessibility (Chapter 28). |
+
+# **B. Vendor & Tool Directory**
+
+Full cost detail lives in Chapter 11; this appendix is the quick-reference contact/renewal list to maintain going forward.
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Vendor\*\* | \*\*Service\*\* | \*\*Category\*\* |
+| GoDaddy | Domain registration (nrgtech.ca) | Foundational |
+| Google Workspace | Business email, GA4, Search Console | Foundational |
+| Cloudways (DigitalOcean, Toronto) | WordPress hosting | Hosting & Website |
+| Astra | "Business Toolkit" WordPress theme license | Hosting & Website |
+| RealtyPress | Premium plugin — CREA DDF/IDX integration | DDF/IDX |
+| GoHighLevel | CRM, marketing automation, white-label agency plan | CRM & Automation |
+| SE Ranking | SEO/GEO tracking and reporting | SEO & GEO |
+| Canva Pro | Design — brand kit, social, marketing assets | Content Marketing |
+| Buffer | Social media scheduling | Content Marketing |
+| DocuSign | E-signature (client-elective add-on) | Integrations |
+| Zapier | Workflow automation between tools | Integrations |
+| SendGrid | Transactional email delivery | Integrations |
+
+  
+
+Maintain renewal dates and account owner (info@nrgtech.ca) for each vendor in a live tracker outside this document — this plan should not need to be reissued every time a subscription renews.
+
+# **C. Templates & Checklists — Summary Index**
+
+The following reusable frameworks are fully detailed in their originating chapters and are gathered here for quick reference:
+
+**—**  Client Discovery Questionnaire structure — Chapter 12.
+
+**—**  Delivery Pipeline (Discovery → Proposal → Onboarding → Build → QA/Launch → Growth) — Chapter 12.
+
+**—**  Pre-Launch QA Checklist — Chapter 29.
+
+**—**  Go-Live Sequence — Chapter 29.
+
+**—**  Post-Launch Maintenance Cadence (weekly/monthly/quarterly) — Chapter 30.
+
+**—**  Content Cadence Table — Chapter 30.
+
+**—**  Brand Voice Do/Don't Table — Chapter 17.
+
+**—**  Typography Mapping Table (element → font → size/weight → colour → background) — Chapter 20.
+
+**—**  Canva Brand Kit Build-Out steps — Chapter 24.
+
+# **D. Source Documents Referenced**
+
+## **Google Drive — NRGTech Internal Files**
+
+**—**  NRGTech-Client Proposal-Draft I.docx — founder's note, original positioning, and the seven-bucket service catalog this plan's Phase 1 offer is built from.
+
+**—**  NRGTech-Proposal-One Page-Draft I.md — condensed client-facing proposal, referenced in Chapter 14's sales process.
+
+**—**  NRGTech-Tech Stack Budget.md — early vendor list, superseded in detail by the Pricing workbook below but consistent with it.
+
+**—**  NRGTech-Setup Cost Table (Google Sheet) — initial one-time setup cost reference.
+
+**—**  NRGTech-Cost and Pricing-Draft 1 (folder) — the full pricing workbook: Tool Cost List, Pricing Assumptions, Revised Tier Pricing, À La Carte Services, Bundles, and Read Me tabs — the authoritative source for every dollar figure in Chapters 10, 11, and 15.
+
+**—**  Sample Proposals from Competitors (folder) — EZMedia and Virtual Roots proposal/onboarding documents, referenced in Chapter 5's competitive benchmarking.
+
+## **Live Benchmark Research**
+
+Ten external sites were reviewed in detail to inform Chapter 5's competitive landscape and Part IV's brand direction:
+
+**—**  Category 1 (competitor/brand benchmarking): EZMedia (ezmedia.ca), Avenue (avenuehq.com), INCOM, MyRealPage, Luxury Presence.
+
+**—**  Category 2 (realtor site samples): valley-realestate.ca, monicaflores.ca, nancybenson.com, dinaplemieux.ca, lwolf.com.
+
+## **Note on This Appendix**
+
+This plan is a living document. As real client data, actual financial results, and completed case studies accumulate, the illustrative figures in Chapter 15 and the placeholder structure in Part V's Case Studies page should be replaced with real numbers — this appendix should be updated to point to those live sources when that happens.

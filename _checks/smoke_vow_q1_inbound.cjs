@@ -6,6 +6,12 @@
 'use strict';
 module.exports = async function vowQ1InboundSmoke({ check, vm, assert, src, inlineScriptsParse }) {
   if (src.indexOf('VOW-Q1:BEGIN q1-switch') === -1) {
+    // QA 2026-11-30 F1: other Q1 hunks without the switch (e.g. patch_vow_hygiene.py re-run on a Q1 build) leave
+    // calls to vowPortalVerified with no definition; fail the deploy gate instead of skipping.
+    if (src.indexOf('VOW-Q1:BEGIN') !== -1) {
+      await check('VOW Q1: no partial add-on (Q1 hunks present without q1-switch; re-run _checks/patch_vow_q1_inbound.py)', async () => { throw new Error('partial VOW-Q1 build'); });
+      return;
+    }
     console.log('  SKIP  VOW Q1 any-email-counts: not applied to this worker.js (see _checks/patch_vow_q1_inbound.py)');
     return;
   }
@@ -83,7 +89,10 @@ module.exports = async function vowQ1InboundSmoke({ check, vm, assert, src, inli
   const lastMailTo = (to) => W.mails.slice().reverse().find((m) => m.to.toLowerCase() === to.toLowerCase());
   const linkToken = (to) => { const m = W.mails.slice().reverse().find((x) => x.to.toLowerCase() === to.toLowerCase() && x.html.indexOf('/vow-access/verify?token=') !== -1); const r = m && /\/vow-access\/verify\?token=([0-9a-f]{64})/.exec(m.html); return r ? r[1] : null; };
   let gid = 0;
-  const mbx = (email, direction, folder, matched) => W.db.prepare('INSERT INTO mailbox_messages (graph_id, folder, direction, counterpart_email, subject, body_text, received_at, matched, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run('g' + (++gid), folder, direction, email, 's', 'b', Date.now() - 86400000, matched, Date.now());
+  const mbxRow = (email, direction, folder, matched) => W.db.prepare('INSERT INTO mailbox_messages (graph_id, folder, direction, counterpart_email, subject, body_text, received_at, matched, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run('g' + (++gid), folder, direction, email, 's', 'b', Date.now() - 86400000, matched, Date.now());
+  // Every mailed address is also a client Narges knew before the account (a 30-day-old contact inquiry), so these
+  // checks mean the same with or without _checks/patch_vow_q1_known_before.py (its own smoke tests that rule).
+  const mbx = (email, direction, folder, matched) => { W.db.prepare("INSERT INTO inquiries (category, name, email, message, status, created_at) VALUES ('contact', 'Prior', ?, 'prior', 'archived', ?)").run(email, Date.now() - 30 * 86400000); return mbxRow(email, direction, folder, matched); };
   const record = (e) => { try { const r = W.db.prepare('SELECT value FROM app_state WHERE key = ?').get('vow:verified:' + e); return r ? JSON.parse(r.value) : null; } catch (er) { return null; } };
   const coolDown = (e) => W.db.prepare('DELETE FROM app_state WHERE key = ?').run('vow:vrl:cool:' + e); // "a minute later"
   const later = () => new Promise((r) => setTimeout(r, 3)); // a click is never in the same millisecond as the sign-up

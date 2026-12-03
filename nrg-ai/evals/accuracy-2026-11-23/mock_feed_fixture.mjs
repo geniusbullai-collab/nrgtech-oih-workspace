@@ -62,7 +62,11 @@ export function buildFixture(todayIso) {
     row(T({ mls: "X8800204", no: 9, street: "Cedar Court", list: 615000, beds: 3, bf: 2, bh: 1, district: BW, geo: at(-0.8, 0.4), status: "Pending", listedAgo: 15, modifiedAgo: 0 }, RTH)),
     row(T({ mls: "X8800205", no: 44, street: "Oak Path", list: 489000, beds: 2, bf: 1, bh: 1, district: KL, geo: at(5.2, 0.8), status: "ActiveUnderContract", statusText: "Sold Conditional", listedAgo: 8, modifiedAgo: 1 })),
     row({ mls: "X8800206", no: 2, street: "New Street", list: 799000, beds: 4, bf: 2, bh: 1, district: BW, geo: at(0.5, -0.5), status: "Active", listedAgo: 0, cls: "RES", subType: "SingleFamilyResidence", text: "Detached" }),
-    row(T({ mls: "X8800207", no: 4, street: "New Street", list: 549000, beds: 2, bf: 1, bh: 1, district: BW, geo: at(0.5, -0.4), status: "Active", listedAgo: 0 }))
+    row(T({ mls: "X8800207", no: 4, street: "New Street", list: 549000, beds: 2, bf: 1, bh: 1, district: BW, geo: at(0.5, -0.4), status: "Active", listedAgo: 0 })),
+    // 2026-12-01 (QA): a new listing that went conditional with an escape clause the same day, carrying sale fields that must never be shown,
+    // and a leased conditional (a lease: out of the houses-and-condos table)
+    Object.assign(row(T({ mls: "X8800208", no: 6, street: "New Street", list: 579000, beds: 3, bf: 2, bh: 1, district: BW, geo: at(0.5, -0.3), status: "ActiveUnderContract", statusText: "Sold Conditional Escape", listedAgo: 0, modifiedAgo: 0 }, RTH)), { sales: { closePrice: 600000, closeDate: day(0).slice(0, 10), contractDate: day(0).slice(0, 10) } }),
+    row(T({ mls: "X8800209", no: 8, street: "New Street", list: 2600, beds: 2, bf: 1, bh: 0, district: BW, geo: at(0.5, -0.2), status: "ActiveUnderContract", statusText: "Leased Conditional", listedAgo: 2, modifiedAgo: 0, lease: true, cls: "RNT", text: "Condo Townhouse" }))
   ];
   // B3: the three homes the comparison is about (Active, shown by search_listings earlier in the chat)
   const COMPARE_ROWS = [

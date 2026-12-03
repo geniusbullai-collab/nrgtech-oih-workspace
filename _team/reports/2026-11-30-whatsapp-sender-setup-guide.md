@@ -1,5 +1,7 @@
 # WhatsApp sender for Ottawa Ideal Homes: owner guide (Twilio + Meta)
 
+> **Update 2026-11-30 (Rome, from Roozbeh's Meta sign-in):** no NRGTech business portfolio is visible to Roozbeh, only "ottawaidealhomes" (plus an old Meta test WABA +1 555-738-7952, ignore it). Use **portfolio = ottawaidealhomes**, choose **"Create a WhatsApp account"** (new WABA), display name **"Ottawa Ideal Homes"**: portfolio and name match, which helps Meta's name review. Where this guide says "NRGTech's verified business", read "ottawaidealhomes". Future tenants: each on their own Twilio subaccount + their own WABA, never this one.
+
 Written 2026-11-30 by Ops for Rome. For: Roozbeh. Decision behind it: "Turn it on now" (Roozbeh, 2026-11-30).
 
 **What this does:** it registers **+1 (343) 459-4450** (OIH's Twilio text number, already live for SMS in NRG Agent) as a WhatsApp Business number. The number goes into a new WhatsApp Business Account under the **verified NRGTech Meta business**, with the display name **Ottawa Ideal Homes**.

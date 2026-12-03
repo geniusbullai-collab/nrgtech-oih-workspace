@@ -2,7 +2,7 @@
 # Read-only: compares the live oih-ai-search script with local worker.js (same check deploy.sh runs after a deploy).
 set -u
 ROOT="/Users/roozbeh/NRGTech Website-Code-Claude"; ACC=bba261f11dc077c63d4f202002ae133a
-TOK=$(grep -hoE "cfut_[A-Za-z0-9_-]{30,}" ~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/project_admin_crm_panel.md | head -1)
+TOK=$(sed -n 's/^OIH_CF_API_TOKEN=//p' ~/.config/nrgtech/credentials.env | tr -d "\"'" | head -1)  # OIH account token, kept only in credentials.env (2026-12-03)
 OUT=$(mktemp)
 curl -s -H "Authorization: Bearer $TOK" "https://api.cloudflare.com/client/v4/accounts/$ACC/workers/scripts/oih-ai-search/content/v2" -o "$OUT"
 python3 - "$OUT" "$ROOT/worker.js" <<'PY'

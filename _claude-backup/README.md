@@ -1,5 +1,7 @@
 # Claude workspace backup (OIH + NRGTech)
 
+> **2026-12-03:** `memory/` and `transcripts/` were removed from this folder (and from git history before the first GitHub push) because they held plain-text tokens and were superseded: the live memory is `.claude/memory/` and the redacted chat archive is `.claude/history/`. `scheduled-tasks/` stays. `chat-merges/*/raw/` stays on disk only (gitignored); the readable parts are copied to `.claude/history/chat-merges-2026-10-29/`.
+
 Snapshot of the Claude Code state that lives outside the project folder.
 
 - `memory/` — the auto-memory files from `~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/`

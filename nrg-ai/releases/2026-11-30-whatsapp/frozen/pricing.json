@@ -1,0 +1,302 @@
+{
+ "S": {
+  "web_start": [
+   "Website Design & Development",
+   "Website Starter",
+   19.99
+  ],
+  "web_pro": [
+   "Website Design & Development",
+   "Website Pro",
+   49.99
+  ],
+  "idx": [
+   "MLS/IDX/DDF & Data Integrations",
+   "Listing Search (MLS\u00ae on your site)",
+   29.99
+  ],
+  "integ": [
+   "MLS/IDX/DDF & Data Integrations",
+   "Extra integration (e-sign, booking, payments, custom API)",
+   14.99
+  ],
+  "crm": [
+   "CRM Build & Automation",
+   "NRGTech CRM",
+   29.99
+  ],
+  "auto": [
+   "CRM Build & Automation",
+   "Automation (nurture, alerts, sequences)",
+   19.99
+  ],
+  "lseo": [
+   "SEO, GEO & Technical Optimization",
+   "Local SEO + Google Business Profile",
+   39.99
+  ],
+  "geo": [
+   "SEO, GEO & Technical Optimization",
+   "GEO: AI-answer visibility",
+   29.99
+  ],
+  "blog": [
+   "Content & Marketing",
+   "Blog, 4 posts/month",
+   49.99
+  ],
+  "social12": [
+   "Content & Marketing",
+   "Social, 12 posts/month, 2 platforms",
+   59.99
+  ],
+  "social20": [
+   "Content & Marketing",
+   "Social, 20 posts/month, 3 platforms",
+   99.99
+  ],
+  "news": [
+   "Content & Marketing",
+   "Email newsletter, monthly",
+   24.99
+  ],
+  "market": [
+   "Content & Marketing",
+   "Market reports + listing updates",
+   19.99
+  ],
+  "reels": [
+   "Content & Marketing",
+   "Reels pack, 4 short videos/month",
+   79.99
+  ],
+  "ads1": [
+   "Digital Advertising",
+   "Ads management, 1 platform (Google or Meta)",
+   89.99
+  ],
+  "ads2": [
+   "Digital Advertising",
+   "Second ad platform",
+   59.99
+  ],
+  "boost": [
+   "Digital Advertising",
+   "Listing Boost, per listing per month",
+   14.99
+  ],
+  "brand": [
+   "Branding & Creative",
+   "Brand Kit",
+   19.99
+  ],
+  "studio": [
+   "Branding & Creative",
+   "Creative Studio, 6 design requests/month",
+   39.99
+  ],
+  "concierge": [
+   "AI Tools for Real Estate",
+   "Website AI chat concierge",
+   19.99
+  ],
+  "homeval": [
+   "AI Tools for Real Estate",
+   "Instant Home Evaluation on your site",
+   24.99
+  ],
+  "aidraft": [
+   "AI Tools for Real Estate",
+   "AI content drafting tool",
+   9.99
+  ],
+  "comp": [
+   "Compliance & Data Handling",
+   "Compliance Pack (CASL, PIPEDA, policies)",
+   9.99
+  ],
+  "audit": [
+   "Compliance & Data Handling",
+   "Compliance audit + fix for existing systems",
+   24.99
+  ],
+  "dash": [
+   "Analytics & Reporting",
+   "Performance dashboard + monthly report",
+   19.99
+  ],
+  "care": [
+   "Ongoing Support & Maintenance",
+   "Care Plan",
+   14.99
+  ],
+  "prio": [
+   "Ongoing Support & Maintenance",
+   "Priority Support",
+   29.99
+  ]
+ },
+ "AGENT": {
+  "solo": 49.99,
+  "team": 179.0,
+  "brokerage": 499.0
+ },
+ "SEAT": {
+  "team": 24.99,
+  "brokerage": 19.99
+ },
+ "MULT": {
+  "solo": 1,
+  "team": 2,
+  "brokerage": 4
+ },
+ "bundles": {
+  "Launch": {
+   "price": 49.99,
+   "annual": 499,
+   "alacarte": 59.98,
+   "save_pct": 17,
+   "mls": 0,
+   "total": 49.99,
+   "total_annual": 499
+  },
+  "Presence": {
+   "price": 50.0,
+   "annual": 500,
+   "alacarte": 104.96,
+   "save_pct": 30,
+   "mls": 79.0,
+   "total": 129.0,
+   "total_annual": 1448
+  },
+  "Essentials": {
+   "price": 99.0,
+   "annual": 990,
+   "alacarte": 184.94,
+   "save_pct": 33,
+   "mls": 79.0,
+   "total": 178.0,
+   "total_annual": 1938
+  },
+  "Growth": {
+   "price": 249.0,
+   "annual": 2490,
+   "alacarte": 424.87,
+   "save_pct": 35,
+   "mls": 79.0,
+   "total": 328.0,
+   "total_annual": 3438
+  },
+  "Complete": {
+   "price": 499.0,
+   "annual": 4990,
+   "alacarte": 614.84,
+   "save_pct": 17,
+   "mls": 79.0,
+   "total": 578.0,
+   "total_annual": 5938
+  }
+ },
+ "team_bundles": {
+  "team:Launch": {
+   "price": 49.99,
+   "annual": 499,
+   "alacarte": 59.96,
+   "save_pct": 17,
+   "mls": 0,
+   "total": 49.99,
+   "total_annual": 499
+  },
+  "team:Presence": {
+   "price": 149,
+   "annual": 1490,
+   "alacarte": 209.92,
+   "save_pct": 21,
+   "mls": 79.0,
+   "total": 228.0,
+   "total_annual": 2438
+  },
+  "team:Essentials": {
+   "price": 299,
+   "annual": 2990,
+   "alacarte": 448.9,
+   "save_pct": 28,
+   "mls": 79.0,
+   "total": 378.0,
+   "total_annual": 3938
+  },
+  "team:Growth": {
+   "price": 599,
+   "annual": 5990,
+   "alacarte": 928.76,
+   "save_pct": 33,
+   "mls": 79.0,
+   "total": 678.0,
+   "total_annual": 6938
+  },
+  "team:Complete": {
+   "price": 999,
+   "annual": 9990,
+   "alacarte": 1308.7,
+   "save_pct": 22,
+   "mls": 79.0,
+   "total": 1078.0,
+   "total_annual": 10938
+  },
+  "brokerage:Launch": {
+   "price": 99,
+   "annual": 990,
+   "alacarte": 119.92,
+   "save_pct": 17,
+   "mls": 0,
+   "total": 99,
+   "total_annual": 990
+  },
+  "brokerage:Presence": {
+   "price": 349,
+   "annual": 3490,
+   "alacarte": 419.84,
+   "save_pct": 12,
+   "mls": 149.0,
+   "total": 498.0,
+   "total_annual": 5278
+  },
+  "brokerage:Essentials": {
+   "price": 799,
+   "annual": 7990,
+   "alacarte": 1038.8,
+   "save_pct": 20,
+   "mls": 149.0,
+   "total": 948.0,
+   "total_annual": 9778
+  },
+  "brokerage:Growth": {
+   "price": 1599,
+   "annual": 15990,
+   "alacarte": 1998.52,
+   "save_pct": 19,
+   "mls": 149.0,
+   "total": 1748.0,
+   "total_annual": 17778
+  },
+  "brokerage:Complete": {
+   "price": 2499,
+   "annual": 24990,
+   "alacarte": 2998.36,
+   "save_pct": 16,
+   "mls": 149.0,
+   "total": 2648.0,
+   "total_annual": 26778
+  }
+ },
+ "MLS": {
+  "solo": 79.0,
+  "team": 79.0,
+  "brokerage": 149.0
+ },
+ "MLS_COST": {
+  "solo": 78.43,
+  "team": 78.43,
+  "brokerage": 146.93
+ }
+}
