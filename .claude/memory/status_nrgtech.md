@@ -24,6 +24,7 @@ _Copied word for word from the Claude-HQ board `_team/STATUS.md` (plus `_team/SA
 - NRGTech: old OIH Calendly demo event to deactivate; Twilio number purchase (reminder fired 2026-11-04); show follow-up list (Google Doc) beyond Jason + Ian; Video Studio slide decision.
 
 ## Log
+- 2026-12-03 NRGTech LinkedIn page posted the Team view video (https://lnkd.in/p/g3vzNGyc, posted outside the weekly scheduled task); Roozbeh's personal repost note (two versions) in `NRGTech-Social-Media/Weekly-Posts/2026-12-03-linkedin-repost-note-team-view/post.md`, for him to paste when reposting.
 - 2026-12-02 Tulip Team meeting (11:30, RE/MAX office): 9-slide deck built by Rome, online https://claude.ai/artifact/G2noABZxpgJdzhgmWE4n32 + backup PDF and sources in NRGTech-Client-Projects/Tulip-Team/. Honest Live vs Coming per the 2026-11-24 fact sheet. Outcome of the meeting: TBD.
 
 ## Recently done
