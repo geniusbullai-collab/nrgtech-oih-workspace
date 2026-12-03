@@ -24,6 +24,8 @@ _Copied word for word from the Claude-HQ board `_team/STATUS.md` (plus `_team/SA
 
 | NRG Agent | **Andrade Home Team = next tenant (tenant 2)**: proposal accepted 2026-12-03, January start, setup meeting proposed Dec 19/22/23; reply drafted for Narges; details and to-dos in `status_nrgtech.md` (Andrade row) and `NRGTech-Client-Projects/Andrade-Home-Team/STATUS.md` | Narges (send) / Roozbeh (mailbox approach, agreement, tenant) | reply drafted, not sent |
 
+| NRG Agent | **Today + Team program (solo / team / brokerage)**: audit, scope, mockups and a 5-phase plan written 2026-12-03 (`_team/reports/2026-12-03-nrg-agent-today-team-plan.md`; mockup `_checks/preview/nrg-agent-today-team-mockup-2026-12-03.html`, artifact https://claude.ai/artifact/4r8vm7X4YVMapHqTJ7BBHG). P1 Today v2 (all plans) → P2 Team Today + Team view → P3 routing → P4 goals/GCI/leaderboard → Team back to Subscribe → P5 Brokerage console → Brokerage back to Subscribe; 27–38 dev-days; 5 decisions listed in the report. Nothing built | Roozbeh (confirm plan + 5 decisions) | plan, waiting on Roozbeh |
+
 ## Recently done
 2026-11-23 NRG Agent deals Phase 1 live · 2026-11-13 guide download gate (OIH) · 2026-11-11 NRG Agent library + documents · 2026-11-10 NRG Agent brand kit + signatures; OIH Market Update tab; IBP terms v3.1 live · 2026-11-09 OIH website→NRG Agent lead hand-off fixed; Ottawa Guide live · 2026-11-03 KV write-limit recurrence handled; social playbook switched to the light site · 2026-10-28 Stripe LIVE, first real purchase · 2026-10-27 new light site + NRG Agent + public pricing live.
 

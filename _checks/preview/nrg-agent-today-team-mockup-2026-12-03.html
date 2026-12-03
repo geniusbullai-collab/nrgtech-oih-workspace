@@ -1,0 +1,442 @@
+<meta charset="utf-8">
+<title>NRG Agent Today and Team</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one explanatory page in the NRG Agent app kit; four phone frames (390 px) then one wide frame for the desktop Team view. Every element carries a chip: Live, or the phase that ships it. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef2f5; --ink: #13131a; --ink-2: #3b3d48; --muted: #6b6e7a;
+  --line: rgba(19,19,26,.10); --teal: #1f7d90; --teal-2: #4fa7b8; --teal-soft: rgba(79,167,184,.15); --indigo: #6b79d6; --indigo-soft: rgba(107,121,214,.13);
+  --red: #b4432f; --red-soft: rgba(196,80,60,.12); --amber: #a5670f; --amber-soft: rgba(214,150,40,.14); --green: #2f7d4f; --green-soft: rgba(47,125,79,.12);
+  --phone-bg: #f6f7f9; --frame: #1a1b22;
+  --font: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0d0f12; --surface: #16191d; --surface-2: #1d2126; --ink: #eef0f3; --ink-2: #c6cad1; --muted: #9196a0; --line: rgba(255,255,255,.10); --teal: #63bccb; --teal-soft: rgba(79,167,184,.18); --indigo: #8f9bea; --indigo-soft: rgba(124,140,224,.16); --red: #e58a78; --red-soft: rgba(229,138,120,.13); --amber: #e3a84a; --amber-soft: rgba(227,168,74,.14); --green: #7cc497; --green-soft: rgba(124,196,151,.14); --phone-bg: #0d0f12; --frame: #2a2c35; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0d0f12; --surface: #16191d; --surface-2: #1d2126; --ink: #eef0f3; --ink-2: #c6cad1; --muted: #9196a0; --line: rgba(255,255,255,.10); --teal: #63bccb; --teal-soft: rgba(79,167,184,.18); --indigo: #8f9bea; --indigo-soft: rgba(124,140,224,.16); --red: #e58a78; --red-soft: rgba(229,138,120,.13); --amber: #e3a84a; --amber-soft: rgba(227,168,74,.14); --green: #7cc497; --green-soft: rgba(124,196,151,.14); --phone-bg: #0d0f12; --frame: #2a2c35; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.1; margin: 0 0 8px; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font-size: 20px; margin: 44px 0 10px; letter-spacing: -.01em; }
+p { max-width: 68ch; color: var(--ink-2); margin: 0 0 10px; }
+.eyebrow { font: 500 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--teal); margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 16px 0 6px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chip { display: inline-block; font: 500 9.5px/1 var(--mono); letter-spacing: .04em; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); background: var(--surface); vertical-align: middle; white-space: nowrap; }
+.chip.live { background: var(--teal); border-color: var(--teal); color: #fff; }
+.chip.p1 { color: var(--indigo); border-color: var(--indigo); }
+.chip.p2 { color: var(--indigo); border-color: var(--indigo); background: var(--indigo-soft); }
+.chip.p3 { color: var(--amber); border-color: var(--amber); }
+.chip.p4 { color: var(--ink-2); border-color: var(--ink-2); }
+.chip.p5 { color: var(--red); border-color: var(--red); }
+.chip.later { color: var(--muted); border-style: dashed; }
+.note { font-size: 13px; color: var(--muted); }
+
+/* phone frames */
+.frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 22px; margin-top: 18px; align-items: start; }
+.frame-wrap { min-width: 0; }
+.frame-wrap h3 { margin: 0 0 4px; font-size: 16px; }
+.frame-wrap .who { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.phone { background: var(--frame); border-radius: 34px; padding: 10px; box-shadow: 0 18px 40px rgba(0,0,0,.18); max-width: 390px; }
+.screen { background: var(--phone-bg); border-radius: 26px; overflow: hidden; display: flex; flex-direction: column; min-height: 760px; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 16px; }
+.top .mark { display: inline-flex; align-items: center; gap: 7px; }
+.top .mark i { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--teal-2), var(--indigo), var(--teal-2)); display: inline-block; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.view { padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); padding: 8px 6px 12px; font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; }
+.tabs b { color: var(--teal); font-weight: 600; }
+.hello { font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+.summary { font-size: 13.5px; color: var(--ink-2); margin: -4px 0 0; }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; font-size: 12.5px; font-weight: 600; align-self: flex-start; }
+.seg span { padding: 5px 12px; border-radius: 999px; color: var(--muted); }
+.seg span.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.period { font-size: 12.5px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; background: var(--surface); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 11px; min-width: 0; position: relative; }
+.tile .k { font-size: 11.5px; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.tile .v { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .s { font-size: 11.5px; color: var(--ink-2); }
+.tile .v small { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.sec { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; }
+.sec h4 { margin: 0; font-size: 13px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
+.sec a { font-size: 12.5px; color: var(--teal); font-weight: 600; text-decoration: none; }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.item { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); min-width: 0; }
+.item:first-child { border-top: 0; }
+.item .grow { flex: 1; min-width: 0; }
+.item .t { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.item .sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--muted); }
+.dot.red { background: var(--red); } .dot.amber { background: var(--amber); } .dot.grey { background: var(--muted); opacity: .6; } .dot.green { background: var(--green); }
+.btn { font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); white-space: nowrap; flex: none; }
+.btn.pri { background: var(--teal); border-color: var(--teal); color: #fff; }
+.word { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.word.red { color: var(--red); } .word.amber { color: var(--amber); } .word.grey { color: var(--muted); } .word.green { color: var(--green); }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.stage { flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; font-size: 12px; color: var(--muted); }
+.stage b { display: block; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sched { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px 10px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.sched:first-child { border-top: 0; }
+.sched .tm { font: 500 12px var(--mono); color: var(--ink-2); }
+.sched .who { font-size: 12px; color: var(--muted); }
+.agent { padding: 10px 12px; border-top: 1px solid var(--line); }
+.agent:first-child { border-top: 0; }
+.agent .name { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; }
+.agent .name span { font-size: 12px; color: var(--muted); font-weight: 500; }
+.nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
+.nums div { font-size: 10.5px; color: var(--muted); line-height: 1.2; min-width: 0; }
+.nums b { display: block; font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.nums b.bad { color: var(--red); } .nums b.ok { color: var(--green); }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--teal); }
+.rule { display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 9px 12px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.rule:first-child { border-top: 0; }
+.rule .to { color: var(--teal); font-weight: 600; text-align: right; }
+.rule .sub { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; font-size: 13px; color: var(--ink-2); }
+.card b { color: var(--ink); }
+.tag-corner { position: absolute; top: 7px; right: 7px; }
+.sec .chip, .item .chip, .sched .chip { margin-left: 4px; }
+
+/* wide frame */
+.wide { background: var(--frame); border-radius: 18px; padding: 8px; margin-top: 16px; box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+.wide .screen { border-radius: 12px; min-height: 0; }
+.wide .top { padding: 12px 18px; }
+.wide .top .navl { display: flex; gap: 18px; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+.wide .top .navl b { color: var(--teal); }
+.wide .view { padding: 18px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px 18px; }
+.wide .view .full { grid-column: 1 / -1; }
+.wide .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tiles.five { grid-template-columns: repeat(5, 1fr); }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .03em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 9px 10px; border-top: 1px solid var(--line); }
+.tbl td.bad { color: var(--red); font-weight: 600; } .tbl td.ok { color: var(--green); }
+.tbl tr.total td { font-weight: 700; background: var(--surface-2); }
+.scroll { overflow-x: auto; }
+@media (max-width: 880px) { .wide .view { grid-template-columns: 1fr; } .tiles.five { grid-template-columns: repeat(2, 1fr); } .wide .top .navl { display: none; } }
+
+/* plan table */
+.plan { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+.plan th { text-align: left; font-size: 11.5px; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.plan td { padding: 10px; border-top: 1px solid var(--line); vertical-align: top; }
+.plan td:first-child { white-space: nowrap; }
+.decisions { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; max-width: 72ch; }
+.decisions li { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.decisions li b { display: block; margin-bottom: 2px; }
+.decisions li .rec { color: var(--teal); font-weight: 600; }
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">NRG Agent · app.nrgtech.ca · mockup 3 December 2026</div>
+  <h1>Today and Team for solo agents, teams and brokerages</h1>
+  <p>What the Today tab and the Team view would look like once the next program ships. Nothing on this page is new code yet; every element says whether it is <b>live now</b> or which <b>phase</b> builds it. Sample people, deals and figures throughout.</p>
+  <div class="legend">
+    <span><i class="chip live">Live</i> in the app today</span>
+    <span><i class="chip p1">P1</i> Today v2, every plan</span>
+    <span><i class="chip p2">P2</i> Team Today + Team view</span>
+    <span><i class="chip p3">P3</i> Lead routing</span>
+    <span><i class="chip p4">P4</i> Goals, GCI, leaderboard</span>
+    <span><i class="chip p5">P5</i> Brokerage console</span>
+    <span><i class="chip later">Later</i> after this program</span>
+  </div>
+
+  <div class="frames">
+
+    <!-- ===================== SOLO ===================== -->
+    <div class="frame-wrap">
+      <h3>Today · Solo (Assist and Pro)</h3>
+      <div class="who">Any agent, any plan. This is also what a team member sees on "Me".</div>
+      <div class="phone"><div class="screen">
+        <div class="top"><span class="mark"><i></i>Today</span><span class="avatar">NS</span></div>
+        <div class="view">
+          <div class="hello">Good morning, Narges. <i class="chip live">Live</i></div>
+          <p class="summary">4 things need you, 3 appointments, 2 to-dos today.</p>
+          <div class="tiles">
+            <div class="tile"><div class="k">Needs you <i class="chip p1">P1</i></div><div class="v">4</div><div class="s">Oldest 2 h</div></div>
+            <div class="tile"><div class="k">Schedule <i class="chip p1">P1</i></div><div class="v">3</div><div class="s">Next 10:00 · 18 Elm</div></div>
+            <div class="tile"><div class="k">New leads · 7 days <i class="chip p1">P1</i></div><div class="v">5</div><div class="s">2 not contacted</div></div>
+            <div class="tile"><div class="k">Closing · 30 days <i class="chip p1">P1</i></div><div class="v">1</div><div class="s">Next: Dec 15</div></div>
+            <div class="tile" style="grid-column:1/-1"><div class="k">GCI this year <i class="chip p4">P4</i></div><div class="v">$92,000 <small>of $180,000 goal</small></div><div class="bar"><i style="width:51%"></i></div><div class="s">51% · on pace</div></div>
+          </div>
+          <div class="sec"><h4>Needs you today <i class="chip p1">P1</i></h4><a>Ranked</a></div>
+          <div class="list">
+            <div class="item"><span class="dot red"></span><div class="grow"><div class="t">Text from Priya Shah <i class="chip live">Live</i></div><div class="sub"><span class="word red">Now</span> · "Can we see 18 Elm tonight?" · reply drafted</div></div><span class="btn pri">Send</span></div>
+            <div class="item"><span class="dot red"></span><div class="grow"><div class="t">New lead: Omar Haddad, website <i class="chip live">Live</i></div><div class="sub"><span class="word red">Now</span> · first reply drafted 22 min ago</div></div><span class="btn pri">Send</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Financing condition due tomorrow <i class="chip p1">P1</i></div><div class="sub"><span class="word amber">Today</span> · 12 Sample Cres · Dave &amp; Lin</div></div><span class="btn">Open deal</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Email from Janet (RBC): appraisal booked <i class="chip live">Live</i></div><div class="sub"><span class="word amber">Today</span> · Dave &amp; Lin · 40 min ago</div></div><span class="btn">Reply</span></div>
+            <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">ShowingTime asked for your feedback <i class="chip live">Live</i></div><div class="sub"><span class="word grey">When you can</span> · 251 Tofino Private</div></div><span class="btn">Open</span></div>
+            <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Overdue: call the Hendersons <i class="chip live">Live</i></div><div class="sub"><span class="word grey">Since Thu</span></div></div><span class="btn">Done</span></div>
+          </div>
+          <div class="sec"><h4>Today's schedule <i class="chip p1">P1</i></h4><a>Calendar</a></div>
+          <div class="list">
+            <div class="sched"><span class="tm">10:00</span><div>Showing · 18 Elm St <i class="chip live">Live</i><div class="who">Priya Shah · Outlook</div></div><span></span></div>
+            <div class="sched"><span class="tm">13:30</span><div>Listing appointment · 44 Maplecrest<div class="who">CMA ready · from Outlook</div></div><span></span></div>
+            <div class="sched"><span class="tm">16:00</span><div>Buyer showing at 251 Tofino <i class="chip p1">P1</i><div class="who">Other agent · ShowingTime, merged in</div></div><span></span></div>
+          </div>
+          <div class="sec"><h4>Pipeline <i class="chip p1">P1</i></h4><a>Clients · Deals</a></div>
+          <div class="strip">
+            <div class="stage"><b>5</b>New</div><div class="stage"><b>12</b>Active</div><div class="stage"><b>1</b>Offer</div><div class="stage"><b>2</b>Conditional</div><div class="stage"><b>1</b>Firm</div><div class="stage"><b>6</b>Closed 2026</div>
+          </div>
+          <div class="sec"><h4>Active buyers <i class="chip p1">P1</i></h4><a>All</a></div>
+          <div class="list">
+            <div class="item"><div class="grow"><div class="t">Priya Shah</div></div><span class="word green">Showing today · 10:00</span></div>
+            <div class="item"><div class="grow"><div class="t">Dave &amp; Lin Carter</div></div><span class="word grey">Pre-approved · Barrhaven</span></div>
+            <div class="item"><div class="grow"><div class="t">The Hendersons</div></div><span class="word amber">No touch 14 days</span></div>
+          </div>
+          <div class="sec"><h4>Closing soon <i class="chip p1">P1</i></h4><a>Deals</a></div>
+          <div class="list">
+            <div class="item"><div class="grow"><div class="t">Dec 15 · Dave &amp; Lin Carter</div><div class="sub">12 Sample Cres</div></div><span class="word amber">Conditional</span></div>
+            <div class="item"><div class="grow"><div class="t">Jan 8 · Mira Osei</div><div class="sub">9 Birch Ave</div></div><span class="word green">Firm</span></div>
+          </div>
+          <div class="sec"><h4>Stay in touch <i class="chip p1">P1</i></h4><a>Draft a check-in</a></div>
+          <div class="card"><b>2 birthdays</b> this week · <b>1 home anniversary</b> · <b>3 past clients</b> quiet 90+ days. <span class="note">Birthdays and anniversaries come from the Follow Up Boss import, already in the morning brief.</span></div>
+          <div class="sec"><h4>To-dos <i class="chip live">Live</i></h4><a>Next 7 days</a></div>
+          <div class="list">
+            <div class="item"><div class="grow"><div class="t">Send the Carters the inspection report</div><div class="sub">Today · 17:00</div></div><span class="btn">Done</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Chat</span><b>Today</b><span>Clients</span><span>More</span></div>
+      </div></div>
+    </div>
+
+    <!-- ===================== TEAM LEAD ===================== -->
+    <div class="frame-wrap">
+      <h3>Today · Team lead (Team plan)</h3>
+      <div class="who">The owner of a Team tenant with the switch on "Team". Members never see this.</div>
+      <div class="phone"><div class="screen">
+        <div class="top"><span class="mark"><i></i>Today</span><span class="avatar">NS</span></div>
+        <div class="view">
+          <div class="row2"><div class="seg"><span>Me</span><span class="on">Team · 4</span></div><span class="period">This month ▾</span></div>
+          <div class="note" style="margin-top:-4px"><i class="chip p2">P2</i> Me / Team switch (same one as on Clients) and a period for the numbers.</div>
+          <div class="hello">Good morning, Narges.</div>
+          <p class="summary">Your team: 4 agents. 3 leads not handed over, 1 condition due in 48 h, 1 lead waiting 22 min.</p>
+          <div class="tiles">
+            <div class="tile"><div class="k">Unassigned leads <i class="chip p2">P2</i></div><div class="v">3</div><div class="s">Oldest 22 min · <b>Assign now</b></div></div>
+            <div class="tile"><div class="k">Speed to lead <i class="chip p2">P2</i></div><div class="v">14<small> min</small></div><div class="s">Median first reply, team</div></div>
+            <div class="tile"><div class="k">New leads · team <i class="chip p2">P2</i></div><div class="v">23</div><div class="s">6 not contacted</div></div>
+            <div class="tile"><div class="k">Closing · 30 days <i class="chip p2">P2</i></div><div class="v">2</div><div class="s">$1.48M volume</div></div>
+            <div class="tile" style="grid-column:1/-1"><div class="k">Team GCI vs goal <i class="chip p4">P4</i></div><div class="v">$186,400 <small>of $420,000</small></div><div class="bar"><i style="width:44%"></i></div><div class="s">44% · 3 points behind pace</div></div>
+          </div>
+          <div class="sec"><h4>Needs the team lead <i class="chip p2">P2</i></h4></div>
+          <div class="list">
+            <div class="item"><span class="dot red"></span><div class="grow"><div class="t">Lead waiting 22 min, no reply <i class="chip p3">P3</i></div><div class="sub"><span class="word red">Now</span> · Omar Haddad, website · with Agent 3</div></div><span class="btn pri">Reassign</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Condition expiring in 48 h</div><div class="sub"><span class="word amber">Today</span> · Financing · 12 Sample Cres · Agent 2</div></div><span class="btn">Open deal</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Listing 34 days, no price review</div><div class="sub"><span class="word amber">This week</span> · 9 Birch Ave · Agent 1</div></div><span class="btn">Draft review</span></div>
+            <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Handed-over client not opened yet</div><div class="sub"><span class="word grey">Since yesterday</span> · Mira Osei → Agent 3</div></div><span class="btn">Nudge</span></div>
+          </div>
+          <div class="sec"><h4>Agent performance <i class="chip p2">P2</i></h4><a>Full report <i class="chip p4">P4</i></a></div>
+          <div class="list">
+            <div class="agent"><div class="name">Narges (you) <span>Owner · active now</span></div><div class="nums"><div><b>6</b>New leads</div><div><b>1</b>Not contacted</div><div><b>9 m</b>Speed</div><div><b>5</b>Appts</div><div><b>2</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">Agent 1 <span>Member · active now</span></div><div class="nums"><div><b>8</b>New leads</div><div><b>2</b>Not contacted</div><div><b>21 m</b>Speed</div><div><b>4</b>Appts</div><div><b>1</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">Agent 2 <span>Member · 2 h ago</span></div><div class="nums"><div><b>5</b>New leads</div><div><b class="ok">0</b>Not contacted</div><div><b>12 m</b>Speed</div><div><b>3</b>Appts</div><div><b>1</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">Agent 3 <span>Member · yesterday</span></div><div class="nums"><div><b>4</b>New leads</div><div><b class="bad">3</b>Not contacted</div><div><b class="bad">2 h</b>Speed</div><div><b>1</b>Appts</div><div><b>0</b>Under contract</div></div></div>
+          </div>
+          <div class="sec"><h4>Team schedule today <i class="chip p2">P2</i></h4><a>Everyone's calendar</a></div>
+          <div class="list">
+            <div class="sched"><span class="tm">10:00</span><div>Showing · 18 Elm St<div class="who">Narges · Priya Shah</div></div><span></span></div>
+            <div class="sched"><span class="tm">11:00</span><div>Buyer consult<div class="who">Agent 1 · office</div></div><span></span></div>
+            <div class="sched"><span class="tm">15:00</span><div>Open house prep · 9 Birch<div class="who">Agent 2</div></div><span></span></div>
+          </div>
+          <div class="sec"><h4>Lead routing <i class="chip p3">P3</i></h4><a>Edit rules</a></div>
+          <div class="list">
+            <div class="rule"><span>Website and chat leads</span><span class="to">Round robin · 3 agents</span></div>
+            <div class="rule"><span>Home evaluation (sellers)</span><span class="to">Listing agent · Narges</span></div>
+            <div class="rule"><span>Farsi-speaking leads</span><span class="to">Narges</span></div>
+            <div class="rule"><span>No reply in 15 min</span><span class="to">Next agent + alert lead</span><span class="sub">Checked by the 5-minute cron; every move is logged.</span></div>
+          </div>
+          <div class="sec"><h4>Team knowledge</h4><a>Library</a></div>
+          <div class="card"><b>12 shared files</b> in the team library <i class="chip live">Live</i> · <b>Team facts and clauses</b> the assistant uses for every agent <i class="chip p2">P2</i></div>
+        </div>
+        <div class="tabs"><span>Chat</span><b>Today</b><span>Clients</span><span>More</span></div>
+      </div></div>
+    </div>
+
+    <!-- ===================== BROKER ===================== -->
+    <div class="frame-wrap">
+      <h3>Today · Broker (Brokerage plan)</h3>
+      <div class="who">The broker of record or an office manager, switch on "Office". Team leads inside the brokerage see the Team screen for their own team.</div>
+      <div class="phone"><div class="screen">
+        <div class="top"><span class="mark"><i></i>Today</span><span class="avatar">JR</span></div>
+        <div class="view">
+          <div class="row2"><div class="seg"><span>Me</span><span>My team</span><span class="on">Office · 15</span></div><span class="period">This month ▾</span></div>
+          <div class="note" style="margin-top:-4px"><i class="chip p5">P5</i> Office level above teams. One office per tenant now; multi-office <i class="chip later">Later</i>.</div>
+          <div class="hello">Good morning, Jason.</div>
+          <p class="summary">11 of 15 agents active today. 4 deals in your review queue, 2 missing FINTRAC records.</p>
+          <div class="tiles">
+            <div class="tile"><div class="k">Review queue <i class="chip p5">P5</i></div><div class="v">4</div><div class="s">2 missing FINTRAC</div></div>
+            <div class="tile"><div class="k">Agents active today <i class="chip p5">P5</i></div><div class="v">11<small> / 15</small></div><div class="s">2 never signed in</div></div>
+            <div class="tile"><div class="k">Office speed to lead <i class="chip p2">P2</i></div><div class="v">19<small> min</small></div><div class="s">Team Narges 14 · Team West 31</div></div>
+            <div class="tile"><div class="k">Unassigned leads <i class="chip p3">P3</i></div><div class="v">2</div><div class="s">Oldest 9 min</div></div>
+            <div class="tile" style="grid-column:1/-1"><div class="k">Office GCI vs goal <i class="chip p4">P4</i></div><div class="v">$612,000 <small>of $1,500,000</small></div><div class="bar"><i style="width:41%"></i></div><div class="s">41% · on pace · hide amounts</div></div>
+          </div>
+          <div class="sec"><h4>Compliance review queue <i class="chip p5">P5</i></h4><a>All deals</a></div>
+          <div class="list">
+            <div class="item"><span class="dot red"></span><div class="grow"><div class="t">APS firm, no FINTRAC ID record</div><div class="sub"><span class="word red">Review</span> · 44 Pine Rd · Agent 7 · firm 2 days ago</div></div><span class="btn pri">Review</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Deposit receipt missing</div><div class="sub"><span class="word amber">Today</span> · 12 Sample Cres · Agent 2</div></div><span class="btn">Request</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Condition waiver not uploaded</div><div class="sub"><span class="word amber">Today</span> · 9 Birch Ave · Agent 1 · fulfilled Mon</div></div><span class="btn">Request</span></div>
+            <div class="item"><span class="dot green"></span><div class="grow"><div class="t">Deal package complete</div><div class="sub"><span class="word green">Approve</span> · 18 Elm St · Narges</div></div><span class="btn">Approve</span></div>
+          </div>
+          <div class="sec"><h4>Needs the broker <i class="chip p5">P5</i></h4></div>
+          <div class="list">
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Commission split to approve <i class="chip p4">P4</i></div><div class="sub">18 Elm St · Narges 60 / Agent 1 40</div></div><span class="btn">Approve</span></div>
+            <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Lead waiting 9 min in Team West <i class="chip p3">P3</i></div><div class="sub">Website lead · routing rule: round robin</div></div><span class="btn">Reassign</span></div>
+            <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">2 agents never signed in</div><div class="sub">Invited 6 days ago · Team West</div></div><span class="btn">Resend invite</span></div>
+          </div>
+          <div class="sec"><h4>Teams at a glance <i class="chip p5">P5</i></h4><a>Office report</a></div>
+          <div class="list">
+            <div class="agent"><div class="name">Team Narges <span>4 agents · lead: Narges</span></div><div class="nums"><div><b>23</b>New leads</div><div><b>6</b>Not contacted</div><div><b>14 m</b>Speed</div><div><b>13</b>Appts</div><div><b>4</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">Team West <span>5 agents · lead: Agent 5</span></div><div class="nums"><div><b>18</b>New leads</div><div><b class="bad">7</b>Not contacted</div><div><b class="bad">31 m</b>Speed</div><div><b>9</b>Appts</div><div><b>2</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">No team <span>6 agents</span></div><div class="nums"><div><b>11</b>New leads</div><div><b>2</b>Not contacted</div><div><b>17 m</b>Speed</div><div><b>6</b>Appts</div><div><b>1</b>Under contract</div></div></div>
+          </div>
+          <div class="sec"><h4>Audit log <i class="chip p5">P5</i></h4><a>Full log</a></div>
+          <div class="list">
+            <div class="item"><div class="grow"><div class="t">Agent 2 sent the APS for e-signature</div><div class="sub">09:41 · 12 Sample Cres · DocuSign</div></div></div>
+            <div class="item"><div class="grow"><div class="t">Hand-over: Mira Osei → Agent 3</div><div class="sub">08:12 · by Narges</div></div></div>
+            <div class="item"><div class="grow"><div class="t">Client-data export by Agent 1</div><div class="sub">Yesterday 17:05 · 212 contacts</div></div></div>
+          </div>
+          <div class="sec"><h4>Office routing <i class="chip p3">P3</i> <i class="chip p5">P5</i></h4><a>Edit rules</a></div>
+          <div class="list">
+            <div class="rule"><span>Website leads · Kanata</span><span class="to">Team West · round robin</span></div>
+            <div class="rule"><span>Website leads · everywhere else</span><span class="to">Team Narges · round robin</span></div>
+            <div class="rule"><span>No reply in 15 min</span><span class="to">Next agent, then team lead</span></div>
+          </div>
+        </div>
+        <div class="tabs"><span>Chat</span><b>Today</b><span>Clients</span><span>More</span></div>
+      </div></div>
+    </div>
+
+    <!-- ===================== TEAM VIEW ===================== -->
+    <div class="frame-wrap">
+      <h3>Team view · More → Team</h3>
+      <div class="who">The management page for the team lead or broker. Today shows what needs attention; this page is where the team is set up and reviewed.</div>
+      <div class="phone"><div class="screen">
+        <div class="top"><span class="mark"><i></i>Team</span><span class="avatar">NS</span></div>
+        <div class="view">
+          <div class="note">‹ More</div>
+          <div class="hello">Team <i class="chip live">Live</i></div>
+          <p class="summary">4 of 5 seats used. Each teammate signs in with their own email and connects their own calendar.</p>
+          <div class="bar"><i style="width:80%"></i></div>
+          <div class="sec"><h4>Members <i class="chip live">Live</i></h4><a>Invite a teammate</a></div>
+          <div class="list">
+            <div class="item"><span class="dot green"></span><div class="grow"><div class="t">Narges (you)</div><div class="sub">narges@… · Owner · active now</div></div><span class="btn">Manage</span></div>
+            <div class="item"><span class="dot green"></span><div class="grow"><div class="t">Agent 1</div><div class="sub">Member · active now · <i class="chip p5">P5</i> role: Team lead</div></div><span class="btn">Manage</span></div>
+            <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Agent 2</div><div class="sub">Member · seen 2 h ago</div></div><span class="btn">Manage</span></div>
+            <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Agent 3</div><div class="sub">Member · seen yesterday</div></div><span class="btn">Manage</span></div>
+          </div>
+          <div class="row2" style="margin-top:6px"><div class="sec" style="margin:0"><h4>Performance <i class="chip p2">P2</i></h4></div><span class="period">This month ▾</span></div>
+          <div class="list">
+            <div class="agent"><div class="name">1. Narges <span>leader <i class="chip p4">P4</i></span></div><div class="nums"><div><b>6</b>New leads</div><div><b>1</b>Not contacted</div><div><b>9 m</b>Speed</div><div><b>5</b>Appts</div><div><b>2</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">2. Agent 2 <span></span></div><div class="nums"><div><b>5</b>New leads</div><div><b class="ok">0</b>Not contacted</div><div><b>12 m</b>Speed</div><div><b>3</b>Appts</div><div><b>1</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">3. Agent 1 <span></span></div><div class="nums"><div><b>8</b>New leads</div><div><b>2</b>Not contacted</div><div><b>21 m</b>Speed</div><div><b>4</b>Appts</div><div><b>1</b>Under contract</div></div></div>
+            <div class="agent"><div class="name">4. Agent 3 <span></span></div><div class="nums"><div><b>4</b>New leads</div><div><b class="bad">3</b>Not contacted</div><div><b class="bad">2 h</b>Speed</div><div><b>1</b>Appts</div><div><b>0</b>Under contract</div></div></div>
+          </div>
+          <div class="card"><b>Where the numbers come from.</b> New leads = clients created or handed over in the period. Not contacted = no reply sent from NRG Agent. Speed to lead = first drafted reply, created to sent. Appointments = calendar events plus showings. Under contract = deals Conditional or Firm. Calls from a personal phone are not visible. <i class="chip p2">P2</i></div>
+          <div class="sec"><h4>Lead routing <i class="chip p3">P3</i></h4><a>Add rule</a></div>
+          <div class="list">
+            <div class="rule"><span>Website and chat leads</span><span class="to">Round robin</span><span class="sub">Agent 1 · Agent 2 · Agent 3 · skip anyone off today</span></div>
+            <div class="rule"><span>Home evaluation (sellers)</span><span class="to">Narges</span></div>
+            <div class="rule"><span>Language: Farsi</span><span class="to">Narges</span><span class="sub">Language read from the lead's message; agents set theirs in More.</span></div>
+            <div class="rule"><span>No reply in 15 min</span><span class="to">Reassign + alert</span></div>
+          </div>
+          <div class="sec"><h4>Team knowledge</h4><a>Open library</a></div>
+          <div class="list">
+            <div class="item"><div class="grow"><div class="t">Team library · 12 files <i class="chip live">Live</i></div><div class="sub">Shared with every member already</div></div></div>
+            <div class="item"><div class="grow"><div class="t">Team facts and clauses <i class="chip p2">P2</i></div><div class="sub">Office address, lawyer, lender contacts, 10 standard clauses; used in every agent's drafts</div></div><span class="btn">Edit</span></div>
+          </div>
+          <div class="sec"><h4>Reports <i class="chip p4">P4</i></h4></div>
+          <div class="list">
+            <div class="item"><div class="grow"><div class="t">Weekly team brief</div><div class="sub">Monday 07:00 · pushed to the lead, saved in chat</div></div><span class="btn">On</span></div>
+            <div class="item"><div class="grow"><div class="t">Export performance (CSV)</div><div class="sub">This month · all agents</div></div><span class="btn">Export</span></div>
+          </div>
+          <div class="sec"><h4>Goals <i class="chip p4">P4</i></h4></div>
+          <div class="card">Team goal <b>$420,000</b> for 2027 · per agent goals set under Manage. Commission is the gross side before the brokerage split, same rule as the OIH admin.</div>
+        </div>
+        <div class="tabs"><span>Chat</span><span>Today</span><span>Clients</span><b>More</b></div>
+      </div></div>
+    </div>
+  </div>
+
+  <h2>Team view on a desktop <i class="chip p2">P2</i></h2>
+  <p>Team leads and brokers mostly open this on a laptop. Today the app is one 680 px column; P2 adds a wide layout from about 1,000 px: two columns on Today and the Team view, a table instead of agent cards, and the four tabs across the top.</p>
+  <div class="wide"><div class="screen">
+    <div class="top"><span class="mark"><i></i>NRG Agent</span><span class="navl"><span>Chat</span><span>Today</span><span>Clients</span><b>Team</b><span>More</span></span><span class="avatar">NS</span></div>
+    <div class="view">
+      <div class="full row2"><div><div class="hello">Team · Ottawa Ideal Homes</div><div class="summary">4 of 5 seats · this month</div></div><div style="display:flex;gap:8px"><span class="period">This month ▾</span><span class="btn pri">Invite a teammate</span></div></div>
+      <div class="full tiles five">
+        <div class="tile"><div class="k">Unassigned leads</div><div class="v">3</div><div class="s">Oldest 22 min</div></div>
+        <div class="tile"><div class="k">Speed to lead</div><div class="v">14<small> min</small></div><div class="s">Median, team</div></div>
+        <div class="tile"><div class="k">New leads</div><div class="v">23</div><div class="s">6 not contacted</div></div>
+        <div class="tile"><div class="k">Closing · 30 days</div><div class="v">2</div><div class="s">$1.48M volume</div></div>
+        <div class="tile"><div class="k">GCI vs goal <i class="chip p4">P4</i></div><div class="v">44%</div><div class="s">$186,400 of $420,000</div></div>
+      </div>
+      <div class="col">
+        <div class="sec"><h4>Agent performance</h4><a>Export CSV <i class="chip p4">P4</i></a></div>
+        <div class="list scroll"><table class="tbl">
+          <thead><tr><th>Agent</th><th>New leads</th><th>Not contacted</th><th>Speed to lead</th><th>Appointments</th><th>Under contract</th><th>GCI vs goal <i class="chip p4">P4</i></th></tr></thead>
+          <tbody>
+            <tr><td>Narges (you)</td><td>6</td><td>1</td><td>9 min</td><td>5</td><td>2</td><td>$92,000 of $180,000</td></tr>
+            <tr><td>Agent 1</td><td>8</td><td>2</td><td>21 min</td><td>4</td><td>1</td><td>$54,200 of $120,000</td></tr>
+            <tr><td>Agent 2</td><td>5</td><td class="ok">0</td><td>12 min</td><td>3</td><td>1</td><td>$40,200 of $80,000</td></tr>
+            <tr><td>Agent 3</td><td>4</td><td class="bad">3</td><td class="bad">2 h 05</td><td>1</td><td>0</td><td>$0 of $40,000</td></tr>
+            <tr class="total"><td>Team</td><td>23</td><td>6</td><td>14 min</td><td>13</td><td>4</td><td>$186,400 of $420,000</td></tr>
+          </tbody>
+        </table></div>
+        <div class="sec"><h4>Lead routing <i class="chip p3">P3</i></h4><a>Edit rules</a></div>
+        <div class="list">
+          <div class="rule"><span>Website and chat leads</span><span class="to">Round robin · Agent 1, Agent 2, Agent 3</span></div>
+          <div class="rule"><span>Home evaluation (sellers)</span><span class="to">Listing agent · Narges</span></div>
+          <div class="rule"><span>Language: Farsi</span><span class="to">Narges</span></div>
+          <div class="rule"><span>No reply in 15 min</span><span class="to">Reassign to the next agent and alert the lead</span></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="sec"><h4>Needs the team lead</h4></div>
+        <div class="list">
+          <div class="item"><span class="dot red"></span><div class="grow"><div class="t">Lead waiting 22 min, no reply <i class="chip p3">P3</i></div><div class="sub">Omar Haddad · Agent 3</div></div><span class="btn pri">Reassign</span></div>
+          <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Condition expiring in 48 h</div><div class="sub">12 Sample Cres · Agent 2</div></div><span class="btn">Open</span></div>
+          <div class="item"><span class="dot amber"></span><div class="grow"><div class="t">Listing 34 days, no price review</div><div class="sub">9 Birch Ave · Agent 1</div></div><span class="btn">Draft</span></div>
+          <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Handed-over client not opened</div><div class="sub">Mira Osei → Agent 3</div></div><span class="btn">Nudge</span></div>
+        </div>
+        <div class="sec"><h4>Members <i class="chip live">Live</i></h4></div>
+        <div class="list">
+          <div class="item"><span class="dot green"></span><div class="grow"><div class="t">Narges (you)</div><div class="sub">Owner · active now</div></div><span class="btn">Manage</span></div>
+          <div class="item"><span class="dot green"></span><div class="grow"><div class="t">Agent 1</div><div class="sub">Member · active now</div></div><span class="btn">Manage</span></div>
+          <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Agent 2</div><div class="sub">Member · 2 h ago</div></div><span class="btn">Manage</span></div>
+          <div class="item"><span class="dot grey"></span><div class="grow"><div class="t">Agent 3</div><div class="sub">Member · yesterday</div></div><span class="btn">Manage</span></div>
+        </div>
+        <div class="sec"><h4>Team knowledge</h4></div>
+        <div class="card"><b>12 shared files</b> <i class="chip live">Live</i> · <b>Team facts and clauses</b> <i class="chip p2">P2</i></div>
+      </div>
+    </div>
+  </div></div>
+
+  <h2>The phases, in order</h2>
+  <p>One deploy per phase through the gated deploy script, built on a copy, previewed to you first, live only on your go. Days are developer-days of build plus QA; the ranges are honest, not padded.</p>
+  <table class="plan">
+    <thead><tr><th>Phase</th><th>What ships</th><th>Who gets it</th><th>Days</th></tr></thead>
+    <tbody>
+      <tr><td><i class="chip p1">P1</i> Today v2</td><td>Number tiles; one ranked "Needs you today" list that merges texts, WhatsApp, drafted replies, urgent email, deal deadlines, overdue to-dos, showing feedback and hand-overs (one rule shared with the tab badge and pushes); schedule merging calendar and ShowingTime; pipeline strip; Active buyers; Closing soon from the deal record; Stay in touch; two-column layout from 1,000 px</td><td>Solo, Team, Brokerage</td><td>5–7</td></tr>
+      <tr><td><i class="chip p2">P2</i> Team Today + Team view</td><td>Me / Team switch on Today with a period; team tiles; "Needs the team lead" rows; agent performance (new leads, not contacted, speed to lead, appointments, under contract); team schedule; team facts and clauses; desktop Team page with the table</td><td>Team, Brokerage (owner)</td><td>5–7</td></tr>
+      <tr><td><i class="chip p3">P3</i> Lead routing</td><td>Rules table (source, language, round robin, named agent, listing agent); language on clients, read from the lead's message; 15-minute no-reply reassign and alert on the existing 5-minute cron; routing log; "Assign now" and "Reassign" one-tap</td><td>Team, Brokerage</td><td>4–6</td></tr>
+      <tr><td><i class="chip p4">P4</i> Goals, GCI, leaderboard</td><td>Numeric commission (gross side) and split per deal; yearly goal per agent and per team; GCI tiles with "Hide amounts"; leaderboard order and full report; Monday weekly team brief; CSV export. Same rules as the OIH admin's Transactions and Goals, so OIH's temporary stores can move over later</td><td>Solo (GCI tile), Team, Brokerage</td><td>4–6</td></tr>
+      <tr><td colspan="4" style="background:var(--surface-2);font-weight:600">Team plan verified → nrgtech.ca switches Team from "Book a demo" back to Subscribe; "Planned:" lines become present tense</td></tr>
+      <tr><td><i class="chip p5">P5</i> Brokerage console</td><td>Roles (broker, team lead, agent) and teams inside one tenant; Office switch; compliance review queue from the deal record and the forms checklist (FINTRAC record, deposit receipt, waivers); approvals; audit log page from the event table; teams-at-a-glance and office report with export; office-wide routing by team</td><td>Brokerage</td><td>9–12</td></tr>
+      <tr><td colspan="4" style="background:var(--surface-2);font-weight:600">Brokerage plan verified → Brokerage back to Subscribe. Multi-office stays "Later" (Enterprise)</td></tr>
+    </tbody>
+  </table>
+  <p class="note" style="margin-top:10px">Total about 27–38 developer-days. P1 and P2 can start now; P3 needs no decision beyond the defaults below; P4 reuses the OIH commission and goal rules; P5 depends on the forms program (2A/2B) for the document checklist, so it starts when 2A is live.</p>
+
+  <h2>Decisions for Roozbeh</h2>
+  <ul class="decisions">
+    <li><b>1. Where the Team view lives</b>Me / Team switch on Today, plus the existing More → Team page expanded (shown here). The alternative is a fifth bottom tab, which crowds the phone. <span class="rec">Recommended: the switch plus More → Team.</span></li>
+    <li><b>2. Speed to lead definition</b>Only replies sent from NRG Agent count; calls and texts from a personal phone are invisible. <span class="rec">Recommended: accept, and say so on the tile.</span></li>
+    <li><b>3. Routing defaults for new Team tenants</b>Round robin among members who are "on today", 15-minute no-reply reassign, alert to the lead. The owner can turn routing off and keep today's behaviour (everything lands with the owner). <span class="rec">Recommended: on by default once a team has 2+ members.</span></li>
+    <li><b>4. Commission and goals in NRG Agent (P4)</b>Numeric gross-side commission and split on each deal, yearly goals per agent and team, amounts hidden by default. Mirrors the OIH admin's L and N phases so OIH's temporary stores can move over later. <span class="rec">Recommended: yes, in P4.</span></li>
+    <li><b>5. Roles for Brokerage (P5)</b>Add "team lead" between owner and member, and teams inside one tenant. Team plan keeps owner = lead. <span class="rec">Recommended: yes, in P5 only.</span></li>
+  </ul>
+</div>

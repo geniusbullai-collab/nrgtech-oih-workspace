@@ -54,6 +54,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 
 ## NRG Agent
 
+- [NRG Agent Today + Team program](project_nrg_agent_today_team_program.md) — 2026-12-03 PLAN waiting on Roozbeh: 5 phases (Today v2 → Team view → routing → GCI/leaderboard → brokerage console), mockup + report, 5 decisions
 - [NRG Agent accuracy B1–B6](project_nrg_agent_accuracy_fixes.md) — LIVE 2026-11-25: CMA comps, sold counts, docs bridge, safe attach; awaits Narges re-try
 - [NRG Agent app + team/leads](project_nrg_agent_app_team_leads.md) — LIVE 2026-11-25: doc viewer, refresh, archive, Team page, hand-over; OIH=Team; FUB write-back OFF until Roozbeh
 - [NRG Agent brand + signature](project_nrg_agent_brand.md) — 2026-11-10: per-tenant brand kit (uploads, Sonnet-generated kit, browser-composed PNGs, tenant app icon) + per-user email…
