@@ -39,3 +39,6 @@ _claude-backup/chat-merges/
 _checks/build/
 nrg-ai/src/worker.*.backup.js
 _claude-backup/transcripts/
+
+# P1 Today v2 build copy (deployed from here through deploy_worker.sh, never committed)
+nrg-ai/src/worker.p1-build.js

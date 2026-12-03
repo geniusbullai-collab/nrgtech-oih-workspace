@@ -366,6 +366,14 @@ def agent_app():
     cookie = "ag_session=" + ck.group(1)
     t = call("GET", "/api/today", cookie=cookie).json()
     if not t.get("ok"): raise AssertionError("today failed: %s" % t)
+    # P1 Today v2 (2026-12-03): tiles, one ranked list (needs_count = its length), schedule, pipeline, buyers, closings, touch; v1 fields still there
+    if t.get("v2") != 2 or t.get("v2_error"): raise AssertionError("today v2 missing or errored: %s" % str({k: t.get(k) for k in ("v2", "v2_error")}))
+    for k in ("tiles", "needs", "needs_count", "schedule", "pipeline", "buyers", "closings", "touch", "leads", "summary", "overdue", "today", "upcoming", "followups"):
+        if k not in t: raise AssertionError("today v2 lacks %r" % k)
+    if sorted(t["tiles"].keys()) != ["closings", "leads", "needs", "schedule"] or t["needs_count"] != len(t["needs"]) or [p["key"] for p in t["pipeline"]] != ["new", "active", "offer", "conditional", "firm", "closed"]: raise AssertionError("today v2 shape: %s" % str(t["tiles"])[:200])
+    if t["tiles"]["needs"]["n"] != t["needs_count"] or t["tiles"]["schedule"]["n"] != len(t["schedule"]): raise AssertionError("today v2 tile counts disagree with the lists")
+    for r in t["needs"]:
+        if r.get("tone") not in ("red", "amber", "grey") or not r.get("title") or not r.get("action", {}).get("kind"): raise AssertionError("needs row shape: %s" % r)
     # Phase 1 step 1: every user has a tenant, OIH is tenant 1, connections list + sealed-credential round trip work live
     me = call("GET", "/api/me", cookie=cookie).json()
     if not (me.get("ok") and (me.get("user") or {}).get("tenant", {}).get("id")): raise AssertionError("no tenant on /api/me: %s" % me)
