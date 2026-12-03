@@ -1,0 +1,13 @@
+<section id="tech" class="tight" data-transition="fade">
+<p class="eyebrow">The technology and AI behind it</p>
+<h2>Built on Anthropic’s Claude, wrapped in guardrails<br>for Canadian real estate.</h2>
+<div class="cards dense">
+<div class="card" style="--i:0"><p class="tag">AI models · Anthropic Claude</p><h3>Two models, one assistant</h3><p>Claude Haiku 5.5 does the daily work (briefs, triage, replies) in about a second. Claude Sonnet 5.5 writes documents and CMAs and thinks between steps. Client data is never used to train the models.</p></div>
+<div class="card" style="--i:1"><p class="tag">24 tools, not a chatbot</p><h3>It reads before it writes</h3><p>The AI does not guess: it calls tools that read the inbox, the clients, the MLS® feed and the calendar, and writes back through the same tools. Every tool call is logged.</p></div>
+<div class="card" style="--i:2"><p class="tag">Grounded in three sources</p><h3>Rules, feed, your business</h3><p>A Canadian real-estate knowledge base (CREA and MLS® rules, RECO and TRESA, CASL, PIPEDA, FINTRAC, land transfer tax), the live board feed, and your clients, deals and notes.</p></div>
+<div class="card" style="--i:3"><p class="tag">Platform · Cloudflare edge</p><h3>Fast, isolated, encrypted</h3><p>Cloudflare Workers with a D1 database, one tenant boundary per account, encrypted in transit and at rest. A worker checks mail, texts and jobs every 5 minutes and sends push notifications.</p></div>
+<div class="card" style="--i:4"><p class="tag">Connections · least privilege</p><h3>Only the scopes it needs</h3><p>Microsoft Graph for Outlook, Twilio for texting and WhatsApp, the board feed through SimplyRETS, Google Routes for drive times, Stripe for billing. Each can be revoked any time.</p></div>
+<div class="card" style="--i:5"><p class="tag">Cost you can see</p><h3>Metered, capped</h3><p>A per-turn cost meter in the app. A typical chat turn costs a fraction of a cent; a hard cap of US$2 per agent per day is built into the code. Measured on real use, not estimated.</p></div>
+</div>
+<aside>If asked which model: Haiku 5.5 by default, Sonnet 5.5 for documents. Measured on tenant 1: a Haiku chat turn averaged US$0.001; the daily cap is in the code.</aside>
+</section>
