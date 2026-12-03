@@ -1009,6 +1009,7 @@ async function agSetupApi(request, env, user, path, url) {
   }
   if (path === "/api/setup/team/facts") return agTeamFactsApi(request, env, user, tenant, b); /* P2 shared team facts */
   if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can change connections." }, 403);
+  if (path === "/api/setup/team/routing") return agRoutingApi(request, env, user, tenant, b); /* P3 lead routing rules */
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   if (path === "/api/setup/fub") { const r = await agFubConnect(env, tenant, b.api_key); await agLog(env, user.id, "setup_fub", r.ok ? "ok" : r.text); return agJson(r, r.ok ? 200 : 400); }
   if (path === "/api/setup/mailchimp") { const r = await agMcConnect(env, tenant, b.api_key, b.list_id); await agLog(env, user.id, "setup_mailchimp", r.ok ? "ok" : r.text); return agJson(r, r.ok || r.choose ? 200 : 400); }
@@ -1173,6 +1174,9 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   /* matched across the tenant (2026-11-24): a lead from a client handed to a teammate lands with that teammate */
   let client = await agTeamMatchClient(env, tenant.id, ownerId, email, phone);
   if (client && client.user_id !== ownerId) { const holder = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(client.user_id).first(); if (holder) { user = holder; ownerId = holder.id; } }
+  /* P3 lead routing (b0_today.js): a brand-new lead goes where the owner's rules say; a known client stays with whoever holds them */
+  let route = null; const leadLang = typeof agRouteDetectLang === "function" ? agRouteDetectLang((lead.message || "") + " " + (lead.details || "")) : null;
+  if (!client && typeof agRoutePick === "function") { try { route = await agRoutePick(env, tenant, lead, leadLang, {}); } catch (e) { await agLog(env, ownerId, "route_error", String(e && e.message || e)); route = null; } if (route && route.user && route.user.id !== ownerId) { user = route.user; ownerId = route.user.id; } }
   const note = "Web lead " + local.date + " (" + lead.category + " via " + lead.source + ")" + (lead.message ? ": " + agClip(lead.message, 300) : "");
   if (client) {
     await env.DB.prepare("UPDATE ag_clients SET kind = CASE WHEN kind = 'subscriber' THEN 'lead' ELSE kind END, stage = CASE WHEN kind = 'subscriber' THEN 'new' ELSE stage END, email = COALESCE(email, ?), phone = COALESCE(phone, ?), details = ?, consent_type = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN 'express' ELSE consent_type END, consent_note = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_note END, consent_at = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_at END, last_contact_at = ?, updated_at = ?, archived_at = NULL, archived_by = NULL WHERE id = ?") /* a new inquiry brings an archived client back (2026-11-29) */
@@ -1182,6 +1186,7 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
     const r = await env.DB.prepare("INSERT INTO ag_clients (user_id, name, email, phone, kind, stage, details, consent_type, consent_note, consent_at, last_contact_at, created_at, updated_at, source) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .bind(ownerId, name, email, phone, /sell|evaluat|valuation/i.test(lead.category) ? "seller" : /buy|listing|alert|saved|pre_approval/i.test(lead.category) ? "buyer" : "lead", "new", note, lead.consent ? "express" : null, lead.consent ? "Ticked the consent box on the " + lead.source + " form" : "Inquiry via " + lead.source + " (implied consent to reply; no marketing consent recorded)", lead.consent ? now : null, now, now, now, lead.origin || "website").run();
     client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(r.meta.last_row_id).first();
+    if (typeof agRouteStamp === "function") { try { await agRouteStamp(env, tenant, client, route, leadLang); } catch (e) { await agLog(env, ownerId, "route_error", "stamp: " + String(e && e.message || e)); } } /* P3 */
   }
   await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, due_time, client_id, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
     .bind(ownerId, "Reply to " + client.name + " (" + lead.category.replace(/_/g, " ") + " lead)", agClip(lead.message, 500) || null, local.date, null, client.id, "open", "lead", now).run();
@@ -2334,6 +2339,7 @@ async function agRunJobs(env, opts) {
     : ((await env.DB.prepare("SELECT * FROM ag_users WHERE email <> 'journey-test@nrgtech.ca'").all()).results) || [];
   if (!opts.onlyUserId) { try { const r = await agJobTrialMail(env); if (r.sent) out.trial_mail = r.sent; } catch (e) { out.errors.push("trial_mail: " + String(e && e.message || e)); } }
   if (!opts.onlyUserId) { try { const r = await agJobPurge(env); if (r.purged) out.purged = r.purged; } catch (e) { out.errors.push("purge: " + String(e && e.message || e)); } }
+  if ((!opts.onlyUserId || opts.force) && typeof agRouteSweep === "function") { try { const r = await agRouteSweep(env, local); if (r.moved) out.reassigned = r.moved; } catch (e) { out.errors.push("routing: " + String(e && e.message || e)); } } /* P3: no-reply reassign */
   for (let i = 0; i < users.length; i++) {
     const u = users[i]; out.users++;
     try { if (!(await agAccessFor(env, u, false)).allowed) { out.blocked = (out.blocked || 0) + 1; continue; } } catch (e) { /* on doubt, keep serving */ }
@@ -3363,6 +3369,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user, url);
+  if (path === "/api/team/reassign" && request.method === "POST") { let rb = {}; try { rb = await request.json(); } catch (e) { rb = {}; } return agRouteReassignApi(env, user, await agTenantFor(env, user), rb); } /* P3 */
   if (path === "/api/team/nudge" && request.method === "POST") { let nb = {}; try { nb = await request.json(); } catch (e) { nb = {}; } return agTeamNudge(env, user, await agTenantFor(env, user), nb); } /* P2 */
   if (path === "/api/clients") return agClients(env, user, url);
   if (path === "/api/clients/new" && request.method === "POST") return agClientCreate(request, env, user); /* Clients → New (b0_team.js) */

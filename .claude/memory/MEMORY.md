@@ -55,7 +55,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 ## NRG Agent
 
 - [NRG Agent sales decks](project_nrg_agent_sales_decks.md) — 2026-12-03: Solo / Teams / Brokerages meeting decks as Claude Slides artifacts; generator in NRGTech-Sales-Decks/; Live / Rolling out / Coming labels
-- [NRG Agent Today + Team program](project_nrg_agent_today_team_program.md) — 2026-12-03 plan CONFIRMED (5 recs accepted); P1 Today v2 LIVE 18:34Z; P2 Team Today + Team view LIVE 18:59Z; next P3 lead routing
+- [NRG Agent Today + Team program](project_nrg_agent_today_team_program.md) — 2026-12-03 plan CONFIRMED (5 recs accepted); P1 Today v2 LIVE 18:34Z; P2 LIVE 18:59Z; P3 lead routing BUILT on a copy, preview with Roozbeh; then P4 goals/GCI
 - [NRG Agent accuracy B1–B6](project_nrg_agent_accuracy_fixes.md) — LIVE 2026-11-25: CMA comps, sold counts, docs bridge, safe attach; awaits Narges re-try
 - [NRG Agent app + team/leads](project_nrg_agent_app_team_leads.md) — LIVE 2026-11-25: doc viewer, refresh, archive, Team page, hand-over; OIH=Team; FUB write-back OFF until Roozbeh
 - [NRG Agent brand + signature](project_nrg_agent_brand.md) — 2026-11-10: per-tenant brand kit (uploads, Sonnet-generated kit, browser-composed PNGs, tenant app icon) + per-user email…

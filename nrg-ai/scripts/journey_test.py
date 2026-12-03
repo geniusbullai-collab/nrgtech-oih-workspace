@@ -687,6 +687,44 @@ def agent_team():
         if not nd.get("ok") or "pushed" not in nd: raise AssertionError("nudge: %s" % nd)
         if call("POST", "/api/team/nudge", {"user_id": uid, "text": "x"}, cookie=member).status != 403: raise AssertionError("a member could nudge")
         q("DELETE FROM ag_messages WHERE user_id = ? AND text LIKE '%Journey nudge%'", [mid]); q("DELETE FROM ag_events WHERE user_id = ? AND type IN ('team_nudge', 'team_facts')", [uid])
+        # P3 lead routing (2026-12-03): rules round-trip + validation, a Farsi website lead lands with the member by round robin with its
+        # language stamped, the no-reply sweep moves it to the next agent (backdated routed_at + forced cron run), the owner reassigns by hand,
+        # a member gets 403 everywhere, the routing log names the lead. Rows and the website key are removed again.
+        rt = j(call("GET", "/api/setup/team/routing", cookie=owner))
+        if not (rt.get("ok") and isinstance(rt.get("rules"), list) and rt["config"]["no_reply_min"] in (0, 10, 15, 30, 60) and any(m["id"] == mid for m in rt["members"]) and rt.get("lines")): raise AssertionError("routing get: %s" % str(rt)[:200])
+        sv = j(call("POST", "/api/setup/team/routing", {"on": True, "no_reply_min": 15, "alert_owner": True, "rules": [{"source": "any", "language": "any", "to": "round_robin", "pool": [mid]}]}, cookie=owner))
+        if not (sv.get("ok") and sv.get("effective") is True and len(sv["rules"]) == 1): raise AssertionError("routing save: %s" % str(sv)[:200])
+        if call("POST", "/api/setup/team/routing", {"rules": []}, cookie=member).status != 403: raise AssertionError("a member could save routing")
+        if call("POST", "/api/setup/team/routing", {"rules": [{"source": "nope", "to": "round_robin"}]}, cookie=owner).status != 400: raise AssertionError("bad rule accepted")
+        if call("POST", "/api/setup/team/routing", {"rules": [{"source": "any", "to": "user:999999"}]}, cookie=owner).status != 400: raise AssertionError("rule to a stranger accepted")
+        wk = j(call("POST", "/api/setup/website", {"label": "journey routing"}, cookie=owner))
+        if not (wk.get("ok") and re.match(r"nrgl_[a-f0-9]{32}$", wk.get("key") or "")): raise AssertionError("website key: %s" % str(wk)[:160])
+        q("DELETE FROM ag_clients WHERE user_id IN (?, ?) AND email = 'journey-routed@example.com'", [uid, mid])
+        rc = []
+        try:
+            li = call("POST", "/api/leads/in", {"name": "Journey Routed", "email": "journey-routed@example.com", "message": "سلام، می‌خواهم یک خانه بخرم", "category": "buyer"}, cookie="", headers={"Authorization": "Bearer " + wk["key"]}).json()
+            rc = q("SELECT id, user_id, language, routed_at, route_json FROM ag_clients WHERE email = 'journey-routed@example.com' ORDER BY id DESC LIMIT 1", [])
+            if not (li.get("ok") and rc and rc[0]["user_id"] == mid and rc[0]["language"] == "fa" and rc[0]["routed_at"] and "round_robin" in (rc[0]["route_json"] or "")): raise AssertionError("routed lead: %s / %s" % (str(li)[:160], rc))
+            cid2 = rc[0]["id"]
+            # the no-reply sweep: backdate the routing stamp 20 min, force the cron as the owner -> the lead moves to the next agent (the owner), once
+            back = (datetime.datetime.utcnow() - datetime.timedelta(minutes=20)).strftime("%Y-%m-%dT%H:%M:%S.000Z")  # the lead arrived 20 min ago: its creation, contact and routing stamps all move back together
+            q("UPDATE ag_clients SET created_at = ?, last_contact_at = ?, routed_at = ? WHERE id = ?", [back, back, back, cid2])
+            cr = j(call("POST", "/api/cron/run", {}, cookie=owner))
+            moved = q("SELECT user_id, route_json FROM ag_clients WHERE id = ?", [cid2])[0]
+            if not (cr.get("ok") and (cr.get("reassigned") or 0) >= 1 and moved["user_id"] == uid and '"hops":1' in (moved["route_json"] or "")): raise AssertionError("sweep: %s / %s" % (str(cr)[:200], moved))
+            ra = j(call("POST", "/api/team/reassign", {"client_id": cid2, "user_id": mid}, cookie=owner))
+            if not ra.get("ok") or q("SELECT user_id FROM ag_clients WHERE id = ?", [cid2])[0]["user_id"] != mid: raise AssertionError("reassign: %s" % ra)
+            if call("POST", "/api/team/reassign", {"client_id": cid2}, cookie=member).status != 403: raise AssertionError("a member could reassign")
+            lg = j(call("GET", "/api/setup/team/routing", cookie=owner))
+            if sum(1 for l in lg.get("log", []) if "Journey Routed" in (l.get("line") or "")) < 3: raise AssertionError("routing log misses the lead's moves: %s" % lg.get("log"))
+            tt2 = j(call("GET", "/api/today?scope=team&period=month", cookie=owner))
+            if not (tt2.get("routing") and tt2["routing"]["effective"] is True and tt2["routing"]["lines"]): raise AssertionError("team today lacks routing: %s" % tt2.get("routing"))
+        finally:
+            for r in rc:
+                q("DELETE FROM ag_tasks WHERE client_id = ?", [r["id"]]); q("DELETE FROM ag_approvals WHERE client_id = ?", [r["id"]]); q("DELETE FROM ag_notes WHERE client_id = ?", [r["id"]]); q("DELETE FROM ag_clients WHERE id = ?", [r["id"]])
+            q("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'website' AND account = 'journey routing'", [tid])
+            j(call("POST", "/api/setup/team/routing", {"on": None, "no_reply_min": 15, "alert_owner": True, "rules": []}, cookie=owner))
+            q("DELETE FROM ag_events WHERE user_id IN (?, ?) AND type IN ('lead_routed', 'lead_reassigned', 'team_routing', 'lead_in', 'route_error')", [uid, mid])
     finally:
         q("DELETE FROM ag_tasks WHERE client_id = ?", [cid]); q("DELETE FROM ag_notes WHERE client_id = ?", [cid]); q("DELETE FROM ag_clients WHERE id = ?", [cid])
     mail_id = "journey-archive-" + uuid.uuid4().hex[:8]; now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
