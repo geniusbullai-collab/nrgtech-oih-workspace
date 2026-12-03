@@ -42,3 +42,4 @@ _claude-backup/transcripts/
 
 # P1 Today v2 build copy (deployed from here through deploy_worker.sh, never committed)
 nrg-ai/src/worker.p1-build.js
+nrg-ai/src/worker.p2-build.js
