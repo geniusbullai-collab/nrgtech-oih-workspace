@@ -1,4 +1,4 @@
---791741e1461df800f959d702dbe1481dd7e34c19c77bf9ac9b5815e3824a
+--1a1eb412bd60262dedad4b7a735dd72f77b0e1f5de5665813c2c069830fd
 Content-Disposition: form-data; name="worker.js"; filename="worker.js"
 Content-Type: application/javascript+module
 
@@ -5257,7 +5257,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-01T15:26:34Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-03T18:34:06Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -11443,7 +11443,7 @@ async function agHistory(env, user) {
   return agJson({ ok: true, messages: rows.map(function(r) { let cards = []; try { cards = r.cards_json ? JSON.parse(r.cards_json) : []; } catch (e) { cards = []; } return { id: r.id, role: r.role, text: r.text, cards: cards, at: r.created_at }; }) });
 }
 
-async function agToday(env, user) { return agJson(await agTodayData(env, user, agLocalParts())); }
+async function agToday(env, user) { const local = agLocalParts(), d = await agTodayData(env, user, local); if (typeof agTodayV2 === "function") { try { await agTodayV2(env, user, local, d); } catch (e) { d.v2_error = agClip(String(e && e.message || e), 160); } } return agJson(d); } /* P1 Today v2 (b0_today.js): tiles, ranked list, schedule, pipeline; v1 fields stay */
 async function agTodayData(env, user, local) {
   const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
   const base = "SELECT t.*, c.name AS client FROM ag_tasks t LEFT JOIN ag_clients c ON c.id = t.client_id WHERE t.user_id = ? AND t.status = 'open' ";
@@ -14867,6 +14867,114 @@ async function agWaDraft(env, user, input, cards) {
   return { ok: true, shown_to_agent: true, can_send: canSend, window_open: !!st.window_open, templates_pending: !!st.templates_pending, reply_rule: rule };
 }
 
+/* NRG Agent Today v2 (P1 of the Today + Team program, plan 2026-12-03, Roozbeh confirmed the same day). Adds to the /api/today payload
+   built by agTodayData: number tiles, ONE ranked "Needs you today" list (the predicate every badge and count reuses), today's schedule
+   merging the calendar and ShowingTime, the pipeline strip, Active buyers, Closing soon (from the deal record) and Stay in touch.
+   Every existing field stays, so older clients keep working. Model: the OIH admin Today (phases B–G): tone words Now / Today / When you can. */
+const AG_TODAY_V2 = 2;
+const AG_TODAY_QUIET_DAYS = 10, AG_TODAY_PAST_QUIET_DAYS = 90, AG_TODAY_LEAD_DAYS = 7, AG_TODAY_CLOSING_DAYS = 30;
+
+function agTodayAgo(iso, nowMs) {
+  const ms = new Date(iso || 0).getTime(); if (!ms) return "";
+  const m = Math.max(0, Math.round(((nowMs || Date.now()) - ms) / 60000));
+  if (m < 60) return m + " min"; if (m < 48 * 60) return Math.round(m / 60) + " h"; return Math.round(m / 1440) + " d";
+}
+function agTodayLocalTime(iso) { /* HH:MM in the agent's zone, for sorting next to calendar events */
+  try { const p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: AG_TZ, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(iso)).forEach(function(x) { p[x.type] = x.value; }); return (p.hour === "24" ? "00" : p.hour) + ":" + p.minute; } catch (e) { return ""; }
+}
+function agTodayLocalDate(iso) { try { return agLocalParts(new Date(iso)).date; } catch (e) { return ""; } }
+function agTodayDateWord(date, local) {
+  if (!date) return ""; if (date === local.date) return "today"; if (date === agAddDays(local.date, 1)) return "tomorrow";
+  return new Date(date + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+function agTodayCap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* The ranked list. Red = needs the agent within the hour, amber = today, grey = when they can. Oldest first inside a tone. */
+function agTodayNeeds(d, deals, local, nowMs) {
+  const rows = [], tone = { red: 0, amber: 1, grey: 2 };
+  const push = function(r) { r.rank = tone[r.tone] * 10 + (r.sub_rank || 0); delete r.sub_rank; rows.push(r); }; /* inside a tone: deadlines today, overdue to-dos and hand-overs, deadlines in 1–2 days, then today's mail; oldest first after that */
+  (d.approvals || []).forEach(function(a) { push({ tone: "red", word: "Now", title: (a.kind === "email" ? "Email drafted for " : "Text drafted for ") + (a.client || a.to || "a client"), sub: agClip(a.context || a.subject || "", 90) || "Waiting for your tap", btn: "Send", action: { kind: "approval", id: a.id, to: a.client || a.to, mkind: a.kind }, at: a.at }); });
+  (d.texts || []).forEach(function(t) { push({ tone: "red", word: "Now", title: "Text from " + (t.client || t.from), sub: agClip(t.body, 90), btn: "Reply", action: { kind: "texts" }, at: t.at }); });
+  (d.whatsapp || []).forEach(function(w) { push({ tone: "red", word: "Now", title: "WhatsApp from " + (w.client || w.from), sub: agClip(w.body, 90), btn: "Reply", action: { kind: "whatsapp" }, at: w.at }); });
+  (d.inbox || []).forEach(function(m) {
+    if (!m.client_matter || !(m.urgency === "now" || m.urgency === "today")) return;
+    push({ tone: m.urgency === "now" ? "red" : "amber", sub_rank: 3, word: m.urgency === "now" ? "Now" : "Today", title: "Email from " + (m.who || m.from_name || m.from_email), sub: agClip(m.what || m.subject, 90), btn: "Reply", action: { kind: "mail", id: m.id }, at: m.received_at });
+  });
+  (d.assigned || []).forEach(function(a) { push({ tone: "amber", sub_rank: 1, word: "New", title: "Handed to you: " + a.name, sub: "From " + (a.from || "your team"), btn: "Open", action: { kind: "client", id: a.id }, at: a.assigned_at || null }); });
+  (deals || []).forEach(function(dl) {
+    const n = dl.next; if (!n || n.diff == null || n.diff > 2) return;
+    push({ tone: n.overdue ? "red" : "amber", sub_rank: n.overdue ? 0 : n.diff === 0 ? 0 : 2, word: n.overdue ? "Overdue" : n.diff === 0 ? "Today" : n.diff === 1 ? "Tomorrow" : "In 2 days", title: agTodayCap(n.line) + " · " + dl.short, sub: dl.client || agDealStatusLabel(dl.status), btn: "Open deal", action: { kind: "deal", id: dl.id }, at: null });
+  });
+  (d.overdue || []).forEach(function(t) { push({ tone: "amber", sub_rank: 1, word: "Since " + agTodayDateWord(t.due_date, local), title: t.title, sub: t.client || "To-do", btn: "Done", action: { kind: "task", id: t.id }, at: null }); });
+  const fb = d.showings && d.showings.feedback_in ? d.showings.feedback_in : [];
+  fb.forEach(function(s) { push({ tone: "grey", word: "When you can", title: "Showing feedback came in · " + agClip(s.address, 60), sub: (s.agent || "The showing agent") + (s.interest ? " · " + s.interest : ""), btn: "Open", action: { kind: "showings", id: s.id }, at: s.feedback_at || null }); });
+  rows.sort(function(a, b) { return a.rank - b.rank || String(a.at || "9").localeCompare(String(b.at || "9")); });
+  return rows.map(function(r) { delete r.rank; return r; });
+}
+
+async function agTodayV2(env, user, local, d) {
+  const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
+  const nowMs = Date.now(), SUBT = typeof agSubOnlySql === "function" ? agSubOnlySql("c") : "0";
+  /* deals with a date coming up, and closings in 30 days */
+  let dealRows = [];
+  try { dealRows = await q("SELECT d.*, c.name AS client_name FROM ag_deals d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.user_id = ? AND d.status NOT IN ('closed', 'dead') ORDER BY d.id DESC LIMIT 60", [user.id]); } catch (e) { dealRows = []; }
+  const deals = dealRows.map(function(dl) { let n = null; try { n = agDealNext(dl, local); } catch (e) { n = null; } return { id: dl.id, status: dl.status, short: agDealShort(dl), address: dl.property_address || null, client: dl.client_name || null, client_id: dl.client_id || null, completion_date: dl.completion_date || null, price: dl.price || null, next: n }; });
+  const closeTo = agAddDays(local.date, AG_TODAY_CLOSING_DAYS);
+  const closings = deals.filter(function(dl) { return dl.completion_date && dl.completion_date >= local.date && dl.completion_date <= closeTo; }).sort(function(a, b) { return a.completion_date.localeCompare(b.completion_date); }).slice(0, 8)
+    .map(function(dl) { return { id: dl.id, date: dl.completion_date, when: agTodayDateWord(dl.completion_date, local), client: dl.client, address: dl.address, status: dl.status, status_label: agDealStatusLabel(dl.status), next_line: dl.next ? dl.next.line : null }; });
+  /* schedule: calendar events + today's ShowingTime showings, sorted by time */
+  const schedule = (d.events || []).map(function(e) { return { start: e.all_day ? "" : e.start, all_day: !!e.all_day, title: e.subject, sub: (e.end ? "until " + e.end : "") + (e.end && e.location ? " · " : "") + (e.location || ""), kind: "event", link: e.link || null }; });
+  ((d.showings && d.showings.showings) || []).forEach(function(s) { if (agTodayLocalDate(s.start_at) !== local.date || s.status === "cancelled") return; schedule.push({ start: agTodayLocalTime(s.start_at), all_day: false, title: "Showing · " + (s.address || "your listing"), sub: (s.agent ? s.agent + (s.brokerage ? ", " + s.brokerage : "") : "Showing agent") + " · ShowingTime", kind: "showing", id: s.id }); });
+  schedule.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
+  const nextUp = schedule.filter(function(s) { return !s.all_day && s.start >= local.time; })[0] || schedule[0] || null;
+  /* pipeline: clients by stage, deals by status */
+  let stages = [], dstat = [];
+  try { stages = await q("SELECT COALESCE(NULLIF(TRIM(LOWER(c.stage)), ''), 'active') AS stage, COUNT(*) AS n FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND c.kind != 'past client' AND NOT " + SUBT + " GROUP BY 1", [user.id]); } catch (e) { stages = []; }
+  try { dstat = await q("SELECT status, COUNT(*) AS n FROM ag_deals WHERE user_id = ? GROUP BY status", [user.id]); } catch (e) { dstat = []; }
+  const sc = {}; stages.forEach(function(r) { sc[r.stage] = r.n; }); const dc = {}; dstat.forEach(function(r) { dc[r.status] = r.n; });
+  const pipeline = [{ key: "new", label: "New", n: sc["new"] || 0, go: "clients" }, { key: "active", label: "Active", n: (sc["active"] || 0) + (sc["nurture"] || 0), go: "clients" }, { key: "offer", label: "Offer", n: dc["offer"] || 0, go: "deals" }, { key: "conditional", label: "Conditional", n: dc["conditional"] || 0, go: "deals" }, { key: "firm", label: "Firm", n: dc["firm"] || 0, go: "deals" }, { key: "closed", label: "Closed", n: dc["closed"] || 0, go: "deals" }];
+  /* Active buyers: buyer-side clients still looking, one status word each */
+  let buyers = [];
+  try { buyers = await q("SELECT c.id, c.name, c.kind, c.stage, c.areas, c.budget, c.details, c.last_contact_at, c.created_at FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND NOT " + SUBT + " AND (c.kind IN ('buyer', 'buyer and seller', 'tenant', 'investor') OR (c.kind = 'lead' AND c.stage IN ('active', 'under contract'))) AND (c.stage IS NULL OR c.stage NOT IN ('closed', 'nurture')) ORDER BY COALESCE(c.last_contact_at, c.created_at) DESC LIMIT 40", [user.id]); } catch (e) { buyers = []; }
+  const quietMs = AG_TODAY_QUIET_DAYS * 86400000;
+  const buyerRows = buyers.map(function(c) {
+    const first = String(c.name || "").toLowerCase().split(/\s+/)[0], quiet = nowMs - new Date(c.last_contact_at || c.created_at).getTime();
+    const todayEv = first && first.length > 2 ? schedule.filter(function(s) { return (s.title + " " + s.sub).toLowerCase().indexOf(first) >= 0 && !s.all_day; })[0] : null;
+    let word, tone = "grey";
+    if (todayEv) { word = (todayEv.kind === "showing" ? "Showing today" : "Meeting today") + (todayEv.start ? " · " + todayEv.start : ""); tone = "green"; }
+    else if (c.stage === "under contract") { word = "Under contract"; tone = "green"; }
+    else if (/pre-?approv/i.test(String(c.details || "") + " " + String(c.budget || ""))) { word = "Pre-approved" + (c.areas ? " · " + agClip(c.areas, 24) : ""); }
+    else if (quiet > quietMs) { word = "No touch " + Math.round(quiet / 86400000) + " days"; tone = "amber"; }
+    else word = c.areas ? agClip(c.areas, 28) : (c.budget ? agClip(c.budget, 24) : "Active");
+    return { id: c.id, name: c.name, word: word, tone: tone, sort: tone === "green" ? 0 : tone === "amber" ? 1 : 2 };
+  }).sort(function(a, b) { return a.sort - b.sort; }).slice(0, 6).map(function(b) { delete b.sort; return b; });
+  /* new leads in the last 7 days (not the FUB import, not subscribers) */
+  let leads = { n: 0, uncontacted: 0 };
+  try { const since = new Date(nowMs - AG_TODAY_LEAD_DAYS * 86400000).toISOString(); const r = await q("SELECT COUNT(*) AS n, SUM(CASE WHEN c.last_contact_at IS NULL THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND NOT " + SUBT + " AND c.created_at >= ? AND (c.source IS NULL OR c.source <> 'fub')", [user.id, since]); leads = { n: (r[0] && r[0].n) || 0, uncontacted: (r[0] && r[0].u) || 0 }; } catch (e) { leads = { n: 0, uncontacted: 0 }; }
+  /* stay in touch: occasions in 7 days + past clients quiet 90+ days */
+  let occ = { items: [] }, pastQuiet = 0;
+  try { occ = await agOccasions(env, user, 7, local); } catch (e) { occ = { items: [] }; }
+  try { const r = await q("SELECT COUNT(*) AS n FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND c.kind = 'past client' AND COALESCE(c.last_contact_at, c.created_at) < ?", [user.id, new Date(nowMs - AG_TODAY_PAST_QUIET_DAYS * 86400000).toISOString()]); pastQuiet = (r[0] && r[0].n) || 0; } catch (e) { pastQuiet = 0; }
+  const occItems = (occ.items || []).slice(0, 12).map(function(o) { return { client_id: o.client_id, name: o.name, kind: o.kind, date: o.date, when: agTodayDateWord(o.date, local), years: o.years }; });
+  const touch = { birthdays: occItems.filter(function(o) { return o.kind === "birthday"; }).length, anniversaries: occItems.filter(function(o) { return o.kind !== "birthday"; }).length, past_quiet: pastQuiet, items: occItems };
+  /* the ranked list + tiles + summary */
+  const needs = agTodayNeeds(d, deals, local, nowMs);
+  const oldest = needs.map(function(r) { return r.at; }).filter(Boolean).sort()[0] || null, reds = needs.filter(function(r) { return r.tone === "red"; }).length, ambers = needs.filter(function(r) { return r.tone === "amber"; }).length;
+  const tiles = {
+    needs: { n: needs.length, sub: !needs.length ? "All clear" : reds ? reds + " urgent" + (oldest ? " · oldest " + agTodayAgo(oldest, nowMs) : "") : ambers ? ambers + " for today" : "When you can" },
+    schedule: { n: schedule.length, sub: nextUp ? (nextUp.all_day ? "All day" : "Next " + nextUp.start) + " · " + agClip(nextUp.title, 26) : "Nothing booked" },
+    leads: { n: leads.n, sub: leads.n ? leads.uncontacted + " not contacted" : "Last 7 days" },
+    closings: { n: closings.length, sub: closings.length ? "Next: " + agTodayCap(closings[0].when) : "Next 30 days" }
+  };
+  const parts = [];
+  if (needs.length) parts.push(needs.length + " thing" + (needs.length === 1 ? "" : "s") + " need" + (needs.length === 1 ? "s" : "") + " you");
+  if (schedule.length) parts.push(schedule.length + " appointment" + (schedule.length === 1 ? "" : "s"));
+  if ((d.today || []).length) parts.push(d.today.length + " to-do" + (d.today.length === 1 ? "" : "s") + " today");
+  if ((d.followups || []).length) parts.push(d.followups.length + " waiting on a follow-up");
+  const summary = parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing needs you right now. Tell me what's on your plate and I'll keep track of it.";
+  return Object.assign(d, { v2: AG_TODAY_V2, summary_v1: d.summary, summary: summary, tiles: tiles, needs: needs, needs_count: needs.length, schedule: schedule, pipeline: pipeline, buyers: buyerRows, closings: closings, touch: touch, leads: leads });
+}
+
 /* NRG Agent app shell (HTML + CSS) and browser code. The browser code is served from /app.js via agentAppClient.toString(),
    so it never sits inside a template literal. No backslashes anywhere in AG_APP_CSS / AG_APP_HTML. */
 const AG_APP_CSS = `
@@ -14991,6 +15099,31 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .btn.ico svg { width: 19px; height: 19px; }
 .linkbtn { background: none; border: 0; color: var(--teal); font-weight: 650; font-size: 13.5px; min-height: 44px; padding: 0 6px; font-family: var(--font); letter-spacing: 0; text-transform: none; }
 .updated { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); margin: 2px 0 4px; }
+/* P1 Today v2 */
+.tab { position: relative; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 2px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: left; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-family: var(--font); color: var(--ink); }
+.tile > * { min-width: 0; max-width: 100%; text-align: left; }
+.tile .k { font-size: 12px; color: var(--muted); font-weight: 600; }
+.tile .v { font-size: 24px; font-weight: 700; letter-spacing: -.3px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile .s { font-size: 12.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ndot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--muted); opacity: .55; }
+.ndot.red { background: var(--red); opacity: 1; } .ndot.amber { background: var(--amber); opacity: 1; } .ndot.green { background: var(--teal); opacity: 1; }
+.word { font-size: 11.5px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.word.red { color: var(--red); } .word.amber { color: var(--amber); } .word.green { color: var(--teal); }
+.item .btn.sm { padding: 6px 11px; font-size: 13px; min-height: 36px; }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.stage { flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; color: var(--muted); text-align: left; font-family: var(--font); }
+.stage b { display: block; font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tsec { min-width: 0; }
+.sechead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sechead .linkbtn { min-height: 0; padding: 0; }
+@media (min-width: 1000px) {
+  #app[data-tab="today"] { max-width: 1120px; }
+  .today.wide { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); column-gap: 22px; align-items: start; }
+  #app[data-tab="today"] .tiles { grid-template-columns: repeat(4, 1fr); }
+}
 .hintbox { background: var(--indigo-soft); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
 .btn.danger { border-color: var(--red); color: var(--red); }
 .card table.market td { vertical-align: top; padding: 6px 0; }
@@ -15217,6 +15350,7 @@ function agentAppClient() {
     if (!state.user) { renderAuth(); return; }
     if (state.access && state.access.allowed === false) { renderPaywall(); return; }
     app.innerHTML = "";
+    app.setAttribute("data-tab", state.tab); /* P1: the Today tab widens on a desktop */
     var initials = (state.user.name || state.user.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(function(s) { return s[0].toUpperCase(); }).join("");
     app.appendChild(h("div", { class: "top" }, [
       h("div", { class: "brand", html: (state.user.brand && state.user.brand.mark_url ? "<img class=\"tmark\" alt=\"\" src=\"" + bu(state.user.brand.mark_url) + "\">" : MESH) + "<span>" + { chat: "NRG Agent", today: "Today", clients: "Clients", more: "More", setup: "Set up", brand: "Brand", docs: "Documents", library: "Library", dealfill: "Clients", team: "Team" }[state.tab] + "</span>" }),
@@ -15236,8 +15370,8 @@ function agentAppClient() {
     else renderMore(view);
     Array.prototype.forEach.call(document.querySelectorAll(".updbar, .toast"), function(el) { el.classList.toggle("attop", state.tab === "chat"); }); /* never over the composer */
     app.appendChild(h("nav", { class: "tabs", "aria-label": "Main" }, ["chat", "today", "clients", "more"].map(function(t) {
-      return h("button", { class: "tab" + (state.tab === t ? " on" : ""), "aria-current": state.tab === t ? "page" : null, onclick: function() { go(t); } },
-        [h("span", { html: ICONS[t] }), { chat: "Chat", today: "Today", clients: "Clients", more: "More" }[t]]);
+      return h("button", { class: "tab" + (state.tab === t ? " on" : ""), "data-tab": t, "aria-current": state.tab === t ? "page" : null, onclick: function() { go(t); } },
+        [h("span", { html: ICONS[t] }), { chat: "Chat", today: "Today", clients: "Clients", more: "More" }[t], t === "today" && state.todayCount > 0 ? h("span", { class: "badge", "aria-label": state.todayCount + " things need you" }, String(state.todayCount)) : null]); /* P1 badge */
     })));
   }
   function go(t) { state.tab = t; state.clientId = null; state.dealId = null; state.clientArch = false; state.dealFrom = null; inbox.select = false; inbox.picked = {}; if (sheetOpen) dismissSheet(); render(); }
@@ -15547,30 +15681,126 @@ function agentAppClient() {
       drawToday(view, d); attachPull(view);
     });
   }
+  /* P1 Today v2 (2026-12-03): tiles, one ranked "Needs you today" list, today's schedule, pipeline, Active buyers, Closing soon,
+     Stay in touch, then every live section as before. Two columns from 1000 px (sections are moved, not re-made, on resize).
+     Older payloads (no d.v2) draw the v1 layout untouched. */
+  function syncBadge() { var b = document.querySelector('.tab[data-tab="today"]'); if (!b) return; var old = b.querySelector(".badge"); if (old) old.remove(); if (state.todayCount > 0) b.appendChild(h("span", { class: "badge", "aria-label": state.todayCount + " things need you" }, String(state.todayCount))); }
+  window.addEventListener("resize", function() { if (state.tab !== "today") return; var g = document.querySelector(".today"); if (g && g._place) g._place(); });
+  function jumpTo(id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function secHead(box, title, linkText, onLink) { box.appendChild(h("h2", { class: "sec sechead" }, [h("span", {}, title), linkText ? h("button", { class: "linkbtn", onclick: onLink }, linkText) : null])); }
+  function tilesRow(d) {
+    var t = d.tiles, tile = function(k, label, on) { var x = t[k] || { n: 0, sub: "" }; return h("button", { class: "tile", onclick: on }, [h("span", { class: "k" }, label), h("span", { class: "v" }, String(x.n)), h("span", { class: "s" }, x.sub || "")]); };
+    return h("div", { class: "tiles" }, [tile("needs", "Needs you", function() { jumpTo("ag-needs"); }), tile("schedule", "Schedule", function() { jumpTo("ag-schedule"); }),
+      tile("leads", "New leads · 7 days", function() { state.seg = "clients"; go("clients"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); })]);
+  }
+  function needAct(r, btn, note) {
+    var a = r.action || {}, show = function(t) { note.style.display = ""; note.textContent = t; };
+    if (a.kind === "approval") {
+      if (!window.confirm("Send this " + (a.mkind === "email" ? "email" : "text") + " to " + (a.to || "the client") + "?")) return;
+      btn.disabled = true; show("Sending…");
+      api("/api/approvals/" + a.id + "/send", {}).then(function(res) { if (res.ok) { toast("Sent."); render(); } else { btn.disabled = false; show(res.error || "Couldn't send."); } });
+    } else if (a.kind === "task") {
+      btn.disabled = true; api("/api/tasks/" + a.id, { status: "done" }).then(function(res) { if (res.ok) { toast("Done."); render(); } else { btn.disabled = false; show(res.error || "Couldn't update."); } });
+    } else if (a.kind === "client") { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); }
+    else if (a.kind === "deal") { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = a.id; render(); }
+    else jumpTo({ texts: "ag-texts", whatsapp: "ag-whatsapp", mail: "ag-inbox" }[a.kind] || "ag-needs");
+  }
+  function needRow(r) {
+    var note = h("div", { class: "note", role: "status", style: "width:100%;display:none" }), btn = null;
+    if (r.action && r.action.kind !== "showings") btn = h("button", { class: "btn sm" + (r.tone === "red" ? " pri" : ""), onclick: function() { needAct(r, btn, note); } }, r.btn);
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "ndot " + r.tone }), h("div", { class: "grow" }, [h("div", { class: "t" }, r.title), h("div", { class: "sub" }, [h("span", { class: "word " + r.tone }, r.word), r.sub ? " · " + r.sub : null])]), btn, note]);
+  }
+  function needsSection(box, d) {
+    var rows = d.needs || [];
+    secHead(box, "Needs you today", null);
+    if (!rows.length) { box.appendChild(h("div", { class: "empty" }, "You're all caught up. New texts, replies, deadlines and overdue to-dos show up here.")); return; }
+    var list = h("div", { class: "list" }), more = rows.slice(6);
+    rows.slice(0, 6).forEach(function(r) { list.appendChild(needRow(r)); });
+    box.appendChild(list);
+    if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r)); }); mb.remove(); } }, "Show " + more.length + " more"); box.appendChild(mb); }
+  }
+  function scheduleSection(box, d) {
+    secHead(box, "Today's schedule", null);
+    var items = d.schedule || [];
+    if (!items.length) { box.appendChild(h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : d.calendar ? "Nothing booked today." : "Connect Outlook or Google under More to see your day here.")); return; }
+    box.appendChild(h("div", { class: "list" }, items.map(function(e) { return h("div", { class: "item" }, [h("span", { class: "due" + (e.all_day ? "" : " hot") }, e.all_day ? "all day" : e.start), h("div", { class: "grow" }, [h("div", { class: "t" }, e.title), e.sub ? h("div", { class: "sub" }, e.sub) : null])]); })));
+    if (d.calendar_error) box.appendChild(h("div", { class: "note" }, "Couldn't read your calendar: " + d.calendar_error));
+  }
+  function pipelineSection(box, d) {
+    if (!d.pipeline || !d.pipeline.length) return;
+    secHead(box, "Pipeline", "Clients", function() { state.seg = "clients"; go("clients"); });
+    box.appendChild(h("div", { class: "strip" }, d.pipeline.map(function(p) {
+      return h("button", { class: "stage", onclick: function() { state.tab = "clients"; state.seg = p.go === "deals" ? "deals" : "clients"; state.clientId = null; state.dealId = null; if (p.go === "deals") state.dealFilter = p.key === "closed" ? "closed" : "active"; render(); } }, [h("b", {}, String(p.n)), p.label]);
+    })));
+  }
+  function buyersSection(box, d) {
+    if (!d.buyers || !d.buyers.length) return;
+    secHead(box, "Active buyers", "All", function() { state.seg = "clients"; go("clients"); });
+    box.appendChild(h("div", { class: "list" }, d.buyers.map(function(b) { return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.seg = "clients"; state.clientId = b.id; render(); } }, [h("div", { class: "grow" }, h("div", { class: "t" }, b.name)), h("span", { class: "word " + (b.tone || "grey") }, b.word)]); })));
+  }
+  function closingsSection(box, d) {
+    if (!d.closings || !d.closings.length) return;
+    secHead(box, "Closing soon", "Deals", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); });
+    box.appendChild(h("div", { class: "list" }, d.closings.map(function(c) {
+      var tone = c.status === "firm" ? "green" : c.status === "conditional" ? "amber" : "grey", when = c.when ? c.when.charAt(0).toUpperCase() + c.when.slice(1) : c.date;
+      return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, when + " · " + (c.client || c.address || "deal")), h("div", { class: "sub" }, [c.client && c.address ? c.address : null, c.next_line].filter(Boolean).join(" · "))]), h("span", { class: "word " + tone }, c.status_label)]);
+    })));
+  }
+  function touchSection(box, d) {
+    var t = d.touch; if (!t || (!t.birthdays && !t.anniversaries && !t.past_quiet)) return;
+    secHead(box, "Stay in touch", null);
+    var parts = [];
+    if (t.birthdays) parts.push(t.birthdays + (t.birthdays === 1 ? " birthday" : " birthdays") + " this week");
+    if (t.anniversaries) parts.push(t.anniversaries + " home " + (t.anniversaries === 1 ? "anniversary" : "anniversaries"));
+    if (t.past_quiet) parts.push(t.past_quiet + " past client" + (t.past_quiet === 1 ? "" : "s") + " quiet 90+ days");
+    var kids = [h("div", { class: "body" }, parts.join(" · "))];
+    (t.items || []).slice(0, 4).forEach(function(o) { kids.push(h("div", { class: "sub" }, o.name + " · " + (o.kind === "birthday" ? "birthday" : o.kind) + " " + o.when + (o.kind !== "birthday" && o.years ? " (" + o.years + " yr" + (o.years === 1 ? "" : "s") + ")" : ""))); });
+    if ((t.items || []).length) kids.push(h("div", { class: "row-btns", style: "margin-top:4px" }, h("button", { class: "btn", onclick: function() { var names = t.items.slice(0, 3).map(function(o) { return o.name; }); state.tab = "chat"; render(); send("Draft a short check-in message for " + names.join(" and ") + " for their " + (t.items[0].kind === "birthday" ? "birthday" : "home anniversary") + ".", null, null, null); } }, "Draft a check-in")));
+    box.appendChild(h("div", { class: "card" }, kids));
+  }
   function drawToday(view, d) {
     if (!d.ok) { view.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load today.")); return; }
+    if (d.needs_count != null) { state.todayCount = d.needs_count; syncBadge(); }
     view.appendChild(installBanner());
     view.appendChild(setupBanner());
     view.appendChild(h("div", { class: "hello" }, d.greeting));
     view.appendChild(h("p", { class: "summary" }, d.summary));
     view.appendChild(updatedLine("today"));
-    if (d.assigned && d.assigned.length) {
-      view.appendChild(h("h2", { class: "sec" }, "Assigned to you"));
-      view.appendChild(h("div", { class: "list" }, d.assigned.map(function(a) { return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); } }, h("div", { class: "grow" }, [h("div", { class: "t" }, "Assigned to you: " + a.name + ", from " + a.from), h("div", { class: "sub" }, [a.kind ? a.kind.charAt(0).toUpperCase() + a.kind.slice(1) : null, a.areas, sinceText(a.assigned_at)].filter(Boolean).join(" · "))])); })));
-    }
-    var sec = function(title, items) {
-      if (!items.length) return;
-      view.appendChild(h("h2", { class: "sec" }, title));
-      view.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
+    var v2 = !!d.v2;
+    if (v2 && d.tiles) view.appendChild(tilesRow(d));
+    var grid = h("div", { class: "today" }), secs = [];
+    view.appendChild(grid);
+    var part = function(side, id) { var el = h("section", { class: "tsec", id: id || null }); secs.push({ side: side, el: el }); return el; };
+    grid._place = function() {
+      var wide = v2 && window.innerWidth >= 1000;
+      grid.innerHTML = ""; grid.className = "today" + (wide ? " wide" : "");
+      if (!wide) { secs.forEach(function(x) { grid.appendChild(x.el); }); return; }
+      var a = h("div", { class: "tcol" }), b = h("div", { class: "tcol" });
+      secs.forEach(function(x) { (x.side === "b" ? b : a).appendChild(x.el); });
+      grid.appendChild(a); grid.appendChild(b);
     };
-    if (d.calendar) {
-      view.appendChild(h("h2", { class: "sec" }, "Calendar"));
-      view.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
+    var sec = function(box, title, items) {
+      if (!items.length) return;
+      box.appendChild(h("h2", { class: "sec" }, title));
+      box.appendChild(h("div", { class: "list" }, items.map(function(t) { return taskRow(t); })));
+    };
+    if (v2) { needsSection(part("a", "ag-needs"), d); scheduleSection(part("a", "ag-schedule"), d); pipelineSection(part("b"), d); buyersSection(part("b"), d); closingsSection(part("b"), d); touchSection(part("b"), d); }
+    if (d.assigned && d.assigned.length) {
+      var asb = part("b");
+      asb.appendChild(h("h2", { class: "sec" }, "Assigned to you"));
+      asb.appendChild(h("div", { class: "list" }, d.assigned.map(function(a) { return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); } }, h("div", { class: "grow" }, [h("div", { class: "t" }, "Assigned to you: " + a.name + ", from " + a.from), h("div", { class: "sub" }, [a.kind ? a.kind.charAt(0).toUpperCase() + a.kind.slice(1) : null, a.areas, sinceText(a.assigned_at)].filter(Boolean).join(" · "))])); })));
     }
-    sec("Overdue", d.overdue); sec("Today", d.today); sec("Next 7 days", d.upcoming); sec("No date", d.undated);
+    if (!v2 && d.calendar) {
+      var cb = part("a", "ag-schedule");
+      cb.appendChild(h("h2", { class: "sec" }, "Calendar"));
+      cb.appendChild(d.events.length ? h("div", { class: "list" }, d.events.map(eventRow)) : h("div", { class: "empty" }, d.calendar_error ? "Couldn't read your calendar: " + d.calendar_error : "Nothing booked today."));
+    }
+    var tdb = part("a", "ag-todos");
+    sec(tdb, "Overdue", d.overdue); sec(tdb, "Today", d.today); sec(tdb, "Next 7 days", d.upcoming); sec(tdb, "No date", d.undated);
     if (d.approvals && d.approvals.length) {
-      view.appendChild(h("h2", { class: "sec" }, "Waiting for you"));
-      view.appendChild(h("div", { class: "list" }, d.approvals.map(function(a) {
+      var apb = part("a", "ag-approvals");
+      apb.appendChild(h("h2", { class: "sec" }, "Waiting for you"));
+      apb.appendChild(h("div", { class: "list" }, d.approvals.map(function(a) {
         var note = h("span", { class: "note", role: "status" });
         var sendBtn = h("button", { class: "btn pri", onclick: function() {
           if (!window.confirm("Send this " + (a.kind === "email" ? "email" : "text") + " to " + (a.client || a.to) + "?")) return;
@@ -15583,21 +15813,24 @@ function agentAppClient() {
             h("button", { class: "btn", onclick: function() { if (!window.confirm("Dismiss this draft? The to-do stays.")) return; api("/api/approvals/" + a.id + "/dismiss", {}).then(function() { render(); }); } }, "Dismiss"), note])]);
       })));
     }
-    if (d.whatsapp && d.whatsapp.length) { view.appendChild(h("h2", { class: "sec" }, "WhatsApp")); view.appendChild(h("div", { class: "list" }, d.whatsapp.map(function(w) { return waRow(w, function() { render(); }); }))); } /* part 7 */
+    if (d.whatsapp && d.whatsapp.length) { var wab = part("a", "ag-whatsapp"); wab.appendChild(h("h2", { class: "sec" }, "WhatsApp")); wab.appendChild(h("div", { class: "list" }, d.whatsapp.map(function(w) { return waRow(w, function() { render(); }); }))); } /* part 7 */
     if (d.sms) {
-      view.appendChild(h("h2", { class: "sec" }, "Texts"));
-      view.appendChild(d.texts.length ? h("div", { class: "list" }, d.texts.map(function(t) { return textRow(t, function() { render(); }); })) : h("div", { class: "empty" }, "No new texts."));
+      var smb = part("a", "ag-texts");
+      smb.appendChild(h("h2", { class: "sec" }, "Texts"));
+      smb.appendChild(d.texts.length ? h("div", { class: "list" }, d.texts.map(function(t) { return textRow(t, function() { render(); }); })) : h("div", { class: "empty" }, "No new texts."));
     }
-    if (d.outlook) inboxSection(view, d.inbox.slice()); /* B10: Done / Archive / swipe / select, redrawn in place */
+    if (d.outlook) inboxSection(part("a", "ag-inbox"), d.inbox.slice()); /* B10: Done / Archive / swipe / select, redrawn in place */
     if (d.followups.length) {
-      view.appendChild(h("h2", { class: "sec" }, "Follow up"));
-      view.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
+      var fub = part("b", "ag-followup");
+      fub.appendChild(h("h2", { class: "sec" }, "Follow up"));
+      fub.appendChild(h("div", { class: "list" }, d.followups.map(function(c) {
         return h("button", { class: "item", onclick: function() { state.tab = "clients"; state.clientId = c.id; render(); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, c.name), h("div", { class: "sub" }, (c.kind || "") + " · no contact since " + String(c.last_contact_at || c.created_at).slice(0, 10))])]);
       })));
     }
     if (!d.overdue.length && !d.today.length && !d.upcoming.length && !d.undated.length) {
-      view.appendChild(h("div", { class: "card", style: "margin-top:16px" }, [h("span", { class: "k" }, "Try saying"), h("div", { class: "body" }, "Remind me to call the Hendersons Friday at 10.\nMet Priya Shah at the open house, buyer in Orleans, 600–700K, pre-approved.\nFinancing condition on 18 Elm is due Thursday 5 pm.")]));
+      part("b").appendChild(h("div", { class: "card", style: "margin-top:16px" }, [h("span", { class: "k" }, "Try saying"), h("div", { class: "body" }, "Remind me to call the Hendersons Friday at 10.\nMet Priya Shah at the open house, buyer in Orleans, 600–700K, pre-approved.\nFinancing condition on 18 Elm is due Thursday 5 pm.")]));
     }
+    grid._place();
   }
 
   /* ---------- clients ---------- */
@@ -28109,4 +28342,4 @@ export default {
     }
   }
 };
---791741e1461df800f959d702dbe1481dd7e34c19c77bf9ac9b5815e3824a--
+--1a1eb412bd60262dedad4b7a735dd72f77b0e1f5de5665813c2c069830fd--

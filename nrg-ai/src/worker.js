@@ -5253,7 +5253,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-03T18:34:06Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-03T18:59:19Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -9281,6 +9281,7 @@ async function agSetupApi(request, env, user, path, url) {
     const rows = ((await env.DB.prepare("SELECT id, email, name, role, last_seen_at, created_at FROM ag_users WHERE tenant_id = ? ORDER BY id").bind(tenant.id).all()).results) || [];
     return agJson({ ok: true, members: rows.map(function(r) { return { id: r.id, email: r.email, name: r.name || "", role: r.role || "member", last_seen_at: r.last_seen_at || null, me: r.id === user.id }; }) });
   }
+  if (path === "/api/setup/team/facts") return agTeamFactsApi(request, env, user, tenant, b); /* P2 shared team facts */
   if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can change connections." }, 403);
   if (request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   if (path === "/api/setup/fub") { const r = await agFubConnect(env, tenant, b.api_key); await agLog(env, user.id, "setup_fub", r.ok ? "ok" : r.text); return agJson(r, r.ok ? 200 : 400); }
@@ -11239,7 +11240,7 @@ async function agRunTool(env, user, name, input, cards) {
 function agFirstName(user) { const n = String(user.name || "").trim().split(/\s+/)[0]; return n && !/^journey$/i.test(n) ? n : ""; }
 function agSystemPrompt(user, memory, local, env) {
   const outlook = !!user._outlook, feed = !!user._feed;
-  return "You are NRG Agent, the AI personal assistant of a Canadian real estate professional, made by NRGTech. You work for " + (user.name || "the agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ".\n" +
+  return (user._teamFacts ? "TEAM FACTS, set by the account owner and shared by everyone on this account; use them in drafts and answers, never contradict them:\n" + user._teamFacts + "\n\n" : "") + "You are NRG Agent, the AI personal assistant of a Canadian real estate professional, made by NRGTech. You work for " + (user.name || "the agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ".\n" +
     "Each of the agent's messages starts with an app note saying when it was sent; the latest one is now. Resolve relative dates (tomorrow, Friday, next week) to YYYY-MM-DD yourself, and double-check the weekday.\n\n" +
     "HOW TO WORK: the agent is on their phone between showings. Be brief: one to four short sentences, plain text, no markdown, no headings, no bullet symbols other than a dash. Act first, then confirm what you did in one short sentence. The app shows a card for every task, client, note, draft and calculation, and the card speaks for itself: when a card shows a number, a date, a name or a draft, your sentence says only what you did (for example 'Reminder set.' or 'The breakdown is on the card.') and never repeats the figure, the date, the amount or the wording. Never ask the agent for ids or other internal details; look things up with your tools. App notes in the agent's messages record what you actually did in your previous reply; trust them, never repeat an action that's already recorded, never claim an action that isn't, and never write app notes or bracketed action lists yourself. Write any requested draft right away, even without the recipient's address. Ask one short question only when you truly cannot act. " + AG_DEAL_RULE + "\n" +
     "Use tools freely: create a to-do whenever something needs doing later, save every person they mention as a client with what you learned, remember lasting preferences. Add a note only when the agent reports something that happened (a meeting, a call, a showing, feedback); never a note that just restates a client record or a to-do you created. For any tax or mortgage number, always use the calculator tools and never compute it yourself. You can delete, archive and restore clients with archive_client (a delete waits for the agent's tap on a card); never say you can't delete or remove a client or contact, even if an earlier reply in this chat said so: that is out of date.\n\n" +
@@ -11309,6 +11310,7 @@ async function agChat(request, env, user) {
   const memory = (((await env.DB.prepare("SELECT text FROM ag_memory WHERE user_id = ? ORDER BY id DESC LIMIT 40").bind(user.id).all()).results) || []).map(function(r) { return r.text; }).reverse();
   user._tenant = await agTenantFor(env, user);
   user._brand = agBrandPublic(user._tenant);
+  user._teamFacts = typeof agTeamFacts === "function" ? agTeamFacts(user._tenant) : ""; /* P2: the owner's shared team facts, every member */
   try { const lr = await agConnectionGet(env, user._tenant, { id: null }, "library"); user._libRemote = lr ? ((lr.meta && lr.meta.label) || "website library") : null; } catch (e) { user._libRemote = null; }
   try { const ms = await agConnectionGet(env, user._tenant, user, "microsoft"); user._outlook = !!ms; user._outlookAccount = ms ? ms.account : null; user._drive = agDriveReady(ms); } catch (e) { user._outlook = false; user._drive = false; }
   try { user._fub = !!(await agFubConn(env, user._tenant)); } catch (e) { user._fub = false; }
@@ -11439,7 +11441,9 @@ async function agHistory(env, user) {
   return agJson({ ok: true, messages: rows.map(function(r) { let cards = []; try { cards = r.cards_json ? JSON.parse(r.cards_json) : []; } catch (e) { cards = []; } return { id: r.id, role: r.role, text: r.text, cards: cards, at: r.created_at }; }) });
 }
 
-async function agToday(env, user) { const local = agLocalParts(), d = await agTodayData(env, user, local); if (typeof agTodayV2 === "function") { try { await agTodayV2(env, user, local, d); } catch (e) { d.v2_error = agClip(String(e && e.message || e), 160); } } return agJson(d); } /* P1 Today v2 (b0_today.js): tiles, ranked list, schedule, pipeline; v1 fields stay */
+async function agToday(env, user, url) { const local = agLocalParts(), tenant = await agTenantFor(env, user), members = await agTeamMembers(env, tenant.id); /* P2 */
+  if (url && url.searchParams.get("scope") === "team") { if (!agIsOwner(tenant, user) || members.length < 2) return agJson({ ok: false, error: "The Team view is for the account owner of a team." }, 403); try { return agJson(await agTeamToday(env, user, tenant, local, url.searchParams.get("period"))); } catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 500); } }
+  const d = await agTodayData(env, user, local); d.team_size = members.length; d.owner = agIsOwner(tenant, user); if (typeof agTodayV2 === "function") { try { await agTodayV2(env, user, local, d); } catch (e) { d.v2_error = agClip(String(e && e.message || e), 160); } } return agJson(d); } /* P1 Today v2 (b0_today.js): tiles, ranked list, schedule, pipeline; v1 fields stay */
 async function agTodayData(env, user, local) {
   const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
   const base = "SELECT t.*, c.name AS client FROM ag_tasks t LEFT JOIN ag_clients c ON c.id = t.client_id WHERE t.user_id = ? AND t.status = 'open' ";
@@ -11632,7 +11636,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   }
   if (path === "/api/chat" && request.method === "POST") return agChat(request, env, user);
   if (path === "/api/chat/history") return agHistory(env, user);
-  if (path === "/api/today") return agToday(env, user);
+  if (path === "/api/today") return agToday(env, user, url);
+  if (path === "/api/team/nudge" && request.method === "POST") { let nb = {}; try { nb = await request.json(); } catch (e) { nb = {}; } return agTeamNudge(env, user, await agTenantFor(env, user), nb); } /* P2 */
   if (path === "/api/clients") return agClients(env, user, url);
   if (path === "/api/clients/new" && request.method === "POST") return agClientCreate(request, env, user); /* Clients → New (b0_team.js) */
   const asg = path.match(/^\/api\/clients\/(\d+)\/assign$/);
@@ -14971,6 +14976,134 @@ async function agTodayV2(env, user, local, d) {
   return Object.assign(d, { v2: AG_TODAY_V2, summary_v1: d.summary, summary: summary, tiles: tiles, needs: needs, needs_count: needs.length, schedule: schedule, pipeline: pipeline, buyers: buyerRows, closings: closings, touch: touch, leads: leads });
 }
 
+/* ---------- P2: Team Today + Team view (2026-12-03) ----------
+   The owner of a Team or Brokerage tenant switches Today to "Team": tiles, "Needs the team lead", agent performance for a period,
+   everyone's schedule today, shared team facts. Members never get this payload (403). Speed to lead counts only replies sent from
+   NRG Agent (drafted reply created -> sent); calls from a personal phone are invisible, and the tile says so. */
+const AG_TEAM_PERIODS = ["week", "month", "quarter"];
+const AG_TEAM_LEAD_WAIT_MIN = 15, AG_TEAM_LISTING_REVIEW_DAYS = 30, AG_TEAM_FACTS_MAX = 2000;
+function agTeamPeriodStart(period, local) {
+  const d = new Date(local.date + "T12:00:00Z");
+  if (period === "week") { const dow = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - dow); }
+  else if (period === "quarter") { d.setUTCMonth(Math.floor(d.getUTCMonth() / 3) * 3, 1); }
+  else d.setUTCDate(1);
+  return d.toISOString().slice(0, 10);
+}
+function agTeamPeriodLabel(period) { return period === "week" ? "This week" : period === "quarter" ? "This quarter" : "This month"; }
+function agTodayMedian(arr) { if (!arr.length) return null; const a = arr.slice().sort(function(x, y) { return x - y; }); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }
+function agTodayMinutesLabel(m) { if (m == null) return "—"; if (m < 60) return m + " min"; if (m < 1440) return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); return Math.round(m / 1440) + " d"; }
+function agTeamFacts(tenant) { try { return agClip(agTenantSettings(tenant).team_facts || "", AG_TEAM_FACTS_MAX); } catch (e) { return ""; } }
+
+async function agTeamToday(env, user, tenant, local, period) {
+  const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
+  period = AG_TEAM_PERIODS.indexOf(period) >= 0 ? period : "month";
+  const nowMs = Date.now(), SUBT = typeof agSubOnlySql === "function" ? agSubOnlySql("c") : "0";
+  const members = await agTeamMembers(env, tenant.id);
+  const ids = members.map(function(m) { return m.id; }), ph = ids.map(function() { return "?"; }).join(",");
+  const byId = {}; members.forEach(function(m) { byId[m.id] = m; });
+  const first = function(id) { return agTeamFirst(byId[id] || null); };
+  const sinceDate = agTeamPeriodStart(period, local), since = new Date(sinceDate + "T05:00:00Z").toISOString(); /* local midnight, Toronto */
+  const per = {}; ids.forEach(function(id) { per[id] = { id: id, name: byId[id].name || byId[id].email, email: byId[id].email, role: byId[id].role || "member", last_seen_at: byId[id].last_seen_at || null, me: id === user.id, new_leads: 0, not_contacted: 0, speed_min: null, showings: 0, under_contract: 0 }; });
+  const speeds = {};
+  try {
+    const rows = await q("SELECT c.user_id, COUNT(*) AS n, SUM(CASE WHEN c.last_contact_at IS NULL THEN 1 ELSE 0 END) AS u FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND NOT " + SUBT + " AND (c.source IS NULL OR c.source <> 'fub') AND (c.created_at >= ? OR (c.assigned_at >= ? AND c.assigned_by IS NOT NULL AND c.assigned_by <> c.user_id)) GROUP BY c.user_id", ids.concat([since, since]));
+    rows.forEach(function(r) { if (per[r.user_id]) { per[r.user_id].new_leads = r.n || 0; per[r.user_id].not_contacted = r.u || 0; } });
+  } catch (e) { /* older schema */ }
+  try {
+    const rows = await q("SELECT user_id, created_at, sent_at FROM ag_approvals WHERE user_id IN (" + ph + ") AND status = 'sent' AND lead_source IS NOT NULL AND sent_at >= ?", ids.concat([since]));
+    rows.forEach(function(r) { const m = Math.max(0, Math.round((new Date(r.sent_at).getTime() - new Date(r.created_at).getTime()) / 60000)); (speeds[r.user_id] = speeds[r.user_id] || []).push(m); });
+    ids.forEach(function(id) { per[id].speed_min = agTodayMedian(speeds[id] || []); });
+  } catch (e) { /* no approvals table */ }
+  try { (await q("SELECT user_id, COUNT(*) AS n FROM ag_showings WHERE user_id IN (" + ph + ") AND status <> 'cancelled' AND start_at >= ? GROUP BY user_id", ids.concat([since]))).forEach(function(r) { if (per[r.user_id]) per[r.user_id].showings = r.n || 0; }); } catch (e) { /* no showings yet */ }
+  try { (await q("SELECT user_id, COUNT(*) AS n FROM ag_deals WHERE user_id IN (" + ph + ") AND status IN ('conditional', 'firm') GROUP BY user_id", ids)).forEach(function(r) { if (per[r.user_id]) per[r.user_id].under_contract = r.n || 0; }); } catch (e) { /* no deals yet */ }
+  const perf = ids.map(function(id) { return per[id]; });
+  const allSpeeds = []; ids.forEach(function(id) { (speeds[id] || []).forEach(function(m) { allSpeeds.push(m); }); });
+  const totals = { new_leads: perf.reduce(function(a, p) { return a + p.new_leads; }, 0), not_contacted: perf.reduce(function(a, p) { return a + p.not_contacted; }, 0), speed_min: agTodayMedian(allSpeeds), showings: perf.reduce(function(a, p) { return a + p.showings; }, 0), under_contract: perf.reduce(function(a, p) { return a + p.under_contract; }, 0) };
+  perf.sort(function(a, b) { return (b.new_leads - a.new_leads) || (a.not_contacted - b.not_contacted) || ((a.speed_min == null ? 1e9 : a.speed_min) - (b.speed_min == null ? 1e9 : b.speed_min)); });
+  /* needs the team lead */
+  const needs = [], push = function(r) { needs.push(r); };
+  let waiting = [];
+  try { waiting = await q("SELECT c.id, c.name, c.created_at, c.user_id, c.assigned_at FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.archived_at IS NULL AND c.last_contact_at IS NULL AND c.source = 'website' AND c.created_at >= ? ORDER BY c.created_at LIMIT 10", ids.concat([new Date(nowMs - 7 * 86400000).toISOString()])); } catch (e) { waiting = []; }
+  const unassigned = waiting.filter(function(c) { return c.user_id === tenant.owner_user_id && !c.assigned_at; });
+  waiting.slice(0, 4).forEach(function(c) {
+    const min = Math.round((nowMs - new Date(c.created_at).getTime()) / 60000);
+    push({ tone: min >= AG_TEAM_LEAD_WAIT_MIN ? "red" : "amber", word: "Waiting " + agTodayMinutesLabel(min), title: "Lead not replied to: " + c.name, sub: "Website lead · with " + (c.user_id === user.id ? "you" : first(c.user_id)), btn: c.user_id === user.id ? "Open" : "Nudge", action: c.user_id === user.id ? { kind: "client", id: c.id } : { kind: "nudge", user_id: c.user_id, text: "Website lead " + c.name + " has waited " + agTodayMinutesLabel(min) + " for a first reply." }, at: c.created_at });
+  });
+  let dealRows = [];
+  try { dealRows = await q("SELECT d.*, c.name AS client_name FROM ag_deals d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? AND d.status NOT IN ('closed', 'dead') ORDER BY d.id DESC LIMIT 120", [tenant.id]); } catch (e) { dealRows = []; }
+  let closingN = 0, closingVol = 0; const closeTo = agAddDays(local.date, AG_TODAY_CLOSING_DAYS);
+  dealRows.forEach(function(dl) {
+    if (dl.completion_date && dl.completion_date >= local.date && dl.completion_date <= closeTo) { closingN += 1; closingVol += Number(dl.price) || 0; }
+    let n = null; try { n = agDealNext(dl, local); } catch (e) { n = null; }
+    if (!n || n.diff == null || n.diff > 2) return;
+    const mine = dl.user_id === user.id, title = agTodayCap(n.line) + " · " + agDealShort(dl);
+    push({ tone: n.overdue ? "red" : "amber", word: n.overdue ? "Overdue" : n.diff === 0 ? "Today" : n.diff === 1 ? "Tomorrow" : "In 2 days", title: title, sub: (dl.client_name || agDealStatusLabel(dl.status)) + " · " + (mine ? "you" : first(dl.user_id)), btn: mine ? "Open deal" : "Nudge", action: mine ? { kind: "deal", id: dl.id } : { kind: "nudge", user_id: dl.user_id, text: title + " (" + (dl.client_name || "deal") + ")." }, at: null });
+  });
+  let listings = [];
+  try { listings = await q("SELECT l.id, l.address, l.listed_at, l.user_id FROM ag_seller_listings l WHERE l.tenant_id = ? AND l.status = 'active' AND l.listed_at IS NOT NULL AND l.listed_at <= ? ORDER BY l.listed_at LIMIT 6", [tenant.id, agAddDays(local.date, -AG_TEAM_LISTING_REVIEW_DAYS)]); } catch (e) { listings = []; }
+  listings.forEach(function(l) {
+    const days = Math.round((new Date(local.date + "T12:00:00Z").getTime() - new Date(String(l.listed_at).slice(0, 10) + "T12:00:00Z").getTime()) / 86400000);
+    push({ tone: "amber", word: days + " days on market", title: "Listing without a price review · " + agClip(l.address, 60), sub: "Listed " + String(l.listed_at).slice(0, 10) + " · " + (l.user_id === user.id ? "you" : first(l.user_id)), btn: "Draft review", action: { kind: "chat", text: "Draft a short price review note for the sellers of " + l.address + ", " + days + " days on market: showings so far, feedback themes and whether a price change is worth discussing." }, at: null });
+  });
+  let handovers = [];
+  try { handovers = await q("SELECT c.id, c.name, c.user_id, c.assigned_at FROM ag_clients c WHERE c.user_id IN (" + ph + ") AND c.assigned_by IS NOT NULL AND c.assigned_by <> c.user_id AND c.assigned_seen_at IS NULL AND c.assigned_at >= ? ORDER BY c.assigned_at LIMIT 6", ids.concat([new Date(nowMs - 7 * 86400000).toISOString()])); } catch (e) { handovers = []; }
+  handovers.forEach(function(c) { push({ tone: "grey", word: "Since " + agTodayDateWord(String(c.assigned_at).slice(0, 10), local), title: "Handed-over client not opened yet: " + c.name, sub: "With " + first(c.user_id), btn: "Nudge", action: { kind: "nudge", user_id: c.user_id, text: c.name + " was handed to you and is still unopened on your Today." }, at: c.assigned_at }); });
+  const toneRank = { red: 0, amber: 1, grey: 2 }, subRank = function(r) { return /^(Today|Overdue)$/.test(r.word) ? 0 : /^Waiting/.test(r.word) ? 1 : /^(Tomorrow|In 2 days)$/.test(r.word) ? 2 : /days on market/.test(r.word) ? 3 : 4; };
+  needs.sort(function(a, b) { return (toneRank[a.tone] * 10 + subRank(a)) - (toneRank[b.tone] * 10 + subRank(b)) || String(a.at || "9").localeCompare(String(b.at || "9")); });
+  /* everyone's schedule today */
+  const schedule = [];
+  for (let i = 0; i < members.length; i++) {
+    const m = members[i], who = m.id === user.id ? "you" : first(m.id);
+    try { if (await agConnectionGet(env, tenant, m, "microsoft")) (await agCalendarDay(env, tenant, m, local.date)).forEach(function(e) { schedule.push({ start: e.all_day ? "" : e.start, all_day: !!e.all_day, title: e.subject, sub: (e.location || "") , who: who, kind: "event" }); }); } catch (e) { /* that member's calendar is unreachable right now */ }
+    try { if (typeof agGoogleCalendarDay === "function" && await agConnectionGet(env, tenant, m, "google")) (await agGoogleCalendarDay(env, tenant, m, local.date)).forEach(function(e) { schedule.push({ start: e.all_day ? "" : e.start, all_day: !!e.all_day, title: e.subject, sub: (e.location || ""), who: who, kind: "event" }); }); } catch (e) { /* same */ }
+    try { if (typeof agShowTodayData === "function") ((await agShowTodayData(env, m, local)).showings || []).forEach(function(s) { if (agTodayLocalDate(s.start_at) !== local.date || s.status === "cancelled") return; schedule.push({ start: agTodayLocalTime(s.start_at), all_day: false, title: "Showing · " + (s.address || "listing"), sub: (s.agent || "Showing agent") + " · ShowingTime", who: who, kind: "showing" }); }); } catch (e) { /* no showings */ }
+  }
+  schedule.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
+  let libCount = 0; try { libCount = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_library WHERE tenant_id = ?").bind(tenant.id).first()) || {}).c || 0; } catch (e) { libCount = 0; }
+  const oldestWait = waiting.length ? Math.round((nowMs - new Date(waiting[0].created_at).getTime()) / 60000) : null;
+  const tiles = {
+    unassigned: { n: unassigned.length, sub: unassigned.length ? "Oldest " + agTodayMinutesLabel(Math.round((nowMs - new Date(unassigned[0].created_at).getTime()) / 60000)) + " · hand over from Clients" : (waiting.length ? waiting.length + " waiting with the team" : "Every lead is handed over") },
+    speed: { n: totals.speed_min == null ? "—" : agTodayMinutesLabel(totals.speed_min), sub: "Median first reply from NRG Agent" },
+    leads: { n: totals.new_leads, sub: totals.not_contacted + " not contacted" },
+    closings: { n: closingN, sub: closingN ? "$" + Math.round(closingVol).toLocaleString("en-CA") + " volume" : "Next 30 days" }
+  };
+  const first_ = (user.name || "").split(" ")[0], hour = parseInt(local.time, 10);
+  const parts = [];
+  if (unassigned.length) parts.push(unassigned.length + " lead" + (unassigned.length === 1 ? "" : "s") + " not handed over");
+  if (oldestWait != null && oldestWait >= AG_TEAM_LEAD_WAIT_MIN) parts.push("a lead waiting " + agTodayMinutesLabel(oldestWait));
+  const dues = needs.filter(function(r) { return r.action && r.action.kind === "deal" || /due|irrevocable|closing/i.test(r.title); }).length;
+  if (dues) parts.push(dues + " deal deadline" + (dues === 1 ? "" : "s") + " within 48 h");
+  if (handovers.length) parts.push(handovers.length + " hand-over" + (handovers.length === 1 ? "" : "s") + " unopened");
+  return { ok: true, team: true, v2: AG_TODAY_V2, scope: "team", period: period, period_label: agTeamPeriodLabel(period), period_from: sinceDate, date: local.date, weekday: local.weekday, team_size: members.length, owner: true,
+    greeting: (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (first_ ? ", " + first_ : "") + ".",
+    summary: "Your team: " + members.length + " agents. " + (parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing is waiting on you as the lead."),
+    tiles: tiles, needs: needs, needs_count: needs.length, performance: perf, totals: totals, schedule: schedule, knowledge: { library_count: libCount, facts: agTeamFacts(tenant), can_edit: true } };
+}
+
+/* /api/team/nudge {user_id, text}: a push to a teammate from the owner (and a line in their chat), nothing else. */
+async function agTeamNudge(env, user, tenant, b) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can nudge a teammate." }, 403);
+  const id = Number(b.user_id) || 0, text = agClip(b.text, 240);
+  const m = id ? await env.DB.prepare("SELECT id, name, email FROM ag_users WHERE id = ? AND tenant_id = ?").bind(id, tenant.id).first() : null;
+  if (!m) return agJson({ ok: false, error: "Not on your team." }, 404);
+  if (!text) return agJson({ ok: false, error: "Write what you want them to see." }, 400);
+  const from = agTeamFirst(user);
+  let pushed = 0; try { pushed = await agPushUser(env, m.id, { title: "From " + from, body: text, url: "/?tab=today", tag: "nudge-" + Date.now(), urgency: "high", ttl: 6 * 3600 }); } catch (e) { pushed = 0; }
+  try { await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(m.id, "assistant", "Note from " + from + " (your team lead): " + text, null, agNow()).run(); } catch (e) { /* chat line is best effort */ }
+  await agLog(env, user.id, "team_nudge", m.email + " · " + text);
+  return agJson({ ok: true, pushed: pushed, text: pushed ? "Sent to " + agTeamFirst(m) + " as a notification." : agTeamFirst(m) + " has notifications off; the note is in their chat." });
+}
+/* /api/setup/team/facts: GET for every member (read), POST for the owner (write). Shared facts go into every member's assistant prompt. */
+async function agTeamFactsApi(request, env, user, tenant, b) {
+  if (request.method === "GET") { let libCount = 0; try { libCount = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_library WHERE tenant_id = ?").bind(tenant.id).first()) || {}).c || 0; } catch (e) { libCount = 0; } const ts = agTenantSettings(tenant); return agJson({ ok: true, facts: agTeamFacts(tenant), library_count: libCount, can_edit: agIsOwner(tenant, user), updated_at: ts.team_facts_at || null }); }
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can edit the team facts." }, 403);
+  const text = agClip(String(b.text || "").replace(/\r/g, ""), AG_TEAM_FACTS_MAX);
+  const ts = agTenantSettings(tenant); ts.team_facts = text; ts.team_facts_at = agNow(); ts.team_facts_by = user.email;
+  await agTenantSettingsSave(env, tenant, ts);
+  await agLog(env, user.id, "team_facts", text.length + " chars");
+  return agJson({ ok: true, facts: text, text: text ? "Saved. Every teammate's assistant uses these facts from now on." : "Cleared." });
+}
+
 /* NRG Agent app shell (HTML + CSS) and browser code. The browser code is served from /app.js via agentAppClient.toString(),
    so it never sits inside a template literal. No backslashes anywhere in AG_APP_CSS / AG_APP_HTML. */
 const AG_APP_CSS = `
@@ -15096,6 +15229,28 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 .linkbtn { background: none; border: 0; color: var(--teal); font-weight: 650; font-size: 13.5px; min-height: 44px; padding: 0 6px; font-family: var(--font); letter-spacing: 0; text-transform: none; }
 .updated { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); margin: 2px 0 4px; }
 /* P1 Today v2 */
+/* P2 Team Today */
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 999px; padding: 3px; }
+.segb { border: 0; background: none; border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 650; color: var(--muted); min-height: 36px; }
+.segb.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.10); }
+.row2 { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; margin: 4px 0 6px; }
+.agent { padding: 10px 13px; border-bottom: 1px solid var(--line); }
+.agent:last-child { border-bottom: 0; }
+.agent .name { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.agent .name span { font-size: 12.5px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
+.nums div { font-size: 10.5px; color: var(--muted); line-height: 1.2; min-width: 0; }
+.nums b { display: block; font-size: 14.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.nums b.bad { color: var(--red); } .nums b.ok { color: var(--teal); }
+.perf-table { display: none; overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .03em; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 9px 10px; border-top: 1px solid var(--line); white-space: nowrap; }
+.tbl td.bad { color: var(--red); font-weight: 600; } .tbl td.ok { color: var(--teal); }
+.tbl tr.total td { font-weight: 700; background: var(--surface-2); }
+.who { font-size: 12px; color: var(--teal); font-weight: 600; }
+textarea#teamFacts { font: inherit; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 12px; color: inherit; resize: vertical; }
+@media (min-width: 1000px) { .perf-cards { display: none; } .perf-table { display: block; } }
 .tab { position: relative; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 2px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; text-align: left; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-family: var(--font); color: var(--ink); }
@@ -15666,20 +15821,114 @@ function agentAppClient() {
   }
 
   /* ---------- today ---------- */
+  /* P2: the owner of a team can switch Today to "Team" (remembered on this device) and pick a period for the team numbers. */
+  function todayScope() { var sc = "me"; try { sc = window.localStorage.getItem("agTodayScope") || "me"; } catch (e) { sc = "me"; } return sc === "team" ? "team" : "me"; }
+  function todayPeriod() { var p = "month"; try { p = window.localStorage.getItem("agTodayPeriod") || "month"; } catch (e) { p = "month"; } return ["week", "month", "quarter"].indexOf(p) >= 0 ? p : "month"; }
+  function todayUrl() { return todayScope() === "team" ? "/api/today?scope=team&period=" + todayPeriod() : "/api/today"; }
+  function setTodayPref(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ } fresh.today = { at: 0, json: null, url: null }; }
   function renderToday(view) {
-    var cached = fresh.today.json ? JSON.parse(fresh.today.json) : null;
+    var cached = fresh.today.json && fresh.today.url === todayUrl() ? JSON.parse(fresh.today.json) : null;
     if (cached) { drawToday(view, cached); attachPull(view); setTimeout(function() { quietRefresh({ force: true }); }, 0); return; }
     view.appendChild(h("div", { class: "empty" }, "Loading…"));
-    api("/api/today").then(function(d) {
+    var tu = todayUrl();
+    api(tu).then(function(d) {
       if (state.tab !== "today") return;
+      if (!d.ok && tu !== "/api/today") { setTodayPref("agTodayScope", "me"); view.innerHTML = ""; renderToday(view); return; } /* not an owner any more, or the team shrank */
       view.innerHTML = "";
-      if (d.ok) fresh.today = { at: Date.now(), json: JSON.stringify(d) };
+      if (d.ok) fresh.today = { at: Date.now(), json: JSON.stringify(d), url: tu };
       drawToday(view, d); attachPull(view);
     });
   }
   /* P1 Today v2 (2026-12-03): tiles, one ranked "Needs you today" list, today's schedule, pipeline, Active buyers, Closing soon,
      Stay in touch, then every live section as before. Two columns from 1000 px (sections are moved, not re-made, on resize).
      Older payloads (no d.v2) draw the v1 layout untouched. */
+  /* P2 helpers: the two-column grid (sections move, never re-made), the Me / Team switch, the period chips, the team layout. */
+  function todayGrid(view, wide2) {
+    var grid = h("div", { class: "today" }), secs = [];
+    view.appendChild(grid);
+    var part = function(side, id) { var el = h("section", { class: "tsec", id: id || null }); secs.push({ side: side, el: el }); return el; };
+    grid._place = function() {
+      var wide = wide2 && window.innerWidth >= 1000;
+      grid.innerHTML = ""; grid.className = "today" + (wide ? " wide" : "");
+      if (!wide) { secs.forEach(function(x) { grid.appendChild(x.el); }); return; }
+      var a = h("div", { class: "tcol" }), b = h("div", { class: "tcol" });
+      secs.forEach(function(x) { (x.side === "b" ? b : a).appendChild(x.el); });
+      grid.appendChild(a); grid.appendChild(b);
+    };
+    return { grid: grid, part: part };
+  }
+  function scopeRow(d) {
+    var sc = d.team ? "team" : "me";
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Me or team" }, [["me", "Me"], ["team", "Team · " + (d.team_size || 0)]].map(function(o) {
+      return h("button", { class: "segb" + (sc === o[0] ? " on" : ""), "aria-pressed": sc === o[0] ? "true" : "false", onclick: function() { if (sc === o[0]) return; setTodayPref("agTodayScope", o[0]); render(); } }, o[1]);
+    }));
+    var row = h("div", { class: "row2" }, [seg]);
+    if (d.team) row.appendChild(periodChips(d));
+    return row;
+  }
+  function periodChips(d) {
+    return h("div", { class: "chips", role: "group", "aria-label": "Period", style: "padding:0" }, [["week", "This week"], ["month", "This month"], ["quarter", "This quarter"]].map(function(o) {
+      return h("button", { class: "chip" + (d.period === o[0] ? " on" : ""), "aria-pressed": d.period === o[0] ? "true" : "false", onclick: function() { setTodayPref("agTodayPeriod", o[0]); render(); } }, o[1]);
+    }));
+  }
+  function teamTiles(d) {
+    var t = d.tiles || {}, tile = function(k, label, on) { var x = t[k] || { n: 0, sub: "" }; return h("button", { class: "tile", onclick: on }, [h("span", { class: "k" }, label), h("span", { class: "v" }, String(x.n)), h("span", { class: "s" }, x.sub || "")]); };
+    return h("div", { class: "tiles" }, [tile("unassigned", "Unassigned leads", function() { try { window.localStorage.setItem("agClientScope", "team"); } catch (e) { /* ignore */ } state.seg = "clients"; go("clients"); }), tile("speed", "Speed to lead", function() { jumpTo("ag-perf"); }),
+      tile("leads", "New leads · " + (d.period_label || "this month").toLowerCase(), function() { jumpTo("ag-perf"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); })]);
+  }
+  function perfSection(box, d, opts) {
+    opts = opts || {};
+    var rows = d.performance || [], tot = d.totals || {};
+    if (!opts.noHead) secHead(box, "Agent performance", "Team page", function() { go("team"); });
+    var seen = function(p) { return p.role === "owner" ? "Owner" : "Member"; };
+    var live = function(p) { return p.me ? "active now" : lastSeenText(p.last_seen_at); };
+    var cards = h("div", { class: "list perf-cards" }, rows.map(function(p, i) {
+      return h("div", { class: "agent" }, [h("div", { class: "name" }, [h("span", { style: "color:var(--ink);font-size:inherit;font-weight:600" }, (i + 1) + ". " + (p.me ? "You" : p.name)), h("span", {}, seen(p) + " · " + live(p))]),
+        h("div", { class: "nums" }, [h("div", {}, [h("b", {}, String(p.new_leads)), "New leads"]), h("div", {}, [h("b", { class: p.not_contacted ? " bad" : " ok" }, String(p.not_contacted)), "Not contacted"]), h("div", {}, [h("b", { class: p.speed_min != null && p.speed_min > 60 ? " bad" : "" }, speedText(p.speed_min)), "Speed"]), h("div", {}, [h("b", {}, String(p.showings)), "Showings"]), h("div", {}, [h("b", {}, String(p.under_contract)), "Under contract"])])]);
+    }));
+    var tr = function(cells, cls) { return h("tr", { class: cls || null }, cells.map(function(c) { return h("td", { class: c.cls || null }, c.t); })); };
+    var table = h("div", { class: "list perf-table" }, h("table", { class: "tbl" }, [h("thead", {}, h("tr", {}, ["Agent", "New leads", "Not contacted", "Speed to lead", "Showings", "Under contract"].map(function(x) { return h("th", {}, x); }))),
+      h("tbody", {}, rows.map(function(p) { return tr([{ t: p.me ? p.name + " (you)" : p.name }, { t: String(p.new_leads) }, { t: String(p.not_contacted), cls: p.not_contacted ? "bad" : "ok" }, { t: speedText(p.speed_min), cls: p.speed_min != null && p.speed_min > 60 ? "bad" : null }, { t: String(p.showings) }, { t: String(p.under_contract) }]); })
+        .concat([tr([{ t: "Team" }, { t: String(tot.new_leads || 0) }, { t: String(tot.not_contacted || 0) }, { t: speedText(tot.speed_min) }, { t: String(tot.showings || 0) }, { t: String(tot.under_contract || 0) }], "total")]))]));
+    box.appendChild(cards); box.appendChild(table);
+    box.appendChild(h("div", { class: "note", style: "margin-top:6px" }, "New leads = clients created or handed over in the period, newsletter and Follow Up Boss imports excluded. Not contacted = no reply sent yet. Speed to lead = median time from a drafted first reply to its send from NRG Agent; calls and texts from a personal phone are not counted. Showings from ShowingTime. Under contract = deals Conditional or Firm."));
+  }
+  function speedText(m) { return m == null ? "—" : m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") : Math.round(m / 1440) + " d"; }
+  function teamNeedsSection(box, d) {
+    var rows = d.needs || [];
+    secHead(box, "Needs the team lead", null);
+    if (!rows.length) { box.appendChild(h("div", { class: "empty" }, "Nothing is waiting on you as the lead. Leads without a reply, deal deadlines, stale listings and unopened hand-overs show up here.")); return; }
+    var list = h("div", { class: "list" }), more = rows.slice(6);
+    rows.slice(0, 6).forEach(function(r) { list.appendChild(needRow(r)); });
+    box.appendChild(list);
+    if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r)); }); mb.remove(); } }, "Show " + more.length + " more"); box.appendChild(mb); }
+  }
+  function teamScheduleSection(box, d) {
+    secHead(box, "Team schedule today", null);
+    var items = d.schedule || [];
+    if (!items.length) { box.appendChild(h("div", { class: "empty" }, "Nothing booked today across the team. Calendars show here once each teammate connects Outlook or Google under More.")); return; }
+    box.appendChild(h("div", { class: "list" }, items.map(function(e) { return h("div", { class: "item" }, [h("span", { class: "due" + (e.all_day ? "" : " hot") }, e.all_day ? "all day" : e.start), h("div", { class: "grow" }, [h("div", { class: "t" }, e.title), h("div", { class: "sub" }, [h("span", { class: "who" }, e.who === "you" ? "You" : e.who), e.sub ? " · " + e.sub : null])])]); })));
+  }
+  function knowledgeSection(box, k) {
+    k = k || {};
+    secHead(box, "Team knowledge", "Edit", function() { go("team"); });
+    box.appendChild(h("div", { class: "list" }, [
+      h("button", { class: "item", onclick: function() { go("library"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Team library · " + (k.library_count || 0) + (k.library_count === 1 ? " file" : " files")), h("div", { class: "sub" }, "Shared with every teammate already")])]),
+      h("button", { class: "item", onclick: function() { go("team"); } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Team facts and clauses"), h("div", { class: "sub" }, k.facts ? k.facts.slice(0, 90).replace(/\s+/g, " ") + (k.facts.length > 90 ? "…" : "") : "Not set yet. Office address, lawyer and lender contacts, standard clauses: every teammate's assistant uses them.")])])]));
+  }
+  function drawTeamToday(view, d) {
+    view.appendChild(scopeRow(d));
+    view.appendChild(h("div", { class: "hello" }, d.greeting));
+    view.appendChild(h("p", { class: "summary" }, d.summary));
+    view.appendChild(updatedLine("today"));
+    view.appendChild(teamTiles(d));
+    var tg = todayGrid(view, true);
+    teamNeedsSection(tg.part("b", "ag-needs"), d);
+    perfSection(tg.part("a", "ag-perf"), d);
+    teamScheduleSection(tg.part("a", "ag-schedule"), d);
+    knowledgeSection(tg.part("b", "ag-knowledge"), d.knowledge);
+    tg.grid._place();
+  }
   function syncBadge() { var b = document.querySelector('.tab[data-tab="today"]'); if (!b) return; var old = b.querySelector(".badge"); if (old) old.remove(); if (state.todayCount > 0) b.appendChild(h("span", { class: "badge", "aria-label": state.todayCount + " things need you" }, String(state.todayCount))); }
   window.addEventListener("resize", function() { if (state.tab !== "today") return; var g = document.querySelector(".today"); if (g && g._place) g._place(); });
   function jumpTo(id) { var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -15699,6 +15948,8 @@ function agentAppClient() {
       btn.disabled = true; api("/api/tasks/" + a.id, { status: "done" }).then(function(res) { if (res.ok) { toast("Done."); render(); } else { btn.disabled = false; show(res.error || "Couldn't update."); } });
     } else if (a.kind === "client") { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); }
     else if (a.kind === "deal") { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = a.id; render(); }
+    else if (a.kind === "nudge") { btn.disabled = true; show("Sending…"); api("/api/team/nudge", { user_id: a.user_id, text: a.text }).then(function(res) { if (res.ok) { show(res.text || "Sent."); toast(res.text || "Sent."); } else { btn.disabled = false; show(res.error || "Couldn't send."); } }); }
+    else if (a.kind === "chat") { state.tab = "chat"; render(); send(a.text, null, null, null); }
     else jumpTo({ texts: "ag-texts", whatsapp: "ag-whatsapp", mail: "ag-inbox" }[a.kind] || "ag-needs");
   }
   function needRow(r) {
@@ -15757,24 +16008,16 @@ function agentAppClient() {
   function drawToday(view, d) {
     if (!d.ok) { view.appendChild(h("div", { class: "msg err" }, d.error || "Couldn't load today.")); return; }
     if (d.needs_count != null) { state.todayCount = d.needs_count; syncBadge(); }
+    if (d.team) { drawTeamToday(view, d); return; } /* P2 */
     view.appendChild(installBanner());
     view.appendChild(setupBanner());
+    if (d.team_size > 1 && d.owner) view.appendChild(scopeRow(d)); /* P2 */
     view.appendChild(h("div", { class: "hello" }, d.greeting));
     view.appendChild(h("p", { class: "summary" }, d.summary));
     view.appendChild(updatedLine("today"));
     var v2 = !!d.v2;
     if (v2 && d.tiles) view.appendChild(tilesRow(d));
-    var grid = h("div", { class: "today" }), secs = [];
-    view.appendChild(grid);
-    var part = function(side, id) { var el = h("section", { class: "tsec", id: id || null }); secs.push({ side: side, el: el }); return el; };
-    grid._place = function() {
-      var wide = v2 && window.innerWidth >= 1000;
-      grid.innerHTML = ""; grid.className = "today" + (wide ? " wide" : "");
-      if (!wide) { secs.forEach(function(x) { grid.appendChild(x.el); }); return; }
-      var a = h("div", { class: "tcol" }), b = h("div", { class: "tcol" });
-      secs.forEach(function(x) { (x.side === "b" ? b : a).appendChild(x.el); });
-      grid.appendChild(a); grid.appendChild(b);
-    };
+    var tg = todayGrid(view, v2), grid = tg.grid, part = tg.part;
     var sec = function(box, title, items) {
       if (!items.length) return;
       box.appendChild(h("h2", { class: "sec" }, title));
@@ -16782,13 +17025,13 @@ function agentAppClient() {
       api("/api/chat/history").then(function(d) { if (!d.ok || state.tab !== "chat" || state.busy) return; if (JSON.stringify(d.messages) !== JSON.stringify(state.messages)) { state.messages = d.messages; render(); } });
       return;
     }
-    var url = key === "today" ? "/api/today" : clientsUrl();
+    var url = key === "today" ? todayUrl() : clientsUrl();
     api(url).then(function(d) {
       fresh[key].at = Date.now();
       if (screenKey() !== key || !d.ok) { if (opts.label) opts.label.textContent = d.ok ? "Updated just now" : (d.error || "Couldn't refresh."); return; }
       var j = JSON.stringify(d), v = document.getElementById("view");
       if (j === fresh[key].json || !v || (uiBusy() && !opts.force)) { setUpdated(v, key, opts.label ? "Updated just now" : null); return; }
-      fresh[key].json = j;
+      fresh[key].json = j; fresh[key].url = url;
       var top = v.scrollTop, tmp = h("div", {}), ptr = v.querySelector(".ptr");
       if (key === "today") drawToday(tmp, d); else drawClients(tmp, d);
       v.replaceChildren.apply(v, Array.prototype.slice.call(tmp.childNodes));
@@ -16929,6 +17172,18 @@ function agentAppClient() {
       if (full) box.appendChild(h("p", { class: "note", style: "margin-top:12px" }, "All " + seats.included + " seats are in use."));
       box.appendChild(h("button", { class: "btn block pri", style: "margin-top:12px", disabled: full, onclick: function() { form.style.display = ""; tn.focus(); } }, "Invite a teammate"));
       box.appendChild(form);
+      /* P2: performance for a period (owner of a team) + the shared facts every teammate's assistant uses */
+      var isOwner = members.some(function(m) { return m.me && m.role === "owner"; });
+      if (isOwner && members.length > 1) {
+        var pbox = h("div", { id: "ag-perf" }); box.appendChild(pbox);
+        api("/api/today?scope=team&period=" + todayPeriod()).then(function(t) { if (!t.ok) return; pbox.appendChild(h("div", { class: "row2", style: "margin-top:18px" }, [h("h2", { class: "sec", style: "margin:0" }, "Performance"), periodChips(t)])); perfSection(pbox, t, { noHead: true }); });
+      }
+      box.appendChild(h("h2", { class: "sec" }, "Team knowledge"));
+      var ta = h("textarea", { id: "teamFacts", rows: "6", style: "width:100%", placeholder: "Office address, lawyer and lender contacts, standard clauses, how the team signs off…", "aria-label": "Team facts" }), fnote = h("div", { class: "note", role: "status" });
+      var fsave = h("button", { class: "btn pri", onclick: function() { fsave.disabled = true; fnote.textContent = "Saving…"; api("/api/setup/team/facts", { text: ta.value }).then(function(r) { fsave.disabled = false; fnote.textContent = r.text || r.error || ""; }); } }, "Save facts");
+      var fcard = h("div", { class: "card" }, [h("div", { class: "sub" }, "Facts and clauses the assistant uses in every teammate's drafts and answers."), ta, h("div", { class: "row-btns", style: "align-items:center" }, [fsave]), fnote]);
+      box.appendChild(fcard);
+      api("/api/setup/team/facts").then(function(f) { if (!f.ok) { fnote.textContent = f.error || ""; return; } ta.value = f.facts || ""; if (!f.can_edit) { ta.disabled = true; fsave.style.display = "none"; } fnote.textContent = (f.library_count ? f.library_count + " shared file" + (f.library_count === 1 ? "" : "s") + " in the library. " : "") + (f.can_edit ? (f.updated_at ? "Last saved " + String(f.updated_at).slice(0, 10) + "." : "Nothing saved yet.") : "Set by the account owner."); });
     };
     load();
   }
