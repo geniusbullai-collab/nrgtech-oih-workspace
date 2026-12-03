@@ -1,8 +1,8 @@
 # Andrade Home Team — client status
 
 Client: Andrade Home Team (Eduardo Andrade and Elisabeth Andrade, REALTORS, Royal LePage Team Realty, 1723 Carling Ave., Ottawa). Website https://www.andradehometeam.ca (kept). CRM RLP Sphere (kept). MLS on site today: RealtyNinja (to be replaced by SimplyRETS).
-Stage: **proposal drafted 2026-11-25** (phase 3 of 3). Price set by Roozbeh 2026-11-25: $250/month + HST, custom team package, 2 agents, all 11 features + French. Proposal package in `proposal/` (PDF 15 pages, cover email from Narges, summary). Not sent.
-Kept by Client Success through Rome's task chat "Andrade Home Team — needs + cost analysis". Nothing has been sent to the client; no account, email or proposal exists. Brief: `_team/briefs/2026-11-23-andrade-home-team-cost-analysis.md`.
+Stage: **PROPOSAL ACCEPTED 2026-12-03** (Eduardo's email to Narges: ready to start, away until Dec 17, prefers a January start, asks for a setup meeting and the next steps). Price $250/month + HST, 2 agents, all 11 features + French. Proposal sent by Narges (PDF in `proposal/`). Reply drafted 2026-12-03: `proposal/02_reply_to_eduardo_2026-12-03.md` (meeting Dec 19 / 22 / 23, four pre-meeting asks, meeting agenda, January Phase 1). Not sent.
+Kept by Client Success through Rome's task chat until 2026-12-03, now by the working chat. The proposal has been sent and accepted; no account or tenant exists yet. Brief: `_team/briefs/2026-11-23-andrade-home-team-cost-analysis.md`.
 
 This folder is analysis only: no code, no deploys, no client contact. The public website was read on 2026-11-23 without touching any form.
 
@@ -26,20 +26,17 @@ Details: `00-requirements.md` (client facts, requirements table, question list).
 
 ## 2. What waits on whom
 
-Roozbeh
-- Since 2026-11-25: resolve the 7 items in the "To confirm with NRGTech" box (proposal page 12; list in `proposal/00-proposal-summary.md`), then rebuild with `SHOW_CONFIRM_BOX = False` and hand to Narges to send.
-- Price decision: DONE 2026-11-25 ($250/month + HST).
-- Check whether the CA$79 MLS-feed line in our price list covers SimplyRETS Premium (sold data, CA$135.63); it covers Basic only (CA$67.13).
-- Decide whether the question list (`00-requirements.md` §3) goes to the client now (as a discovery call agenda) or after pricing.
+Narges
+- Send the reply `proposal/02_reply_to_eduardo_2026-12-03.md` (check her calendar for Dec 19 / 22 / 23 first).
+
+Roozbeh (before the setup meeting)
+- Decide the mailbox approach for a Google-Workspace client (both their domains are on Google): research recommends Resend sending from andradehometeam.ca + Gmail forward for inbound (`_team/reports/2026-11-25-andrade-domains-gmail-research.md`); the Google app is still in Testing.
+- Settle the seven "To confirm" items (proposal page 12) in the service agreement to sign at the meeting, if the box was not cleared before the PDF went out.
+- Create the customer record in nrgtech.ca/admin and the NRG Agent tenant (tenant 2, two users); trial access only when the trial starts in January.
+- Prepare the PropTx IDX/VOW agreement paperwork (andradehometeam.ca + homes.andradehometeam.ca, SimplyRETS).
 
 Client (Andrade Home Team)
-- The question list in `00-requirements.md` §3 — not sent; nothing is waiting on them yet. The answers that move the cost most: team size and roles (A1), RLP Sphere API access (E1/E2), website maintainer and repo access (D1), subscriber count and cadence (B1/B2), RealtyNinja price and renewal (I1), NexOne mandated scope (F1).
-
-Us (Client Success)
-- Nothing until priced. Next action after Roozbeh's price: open the proposal phase (new brief from Rome), prepare the discovery-call agenda from §3, and set up the CRM record when Roozbeh confirms the contact details.
-
-Rome's specialists (phase 1, done 2026-11-23/24)
-- Research `_team/reports/2026-11-23-andrade-vendor-research.md`; Tech `…-andrade-tech-gap-analysis.md`; AI-Model `…-andrade-ai-running-cost.md` (+ calculator); QA `…-andrade-qa-cost-check.md`; roll-up `…-andrade-cost-rollup.py`.
+- Pick a meeting day (Dec 19 / 22 / 23). Before the meeting: website + DNS contact, which mailbox they work from, brand files, RealtyNinja and Supabase renewal dates. At the meeting: eight kickoff questions, agreement, MLS® data agreement signatures, BoldTrail lead address + contact export, phones.
 
 ## 3. Cost summary (from `02-cost-analysis.md`, 2026-11-24; CAD at US$1 = CA$1.37; no human cost)
 
@@ -72,3 +69,4 @@ Rome's specialists (phase 1, done 2026-11-23/24)
 - 2026-11-23: QA found three errors (build tokens triple-counted from repeated transcript lines; SimplyRETS Basic has no sold data; inbound texts carry no carrier fee). Routed to Tech and Research, corrected.
 - 2026-11-24: `02-cost-analysis.md` rewritten with the corrections. QA re-check PASSED: tables match the roll-up to the cent, Tech's build-day rates reproduced independently (median US$20.72 vs US$20.75); four wording fixes applied (feed share of the month, rounding note, Max plan and MMS listed as not allocated/not priced, this log). Waiting on Roozbeh's price. Nothing sent to the client, nothing committed.
 - 2026-11-25: Eduardo's email to Narges: 2 agents, add French, also pays Supabase Pro (US$28.25/mo) to log leads into BoldTrail. Roozbeh set the price at $250/month + HST. Client Success built the proposal package in `proposal/` (15-page PDF, fonts embedded, every page rendered and checked; cover email from Narges; summary for Rome). Waiting on Roozbeh to clear the "To confirm" box. Nothing sent, nothing committed.
+- 2026-12-03: Eduardo accepted the proposal (email saved `eduardo-email-2026-12-03.md`): away until Dec 17, wants a January start and a setup meeting. Reply drafted for Narges in `proposal/02_reply_to_eduardo_2026-12-03.md`: agrees to a January build, proposes a one-hour setup meeting Fri Dec 19 / Mon Dec 22 / Tue Dec 23, asks for the website + DNS contact, mailbox (both domains are Google), brand files and renewal dates, lists the meeting agenda (kickoff questions, agreement, PropTx paperwork, BoldTrail, phones) and the January Phase 1 timing; trial held until January. Internal to-dos listed in §2. Nothing sent.
