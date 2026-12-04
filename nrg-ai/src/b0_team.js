@@ -86,13 +86,16 @@ async function agTeamMove(env, clientId, fromId, toId, byId) {
 async function agClientAssign(env, user, clientId, targetId) {
   const tenant = await agTenantFor(env, user);
   const owner = agIsOwner(tenant, user);
-  /* the owner reaches every client on the tenant; anyone else only their own (others' clients are simply not found) */
+  const sc = typeof agTeamScopeFor === "function" ? await agTeamScopeFor(env, tenant, user) : { kind: owner ? "owner" : "member", ids: [] }, lead = sc.kind === "lead"; /* P5: a lead hands clients around inside their team */
+  /* the owner reaches every client on the tenant, a lead their team's; anyone else only their own (others' clients are simply not found) */
   const c = owner ? await env.DB.prepare("SELECT c.* FROM ag_clients c LEFT JOIN ag_users u ON u.id = c.user_id WHERE c.id = ? AND (c.user_id = ? OR u.tenant_id = ?)").bind(clientId, user.id, tenant.id).first()
+    : lead ? await (function() { const st = env.DB.prepare("SELECT c.* FROM ag_clients c WHERE c.id = ? AND c.user_id IN (" + sc.ids.map(function() { return "?"; }).join(",") + ")"); return st.bind.apply(st, [clientId].concat(sc.ids)).first(); })()
     : await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ? AND user_id = ?").bind(clientId, user.id).first();
   if (!c) return { status: 404, body: { ok: false, error: "That client isn't on your account." } };
   const target = await env.DB.prepare("SELECT id, email, name, last_seen_at FROM ag_users WHERE id = ? AND tenant_id = ?").bind(Number(targetId) || 0, tenant.id).first();
   if (!target) return { status: 400, body: { ok: false, error: "Pick someone on your team." } };
-  if (!owner && !(c.user_id === user.id && target.id === tenant.owner_user_id)) return { status: 403, body: { ok: false, error: "Only the account owner can hand clients to a teammate." } };
+  const leadOk = lead && sc.ids.indexOf(c.user_id) >= 0 && (sc.ids.indexOf(target.id) >= 0 || target.id === tenant.owner_user_id);
+  if (!owner && !leadOk && !(c.user_id === user.id && target.id === tenant.owner_user_id)) return { status: 403, body: { ok: false, error: "Only the account owner or your team lead can hand clients to a teammate." } };
   if (target.id === c.user_id) return { status: 200, body: { ok: true, unchanged: true, client_id: c.id, holder: { id: target.id, name: target.name || target.email } } };
   if (!target.last_seen_at && target.id !== user.id) return { status: 400, body: { ok: false, error: agTeamFirst(target) + " can be given clients after they sign in." } };
   const from = c.user_id;
@@ -119,9 +122,11 @@ async function agClientsScoped(env, user, url) {
   const tenant = await agTenantFor(env, user);
   const owner = agIsOwner(tenant, user);
   await agSubEnsure(env);
+  const sc = typeof agTeamScopeFor === "function" ? await agTeamScopeFor(env, tenant, user) : { kind: owner ? "owner" : "member", ids: [] }; /* P5: a team lead sees their team */
+  const lead = sc.kind === "lead", scopeIds = sc.ids.length ? sc.ids : [user.id], scopePh = scopeIds.map(function() { return "?"; }).join(",");
   const size = await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_users WHERE tenant_id = ?").bind(tenant.id).first();
-  const teamSize = (size && size.c) || 1;
-  if (scope === "team" && !owner) return agJson({ ok: false, error: "Only the account owner sees the whole team's clients." }, 403);
+  const teamSize = lead ? scopeIds.length : ((size && size.c) || 1);
+  if (scope === "team" && !owner && !lead) return agJson({ ok: false, error: "Only the account owner or a team lead sees the team's clients." }, 403);
   const arch = url.searchParams.get("archived") === "1"; /* archived clients are listed only on request (2026-11-29) */
   const view = !arch && url.searchParams.get("view") === "subscribers" ? "subscribers" : "clients"; /* spec 2026-11-29 §3: subscribers have their own view */
   const offset = Math.max(0, Math.min(100000, parseInt(url.searchParams.get("offset") || "0", 10) || 0)), PAGE = 200;
@@ -132,25 +137,26 @@ async function agClientsScoped(env, user, url) {
   const where = (arch ? " AND c.archived_at IS NOT NULL" : " AND c.archived_at IS NULL") + viewSql + qSql;
   const order = " ORDER BY " + (arch ? "c.archived_at DESC" : (q && view === "clients" ? "subscriber ASC, " : "") + "c.updated_at DESC") + ", c.id DESC LIMIT " + (PAGE + 1) + " OFFSET " + offset;
   let st;
-  if (scope === "team") { st = env.DB.prepare("SELECT c.*, " + SUB + " AS subscriber, u.name AS holder_name, u.email AS holder_email FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ?" + where + order); st = st.bind.apply(st, [tenant.id, user.id].concat(qArgs)); }
+  if (scope === "team") { st = env.DB.prepare("SELECT c.*, " + SUB + " AS subscriber, u.name AS holder_name, u.email AS holder_email FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND u.id IN (" + scopePh + ") AND c.user_id <> ?" + where + order); st = st.bind.apply(st, [tenant.id].concat(scopeIds, [user.id], qArgs)); }
   else { st = env.DB.prepare("SELECT c.*, " + SUB + " AS subscriber FROM ag_clients c WHERE c.user_id = ?" + where + order); st = st.bind.apply(st, [user.id].concat(qArgs)); }
   let rows = ((await st.all()).results) || [];
   const more = rows.length > PAGE; if (more) rows = rows.slice(0, PAGE);
   rows = rows.map(function(r) { r.subscriber = !!r.subscriber; if (scope === "team") { r.holder = { id: r.user_id, name: r.holder_name || r.holder_email, first: agTeamFirst({ name: r.holder_name, email: r.holder_email }) }; delete r.holder_name; delete r.holder_email; } return r; });
   const counts = { mine: ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND NOT " + SUB).bind(user.id).first()) || {}).c || 0 };
   counts.subscribers = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c WHERE c.user_id = ? AND c.archived_at IS NULL AND " + SUB).bind(user.id).first()) || {}).c || 0;
-  if (owner && teamSize > 1) counts.team = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NULL AND NOT " + SUB).bind(tenant.id, user.id).first()) || {}).c || 0;
-  counts.archived = scope === "team" ? ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND c.user_id <> ? AND c.archived_at IS NOT NULL").bind(tenant.id, user.id).first()) || {}).c || 0
+  if ((owner || lead) && teamSize > 1) { const cst = env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND u.id IN (" + scopePh + ") AND c.user_id <> ? AND c.archived_at IS NULL AND NOT " + SUB); counts.team = ((await cst.bind.apply(cst, [tenant.id].concat(scopeIds, [user.id])).first()) || {}).c || 0; }
+  counts.archived = scope === "team" ? ((await (function() { const ast2 = env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE u.tenant_id = ? AND u.id IN (" + scopePh + ") AND c.user_id <> ? AND c.archived_at IS NOT NULL"); return ast2.bind.apply(ast2, [tenant.id].concat(scopeIds, [user.id])).first(); })()) || {}).c || 0
     : ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_clients WHERE user_id = ? AND archived_at IS NOT NULL").bind(user.id).first()) || {}).c || 0;
-  return agJson({ ok: true, scope: scope, archived: arch, view: view, offset: offset, more: more, clients: rows, counts: counts, team_size: teamSize, owner: owner });
+  return agJson({ ok: true, scope: scope, archived: arch, view: view, offset: offset, more: more, clients: rows, counts: counts, team_size: teamSize, owner: owner, lead: lead, team_name: lead && sc.group ? sc.group.name : null });
 }
 
 /* The owner opening a teammate's client: the client row and its holder, or null. */
 async function agTeamClientFor(env, user, id) {
   const tenant = await agTenantFor(env, user);
-  if (!agIsOwner(tenant, user)) return null;
+  const sc = typeof agTeamScopeFor === "function" ? await agTeamScopeFor(env, tenant, user) : { kind: agIsOwner(tenant, user) ? "owner" : "member", ids: [] }; /* P5: a lead reads their team's clients */
+  if (sc.kind === "member") return null;
   const c = await env.DB.prepare("SELECT c.* FROM ag_clients c JOIN ag_users u ON u.id = c.user_id WHERE c.id = ? AND u.tenant_id = ?").bind(id, tenant.id).first();
-  if (!c) return null;
+  if (!c || (sc.kind === "lead" && sc.ids.indexOf(c.user_id) < 0)) return null;
   const holder = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(c.user_id).first();
   return holder ? { client: c, holder: holder } : null;
 }
@@ -162,7 +168,7 @@ async function agClientTeamInfo(env, user, holder, c) {
   const by = c.assigned_by ? await env.DB.prepare("SELECT id, name, email FROM ag_users WHERE id = ?").bind(c.assigned_by).first() : null;
   if (holder.id === user.id && c.assigned_at && !c.assigned_seen_at && c.assigned_by && c.assigned_by !== user.id) await env.DB.prepare("UPDATE ag_clients SET assigned_seen_at = ? WHERE id = ?").bind(agNow(), c.id).run();
   return { team_size: teamSize, holder: { id: holder.id, name: holder.name || holder.email, me: holder.id === user.id }, assigned_by: by && by.id !== holder.id ? { id: by.id, name: by.name || by.email, first: agTeamFirst(by) } : null, assigned_at: c.assigned_at || null,
-    can_change: teamSize > 1 && agIsOwner(tenant, user), can_return: teamSize > 1 && !agIsOwner(tenant, user) && holder.id === user.id, owner_id: tenant.owner_user_id, move_note: AG_TEAM_MOVE_NOTE };
+    can_change: teamSize > 1 && (agIsOwner(tenant, user) || (typeof agTeamScopeFor === "function" && (await agTeamScopeFor(env, tenant, user)).kind === "lead")), can_return: teamSize > 1 && !agIsOwner(tenant, user) && holder.id === user.id, owner_id: tenant.owner_user_id, move_note: AG_TEAM_MOVE_NOTE };
 }
 /* Today, for a member: clients handed to them in the last 7 days that they haven't opened yet. */
 async function agTodayAssigned(env, user) {

@@ -732,7 +732,8 @@ def agent_team():
         # the CSV export, a forced Monday team brief into the owner's chat; everything removed again.
         import zoneinfo as _zi
         year = datetime.datetime.now(_zi.ZoneInfo("America/Toronto")).strftime("%Y")
-        ins = q("INSERT INTO ag_deals (tenant_id, user_id, client_id, kind, status, property_address, property_city, price, completion_date, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [tid, uid, None, "buy", "closed", "9 Journey Gci Way", "Ottawa", 500000, year + "-02-01", started, started])
+        closed_on = datetime.datetime.now(_zi.ZoneInfo("America/Toronto")).strftime("%Y-%m-%d")  # closed today: counts in this year's GCI and sits in the 90-day review window
+        ins = q("INSERT INTO ag_deals (tenant_id, user_id, client_id, kind, status, property_address, property_city, price, completion_date, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [tid, uid, None, "buy", "closed", "9 Journey Gci Way", "Ottawa", 500000, closed_on, started, started])
         did = q("SELECT id FROM ag_deals WHERE user_id = ? AND property_address = '9 Journey Gci Way' ORDER BY id DESC LIMIT 1", [uid])[0]["id"]
         try:
             cm = j(call("POST", "/api/deals/%d/commission" % did, {"amount": 10000, "split": [{"user_id": uid, "pct": 60}, {"user_id": mid, "pct": 40}]}, cookie=owner))
@@ -755,6 +756,51 @@ def agent_team():
             cr2 = j(call("POST", "/api/cron/run", {"team_brief": True}, cookie=owner))
             tb = q("SELECT text FROM ag_messages WHERE user_id = ? AND text LIKE 'Team brief%' ORDER BY id DESC LIMIT 1", [uid])
             if not (cr2.get("ok") and (cr2.get("team_briefs") or 0) >= 1 and tb and "GCI this year $10,000" in tb[0]["text"] and "Top of the board" in tb[0]["text"]): raise AssertionError("team brief: %s / %s" % (str(cr2)[:200], tb))
+            # P5 brokerage console (2026-12-03): a team with the member as lead, the lead's own Team view (403 on Office), the owner's Office view
+            # with the review queue (the P4 deal lacks a legal description: Request -> Approve -> gone), teams at a glance, the audit log + CSV,
+            # a routing rule to the team lands with the member. Rows removed again.
+            gc = j(call("POST", "/api/setup/team/groups", {"action": "create", "name": "Journey Team"}, cookie=owner))
+            gid = [g for g in gc["groups"] if g["name"] == "Journey Team"][0]["id"]
+            try:
+                mv = j(call("POST", "/api/setup/team/groups", {"action": "move", "user_id": mid, "group_id": gid}, cookie=owner))
+                rl = j(call("POST", "/api/setup/team/groups", {"action": "role", "user_id": mid, "role": "lead"}, cookie=owner))
+                if not (mv.get("ok") and rl.get("ok") and q("SELECT role, group_id FROM ag_users WHERE id = ?", [mid])[0]["role"] == "lead"): raise AssertionError("group move/role: %s / %s" % (mv, rl))
+                if call("POST", "/api/setup/team/groups", {"action": "create", "name": "x"}, cookie=member).status != 403: raise AssertionError("a lead created a team")
+                lt = j(call("GET", "/api/today?scope=team&period=month", cookie=member))
+                if not (lt.get("team") and lt.get("group", {}).get("id") == gid and all(p["id"] == mid for p in lt["performance"])): raise AssertionError("lead's team view: %s" % str({k: lt.get(k) for k in ("team", "group")})[:200])
+                if call("GET", "/api/today?scope=office", cookie=member).status != 403: raise AssertionError("a lead saw the office view")
+                lm = j(call("GET", "/api/today", cookie=member))
+                if not (lm.get("lead_group") and lm["lead_group"]["id"] == gid): raise AssertionError("lead's own Today lacks lead_group: %s" % lm.get("lead_group"))
+                of = j(call("GET", "/api/today?scope=office&period=month", cookie=owner))
+                if not (of.get("scope") == "office" and of.get("office", {}).get("teams") == 1 and any(t["id"] == gid for t in of.get("teams", [])) and "review" in of and "audit" in of and of["tiles"].get("review") and of["tiles"].get("active") and any(p["id"] == mid and p.get("team") == "Journey Team" for p in of["performance"])): raise AssertionError("office shape: %s" % str({k: of.get(k) for k in ("scope", "office", "teams")})[:300])
+                rq = [r for r in of["review"] if r["deal_id"] == did]
+                if not rq or rq[0]["complete"] or "Legal description" not in rq[0]["missing"]: raise AssertionError("review queue misses the deal or its gap: %s" % rq)
+                ap = j(call("POST", "/api/deals/%d/review" % did, {"approved": True}, cookie=owner))
+                of2 = j(call("GET", "/api/today?scope=office&period=month", cookie=owner))
+                if not ap.get("ok") or any(r["deal_id"] == did for r in of2["review"]): raise AssertionError("approve did not clear the queue: %s" % ap)
+                if call("POST", "/api/deals/%d/review" % did, {"approved": True}, cookie=member).status != 403: raise AssertionError("a lead approved a review")
+                au = j(call("GET", "/api/team/audit?type=deals&limit=20", cookie=owner))
+                if not any(e["type"] == "deal_reviewed" for e in au.get("events", [])): raise AssertionError("audit log lacks the review: %s" % str(au)[:200])
+                ac = call("GET", "/api/team/audit.csv?type=all", cookie=owner)
+                if ac.status != 200 or "text/csv" not in (ac.headers.get("Content-Type") or ac.headers.get("content-type") or "") or "deal_reviewed" not in ac.body: raise AssertionError("audit csv: HTTP %d" % ac.status)
+                if call("GET", "/api/team/audit", cookie=member).status != 403: raise AssertionError("a lead read the audit log")
+                # routing to the team: the only eligible agent in it is the member
+                sv2 = j(call("POST", "/api/setup/team/routing", {"on": True, "no_reply_min": 15, "alert_owner": True, "rules": [{"source": "any", "language": "any", "to": "group:%d" % gid}]}, cookie=owner))
+                if not (sv2.get("ok") and any("Journey Team" in l["to"] for l in sv2["lines"])): raise AssertionError("group rule: %s" % str(sv2.get("lines"))[:200])
+                wk2 = j(call("POST", "/api/setup/website", {"label": "journey routing 2"}, cookie=owner))
+                q("DELETE FROM ag_clients WHERE user_id IN (?, ?) AND email = 'journey-routed-2@example.com'", [uid, mid])
+                li2 = call("POST", "/api/leads/in", {"name": "Journey Routed Two", "email": "journey-routed-2@example.com", "message": "Looking for a condo downtown", "category": "buyer"}, cookie="", headers={"Authorization": "Bearer " + wk2["key"]}).json()
+                rc2 = q("SELECT id, user_id, route_json FROM ag_clients WHERE email = 'journey-routed-2@example.com' ORDER BY id DESC LIMIT 1", [])
+                try:
+                    if not (li2.get("ok") and rc2 and rc2[0]["user_id"] == mid and "team_robin" in (rc2[0]["route_json"] or "")): raise AssertionError("team routing: %s / %s" % (str(li2)[:120], rc2))
+                finally:
+                    for r in rc2: q("DELETE FROM ag_tasks WHERE client_id = ?", [r["id"]]); q("DELETE FROM ag_approvals WHERE client_id = ?", [r["id"]]); q("DELETE FROM ag_clients WHERE id = ?", [r["id"]])
+                    q("DELETE FROM ag_connections WHERE tenant_id = ? AND kind = 'website' AND account = 'journey routing 2'", [tid])
+                    j(call("POST", "/api/setup/team/routing", {"on": None, "no_reply_min": 15, "alert_owner": True, "rules": []}, cookie=owner))
+            finally:
+                j(call("POST", "/api/setup/team/groups", {"action": "role", "user_id": mid, "role": "member"}, cookie=owner))
+                j(call("POST", "/api/setup/team/groups", {"action": "delete", "id": gid}, cookie=owner))
+                q("DELETE FROM ag_events WHERE user_id IN (?, ?) AND type IN ('team_group', 'deal_reviewed', 'audit_export', 'lead_routed', 'lead_in', 'team_routing')", [uid, mid])
         finally:
             q("DELETE FROM ag_deals WHERE id = ?", [did]); q("DELETE FROM ag_messages WHERE user_id = ? AND text LIKE 'Team brief%'", [uid])
             j(call("POST", "/api/setup/team/goals", {"year": year, "team_goal": 0, "agents": {str(mid): 0, str(uid): 0}, "team_brief": True}, cookie=owner))

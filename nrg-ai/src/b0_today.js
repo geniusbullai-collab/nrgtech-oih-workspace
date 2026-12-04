@@ -133,11 +133,12 @@ function agTodayMedian(arr) { if (!arr.length) return null; const a = arr.slice(
 function agTodayMinutesLabel(m) { if (m == null) return "—"; if (m < 60) return m + " min"; if (m < 1440) return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); return Math.round(m / 1440) + " d"; }
 function agTeamFacts(tenant) { try { return agClip(agTenantSettings(tenant).team_facts || "", AG_TEAM_FACTS_MAX); } catch (e) { return ""; } }
 
-async function agTeamToday(env, user, tenant, local, period) {
+async function agTeamToday(env, user, tenant, local, period, opts) {
+  opts = opts || {}; /* P5: opts.members = a team's members (lead or owner looking at one team), opts.group = {id, name}, opts.can_reassign */
   const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
   period = AG_TEAM_PERIODS.indexOf(period) >= 0 ? period : "month";
   const nowMs = Date.now(), SUBT = typeof agSubOnlySql === "function" ? agSubOnlySql("c") : "0";
-  const members = await agTeamMembers(env, tenant.id);
+  const members = opts.members || await agTeamMembers(env, tenant.id), canReassign = opts.can_reassign !== false;
   const ids = members.map(function(m) { return m.id; }), ph = ids.map(function() { return "?"; }).join(",");
   const byId = {}; members.forEach(function(m) { byId[m.id] = m; });
   const first = function(id) { return agTeamFirst(byId[id] || null); };
@@ -167,11 +168,11 @@ async function agTeamToday(env, user, tenant, local, period) {
   const rstate = typeof agRouteState === "function" ? await agRouteState(env, tenant) : null; /* P3 */
   waiting.slice(0, 4).forEach(function(c) {
     const min = Math.round((nowMs - new Date(c.created_at).getTime()) / 60000), mine = c.user_id === user.id;
-    const canReassign = rstate && rstate.effective && agRouteEligible(rstate, tenant, null, c.user_id).length > 0;
-    push({ tone: min >= AG_TEAM_LEAD_WAIT_MIN ? "red" : "amber", word: "Waiting " + agTodayMinutesLabel(min), title: "Lead not replied to: " + c.name, sub: "Website lead · with " + (mine ? "you" : first(c.user_id)), btn: canReassign ? "Reassign" : mine ? "Open" : "Nudge", action: canReassign ? { kind: "reassign", id: c.id, name: c.name } : mine ? { kind: "client", id: c.id } : { kind: "nudge", user_id: c.user_id, text: "Website lead " + c.name + " has waited " + agTodayMinutesLabel(min) + " for a first reply." }, at: c.created_at });
+    const canReassign2 = canReassign && rstate && rstate.effective && agRouteEligible(rstate, tenant, null, c.user_id).length > 0;
+    push({ tone: min >= AG_TEAM_LEAD_WAIT_MIN ? "red" : "amber", word: "Waiting " + agTodayMinutesLabel(min), title: "Lead not replied to: " + c.name, sub: "Website lead · with " + (mine ? "you" : first(c.user_id)), btn: canReassign2 ? "Reassign" : mine ? "Open" : "Nudge", action: canReassign2 ? { kind: "reassign", id: c.id, name: c.name } : mine ? { kind: "client", id: c.id } : { kind: "nudge", user_id: c.user_id, text: "Website lead " + c.name + " has waited " + agTodayMinutesLabel(min) + " for a first reply." }, at: c.created_at });
   });
   let dealRows = [];
-  try { dealRows = await q("SELECT d.*, c.name AS client_name FROM ag_deals d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? AND d.status NOT IN ('closed', 'dead') ORDER BY d.id DESC LIMIT 120", [tenant.id]); } catch (e) { dealRows = []; }
+  try { dealRows = await q("SELECT d.*, c.name AS client_name FROM ag_deals d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? AND d.user_id IN (" + ph + ") AND d.status NOT IN ('closed', 'dead') ORDER BY d.id DESC LIMIT 120", [tenant.id].concat(ids)); } catch (e) { dealRows = []; }
   let closingN = 0, closingVol = 0; const closeTo = agAddDays(local.date, AG_TODAY_CLOSING_DAYS);
   dealRows.forEach(function(dl) {
     if (dl.completion_date && dl.completion_date >= local.date && dl.completion_date <= closeTo) { closingN += 1; closingVol += Number(dl.price) || 0; }
@@ -181,7 +182,7 @@ async function agTeamToday(env, user, tenant, local, period) {
     push({ tone: n.overdue ? "red" : "amber", word: n.overdue ? "Overdue" : n.diff === 0 ? "Today" : n.diff === 1 ? "Tomorrow" : "In 2 days", title: title, sub: (dl.client_name || agDealStatusLabel(dl.status)) + " · " + (mine ? "you" : first(dl.user_id)), btn: mine ? "Open deal" : "Nudge", action: mine ? { kind: "deal", id: dl.id } : { kind: "nudge", user_id: dl.user_id, text: title + " (" + (dl.client_name || "deal") + ")." }, at: null });
   });
   let listings = [];
-  try { listings = await q("SELECT l.id, l.address, l.listed_at, l.user_id FROM ag_seller_listings l WHERE l.tenant_id = ? AND l.status = 'active' AND l.listed_at IS NOT NULL AND l.listed_at <= ? ORDER BY l.listed_at LIMIT 6", [tenant.id, agAddDays(local.date, -AG_TEAM_LISTING_REVIEW_DAYS)]); } catch (e) { listings = []; }
+  try { listings = await q("SELECT l.id, l.address, l.listed_at, l.user_id FROM ag_seller_listings l WHERE l.tenant_id = ? AND l.user_id IN (" + ph + ") AND l.status = 'active' AND l.listed_at IS NOT NULL AND l.listed_at <= ? ORDER BY l.listed_at LIMIT 6", [tenant.id].concat(ids, [agAddDays(local.date, -AG_TEAM_LISTING_REVIEW_DAYS)])); } catch (e) { listings = []; }
   listings.forEach(function(l) {
     const days = Math.round((new Date(local.date + "T12:00:00Z").getTime() - new Date(String(l.listed_at).slice(0, 10) + "T12:00:00Z").getTime()) / 86400000);
     push({ tone: "amber", word: days + " days on market", title: "Listing without a price review · " + agClip(l.address, 60), sub: "Listed " + String(l.listed_at).slice(0, 10) + " · " + (l.user_id === user.id ? "you" : first(l.user_id)), btn: "Draft review", action: { kind: "chat", text: "Draft a short price review note for the sellers of " + l.address + ", " + days + " days on market: showings so far, feedback themes and whether a price change is worth discussing." }, at: null });
@@ -215,9 +216,9 @@ async function agTeamToday(env, user, tenant, local, period) {
   const dues = needs.filter(function(r) { return r.action && r.action.kind === "deal" || /due|irrevocable|closing/i.test(r.title); }).length;
   if (dues) parts.push(dues + " deal deadline" + (dues === 1 ? "" : "s") + " within 48 h");
   if (handovers.length) parts.push(handovers.length + " hand-over" + (handovers.length === 1 ? "" : "s") + " unopened");
-  const payload = { ok: true, team: true, v2: AG_TODAY_V2, scope: "team", period: period, period_label: agTeamPeriodLabel(period), period_from: sinceDate, period_to: range.to || local.date, date: local.date, weekday: local.weekday, team_size: members.length, owner: true,
+  const payload = { ok: true, team: true, v2: AG_TODAY_V2, scope: "team", group: opts.group || null, team_name: opts.group ? opts.group.name : null, period: period, period_label: agTeamPeriodLabel(period), period_from: sinceDate, period_to: range.to || local.date, date: local.date, weekday: local.weekday, team_size: members.length, owner: true,
     greeting: (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening") + (first_ ? ", " + first_ : "") + ".",
-    summary: "Your team: " + members.length + " agents. " + (parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing is waiting on you as the lead."),
+    summary: (opts.group ? opts.group.name + ": " : "Your team: ") + members.length + " agent" + (members.length === 1 ? "" : "s") + ". " + (parts.length ? agTodayCap(parts.join(", ")) + "." : "Nothing is waiting on you as the lead."),
     tiles: tiles, needs: needs, needs_count: needs.length, performance: perf, totals: totals, schedule: schedule, knowledge: { library_count: libCount, facts: agTeamFacts(tenant), can_edit: true },
     routing: rstate ? { effective: rstate.effective, on: rstate.cfg.on, no_reply_min: rstate.cfg.no_reply_min, alert_owner: rstate.cfg.alert_owner, rules: rstate.rules.length, lines: agRouteLines(rstate, tenant) } : null };
   try { await agTeamGci(env, tenant, user, local, payload); } catch (e) { payload.gci_error = agClip(String(e && e.message || e), 160); } /* P4 */
@@ -226,8 +227,10 @@ async function agTeamToday(env, user, tenant, local, period) {
 
 /* /api/team/nudge {user_id, text}: a push to a teammate from the owner (and a line in their chat), nothing else. */
 async function agTeamNudge(env, user, tenant, b) {
-  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can nudge a teammate." }, 403);
+  const sc = typeof agTeamScopeFor === "function" ? await agTeamScopeFor(env, tenant, user) : { kind: agIsOwner(tenant, user) ? "owner" : "member", ids: [] };
+  if (sc.kind === "member") return agJson({ ok: false, error: "Only the account owner or a team lead can nudge a teammate." }, 403);
   const id = Number(b.user_id) || 0, text = agClip(b.text, 240);
+  if (sc.kind === "lead" && sc.ids.indexOf(id) < 0) return agJson({ ok: false, error: "Not on your team." }, 403);
   const m = id ? await env.DB.prepare("SELECT id, name, email FROM ag_users WHERE id = ? AND tenant_id = ?").bind(id, tenant.id).first() : null;
   if (!m) return agJson({ ok: false, error: "Not on your team." }, 404);
   if (!text) return agJson({ ok: false, error: "Write what you want them to see." }, 400);
@@ -288,7 +291,8 @@ function agRouteDefaultRules(tenant) { return [{ source: "seller", language: "an
 async function agRouteState(env, tenant) {
   const members = await agTeamMembers(env, tenant.id), cfg = agRouteSettings(tenant);
   const effective = cfg.on === true ? members.length >= 2 : cfg.on === null ? members.length >= 2 : false;
-  return { members: members, cfg: cfg, effective: effective, rules: cfg.rules || agRouteDefaultRules(tenant), defaults: !cfg.rules };
+  let groups = []; try { await agOfficeEnsure(env); groups = ((await env.DB.prepare("SELECT id, name FROM ag_groups WHERE tenant_id = ? ORDER BY id").bind(tenant.id).all()).results) || []; } catch (e) { groups = []; } /* P5 */
+  return { members: members, cfg: cfg, effective: effective, rules: cfg.rules || agRouteDefaultRules(tenant), defaults: !cfg.rules, groups: groups };
 }
 function agRouteTags(lead) {
   const c = String(lead.category || ""), tags = [lead.origin === "portal" ? "portal" : "website"];
@@ -320,6 +324,7 @@ async function agRoutePick(env, tenant, lead, lang, opts) {
   if (idx < 0) return null;
   const rule = state.rules[idx]; let target = null, how = "rule";
   if (rule.to === "round_robin") { target = await agRouteNextRobin(env, tenant, state, rule.pool, opts.exclude || null); how = "round_robin"; }
+  else if (String(rule.to).indexOf("group:") === 0) { await agOfficeEnsure(env); const gid = parseInt(String(rule.to).slice(6), 10) || 0; const pool = (((await env.DB.prepare("SELECT id FROM ag_users WHERE tenant_id = ? AND group_id = ?").bind(tenant.id, gid).all()).results) || []).map(function(r) { return r.id; }); target = pool.length ? await agRouteNextRobin(env, tenant, state, pool, opts.exclude || null) : null; how = "team_robin"; } /* P5 */
   else { const uid = parseInt(String(rule.to).replace("user:", ""), 10) || 0; target = state.members.filter(function(m) { return m.id === uid; })[0] || null; }
   if (!target) return null;
   const row = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(target.id).first();
@@ -393,7 +398,7 @@ function agRouteLines(state, tenant) {
   if (!state.effective) lines.push({ when: state.cfg.on === false ? "Routing is off" : "Routing starts with 2 teammates", to: "Every lead lands with you" });
   else state.rules.forEach(function(r) {
     const src = AG_ROUTE_SOURCES.filter(function(s) { return s[0] === r.source; })[0], when = (src ? src[1] : "Every lead") + (r.language && r.language !== "any" ? " in " + agRouteLangName(r.language) : "");
-    const to = r.to === "round_robin" ? "Round robin · " + (agRouteEligible(state, tenant, r.pool, null).map(function(m) { return agTeamFirst(m); }).join(", ") || "nobody signed in yet") : nameOf(parseInt(String(r.to).replace("user:", ""), 10));
+    const to = r.to === "round_robin" ? "Round robin · " + (agRouteEligible(state, tenant, r.pool, null).map(function(m) { return agTeamFirst(m); }).join(", ") || "nobody signed in yet") : String(r.to).indexOf("group:") === 0 ? ((state.groups || []).filter(function(g) { return "group:" + g.id === r.to; })[0] || { name: "a removed team" }).name + " · round robin" : nameOf(parseInt(String(r.to).replace("user:", ""), 10));
     lines.push({ when: when, to: to });
   });
   if (state.effective) lines.push({ when: state.cfg.no_reply_min ? "No reply in " + state.cfg.no_reply_min + " min" : "No-reply reassign", to: state.cfg.no_reply_min ? "Next agent" + (state.cfg.alert_owner ? " + alert you" : "") : "Off" });
@@ -410,7 +415,7 @@ async function agRouteLog(env, state, limit) {
 async function agRoutingApi(request, env, user, tenant, b) {
   if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can see or change lead routing." }, 403);
   const state = await agRouteState(env, tenant);
-  const pub = async function(text) { const s = await agRouteState(env, tenant); return agJson({ ok: true, text: text || null, config: { on: s.cfg.on, no_reply_min: s.cfg.no_reply_min, alert_owner: s.cfg.alert_owner }, effective: s.effective, defaults: s.defaults, rules: s.rules, lines: agRouteLines(s, tenant), members: s.members.map(function(m) { return { id: m.id, name: m.name || m.email, me: m.id === user.id, owner: m.id === tenant.owner_user_id, signed_in: !!m.last_seen_at }; }), sources: AG_ROUTE_SOURCES, languages: AG_ROUTE_LANGS, waits: AG_ROUTE_WAITS, log: await agRouteLog(env, s, 12) }); };
+  const pub = async function(text) { const s = await agRouteState(env, tenant); return agJson({ ok: true, text: text || null, config: { on: s.cfg.on, no_reply_min: s.cfg.no_reply_min, alert_owner: s.cfg.alert_owner }, effective: s.effective, defaults: s.defaults, rules: s.rules, lines: agRouteLines(s, tenant), members: s.members.map(function(m) { return { id: m.id, name: m.name || m.email, me: m.id === user.id, owner: m.id === tenant.owner_user_id, signed_in: !!m.last_seen_at }; }), groups: (s.groups || []).map(function(g) { return { id: g.id, name: g.name }; }), sources: AG_ROUTE_SOURCES, languages: AG_ROUTE_LANGS, waits: AG_ROUTE_WAITS, log: await agRouteLog(env, s, 12) }); };
   if (request.method === "GET") return pub(null);
   const memberIds = state.members.map(function(m) { return m.id; });
   const rulesIn = Array.isArray(b.rules) ? b.rules : null;
@@ -420,7 +425,7 @@ async function agRoutingApi(request, env, user, tenant, b) {
   for (let i = 0; i < rulesIn.length; i++) {
     const r = rulesIn[i] || {}, source = String(r.source || "any"), language = String(r.language || "any"), to = String(r.to || "round_robin");
     if (!AG_ROUTE_SOURCES.some(function(s) { return s[0] === source; }) || !AG_ROUTE_LANGS.some(function(l) { return l[0] === language; })) return agJson({ ok: false, error: "Rule " + (i + 1) + " has an unknown lead type or language." }, 400);
-    if (to !== "round_robin" && !(/^user:\d+$/.test(to) && memberIds.indexOf(parseInt(to.slice(5), 10)) >= 0)) return agJson({ ok: false, error: "Rule " + (i + 1) + " sends leads to someone who isn't on the team." }, 400);
+    if (to !== "round_robin" && !(/^user:\d+$/.test(to) && memberIds.indexOf(parseInt(to.slice(5), 10)) >= 0) && !(/^group:\d+$/.test(to) && (state.groups || []).some(function(g) { return g.id === parseInt(to.slice(6), 10); }))) return agJson({ ok: false, error: "Rule " + (i + 1) + " sends leads to someone who isn't on the account." }, 400);
     const pool = Array.isArray(r.pool) ? r.pool.map(Number).filter(function(id) { return memberIds.indexOf(id) >= 0; }) : null;
     rules.push({ source: source, language: language, to: to, pool: pool && pool.length ? pool : null });
   }
@@ -591,4 +596,143 @@ async function agTeamExportCsv(env, user, tenant, local, period) {
   const csv = [["NRG Agent team report", tenant.name, d.period_label, "from " + d.period_from, "to " + d.date]].concat([head]).concat(rows).map(function(r) { return r.map(agCsvCell).join(","); }).join("\r\n") + "\r\n";
   await agLog(env, user.id, "team_export", d.period);
   return new Response("﻿" + csv, { status: 200, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": "attachment; filename=\"nrg-agent-team-" + d.period + "-" + d.date + ".csv\"", "cache-control": "no-store" } });
+}
+
+/* ---------- P5: brokerage console (2026-12-03; Roozbeh's decision 5: a "team lead" role and teams inside one tenant, in P5 only) ----------
+   A Brokerage account is one tenant with teams (ag_groups). Roles: owner (the broker of record), lead (runs one team), member.
+   The owner's Today gets an Office scope (every team) and can look at one team; a lead's Today gets a Team scope for their own team;
+   members keep their own Today. The office view adds a compliance review queue built from the deal record (missing parties, deposit,
+   legal description, outstanding signatures), teams at a glance, agents active today, an audit log read from ag_events, and routing
+   rules that can send leads to a team (round robin inside it). Nothing here needs the forms program; the queue grows when 2A lands. */
+let agOfficeColumnsDone = false;
+async function agOfficeEnsure(env) {
+  if (agOfficeColumnsDone) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS ag_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, tenant_id INTEGER NOT NULL, name TEXT NOT NULL, lead_user_id INTEGER, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
+  const add = async function(t, c, ty) { const cols = ((await env.DB.prepare("PRAGMA table_info(" + t + ")").all()).results || []).map(function(x) { return x.name; }); if (cols.indexOf(c) >= 0) return; try { await env.DB.prepare("ALTER TABLE " + t + " ADD COLUMN " + c + " " + ty).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message || e))) throw e; } };
+  await add("ag_users", "group_id", "INTEGER"); await add("ag_deals", "reviewed_at", "TEXT"); await add("ag_deals", "reviewed_by", "INTEGER");
+  agOfficeColumnsDone = true;
+}
+async function agMembersFull(env, tenantId) { await agOfficeEnsure(env); return ((await env.DB.prepare("SELECT id, email, name, role, group_id, last_seen_at, created_at FROM ag_users WHERE tenant_id = ? ORDER BY id").bind(tenantId).all()).results) || []; }
+async function agGroupsFor(env, tenant) {
+  await agOfficeEnsure(env);
+  const groups = ((await env.DB.prepare("SELECT * FROM ag_groups WHERE tenant_id = ? ORDER BY id").bind(tenant.id).all()).results) || [], members = await agMembersFull(env, tenant.id);
+  const out = groups.map(function(g) { const ms = members.filter(function(m) { return m.group_id === g.id; }); const lead = ms.filter(function(m) { return m.id === g.lead_user_id; })[0] || null; return { id: g.id, name: g.name, lead_user_id: g.lead_user_id || null, lead: lead ? (lead.name || lead.email) : null, members: ms.map(function(m) { return { id: m.id, name: m.name || m.email, email: m.email, role: m.role || "member", last_seen_at: m.last_seen_at || null }; }) }; });
+  return { groups: out, ungrouped: members.filter(function(m) { return !m.group_id || !groups.some(function(g) { return g.id === m.group_id; }); }).map(function(m) { return { id: m.id, name: m.name || m.email, email: m.email, role: m.role || "member", last_seen_at: m.last_seen_at || null }; }), members: members };
+}
+/* Who the user may look at as "team": the owner sees everyone, a lead their group (plus themselves), a member only themselves */
+async function agTeamScopeFor(env, tenant, user) {
+  const members = await agMembersFull(env, tenant.id), me = members.filter(function(m) { return m.id === user.id; })[0] || user;
+  if (agIsOwner(tenant, user)) return { kind: "owner", ids: members.map(function(m) { return m.id; }), members: members, group: null };
+  if ((me.role === "lead") && me.group_id) {
+    const g = await env.DB.prepare("SELECT id, name FROM ag_groups WHERE id = ? AND tenant_id = ?").bind(me.group_id, tenant.id).first();
+    if (g) { const ms = members.filter(function(m) { return m.group_id === g.id || m.id === user.id; }); return { kind: "lead", ids: ms.map(function(m) { return m.id; }), members: ms, group: { id: g.id, name: g.name } }; }
+  }
+  return { kind: "member", ids: [user.id], members: members.filter(function(m) { return m.id === user.id; }), group: null };
+}
+async function agGroupsApi(request, env, user, tenant, b) {
+  const owner = agIsOwner(tenant, user);
+  await agOfficeEnsure(env);
+  const pub = async function(text) { const g = await agGroupsFor(env, tenant); return agJson({ ok: true, text: text || null, groups: g.groups, ungrouped: g.ungrouped, can_edit: owner, segment: tenant.segment }); };
+  if (request.method === "GET") { const sc = await agTeamScopeFor(env, tenant, user); if (sc.kind === "member") return agJson({ ok: false, error: "Teams are set up by the account owner." }, 403); return pub(null); }
+  if (!owner) return agJson({ ok: false, error: "Only the account owner can set up teams." }, 403);
+  const action = String(b.action || ""), now = agNow();
+  const member = async function(id) { return await env.DB.prepare("SELECT id, email, name, role, group_id FROM ag_users WHERE id = ? AND tenant_id = ?").bind(Number(id) || 0, tenant.id).first(); };
+  const group = async function(id) { return await env.DB.prepare("SELECT * FROM ag_groups WHERE id = ? AND tenant_id = ?").bind(Number(id) || 0, tenant.id).first(); };
+  if (action === "create") { const name = agClip(b.name, 60); if (!name) return agJson({ ok: false, error: "Give the team a name." }, 400); const n = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_groups WHERE tenant_id = ?").bind(tenant.id).first()) || {}).c || 0; if (n >= 20) return agJson({ ok: false, error: "Up to 20 teams." }, 400); await env.DB.prepare("INSERT INTO ag_groups (tenant_id, name, created_at, updated_at) VALUES (?,?,?,?)").bind(tenant.id, name, now, now).run(); await agLog(env, user.id, "team_group", "create " + name); return pub("Team " + name + " added. Move agents into it from Manage."); }
+  if (action === "rename") { const g = await group(b.id), name = agClip(b.name, 60); if (!g) return agJson({ ok: false, error: "No such team." }, 404); if (!name) return agJson({ ok: false, error: "Give the team a name." }, 400); await env.DB.prepare("UPDATE ag_groups SET name = ?, updated_at = ? WHERE id = ?").bind(name, now, g.id).run(); await agLog(env, user.id, "team_group", "rename " + g.name + " -> " + name); return pub("Renamed."); }
+  if (action === "delete") { const g = await group(b.id); if (!g) return agJson({ ok: false, error: "No such team." }, 404); await env.DB.prepare("UPDATE ag_users SET group_id = NULL, role = CASE WHEN role = 'lead' THEN 'member' ELSE role END WHERE tenant_id = ? AND group_id = ?").bind(tenant.id, g.id).run(); await env.DB.prepare("DELETE FROM ag_groups WHERE id = ?").bind(g.id).run(); await agLog(env, user.id, "team_group", "delete " + g.name); return pub("Team " + g.name + " removed; its agents are on the office list again."); }
+  if (action === "move") {
+    const m = await member(b.user_id); if (!m) return agJson({ ok: false, error: "Not on your account." }, 404);
+    const g = b.group_id ? await group(b.group_id) : null; if (b.group_id && !g) return agJson({ ok: false, error: "No such team." }, 404);
+    if (m.role === "lead" && m.group_id && (!g || g.id !== m.group_id)) { await env.DB.prepare("UPDATE ag_groups SET lead_user_id = NULL, updated_at = ? WHERE id = ? AND lead_user_id = ?").bind(now, m.group_id, m.id).run(); await env.DB.prepare("UPDATE ag_users SET role = 'member' WHERE id = ?").bind(m.id).run(); }
+    await env.DB.prepare("UPDATE ag_users SET group_id = ? WHERE id = ?").bind(g ? g.id : null, m.id).run();
+    await agLog(env, user.id, "team_group", "move " + m.email + " -> " + (g ? g.name : "no team"));
+    return pub((m.name || m.email) + (g ? " is now on " + g.name + "." : " is on no team."));
+  }
+  if (action === "role") {
+    const m = await member(b.user_id); if (!m) return agJson({ ok: false, error: "Not on your account." }, 404);
+    if (m.id === tenant.owner_user_id || m.role === "owner") return agJson({ ok: false, error: "The account owner's role doesn't change here." }, 400);
+    const role = b.role === "lead" ? "lead" : "member";
+    if (role === "lead") { if (!m.group_id) return agJson({ ok: false, error: "Put " + (m.name || m.email) + " on a team first; a lead runs one team." }, 400); await env.DB.prepare("UPDATE ag_users SET role = 'member' WHERE tenant_id = ? AND group_id = ? AND role = 'lead' AND id <> ?").bind(tenant.id, m.group_id, m.id).run(); await env.DB.prepare("UPDATE ag_groups SET lead_user_id = ?, updated_at = ? WHERE id = ?").bind(m.id, now, m.group_id).run(); }
+    else await env.DB.prepare("UPDATE ag_groups SET lead_user_id = NULL, updated_at = ? WHERE tenant_id = ? AND lead_user_id = ?").bind(now, tenant.id, m.id).run();
+    await env.DB.prepare("UPDATE ag_users SET role = ? WHERE id = ?").bind(role, m.id).run();
+    await agLog(env, user.id, "team_group", "role " + m.email + " -> " + role);
+    return pub((m.name || m.email) + (role === "lead" ? " now leads their team: they see the team's Today and can hand clients around inside it." : " is a member again."));
+  }
+  return agJson({ ok: false, error: "Unknown action." }, 400);
+}
+/* The compliance review queue: deals Conditional, Firm or Closed in the last 90 days, not yet reviewed, with what the record still lacks */
+const AG_REVIEW_LABELS = /^(Legal description|PIN|Deposit|Lawyer|Completion date|Irrevocable until|Buyer|Seller|Co-|Registrant|RECO|Brokerage|Purchase price|List price|Property address)/;
+async function agReviewQueue(env, user, tenant, local, members) {
+  await agOfficeEnsure(env);
+  const ids = members.map(function(m) { return m.id; }); if (!ids.length) return [];
+  const ph = ids.map(function() { return "?"; }).join(","), since = agAddDays(local.date, -90);
+  const st = env.DB.prepare("SELECT d.*, c.name AS client_name FROM ag_deals d LEFT JOIN ag_clients c ON c.id = d.client_id WHERE d.tenant_id = ? AND d.user_id IN (" + ph + ") AND d.reviewed_at IS NULL AND (d.status IN ('conditional', 'firm') OR (d.status = 'closed' AND substr(COALESCE(d.completion_date, d.updated_at), 1, 10) >= ?)) ORDER BY d.updated_at DESC LIMIT 30");
+  const rows = ((await st.bind.apply(st, [tenant.id].concat(ids, [since])).all()).results) || [];
+  const users = {}; (((await env.DB.prepare("SELECT * FROM ag_users WHERE tenant_id = ?").bind(tenant.id).all()).results) || []).forEach(function(u) { users[u.id] = u; });
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const d = rows[i], holder = users[d.user_id] || user;
+    try { d.parties = await agDealParties(env, d.id); } catch (e) { d.parties = []; }
+    let missing = []; try { missing = agDealCounts(agDealFacts(d, agDealCtx(holder, tenant), null)).missing || []; } catch (e) { missing = []; }
+    const compliance = missing.filter(function(l) { return AG_REVIEW_LABELS.test(l); });
+    let outstanding = 0; try { outstanding = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_forms WHERE deal_id = ? AND esign_status IN ('sent', 'viewed')").bind(d.id).first()) || {}).c || 0; } catch (e) { outstanding = 0; }
+    out.push({ deal_id: d.id, short: agDealShort(d), status: d.status, status_label: agDealStatusLabel(d.status), holder_id: d.user_id, holder: agTeamFirst(holder), mine: d.user_id === user.id, client: d.client_name || null, missing: compliance.slice(0, 4), missing_n: compliance.length, outstanding_forms: outstanding, complete: !compliance.length && !outstanding, updated_at: d.updated_at });
+  }
+  out.sort(function(a, b) { return (a.complete ? 1 : 0) - (b.complete ? 1 : 0) || (b.status === "closed" ? 1 : 0) - (a.status === "closed" ? 1 : 0); });
+  return out;
+}
+async function agDealReviewApi(env, user, tenant, dealId, b) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner reviews deals." }, 403);
+  await agOfficeEnsure(env);
+  const d = await env.DB.prepare("SELECT d.id, d.user_id, d.property_address FROM ag_deals d JOIN ag_users u ON u.id = d.user_id WHERE d.id = ? AND u.tenant_id = ?").bind(dealId, tenant.id).first();
+  if (!d) return agJson({ ok: false, error: "That deal isn't on your account." }, 404);
+  const approved = b.approved !== false;
+  await env.DB.prepare("UPDATE ag_deals SET reviewed_at = ?, reviewed_by = ? WHERE id = ?").bind(approved ? agNow() : null, approved ? user.id : null, d.id).run();
+  await agLog(env, user.id, "deal_reviewed", JSON.stringify({ deal_id: d.id, address: d.property_address, approved: approved }));
+  return agJson({ ok: true, deal_id: d.id, approved: approved, text: approved ? agDealShort(d) + " reviewed and off the queue." : agDealShort(d) + " is back in the review queue." });
+}
+/* Audit log: every event by anyone on the account, grouped for the filter chips */
+const AG_AUDIT_GROUPS = { sends: /^(mail_sent|sms_sent|whatsapp_sent|showing_auto_sent|showing_auto_reply|seller_report|seller_updates)/, handovers: /^(client_assigned|lead_routed|lead_reassigned|team_nudge)/, deals: /^(deal_|form_prefilled|document$|cma|deal_reviewed)/, routing: /^(team_routing|lead_routed|lead_reassigned|route_error|lead_in)/, exports: /^(team_export|account_exported|audit_export)/, signins: /^(signed_in|code_sent|push_subscribed|connected|connection_disconnected|team_invited|team_removed)/, settings: /^(setup_|team_|tenant_|feed_requested|deal_commission|client_kind)/ };
+function agAuditGroupOf(type) { const ks = Object.keys(AG_AUDIT_GROUPS); for (let i = 0; i < ks.length; i++) if (AG_AUDIT_GROUPS[ks[i]].test(type)) return ks[i]; return "other"; }
+async function agAuditRows(env, tenant, members, type, limit) {
+  const ids = members.map(function(m) { return m.id; }); if (!ids.length) return [];
+  const names = {}; members.forEach(function(m) { names[m.id] = m.name || m.email; });
+  const st = env.DB.prepare("SELECT id, user_id, type, detail, created_at FROM ag_events WHERE user_id IN (" + ids.map(function() { return "?"; }).join(",") + ") AND type NOT IN ('job_usage', 'job_deferred', 'cap_hit') ORDER BY id DESC LIMIT 600");
+  const rows = ((await st.bind.apply(st, ids).all()).results) || [];
+  return rows.map(function(r) { return { id: r.id, at: r.created_at, user_id: r.user_id, who: names[r.user_id] || "someone", type: r.type, group: agAuditGroupOf(r.type), detail: agClip(String(r.detail || "").replace(/\s+/g, " "), 160) }; }).filter(function(r) { return !type || type === "all" || r.group === type; }).slice(0, limit || 50);
+}
+async function agAuditApi(env, user, tenant, url, csv) {
+  if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner reads the audit log." }, 403);
+  const type = url.searchParams.get("type") || "all", limit = Math.min(200, Math.max(1, parseInt(url.searchParams.get("limit") || "50", 10) || 50));
+  const rows = await agAuditRows(env, tenant, await agMembersFull(env, tenant.id), type, csv ? 200 : limit);
+  if (!csv) return agJson({ ok: true, type: type, groups: Object.keys(AG_AUDIT_GROUPS).concat(["other"]), events: rows });
+  await agLog(env, user.id, "audit_export", type);
+  const lines = [["When (UTC)", "Who", "Group", "Type", "Detail"]].concat(rows.map(function(r) { return [r.at, r.who, r.group, r.type, r.detail]; })).map(function(r) { return r.map(agCsvCell).join(","); }).join("\r\n") + "\r\n";
+  return new Response("﻿" + lines, { status: 200, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": "attachment; filename=\"nrg-agent-audit-" + type + ".csv\"", "cache-control": "no-store" } });
+}
+/* Office extras on top of a team payload (owner, scope=office): teams at a glance, agents active today, the review queue, the audit tail */
+async function agOfficeExtras(env, user, tenant, local, payload) {
+  const g = await agGroupsFor(env, tenant), byUser = {}; g.groups.forEach(function(gr) { gr.members.forEach(function(m) { byUser[m.id] = gr; }); });
+  payload.performance.forEach(function(p) { p.team = byUser[p.id] ? byUser[p.id].name : "No team"; p.team_id = byUser[p.id] ? byUser[p.id].id : 0; });
+  const buckets = {}; payload.performance.forEach(function(p) { const k = p.team_id || 0; const b = buckets[k] = buckets[k] || { id: k, name: p.team, lead: byUser[p.id] ? byUser[p.id].lead : null, agents: 0, new_leads: 0, not_contacted: 0, speeds: [], showings: 0, under_contract: 0, gci: 0, pending: 0, goal: 0 }; b.agents += 1; b.new_leads += p.new_leads; b.not_contacted += p.not_contacted; if (p.speed_min != null) b.speeds.push(p.speed_min); b.showings += p.showings; b.under_contract += p.under_contract; b.gci += p.gci || 0; b.pending += p.pending || 0; b.goal += p.goal || 0; });
+  payload.teams = Object.keys(buckets).map(function(k) { const b = buckets[k]; b.speed_min = agTodayMedian(b.speeds); delete b.speeds; return b; }).sort(function(a, b) { return (a.id === 0 ? 1 : 0) - (b.id === 0 ? 1 : 0) || b.gci - a.gci || b.new_leads - a.new_leads; });
+  const dayStart = new Date(local.date + "T05:00:00Z").toISOString(), members = g.members;
+  payload.office = { agents: members.length, teams: g.groups.length, active_today: members.filter(function(m) { return m.last_seen_at && m.last_seen_at >= dayStart; }).length, never_signed_in: members.filter(function(m) { return !m.last_seen_at && m.id !== tenant.owner_user_id; }).length, groups: g.groups.map(function(x) { return { id: x.id, name: x.name, lead: x.lead, agents: x.members.length }; }) };
+  payload.review = await agReviewQueue(env, user, tenant, local, members);
+  payload.audit = await agAuditRows(env, tenant, members, "all", 6);
+  const compl = payload.review.filter(function(r) { return !r.complete; }).length, ready = payload.review.filter(function(r) { return r.complete; }).length;
+  payload.tiles.review = { n: payload.review.length, sub: payload.review.length ? (compl ? compl + " missing records" : "") + (compl && ready ? " · " : "") + (ready ? ready + " ready to approve" : "") : "Nothing waiting" };
+  payload.tiles.active = { n: payload.office.active_today + " / " + payload.office.agents, sub: payload.office.never_signed_in ? payload.office.never_signed_in + " never signed in" : "Agents active today" };
+  const rows = [];
+  payload.review.slice(0, 6).forEach(function(r) {
+    if (r.complete) rows.push({ tone: "green", word: "Approve", title: "Deal record complete · " + r.short, sub: (r.client ? r.client + " · " : "") + r.status_label + " · " + (r.mine ? "you" : r.holder), btn: "Approve", action: { kind: "review", id: r.deal_id, name: r.short }, at: null });
+    else rows.push({ tone: r.status === "closed" ? "red" : "amber", word: r.status === "closed" ? "Review" : "Today", title: (r.outstanding_forms && !r.missing.length ? "Signature outstanding" : "Missing " + r.missing.slice(0, 2).join(", ").toLowerCase() + (r.missing_n > 2 ? " +" + (r.missing_n - 2) : "")) + " · " + r.short, sub: (r.client ? r.client + " · " : "") + r.status_label + " · " + (r.mine ? "you" : r.holder), btn: r.mine ? "Open deal" : "Request", action: r.mine ? { kind: "deal", id: r.deal_id } : { kind: "nudge", user_id: r.holder_id, text: "Compliance review of " + r.short + ": please complete " + (r.missing.length ? r.missing.join(", ") : "the outstanding signature") + "." }, at: null });
+  });
+  if (payload.office.never_signed_in) rows.push({ tone: "grey", word: "Invited", title: payload.office.never_signed_in + " agent" + (payload.office.never_signed_in === 1 ? "" : "s") + " never signed in", sub: "Resend the invite from More → Team → Manage", btn: "Team", action: { kind: "team" }, at: null });
+  payload.needs = rows.concat(payload.needs); payload.needs_count = payload.needs.length; payload.tiles.needs = { n: payload.needs_count, sub: payload.needs_count ? "Across the office" : "All clear" };
+  const parts = []; if (compl) parts.push(compl + " deal" + (compl === 1 ? "" : "s") + " missing records"); if (ready) parts.push(ready + " ready to approve"); if (payload.office.never_signed_in) parts.push(payload.office.never_signed_in + " never signed in");
+  payload.summary = "Your office: " + payload.office.agents + " agents in " + payload.office.teams + " team" + (payload.office.teams === 1 ? "" : "s") + ", " + payload.office.active_today + " active today. " + (parts.length ? agTodayCap(parts.join(", ")) + "." : "The review queue is empty.");
+  payload.scope = "office";
+  return payload;
 }

@@ -125,6 +125,13 @@ h2.sec { font-size: 13px; font-family: var(--mono); letter-spacing: 1.6px; text-
 /* P1 Today v2 */
 /* P2 Team Today */
 /* P4 goals + GCI */
+/* P5 office */
+.teamcard { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 13px; border-bottom: 1px solid var(--line); width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; }
+.teamcard:last-child { border-bottom: 0; }
+.teamcard .t { font-weight: 600; }
+.teamcard .n { font-size: 12.5px; color: var(--muted); grid-column: 1 / -1; }
+.audit .item .t { font-weight: 500; font-size: 13.5px; }
+.ndot.green { background: var(--teal); opacity: 1; }
 .tiles .tile.wide { grid-column: 1 / -1; }
 .amt-toggle { font-size: 12.5px; color: var(--teal); font-weight: 600; background: none; border: 0; padding: 0; min-height: 0; font-family: var(--font); }
 .nums.six { grid-template-columns: repeat(6, 1fr); }
@@ -135,7 +142,7 @@ input.money { font: inherit; border: 1px solid var(--line); background: var(--su
 .row2 { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; margin: 4px 0 6px; }
 .agent { padding: 10px 13px; border-bottom: 1px solid var(--line); }
 .agent:last-child { border-bottom: 0; }
-.agent .name { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.agent .name { display: flex; justify-content: space-between; gap: 4px 8px; font-weight: 600; flex-wrap: wrap; }
 .agent .name span { font-size: 12.5px; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
 .nums div { font-size: 10.5px; color: var(--muted); line-height: 1.2; min-width: 0; }
@@ -731,9 +738,10 @@ function agentAppClient() {
     return h("div", { class: "tile wide" }, [h("span", { class: "k" }, [label, " ", amtToggle()]), h("span", { class: "v" }, pct != null ? pct + "%" + (g.pace && g.pace.label ? " · " + g.pace.label : "") : (showAmounts() ? money(g.gci) : "••••")),
       h("span", { class: "s" }, (g.goal ? amt(g.gci) + " of " + amt(g.goal) + " goal" : amt(g.gci) + " this year, no goal set") + (g.pending ? " · " + amt(g.pending) + " pending" : "")), g.goal ? h("span", { class: "prog", style: "margin:6px 0 0;width:100%" }, h("i", { style: "width:" + Math.min(100, pct) + "%" })) : null]);
   }
-  function todayScope() { var sc = "me"; try { sc = window.localStorage.getItem("agTodayScope") || "me"; } catch (e) { sc = "me"; } return sc === "team" ? "team" : "me"; }
+  function todayScope() { var sc = "me"; try { sc = window.localStorage.getItem("agTodayScope") || "me"; } catch (e) { sc = "me"; } return sc === "team" || sc === "office" ? sc : "me"; }
+  function todayGroup() { var g = ""; try { g = window.localStorage.getItem("agTodayGroup") || ""; } catch (e) { g = ""; } return /^\d+$/.test(g) ? g : ""; }
   function todayPeriod() { var p = "month"; try { p = window.localStorage.getItem("agTodayPeriod") || "month"; } catch (e) { p = "month"; } return ["week", "month", "quarter"].indexOf(p) >= 0 ? p : "month"; }
-  function todayUrl() { return todayScope() === "team" ? "/api/today?scope=team&period=" + todayPeriod() : "/api/today"; }
+  function todayUrl() { var sc = todayScope(); return sc === "office" ? "/api/today?scope=office&period=" + todayPeriod() : sc === "team" ? "/api/today?scope=team&period=" + todayPeriod() + (todayGroup() ? "&group=" + todayGroup() : "") : "/api/today"; }
   function setTodayPref(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ } fresh.today = { at: 0, json: null, url: null }; }
   function renderToday(view) {
     var cached = fresh.today.json && fresh.today.url === todayUrl() ? JSON.parse(fresh.today.json) : null;
@@ -767,12 +775,19 @@ function agentAppClient() {
     return { grid: grid, part: part };
   }
   function scopeRow(d) {
-    var sc = d.team ? "team" : "me";
-    var seg = h("div", { class: "seg", role: "group", "aria-label": "Me or team" }, [["me", "Me"], ["team", "Team · " + (d.team_size || 0)]].map(function(o) {
-      return h("button", { class: "segb" + (sc === o[0] ? " on" : ""), "aria-pressed": sc === o[0] ? "true" : "false", onclick: function() { if (sc === o[0]) return; setTodayPref("agTodayScope", o[0]); render(); } }, o[1]);
+    var sc = d.scope === "office" ? "office" : d.team ? "team" : "me", office = !!(d.office || (d.scope === "office")), groups = d.groups || d.office_groups || [];
+    if (d.lead_group && !d.office) { /* a team lead: Me / Team */
+      var opts = [["me", "Me"], ["team", "Team · " + (d.team_name || d.lead_group.name)]];
+    } else if (office) { opts = [["me", "Me"], ["office", "Office"], ["team", d.team_name ? "Team · " + d.team_name : "Team"]]; }
+    else opts = [["me", "Me"], ["team", "Team · " + (d.team_size || 0)]];
+    var seg = h("div", { class: "seg", role: "group", "aria-label": "Me, team or office" }, opts.map(function(o) {
+      return h("button", { class: "segb" + (sc === o[0] ? " on" : ""), "aria-pressed": sc === o[0] ? "true" : "false", onclick: function() { if (sc === o[0] && o[0] !== "team") return; if (o[0] === "team" && office && !todayGroup() && groups.length) setTodayPref("agTodayGroup", String(groups[0].id)); setTodayPref("agTodayScope", o[0]); render(); } }, o[1]);
     }));
     var row = h("div", { class: "row2" }, [seg]);
-    if (d.team) row.appendChild(periodChips(d));
+    if (d.team || d.scope === "office") row.appendChild(periodChips(d));
+    if (sc === "team" && office && groups.length > 1) row.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Which team", style: "padding:0;width:100%" }, groups.map(function(g) {
+      return h("button", { class: "chip" + (String(g.id) === todayGroup() ? " on" : ""), onclick: function() { setTodayPref("agTodayGroup", String(g.id)); render(); } }, g.name + (g.agents != null ? " · " + g.agents : ""));
+    })));
     return row;
   }
   function periodChips(d) {
@@ -782,6 +797,7 @@ function agentAppClient() {
   }
   function teamTiles(d) {
     var t = d.tiles || {}, tile = function(k, label, on) { var x = t[k] || { n: 0, sub: "" }; return h("button", { class: "tile", onclick: on }, [h("span", { class: "k" }, label), h("span", { class: "v" }, String(x.n)), h("span", { class: "s" }, x.sub || "")]); };
+    if (d.scope === "office") return h("div", { class: "tiles" }, [tile("review", "Review queue", function() { jumpTo("ag-needs"); }), tile("active", "Agents active today", function() { go("team"); }), tile("speed", "Office speed to lead", function() { jumpTo("ag-perf"); }), tile("unassigned", "Unassigned leads", function() { try { window.localStorage.setItem("agClientScope", "team"); } catch (e) { /* ignore */ } state.seg = "clients"; go("clients"); }), d.gci && (d.gci.goal || d.gci.gci || d.gci.pending) ? gciTile(d.gci, "Office GCI vs goal") : null]); /* P5 */
     return h("div", { class: "tiles" }, [tile("unassigned", "Unassigned leads", function() { try { window.localStorage.setItem("agClientScope", "team"); } catch (e) { /* ignore */ } state.seg = "clients"; go("clients"); }), tile("speed", "Speed to lead", function() { jumpTo("ag-perf"); }),
       tile("leads", "New leads · " + (d.period_label || "this month").toLowerCase(), function() { jumpTo("ag-perf"); }), tile("closings", "Closing · 30 days", function() { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = null; render(); }), d.gci && (d.gci.goal || d.gci.gci || d.gci.pending) ? gciTile(d.gci, "Team GCI vs goal") : null]);
   }
@@ -789,17 +805,18 @@ function agentAppClient() {
     opts = opts || {};
     var rows = d.performance || [], tot = d.totals || {};
     if (!opts.noHead) secHead(box, "Agent performance", "Team page", function() { go("team"); });
-    var seen = function(p) { return p.role === "owner" ? "Owner" : "Member"; };
+    var seen = function(p) { return p.role === "owner" ? "Owner" : p.role === "lead" ? "Team lead" : "Member"; };
     var live = function(p) { return p.me ? "active now" : lastSeenText(p.last_seen_at); };
     var gciOn = !!d.has_gci, gciCell = function(p) { return p.gci_pct != null ? p.gci_pct + "%" : (p.gci ? amt(p.gci) : "—"); };
     var cards = h("div", { class: "list perf-cards" }, rows.map(function(p, i) {
-      return h("div", { class: "agent" }, [h("div", { class: "name" }, [h("span", { style: "color:var(--ink);font-size:inherit;font-weight:600" }, (p.rank || (i + 1)) + ". " + (p.me ? "You" : p.name)), h("span", {}, seen(p) + " · " + live(p))]),
+      return h("div", { class: "agent" }, [h("div", { class: "name" }, [h("span", { style: "color:var(--ink);font-size:inherit;font-weight:600" }, (p.rank || (i + 1)) + ". " + (p.me ? "You" : p.name) + (opts.office && p.team ? " · " + p.team : "")), h("span", {}, seen(p) + " · " + live(p))]),
         h("div", { class: "nums" + (gciOn ? " six" : "") }, [h("div", {}, [h("b", {}, String(p.new_leads)), "New leads"]), h("div", {}, [h("b", { class: p.not_contacted ? " bad" : " ok" }, String(p.not_contacted)), "Not contacted"]), h("div", {}, [h("b", { class: p.speed_min != null && p.speed_min > 60 ? " bad" : "" }, speedText(p.speed_min)), "Speed"]), h("div", {}, [h("b", {}, String(p.showings)), "Showings"]), h("div", {}, [h("b", {}, String(p.under_contract)), "Under contract"]), gciOn ? h("div", {}, [h("b", {}, gciCell(p)), "GCI vs goal"]) : null])]);
     }));
     var tr = function(cells, cls) { return h("tr", { class: cls || null }, cells.map(function(c) { return h("td", { class: c.cls || null }, c.t); })); };
-    var table = h("div", { class: "list perf-table" }, h("table", { class: "tbl" }, [h("thead", {}, h("tr", {}, ["Agent", "New leads", "Not contacted", "Speed to lead", "Showings", "Under contract"].concat(gciOn ? ["GCI vs goal"] : []).map(function(x) { return h("th", {}, x); }))),
-      h("tbody", {}, rows.map(function(p) { return tr([{ t: (p.rank ? p.rank + ". " : "") + (p.me ? p.name + " (you)" : p.name) }, { t: String(p.new_leads) }, { t: String(p.not_contacted), cls: p.not_contacted ? "bad" : "ok" }, { t: speedText(p.speed_min), cls: p.speed_min != null && p.speed_min > 60 ? "bad" : null }, { t: String(p.showings) }, { t: String(p.under_contract) }].concat(gciOn ? [{ t: gciCell(p) + (showAmounts() && p.goal ? " · " + money(p.gci) + " of " + money(p.goal) : "") }] : [])); })
-        .concat([tr([{ t: "Team" }, { t: String(tot.new_leads || 0) }, { t: String(tot.not_contacted || 0) }, { t: speedText(tot.speed_min) }, { t: String(tot.showings || 0) }, { t: String(tot.under_contract || 0) }].concat(gciOn ? [{ t: tot.goal ? Math.round(100 * (tot.gci || 0) / tot.goal) + "%" + (showAmounts() ? " · " + money(tot.gci || 0) + " of " + money(tot.goal) : "") : amt(tot.gci || 0) }] : []), "total")]))]));
+    var teamCol = !!(opts.office && rows.some(function(p) { return p.team; }));
+    var table = h("div", { class: "list perf-table" }, h("table", { class: "tbl" }, [h("thead", {}, h("tr", {}, ["Agent"].concat(teamCol ? ["Team"] : []).concat(["New leads", "Not contacted", "Speed to lead", "Showings", "Under contract"]).concat(gciOn ? ["GCI vs goal"] : []).map(function(x) { return h("th", {}, x); }))),
+      h("tbody", {}, rows.map(function(p) { return tr([{ t: (p.rank ? p.rank + ". " : "") + (p.me ? p.name + " (you)" : p.name) }].concat(teamCol ? [{ t: p.team || "" }] : []).concat([{ t: String(p.new_leads) }, { t: String(p.not_contacted), cls: p.not_contacted ? "bad" : "ok" }, { t: speedText(p.speed_min), cls: p.speed_min != null && p.speed_min > 60 ? "bad" : null }, { t: String(p.showings) }, { t: String(p.under_contract) }]).concat(gciOn ? [{ t: gciCell(p) + (showAmounts() && p.goal ? " · " + money(p.gci) + " of " + money(p.goal) : "") }] : [])); })
+        .concat([tr([{ t: opts.office ? "Office" : "Team" }].concat(teamCol ? [{ t: "" }] : []).concat([{ t: String(tot.new_leads || 0) }, { t: String(tot.not_contacted || 0) }, { t: speedText(tot.speed_min) }, { t: String(tot.showings || 0) }, { t: String(tot.under_contract || 0) }]).concat(gciOn ? [{ t: tot.goal ? Math.round(100 * (tot.gci || 0) / tot.goal) + "%" + (showAmounts() ? " · " + money(tot.gci || 0) + " of " + money(tot.goal) : "") : amt(tot.gci || 0) }] : []), "total")]))]));
     if (gciOn) box.appendChild(h("div", { class: "row2", style: "margin:4px 0 2px" }, [h("span", { class: "note" }, "Ranked by GCI this year, then new leads."), amtToggle()]));
     box.appendChild(cards); box.appendChild(table);
     box.appendChild(h("div", { class: "note", style: "margin-top:6px" }, "New leads = clients created or handed over in the period, newsletter and Follow Up Boss imports excluded. Not contacted = no reply sent yet. Speed to lead = median time from a drafted first reply to its send from NRG Agent; calls and texts from a personal phone are not counted. Showings from ShowingTime. Under contract = deals Conditional or Firm."));
@@ -832,7 +849,22 @@ function agentAppClient() {
     secHead(box, "Lead routing", "Edit rules", function() { go("team"); });
     box.appendChild(h("div", { class: "list" }, (r.lines || []).map(function(l) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, l.when), h("div", { class: "sub" }, l.to)])]); })));
   }
+  function teamsSection(box, d) {
+    if (!d.teams || !d.teams.length) return;
+    secHead(box, "Teams at a glance", "Office report", function() { go("team"); });
+    box.appendChild(h("div", { class: "list" }, d.teams.map(function(t) {
+      return h("button", { class: "teamcard", onclick: function() { if (t.id) { setTodayPref("agTodayGroup", String(t.id)); setTodayPref("agTodayScope", "team"); render(); } } }, [h("span", { class: "t" }, t.name), h("span", { class: "sub" }, t.agents + (t.agents === 1 ? " agent" : " agents") + (t.lead ? " · lead " + t.lead.split(" ")[0] : "")),
+        h("span", { class: "n" }, t.new_leads + " new leads · " + t.not_contacted + " not contacted · speed " + speedText(t.speed_min) + " · " + t.showings + " showings · " + t.under_contract + " under contract" + (t.goal || t.gci ? " · GCI " + (t.goal ? Math.round(100 * t.gci / t.goal) + "% of goal" : amt(t.gci)) : ""))]);
+    })));
+  }
+  function auditSection(box, d) {
+    if (!d.audit) return;
+    secHead(box, "Audit log", "Full log", function() { go("team"); });
+    if (!d.audit.length) { box.appendChild(h("div", { class: "empty" }, "No events yet.")); return; }
+    box.appendChild(h("div", { class: "list audit" }, d.audit.map(function(e) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, e.who + " · " + e.type.replace(/_/g, " ")), h("div", { class: "sub" }, (e.detail ? e.detail.slice(0, 80) + (e.detail.length > 80 ? "…" : "") + " · " : "") + sinceText(e.at))])]); })));
+  }
   function drawTeamToday(view, d) {
+    if (d.scope === "office") { drawOfficeToday(view, d); return; } /* P5 */
     view.appendChild(scopeRow(d));
     view.appendChild(h("div", { class: "hello" }, d.greeting));
     view.appendChild(h("p", { class: "summary" }, d.summary));
@@ -843,6 +875,24 @@ function agentAppClient() {
     routingSection(tg.part("b", "ag-routing"), d.routing); /* P3 */
     perfSection(tg.part("a", "ag-perf"), d);
     teamScheduleSection(tg.part("a", "ag-schedule"), d);
+    knowledgeSection(tg.part("b", "ag-knowledge"), d.knowledge);
+    tg.grid._place();
+  }
+  function drawOfficeToday(view, d) {
+    view.appendChild(scopeRow(d));
+    view.appendChild(h("div", { class: "hello" }, d.greeting));
+    view.appendChild(h("p", { class: "summary" }, d.summary));
+    view.appendChild(updatedLine("today"));
+    view.appendChild(teamTiles(d));
+    var tg = todayGrid(view, true);
+    var nb = tg.part("b", "ag-needs"); secHead(nb, "Needs the broker", null);
+    if (!(d.needs || []).length) nb.appendChild(h("div", { class: "empty" }, "Nothing is waiting on you: the review queue is empty and every lead has a reply."));
+    else { var list = h("div", { class: "list" }), more = d.needs.slice(8); d.needs.slice(0, 8).forEach(function(r) { list.appendChild(needRow(r)); }); nb.appendChild(list); if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r)); }); mb.remove(); } }, "Show " + more.length + " more"); nb.appendChild(mb); } }
+    teamsSection(tg.part("a", "ag-teams"), d);
+    perfSection(tg.part("a", "ag-perf"), d, { office: true });
+    teamScheduleSection(tg.part("a", "ag-schedule"), d);
+    routingSection(tg.part("b", "ag-routing"), d.routing);
+    auditSection(tg.part("b", "ag-audit"), d);
     knowledgeSection(tg.part("b", "ag-knowledge"), d.knowledge);
     tg.grid._place();
   }
@@ -865,6 +915,8 @@ function agentAppClient() {
       btn.disabled = true; api("/api/tasks/" + a.id, { status: "done" }).then(function(res) { if (res.ok) { toast("Done."); render(); } else { btn.disabled = false; show(res.error || "Couldn't update."); } });
     } else if (a.kind === "client") { state.tab = "clients"; state.seg = "clients"; state.clientId = a.id; render(); }
     else if (a.kind === "deal") { state.tab = "clients"; state.seg = "deals"; state.clientId = null; state.dealId = a.id; render(); }
+    else if (a.kind === "review") { btn.disabled = true; show("Approving…"); api("/api/deals/" + a.id + "/review", { approved: true }).then(function(res) { if (res.ok) { toast(res.text || "Reviewed."); render(); } else { btn.disabled = false; show(res.error || "Couldn't approve."); } }); } /* P5 */
+    else if (a.kind === "team") { go("team"); }
     else if (a.kind === "reassign") { if (!window.confirm("Move " + (a.name || "this lead") + " to the next agent? The drafted reply moves with them.")) return; btn.disabled = true; show("Moving…"); api("/api/team/reassign", { client_id: a.id }).then(function(res) { if (res.ok) { toast(res.text || "Moved."); render(); } else { btn.disabled = false; show(res.error || "Couldn't move it."); } }); } /* P3 */
     else if (a.kind === "nudge") { btn.disabled = true; show("Sending…"); api("/api/team/nudge", { user_id: a.user_id, text: a.text }).then(function(res) { if (res.ok) { show(res.text || "Sent."); toast(res.text || "Sent."); } else { btn.disabled = false; show(res.error || "Couldn't send."); } }); }
     else if (a.kind === "chat") { state.tab = "chat"; render(); send(a.text, null, null, null); }
@@ -929,7 +981,7 @@ function agentAppClient() {
     if (d.team) { drawTeamToday(view, d); return; } /* P2 */
     view.appendChild(installBanner());
     view.appendChild(setupBanner());
-    if (d.team_size > 1 && d.owner) view.appendChild(scopeRow(d)); /* P2 */
+    if ((d.team_size > 1 && d.owner) || d.lead_group) view.appendChild(scopeRow(d)); /* P2 + P5 */
     view.appendChild(h("div", { class: "hello" }, d.greeting));
     view.appendChild(h("p", { class: "summary" }, d.summary));
     view.appendChild(updatedLine("today"));
@@ -1016,7 +1068,7 @@ function agentAppClient() {
     var drawList = function(x) {
       scopeRow.innerHTML = ""; list.innerHTML = "";
       if (!x || !x.ok) { list.appendChild(h("div", { class: "msg err" }, (x && x.error) || "Couldn't load clients.")); return; }
-      state.clientsOwner = !!(x.owner && x.team_size > 1);
+      state.clientsOwner = !!((x.owner || x.lead) && x.team_size > 1); /* P5: a team lead sees their team's clients */
       var sc = x.scope || "mine";
       if (state.clientsOwner) scopeRow.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Whose clients", style: "margin-top:8px" }, [["mine", "Mine · " + (x.counts.mine || 0)], ["team", "Team · " + (x.counts.team || 0)]].map(function(o) {
         return h("button", { class: "chip" + (sc === o[0] ? " on" : ""), "aria-pressed": sc === o[0] ? "true" : "false", onclick: function() { try { window.localStorage.setItem("agClientScope", o[0]); } catch (e) { /* ignore */ } api(clientsUrl()).then(function(y) { fresh.clients = { at: Date.now(), json: JSON.stringify(y) }; drawList(y); }); } }, o[1]);
@@ -2117,7 +2169,7 @@ function agentAppClient() {
   function renderTeam(view) {
     view.appendChild(h("button", { class: "back", onclick: function() { go("more"); } }, "‹ More"));
     var box = h("div", {}, h("div", { class: "empty" }, "Loading…")); view.appendChild(box);
-    var load = function() { loadSetup(function(s) { api("/api/setup/team").then(function(d) { draw(s, d.members || []); }); }); };
+    var load = function() { loadSetup(function(s) { api("/api/setup/team").then(function(d) { state.teamGroups = d.groups || []; state.teamCanEdit = !!d.can_edit; draw(s, d.members || []); }); }); };
     var draw = function(s, members) {
       box.innerHTML = "";
       var seats = (s && s.seats) || { used: members.length, included: members.length, max: members.length }, full = seats.used >= seats.included; /* Rome 2026-11-24: extra seats are not billed yet, so the cap is the included seats */
@@ -2126,7 +2178,7 @@ function agentAppClient() {
       box.appendChild(h("div", { class: "prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(seats.included), "aria-valuenow": String(seats.used), "aria-label": "Seats used" }, h("i", { style: "width:" + Math.min(100, Math.round(100 * seats.used / Math.max(1, seats.included))) + "%" })));
       box.appendChild(h("div", { class: "list" }, members.map(function(m) {
         var live = m.last_seen_at && Date.now() - new Date(m.last_seen_at).getTime() < 300000;
-        return h("div", { class: "item" }, [h("span", { class: "status-dot" + (m.me || live ? " on" : m.last_seen_at ? "" : " pending") }), h("div", { class: "grow" }, [h("div", { class: "t" }, (m.name || m.email) + (m.me ? " (you)" : "")), h("div", { class: "sub" }, m.email + " · " + (m.role === "owner" ? "Owner" : "Member") + " · " + (m.me ? "active now" : lastSeenText(m.last_seen_at)))]),
+        return h("div", { class: "item" }, [h("span", { class: "status-dot" + (m.me || live ? " on" : m.last_seen_at ? "" : " pending") }), h("div", { class: "grow" }, [h("div", { class: "t" }, (m.name || m.email) + (m.me ? " (you)" : "")), h("div", { class: "sub" }, m.email + " · " + (m.role === "owner" ? "Owner" : m.role === "lead" ? "Team lead" : "Member") + (m.group ? " · " + m.group : "") + " · " + (m.me ? "active now" : lastSeenText(m.last_seen_at)))]),
           h("button", { class: "btn", onclick: function() { manageSheet(m, load); } }, "Manage")]);
       })));
       var form = h("div", { class: "card", style: "margin-top:12px;display:none" }), note = h("div", { class: "note", role: "status" });
@@ -2144,7 +2196,7 @@ function agentAppClient() {
         var pbox = h("div", { id: "ag-perf" }); box.appendChild(pbox);
         api("/api/today?scope=team&period=" + todayPeriod()).then(function(t) { if (!t.ok) return; pbox.appendChild(h("div", { class: "row2", style: "margin-top:18px" }, [h("h2", { class: "sec", style: "margin:0" }, "Performance"), periodChips(t)])); perfSection(pbox, t, { noHead: true }); });
       }
-      if (isOwner && members.length > 1) { routingEditor(box); goalsEditor(box, members); } /* P3, P4 */
+      if (isOwner && members.length > 1) { teamsEditor(box, members); routingEditor(box); goalsEditor(box, members); auditLog(box); } /* P3, P4, P5 */
       box.appendChild(h("h2", { class: "sec" }, "Team knowledge"));
       var ta = h("textarea", { id: "teamFacts", rows: "6", style: "width:100%", placeholder: "Office address, lawyer and lender contacts, standard clauses, how the team signs off…", "aria-label": "Team facts" }), fnote = h("div", { class: "note", role: "status" });
       var fsave = h("button", { class: "btn pri", onclick: function() { fsave.disabled = true; fnote.textContent = "Saving…"; api("/api/setup/team/facts", { text: ta.value }).then(function(r) { fsave.disabled = false; fnote.textContent = r.text || r.error || ""; }); } }, "Save facts");
@@ -2182,7 +2234,7 @@ function agentAppClient() {
       wrap.appendChild(h("h2", { class: "sec" }, "Lead routing"));
       var cfg = r.config || {}, rules = (r.rules || []).map(function(x) { return { source: x.source, language: x.language || "any", to: x.to, pool: x.pool || null }; }), members = r.members || [];
       var sel = function(opts, val, onch, label) { var e = h("select", { "aria-label": label, style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit;max-width:100%" }, opts.map(function(o) { var op = h("option", { value: String(o[0]) }, o[1]); if (String(o[0]) === String(val)) op.selected = true; return op; })); e.onchange = function() { onch(e.value); }; return e; };
-      var toOpts = [["round_robin", "Round robin (teammates who signed in)"]].concat(members.map(function(m) { return ["user:" + m.id, (m.me ? "Me" : m.name) + (m.owner ? " (owner)" : "") + (m.signed_in ? "" : " · not signed in yet")]; }));
+      var toOpts = [["round_robin", "Round robin (teammates who signed in)"]].concat((r.groups || []).map(function(g) { return ["group:" + g.id, g.name + " · round robin"]; })).concat(members.map(function(m) { return ["user:" + m.id, (m.me ? "Me" : m.name) + (m.owner ? " (owner)" : "") + (m.signed_in ? "" : " · not signed in yet")]; }));
       var list = h("div", { class: "list" });
       var drawRules = function() {
         list.innerHTML = "";
@@ -2205,10 +2257,46 @@ function agentAppClient() {
       if (r.log && r.log.length) { wrap.appendChild(h("h2", { class: "sec" }, "Routing log")); wrap.appendChild(h("div", { class: "list" }, r.log.map(function(l) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, l.line), h("div", { class: "sub" }, sinceText(l.at))])]); }))); }
     });
   }
+  /* P5: teams inside the account (owner) */
+  function teamsEditor(box, members) {
+    var wrap = h("div", { id: "ag-teams" }); box.appendChild(wrap);
+    api("/api/setup/team/groups").then(function(g) {
+      if (!g.ok) return;
+      wrap.appendChild(h("h2", { class: "sec" }, "Teams"));
+      var note = h("div", { class: "note", role: "status" });
+      var list = h("div", { class: "list" }, (g.groups || []).map(function(t) {
+        return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, t.name), h("div", { class: "sub" }, (t.members.length ? t.members.map(function(m) { return (m.role === "lead" ? "★ " : "") + m.name.split(" ")[0]; }).join(", ") : "No agents yet") + (t.lead ? "" : " · no lead yet"))]),
+          h("button", { class: "btn sm", onclick: function() { var nn = window.prompt("Team name", t.name); if (nn == null || !nn.trim()) return; api("/api/setup/team/groups", { action: "rename", id: t.id, name: nn.trim() }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) render(); }); } }, "Rename"),
+          h("button", { class: "btn sm danger", onclick: function() { if (!window.confirm("Remove the team " + t.name + "? Its agents stay on the account, on no team.")) return; api("/api/setup/team/groups", { action: "delete", id: t.id }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) render(); }); } }, "Remove")]);
+      }));
+      if (!(g.groups || []).length) list.appendChild(h("div", { class: "empty" }, "No teams yet. Add one, then move agents into it from Manage and pick a team lead."));
+      var nameIn = h("input", { id: "newTeam", placeholder: "Team name, e.g. Kanata", autocomplete: "off", style: "flex:1;min-width:160px" });
+      var add = h("button", { class: "btn pri", onclick: function() { if (!nameIn.value.trim()) { nameIn.focus(); return; } add.disabled = true; api("/api/setup/team/groups", { action: "create", name: nameIn.value.trim() }).then(function(r) { add.disabled = false; note.textContent = r.text || r.error || ""; if (r.ok) { toast(r.text); render(); } }); } }, "Add team");
+      wrap.appendChild(h("div", { class: "card" }, [h("div", { class: "sub" }, "Teams inside your account. A team lead sees their team's Today and clients and can hand clients around inside the team; routing rules can send leads to a team. ★ marks the lead."), list, h("div", { class: "row-btns", style: "align-items:center;margin-top:6px" }, [nameIn, add]), note]));
+    });
+  }
+  /* P5: the audit log (owner) */
+  function auditLog(box) {
+    var wrap = h("div", { id: "ag-audit-log" }); box.appendChild(wrap);
+    var type = state.auditType || "all";
+    api("/api/team/audit?type=" + type + "&limit=30").then(function(a) {
+      if (!a.ok) return;
+      wrap.appendChild(h("h2", { class: "sec" }, "Audit log"));
+      wrap.appendChild(h("div", { class: "chips", role: "group", "aria-label": "Event type" }, ["all"].concat(a.groups || []).map(function(t) { return h("button", { class: "chip" + (t === type ? " on" : ""), onclick: function() { state.auditType = t; render(); } }, t === "all" ? "All" : t.charAt(0).toUpperCase() + t.slice(1)); })));
+      wrap.appendChild(a.events.length ? h("div", { class: "list audit" }, a.events.map(function(e) { return h("div", { class: "item" }, [h("div", { class: "grow" }, [h("div", { class: "t" }, e.who + " · " + e.type.replace(/_/g, " ")), h("div", { class: "sub" }, (e.detail ? e.detail + " · " : "") + new Date(e.at).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))])]); })) : h("div", { class: "empty" }, "No events of this kind yet."));
+      wrap.appendChild(h("div", { class: "row-btns", style: "margin-top:8px" }, h("a", { class: "btn", href: "/api/team/audit.csv?type=" + type, download: "nrg-agent-audit-" + type + ".csv" }, "Export audit CSV")));
+    });
+  }
   function manageSheet(m, after) {
     var nm = h("input", { id: "mName", value: m.name || "", autocomplete: "off" }), note = h("div", { class: "note", role: "status" });
     var save = h("button", { class: "btn pri", onclick: function() { save.disabled = true; note.textContent = "Saving…"; api("/api/setup/team/rename", { user_id: m.id, name: nm.value.trim() }).then(function(r) { save.disabled = false; note.textContent = r.text || r.error || ""; if (r.ok) { dismissSheet(); toast(r.text || "Saved."); after(); } }); } }, "Save name");
     var kids = [h("h3", {}, m.name || m.email), h("div", { class: "sub", style: "margin-bottom:10px" }, m.email), h("div", { class: "field" }, [h("label", { for: "mName" }, "Name"), nm]), h("div", { class: "row-btns", style: "align-items:center" }, [save]), note];
+    if (state.teamCanEdit && (state.teamGroups || []).length) { /* P5: team + role */
+      var gsel = h("select", { "aria-label": "Team", style: "font:inherit;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:inherit" }, [["", "No team"]].concat(state.teamGroups.map(function(g) { return [String(g.id), g.name]; })).map(function(o) { var e = h("option", { value: o[0] }, o[1]); if (String(m.group_id || "") === o[0]) e.selected = true; return e; }));
+      gsel.onchange = function() { api("/api/setup/team/groups", { action: "move", user_id: m.id, group_id: gsel.value ? Number(gsel.value) : null }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) after(); }); };
+      kids.push(h("div", { class: "field", style: "margin-top:10px" }, [h("label", {}, "Team"), gsel]));
+      if (m.role !== "owner" && !m.me) kids.push(h("button", { class: "btn block", style: "margin-top:8px", onclick: function() { api("/api/setup/team/groups", { action: "role", user_id: m.id, role: m.role === "lead" ? "member" : "lead" }).then(function(r) { note.textContent = r.text || r.error || ""; if (r.ok) { toast(r.text); dismissSheet(); after(); } }); } }, m.role === "lead" ? "Make a member again" : "Make team lead"));
+    }
     if (!m.me && m.role !== "owner") {
       kids.push(h("button", { class: "btn block", style: "margin-top:14px", onclick: function() { note.textContent = "Sending…"; api("/api/setup/team/invite", { name: m.name || "", email: m.email }).then(function(r) { note.textContent = r.text || r.error || ""; }); } }, "Send the invite again"));
       kids.push(h("button", { class: "btn block", style: "margin-top:8px;color:var(--red);border-color:var(--red)", onclick: function() {

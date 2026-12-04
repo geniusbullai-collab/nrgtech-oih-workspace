@@ -23,7 +23,7 @@ rep("/* P1 Today v2 */\n", """/* P1 Today v2 */
 .row2 { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; margin: 4px 0 6px; }
 .agent { padding: 10px 13px; border-bottom: 1px solid var(--line); }
 .agent:last-child { border-bottom: 0; }
-.agent .name { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.agent .name { display: flex; justify-content: space-between; gap: 4px 8px; font-weight: 600; flex-wrap: wrap; }
 .agent .name span { font-size: 12.5px; color: var(--muted); font-weight: 500; white-space: nowrap; }
 .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
 .nums div { font-size: 10.5px; color: var(--muted); line-height: 1.2; min-width: 0; }

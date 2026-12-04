@@ -1004,10 +1004,11 @@ async function agSetupApi(request, env, user, path, url) {
     return agJson({ ok: true, hidden: cur.setup_hidden });
   }
   if (path === "/api/setup/team" && request.method === "GET") {
-    const rows = ((await env.DB.prepare("SELECT id, email, name, role, last_seen_at, created_at FROM ag_users WHERE tenant_id = ? ORDER BY id").bind(tenant.id).all()).results) || [];
-    return agJson({ ok: true, members: rows.map(function(r) { return { id: r.id, email: r.email, name: r.name || "", role: r.role || "member", last_seen_at: r.last_seen_at || null, me: r.id === user.id }; }) });
+    const rows = await agMembersFull(env, tenant.id), gl = await agGroupsFor(env, tenant), gname = {}; gl.groups.forEach(function(g) { gname[g.id] = g.name; }); /* P5: group + lead role */
+    return agJson({ ok: true, members: rows.map(function(r) { return { id: r.id, email: r.email, name: r.name || "", role: r.role || "member", group_id: r.group_id || null, group: r.group_id ? gname[r.group_id] || null : null, last_seen_at: r.last_seen_at || null, me: r.id === user.id }; }), groups: gl.groups.map(function(g) { return { id: g.id, name: g.name, lead: g.lead }; }), can_edit: agIsOwner(tenant, user) });
   }
   if (path === "/api/setup/team/facts") return agTeamFactsApi(request, env, user, tenant, b); /* P2 shared team facts */
+  if (path === "/api/setup/team/groups") return agGroupsApi(request, env, user, tenant, b); /* P5 teams inside the account */
   if (!agIsOwner(tenant, user)) return agJson({ ok: false, error: "Only the account owner can change connections." }, 403);
   if (path === "/api/setup/team/routing") return agRoutingApi(request, env, user, tenant, b); /* P3 lead routing rules */
   if (path === "/api/setup/team/goals") return agTeamGoalsApi(request, env, user, tenant, b, agLocalParts()); /* P4 goals */
@@ -3176,8 +3177,20 @@ async function agHistory(env, user) {
 }
 
 async function agToday(env, user, url) { const local = agLocalParts(), tenant = await agTenantFor(env, user), members = await agTeamMembers(env, tenant.id); /* P2 */
-  if (url && url.searchParams.get("scope") === "team") { if (!agIsOwner(tenant, user) || members.length < 2) return agJson({ ok: false, error: "The Team view is for the account owner of a team." }, 403); try { return agJson(await agTeamToday(env, user, tenant, local, url.searchParams.get("period"))); } catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 500); } }
-  const d = await agTodayData(env, user, local); d.team_size = members.length; d.owner = agIsOwner(tenant, user); if (typeof agTodayV2 === "function") { try { await agTodayV2(env, user, local, d); } catch (e) { d.v2_error = agClip(String(e && e.message || e), 160); } } return agJson(d); } /* P1 Today v2 (b0_today.js): tiles, ranked list, schedule, pipeline; v1 fields stay */
+  const scopeQ = url ? url.searchParams.get("scope") : null;
+  if (scopeQ === "team" || scopeQ === "office") { /* P2 team view; P5 office view + one team + a lead's own team */
+    const sc = await agTeamScopeFor(env, tenant, user), owner = sc.kind === "owner";
+    if (sc.kind === "member" || (scopeQ === "office" && !owner) || (owner && members.length < 2)) return agJson({ ok: false, error: "The Team view is for the account owner or a team lead." }, 403);
+    try {
+      if (scopeQ === "office") { const pl = await agTeamToday(env, user, tenant, local, url.searchParams.get("period"), {}); return agJson(await agOfficeExtras(env, user, tenant, local, pl)); }
+      let opts = {};
+      if (!owner) opts = { members: sc.members, group: sc.group, can_reassign: false };
+      else if (url.searchParams.get("group")) { const g = await env.DB.prepare("SELECT id, name FROM ag_groups WHERE id = ? AND tenant_id = ?").bind(parseInt(url.searchParams.get("group"), 10) || 0, tenant.id).first(); if (g) { const ms = (await agMembersFull(env, tenant.id)).filter(function(m) { return m.group_id === g.id; }); opts = { members: ms.length ? ms : sc.members, group: { id: g.id, name: g.name } }; } }
+      return agJson(await agTeamToday(env, user, tenant, local, url.searchParams.get("period"), opts));
+    } catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 200) }, 500); }
+  }
+  const d = await agTodayData(env, user, local); d.team_size = members.length; d.owner = agIsOwner(tenant, user);
+  try { const sc = await agTeamScopeFor(env, tenant, user), gs = await agGroupsFor(env, tenant); d.groups = d.owner ? gs.groups.map(function(g) { return { id: g.id, name: g.name, agents: g.members.length }; }) : []; d.office = d.owner && (gs.groups.length > 0 || tenant.segment === "brokerage"); d.lead_group = sc.kind === "lead" ? sc.group : null; if (sc.kind === "lead") d.team_size = sc.ids.length; } catch (e) { d.groups = []; d.office = false; d.lead_group = null; } /* P5 */ if (typeof agTodayV2 === "function") { try { await agTodayV2(env, user, local, d); } catch (e) { d.v2_error = agClip(String(e && e.message || e), 160); } } return agJson(d); } /* P1 Today v2 (b0_today.js): tiles, ranked list, schedule, pipeline; v1 fields stay */
 async function agTodayData(env, user, local) {
   const q = async function(sql, args) { const st = env.DB.prepare(sql); return ((await st.bind.apply(st, args).all()).results) || []; };
   const base = "SELECT t.*, c.name AS client FROM ag_tasks t LEFT JOIN ag_clients c ON c.id = t.client_id WHERE t.user_id = ? AND t.status = 'open' ";
@@ -3333,6 +3346,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path.indexOf("/api/push/") === 0) return agPushApi(request, env, user, path);
   if (path === "/api/brand" || path.indexOf("/api/brand/") === 0 || path === "/api/signature" || path.indexOf("/api/signature/") === 0) return agBrandApi(request, env, user, path, url);
   if (path === "/api/documents" || path.indexOf("/api/documents/") === 0) { user._access = access; return agDocsApi(request, env, user, path, url); }
+  const drv = path.match(/^\/api\/deals\/(\d+)\/review$/);
+  if (drv && request.method === "POST") { let rb2 = {}; try { rb2 = await request.json(); } catch (e) { rb2 = {}; } return agDealReviewApi(env, user, await agTenantFor(env, user), parseInt(drv[1], 10), rb2); } /* P5 */
   const dcm = path.match(/^\/api\/deals\/(\d+)\/commission$/);
   if (dcm) { let cb2 = {}; if (request.method === "POST") { try { cb2 = await request.json(); } catch (e) { cb2 = {}; } } return agDealCommissionApi(request, env, user, await agTenantFor(env, user), parseInt(dcm[1], 10), cb2); } /* P4 */
   if (path === "/api/deals" || path.indexOf("/api/deals/") === 0) return agDealsApi(request, env, user, path, url); /* deals + forms, Phase 1 (2026-11-20) */
@@ -3375,6 +3390,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/chat/history") return agHistory(env, user);
   if (path === "/api/today") return agToday(env, user, url);
   if (path === "/api/goals" && request.method === "GET") return agGoalsApi(env, user, agLocalParts()); /* P4 */
+  if (path === "/api/team/audit" && request.method === "GET") return agAuditApi(env, user, await agTenantFor(env, user), url, false); /* P5 */
+  if (path === "/api/team/audit.csv" && request.method === "GET") return agAuditApi(env, user, await agTenantFor(env, user), url, true); /* P5 */
   if (path === "/api/team/export.csv" && request.method === "GET") return agTeamExportCsv(env, user, await agTenantFor(env, user), agLocalParts(), url.searchParams.get("period") || "month"); /* P4 */
   if (path === "/api/team/reassign" && request.method === "POST") { let rb = {}; try { rb = await request.json(); } catch (e) { rb = {}; } return agRouteReassignApi(env, user, await agTenantFor(env, user), rb); } /* P3 */
   if (path === "/api/team/nudge" && request.method === "POST") { let nb = {}; try { nb = await request.json(); } catch (e) { nb = {}; } return agTeamNudge(env, user, await agTenantFor(env, user), nb); } /* P2 */
