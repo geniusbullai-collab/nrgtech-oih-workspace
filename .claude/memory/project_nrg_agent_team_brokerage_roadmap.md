@@ -18,3 +18,5 @@ _Moved from Claude-HQ (`~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-C
 
 **2026-12-03 update:** Team plan COMPLETE (P1 Today v2, P2 Team Today + Team view, P3 lead routing, P4 goals/GCI/leaderboard/team brief/export, all live the same day). The Team tier is back on Subscribe + 14-day trial since the 20:53Z deploy, via `nrg-ai/scripts/patch_team_subscribe_2026_12_03.py` (a2DemoOnly = brokerage only, a4DemoOnlyTier = brokerage only, Team bullets live, NRG AI facts, a Team trial gets a team-sized tenant via the waitlist segment). Team packages that bundle a website stay demo (set-up work). Brokerage stays "Book a demo" until P5 (broker console, review queue, audit log, office reporting), which needs the forms program's 2A document checklist.
 
+**2026-12-04 update:** Brokerage plan COMPLETE (P5 live 13:20Z) and back on Subscribe + trial via `patch_brokerage_subscribe_2026_12_04.py` (a2DemoOnly / a4DemoOnlyTier now always false, Brokerage bullets live, catalog source + kb, a Brokerage trial gets 15 seats from day one). The whole 2026-11-25 program is done: no plan is "Book a demo" any more. Enterprise multi-office stays planned.
+

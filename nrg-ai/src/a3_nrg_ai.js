@@ -53,7 +53,7 @@ function a3LookupOffer(input) {
     return { id: p.id, name: p.displayName, segment: p.segment, tagline: p.tagline, description: p.description, includes: p.highlights,
       includes_nrg_agent: !!p.agent, price_per_month: a3LineMoney(p.monthly + f), price_per_year: a3LineMoney(p.annual + f * OFFER_2027.mlsData.billedMonthsPerYear),
       mls_included: f ? "yes, " + a3LineMoney(f) + "/mo of the monthly price" : "not needed",
-      how_to_start: p.agent ? (p.segment === "solo" ? "start NRG Agent with the 14-day free trial at nrgtech.ca/nrg-agent; the team sets the rest up after" : "a 30-minute demo (offer_booking); no trial or online checkout") : "subscribe at nrgtech.ca/pricing" };
+      how_to_start: p.agent ? "start NRG Agent with the 14-day free trial at nrgtech.ca/nrg-agent (" + p.segment + " seats from day one); the NRGTech team sets the website and the rest up after, a 30-minute walk-through is offered (offer_booking)" : "subscribe at nrgtech.ca/pricing" };
   });
   const tiers = OFFER_2027.agentTiers.filter(function(t) {
     if (input.package_id) return t.id === input.package_id;
@@ -66,7 +66,7 @@ function a3LookupOffer(input) {
     return { id: t.id, name: t.name, segment: t.segment, summary: t.summary, price_per_month: a3LineMoney(t.monthly + f), price_per_year: a3LineMoney(t.annual + f * OFFER_2027.mlsData.billedMonthsPerYear),
       mls_included: f ? "yes, " + a3LineMoney(f) + "/mo of the monthly price" : "no MLS data on this plan",
       agents_included: segInfo.seatsIncluded, extra_agent: segInfo.extraSeat ? a3LineMoney(segInfo.extraSeat) + "/mo, up to " + segInfo.maxAgents + " agents" : null,
-      status: t.segment === "solo" ? "live; 14-day free trial, no card, at nrgtech.ca/nrg-agent; founding members (first 20 solo) lock $49.99/mo for as long as they stay subscribed" : t.segment === "team" ? "live; 14-day free trial for the whole team, no card, at nrgtech.ca/nrg-agent, or subscribe on nrgtech.ca/pricing (Team tab); includes lead routing, the team Today with leaderboard, goals and GCI, shared team facts" : "live; starts with a 30-minute demo (offer_booking), no self-serve trial or online checkout for " + t.segment + " plans" };
+      status: t.segment === "solo" ? "live; 14-day free trial, no card, at nrgtech.ca/nrg-agent; founding members (first 20 solo) lock $49.99/mo for as long as they stay subscribed" : t.segment === "team" ? "live; 14-day free trial for the whole team, no card, at nrgtech.ca/nrg-agent, or subscribe on nrgtech.ca/pricing (Team tab); includes lead routing, the team Today with leaderboard, goals and GCI, shared team facts" : "live; 14-day free trial for the whole office, no card, at nrgtech.ca/nrg-agent, or subscribe on nrgtech.ca/pricing (Brokerage tab); includes everything in Team plus teams with team leads, the Office Today with a compliance review queue, an audit log, office report and routing by team; multi-office is planned (Enterprise)" };
   });
   if (terms.length && !input.package_id) {
     const svcs = OFFER_2027.services.filter(function(s) { const hay = (s.name + " " + s.category + " " + s.includes + " " + s.id).toLowerCase(); return terms.some(function(t) { return hay.indexOf(t) !== -1; }); });
@@ -105,7 +105,7 @@ function a3PriceQuote(input) {
     agents_included: q.seats || null,
     minimum_term: q.minimumMonths ? q.minimumMonths + " months on monthly billing" : "month to month",
     notes: q.notes,
-    next_step: seg === "brokerage" && q.lines.some(function(l) { return l.kind === "agent" || (l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent); }) ? "Brokerage NRG Agent starts with a 30-minute demo: offer_booking. No self-serve trial or checkout." : seg === "team" && q.lines.some(function(l) { return l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent; }) ? "Team packages that bundle NRG Agent with a website start with a 30-minute demo: offer_booking. NRG Agent Team on its own has the 14-day trial and online checkout." : null,
+    next_step: seg !== "solo" && q.lines.some(function(l) { return l.kind === "package" && offerPackage(l.id) && offerPackage(l.id).agent; }) ? "Packages that bundle NRG Agent with a website start with the 14-day trial; the website is set up by the NRGTech team after, a 30-minute walk-through is offered: offer_booking. NRG Agent on its own has the trial and online checkout on every plan." : null,
     reminder: "CAD, before tax. Quote these totals word for word."
   };
 }

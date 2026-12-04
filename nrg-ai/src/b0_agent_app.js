@@ -959,7 +959,7 @@ async function agResend(env, to, subject, html, from) {
 function agIsOwner(tenant, user) { return !!(tenant && user && (tenant.owner_user_id === user.id || user.role === "owner")); }
 /* A self-serve tenant starts as "solo"; once its owner pays for Team or Brokerage, the tenant follows the plan (seats, pricing labels). */
 async function agTenantSegmentSync(env, tenant, access) {
-  const want = access && (access.plan === "team" || access.plan === "brokerage") ? access.plan : (access && access.plan === "trial" && access.segment === "team" ? "team" : null); /* 2026-12-03: a Team trial gets the Team seats; Brokerage trials do not exist */
+  const want = access && (access.plan === "team" || access.plan === "brokerage") ? access.plan : (access && access.plan === "trial" && (access.segment === "team" || access.segment === "brokerage") ? access.segment : null); /* 2026-12-03/04: a Team or Brokerage trial gets its seats from day one */
   if (want && tenant.segment !== want && tenant.id !== 1) { tenant.segment = want; await env.DB.prepare("UPDATE ag_tenants SET segment = ?, updated_at = ? WHERE id = ?").bind(want, agNow(), tenant.id).run(); }
   return tenant;
 }

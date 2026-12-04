@@ -71,7 +71,7 @@
    "monthly": 499.0,
    "annual": 4990,
    "mls": true,
-   "summary": "Pro for 15 seats on one account. A broker console with compliance review, audit log and office reporting is planned."
+   "summary": "Pro for 15 seats on one account, with teams and team leads, an Office Today with the compliance review queue, an audit log, office report and routing by team."
   }
  ],
  "serviceMultiplier": {
@@ -690,7 +690,7 @@
      "dash"
     ],
     "tagline": "Agent + team marketing engine",
-    "description": "Leads for the whole team. Planned: a leaderboard to show who converts them.",
+    "description": "Leads for the whole team, and a leaderboard that shows who converts them.",
     "highlights": [
      "Everything in Team Essentials",
      "Automation",
@@ -699,7 +699,7 @@
      "Blog, 4 posts/month",
      "Social, 12 posts/month",
      "Market reports",
-     "Planned: team dashboard and leaderboard"
+     "Team Today with the leaderboard"
     ]
    },
    {
@@ -805,10 +805,10 @@
     "tagline": "NRG Agent Brokerage + foundation",
     "description": "Every agent gets NRG Agent; the broker gets one account for the office.",
     "highlights": [
-     "NRG Agent Brokerage, 15 seats (broker console planned)",
+     "NRG Agent Brokerage, 15 seats, with the broker console",
      "Everything in Brokerage Presence",
      "Centralized CRM",
-     "Planned: office-wide routing"
+     "Office-wide routing by team"
     ]
    },
    {
@@ -835,7 +835,7 @@
      "dash"
     ],
     "tagline": "Agent + office marketing engine",
-    "description": "Office-wide lead generation. Planned: production reporting.",
+    "description": "Office-wide lead generation, with the office report on production.",
     "highlights": [
      "Everything in Brokerage Essentials",
      "Automation",
@@ -844,7 +844,7 @@
      "Blog, 4 posts/month",
      "Social, 12 posts/month",
      "Market reports",
-     "Planned: office and agent analytics"
+     "Office report and agent performance"
     ]
    },
    {

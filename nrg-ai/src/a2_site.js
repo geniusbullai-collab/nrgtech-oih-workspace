@@ -55,12 +55,12 @@ const A2_TIER_POINTS = {
   "solo-assist": ["Drafts first replies to new leads from your site and lead emails", "A morning brief: today's showings, follow-ups and new leads", "Drafts emails and texts in your voice, sent with one tap", "Works with Follow Up Boss and your calendar"],
   "solo-pro": ["Everything in Assist", "Live MLS® search, and sold data where your board's feed provides it", "Valuations with a CMA report, in minutes", "New-listing alerts matched to your buyers"],
   "team": ["NRG Agent Pro for 5 agents", "Invite your agents from the app", "Lead routing with a 15-minute no-reply hand-off", "Team Today, leaderboard, goals and GCI", "Shared team facts in every agent's assistant", "Extra agents " + offerMoney(OFFER_2027.segments.team.extraSeat) + "/mo each, up to " + OFFER_2027.segments.team.maxAgents],
-  "brokerage": ["NRG Agent Pro for 15 agents", "Invite your agents from the app", "Planned: broker console with compliance review", "Planned: audit log, office reporting and routing", "Extra agents " + offerMoney(OFFER_2027.segments.brokerage.extraSeat) + "/mo each, up to " + OFFER_2027.segments.brokerage.maxAgents]
+  "brokerage": ["NRG Agent Pro for 15 agents", "Teams inside the office, each with a team lead", "Office Today with a compliance review queue", "Audit log, office report and routing by team", "Extra agents " + offerMoney(OFFER_2027.segments.brokerage.extraSeat) + "/mo each, up to " + OFFER_2027.segments.brokerage.maxAgents]
 };
 
 /* R2 (2026-11-25, Roozbeh): Team and Brokerage NRG Agent (plans and the packages that include it) are sold through a demo until both are
    fully deployed: their cards show the price and a "Book a demo" button (CALENDLY_EVENT_URL), never Subscribe or the trial. Solo unchanged. */
-function a2DemoOnly(segment) { return segment === "brokerage"; } /* 2026-12-03: Team is fully built (Today, team view, routing, leaderboard, goals), so it sells again; Brokerage waits for P5 */
+function a2DemoOnly(segment) { void segment; return false; } /* 2026-12-04: every NRG Agent plan is built and sells again (Team 2026-12-03, Brokerage 2026-12-04); a demo stays an option, never a gate */
 function a2DemoHref(calendly) { return calendly || "/nrg-ai"; }
 function a2TierCard(t, pv, opts) {
   const o = opts || {};
@@ -615,7 +615,7 @@ function a2Pick(v, allowed, dflt) { return allowed.indexOf(v) >= 0 ? v : dflt; }
 const A2_SEG_OPTIONS = [
   { id: "solo", label: "Solo agent", caption: "Just you. One licence.", icon: "person" },
   { id: "team", label: "Team", caption: OFFER_2027.segments.team.seatsIncluded + " agents included, up to " + OFFER_2027.segments.team.maxAgents + ".", icon: "people" },
-  { id: "brokerage", label: "Brokerage", caption: OFFER_2027.segments.brokerage.seatsIncluded + " agents included, up to " + OFFER_2027.segments.brokerage.maxAgents + ", broker console planned.", icon: "office" }
+  { id: "brokerage", label: "Brokerage", caption: OFFER_2027.segments.brokerage.seatsIncluded + " agents included, up to " + OFFER_2027.segments.brokerage.maxAgents + ", with the broker console.", icon: "office" }
 ];
 /* What is being priced: the three tabs, each with a plain description of what it shows. Ids stay (links use ?tab=). */
 const A2_TAB_OPTIONS = [
@@ -650,7 +650,7 @@ function a2PanelHead(seg, tab) {
     agent: {
       solo: ["NRG Agent on its own, for " + segName + ".", "Just the AI assistant, nothing else bundled. Pro includes your own MLS® data connection. Need a website or CRM too? See Packages or Build your own."],
       team: ["NRG Agent on its own, for " + segName + ".", "NRG Agent for " + segs.seatsIncluded + " agents on one account, with lead routing, a team leaderboard and shared team facts. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."],
-      brokerage: ["NRG Agent on its own, for " + segName + ".", "NRG Agent for " + segs.seatsIncluded + " agents on one account; the broker console is planned. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."]
+      brokerage: ["NRG Agent on its own, for " + segName + ".", "NRG Agent for " + segs.seatsIncluded + " agents on one account, with teams, a broker console, a compliance review queue and an audit log. Extra agents " + a2Money(segs.extraSeat) + "/mo each. No website or CRM included; add those under Packages or Build your own."]
     },
     packages: ["Ready-made packages for " + segName + ".", "Each package bundles the website, CRM and marketing under one monthly price. Packages marked \"+ NRG Agent\" include the assistant: start its free trial and we set the bundle up with you after; Launch and Presence have no NRG Agent and can be bought today."],
     services: ["Build your own, " + segName.replace(/^an? /, "") + " prices.", "Pick one service or any mix from the 11 Digital Foundation solutions. Tick what you want and the total updates below. NRG Agent itself is not on this list; add it from the NRG Agent only tab or a package."]
@@ -699,7 +699,7 @@ function renderA2PricingPage(pv, url, calendly) {
     ["No setup fees", "We build your site, CRM and brand as part of the subscription."],
     ["2 months free yearly", "Pay annually and you are charged for 10 months of our services. The MLS® data connection is billed for all 12."],
     ["Month to month", "NRG Agent, marketing and ads are month to month. Website, branding and CRM have a " + t.minimumMonthsOnMonthlyBilling.website + "-month minimum on monthly billing."],
-    [t.trialDays + "-day free trial", "Solo agents and teams try NRG Agent free for " + t.trialDays + " days. No card needed. Brokerages start with a demo."],
+    [t.trialDays + "-day free trial", "Every plan starts with " + t.trialDays + " days free. No card needed. Teams and brokerages get their seats from day one."],
     ["Passed through at cost", OFFER_2027.passThrough.map(function(x, i) { return i ? x.charAt(0).toLowerCase() + x.slice(1) : x; }).join(", ") + "."],
     ["You own your business", t.ownership]
   ].map(function(x) { return `<div class="a2-term"><h3>${escapeHtml(x[0])}</h3><p>${escapeHtml(x[1])}</p></div>`; }).join("");
@@ -754,7 +754,7 @@ function renderA2TeamsPage(pv, calendly) {
   <div class="wrap page-header-inner">
     <div class="eyebrow page-header-eyebrow">Teams &amp; Brokerages</div>
     <h1>NRG Agent for the <span class="a2-accent">whole office</span>.</h1>
-    <p class="lede">NRG Agent for every agent on one account: lead routing, a team Today with the leaderboard, goals and GCI, and shared team facts. A broker console is planned for brokerages.</p>
+    <p class="lede">NRG Agent for every agent on one account: lead routing, a team Today with the leaderboard, goals and GCI, and shared team facts. Brokerages add teams with team leads, an Office Today with the compliance review queue, and an audit log.</p>
     <div class="a2-ctas a2-ctas-center">
       <a class="btn btn-primary" href="${escapeHtml(calendly || "/nrg-ai")}">Book a demo</a>
       <a class="btn btn-ghost" href="${a2Href("/pricing?seg=team", pv)}">See team pricing</a>
@@ -850,7 +850,7 @@ function a2WaitlistClient() {
       .then(function(res) {
         btn.disabled = false;
         if (res.ok && res.d.ok && res.d.demo) {
-          msg.textContent = (res.d.message || "Brokerage plans start with a demo.") + " ";
+          msg.textContent = (res.d.message || "Thanks. Pick a time for a walk-through:") + " ";
           var a = document.createElement("a"); a.href = res.d.demo_url || "/nrg-ai"; a.textContent = "Book a demo"; a.className = "btn btn-primary btn-sm"; msg.appendChild(a);
           msg.className = "a2-form-msg success";
           return;

@@ -50,7 +50,7 @@ offer = {
     {"id": "team", "segment": "team", "name": "NRG Agent Team", "monthly": AGENT["team"], "annual": annual(AGENT["team"]), "mls": True,
      "summary": "Pro for 5 seats on one account, with lead routing, a team Today with leaderboard, goals and GCI, and shared team facts."},
     {"id": "brokerage", "segment": "brokerage", "name": "NRG Agent Brokerage", "monthly": AGENT["brokerage"], "annual": annual(AGENT["brokerage"]), "mls": True,
-     "summary": "Pro for 15 seats on one account. A broker console with compliance review, audit log and office reporting is planned."}],
+     "summary": "Pro for 15 seats on one account, with teams and team leads, an Office Today with the compliance review queue, an audit log, office report and routing by team."}],
   "serviceMultiplier": MULT,
   "mlsData": {"provider": "SimplyRETS", "monthly": MLS, "billedMonthsPerYear": 12, "onePerAccount": True,
               "requiredFor": ["agent", "idx"], "note": "Each client's own SimplyRETS feed (board IDX/VOW approval needed), shared by the AI Agent and the website. Billed every month; the annual discount does not apply."},
