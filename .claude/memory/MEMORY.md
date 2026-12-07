@@ -19,6 +19,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [SATURDAY LIST](project_saturday_list.md) — 2026-11-25: resume from _team/SATURDAY-LIST.md (leftovers, Gmail build, Andrade job list)
 
 ## NRGTech
+- [Narges = CEO of NRGTech](user_narges_ceo_nrgtech.md) — 2026-12-07: she runs NRGTech and built NRG Agent with its developers; sign her outreach REALTOR® RLP / CEO NRGTech
 
 - [nrgtech-site deploy gate](feedback_nrgtech_deploy_gate.md) — ALWAYS deploy nrgtech.ca via nrg-ai/scripts/deploy_worker.sh: ESLint + 25-step client-journey test + auto-rollback…
 - [Section header pattern](feedback_section_header_pattern.md) — every section reuses the OUR SERVICES eyebrow-label + title header; content below varies per section

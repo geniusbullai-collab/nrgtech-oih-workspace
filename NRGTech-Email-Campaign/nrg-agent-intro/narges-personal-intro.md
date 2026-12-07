@@ -10,6 +10,42 @@ Every feature named below is live in the app as of 2026-12-07 (fact sheet `_team
 
 ---
 
+## Version 3 (2026-12-07, current): short colleague note, Narges as the builder
+
+Narges proposed a shorter note. Roozbeh asked for it revised so it says plainly that she is behind NRGTech, built NRG Agent with a team of software developers from the needs she saw in the market, and has run her own business on it for a few months. This replaces the long version below (kept for reference). `narges-personal-intro.txt` and `.html` carry this version.
+
+**Subject:** `Something I built, and use every day`
+
+> Hi [First name],
+>
+> I hope you're doing well!
+>
+> As fellow Royal LePage agents, we both know where the hours go: leads, follow-ups, emails, CMAs, and the admin that fills every gap between showings.
+>
+> After one too many evenings catching up on all of it, I did something about it. With a team of software developers at NRGTech, the Ottawa technology company I run, I built NRG Agent: an AI assistant designed around what a working realtor actually needs, not what a software company guessed we need.
+>
+> I've been running my own business on it for a few months now. It briefs me every morning, drafts my replies to new leads, prepares CMAs between showings, and keeps my clients and follow-ups in one place. Nothing goes out without me: every message is a draft I read and send.
+>
+> I'm sharing it with colleagues first, because you'll see faster than anyone whether it's the real thing. There's a 14-day free trial, no credit card:
+>
+> https://nrgtech.ca/nrg-agent
+>
+> And I'd happily grab a coffee and show you how I use it in my own day.
+>
+> Would love to hear what you think!
+>
+> Cheers,
+> Narges
+>
+> Narges Shahsavarani, REALTOR®, Royal LePage Team Realty
+> CEO, NRGTech
+
+About 190 words. For an agent outside Royal LePage, swap the first line to "As fellow Ottawa agents". For an agent she does not know at all, add before "Cheers": "If this isn't for you, just say so and I won't bring it up again." (the CASL stop line; colleagues she knows do not need it).
+
+---
+
+## Version 2 (long, superseded): kept for reference
+
 ## Subject line (pick one, lower-case and personal, no product name)
 
 1. `Something I've been using between showings`
