@@ -8585,7 +8585,11 @@ const TODAY_ADMIN_JS = `
       return;
     }
     var PANEL = { inbox: 'inbox', haipa: 'haipa', touch: 'haipa', video: 'videoStudio', nrg: 'nrgAgent', calendar: 'calendar', sold: 'soldListings', analytics: 'analytics', occasions: 'subscribers' };
+    // HAIPA-AGENDA-DRAFTS:BEGIN tdact
     if (PANEL[a]) activatePanel(PANEL[a]);
+    // The drafts row's Review button lands on the HAIPA Today tab, where the draft cards are.
+    if (a === 'haipa' && typeof activateHaipaTab === 'function') activateHaipaTab('today');
+    // HAIPA-AGENDA-DRAFTS:END tdact
   }
   (function tdInit() {
     var root = document.getElementById('td-root');
@@ -17339,6 +17343,27 @@ async function handleHaipaUpload(request, env) {
   return jsonResponse({ ok: true, id: insert.meta.last_row_id, name, kind, sizeBytes: file.size, chars });
 }
 
+// HAIPA-AGENDA-DRAFTS:BEGIN server
+// A haipa_drafts row in the shape the admin page's draft card (haipaRenderDraftCard) expects: the shape the HAIPA tools
+// return when they create a draft. meta_json is spread in (the ads drafts keep their fields there), recipient_json
+// gives the recipient count, the attachment ids stay reachable for the document picker.
+function haipaDraftRowForCard(row) {
+  let meta = {};
+  try { meta = JSON.parse(row.meta_json || "{}") || {}; } catch (err) { meta = {}; }
+  if (typeof meta !== "object" || Array.isArray(meta)) meta = {};
+  let recipientCount = null;
+  try { const r = JSON.parse(row.recipient_json || "null"); if (Array.isArray(r)) recipientCount = r.length; } catch (err) { recipientCount = null; }
+  const out = Object.assign({}, meta, {
+    id: row.id, type: row.type, subject: row.subject || "", body: row.body || "", targetEmail: row.target_email || null,
+    status: row.status, createdAt: row.created_at, createdBy: row.created_by || null, meta_json: row.meta_json || null,
+    context: typeof meta.context === "string" ? meta.context : null, cc: Array.isArray(meta.cc) ? meta.cc : [],
+    attachmentIds: Array.isArray(meta.attachmentIds) ? meta.attachmentIds : [],
+  });
+  if (recipientCount != null) out.recipientCount = recipientCount;
+  if (row.type === "google_ads_campaign" && !out.landingLabel) out.landingLabel = (typeof GOOGLE_ADS_LANDING_PAGES === "object" && GOOGLE_ADS_LANDING_PAGES[meta.landingPath]) || meta.landingPath || "";
+  return out;
+}
+// HAIPA-AGENDA-DRAFTS:END server
 async function handleHaipaAgenda(request, env) {
   const admin = await getAdminSessionUser(request, env);
   if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
@@ -17373,14 +17398,18 @@ async function handleHaipaAgenda(request, env) {
         // HAIPA-AGENDA-ACTIONS:END query
         (async () => {
           await ensureHaipaDraftsTable(env);
-          return env.OIH_DB.prepare("SELECT id, type, target_email, subject, status, created_at FROM haipa_drafts WHERE status = 'pending' ORDER BY created_at DESC LIMIT 20").all();
+          // HAIPA-AGENDA-DRAFTS:BEGIN sql
+          return env.OIH_DB.prepare("SELECT * FROM haipa_drafts WHERE status = 'pending' ORDER BY created_at DESC LIMIT 20").all();
+          // HAIPA-AGENDA-DRAFTS:END sql
         })(),
         env.OIH_DB.prepare("SELECT COUNT(*) as n FROM subscribers WHERE created_at >= ? AND created_at <= ?").bind(startMs, endMs).first(),
       ]);
       // HAIPA-AGENDA-ACTIONS:BEGIN flag
       newInquiries = (inqResult.results || []).map((row) => Object.assign({}, row, { needs_you: inquiryNeedsYou(row).needs }));
       // HAIPA-AGENDA-ACTIONS:END flag
-      pendingDrafts = draftsResult.results || [];
+      // HAIPA-AGENDA-DRAFTS:BEGIN flag
+      pendingDrafts = (draftsResult.results || []).map(haipaDraftRowForCard);
+      // HAIPA-AGENDA-DRAFTS:END flag
       newSubscriberCount = (subResult && subResult.n) || 0;
     } catch (err) {
       // degrade gracefully — an empty agenda beats a broken one
@@ -35927,6 +35956,26 @@ ${GC_ADMIN_JS}
     return '<div class="haipa-agenda-section"><h3>' + title + '</h3><div class="haipa-agenda-list">' + (itemsHtml || '<p class="panel-sub">' + emptyText + '</p>') + '</div></div>';
   }
 
+  // HAIPA-AGENDA-DRAFTS:BEGIN client
+  // ---- HAIPA Today / This Week: pending drafts are the real review cards (2026-12-07) ----
+  var HD_T = { title: 'Pending Drafts', drafted: 'Drafted', cc: 'CC', by: 'by HAIPA for' };
+  function haDraftLeadHtml(dr) {
+    var parts = [];
+    if (dr.context) parts.push(escHtmlAdmin(dr.context));
+    var when = haipaFmtDate(dr.createdAt);
+    if (when) parts.push(HD_T.drafted + ' ' + escHtmlAdmin(when) + (dr.createdBy && dr.createdBy !== 'system' ? ' ' + HD_T.by + ' ' + escHtmlAdmin(dr.createdBy) : ''));
+    if (dr.cc && dr.cc.length) parts.push(HD_T.cc + ': ' + escHtmlAdmin(dr.cc.join(', ')));
+    return parts.length ? '<p class="panel-sub ha-draft-lead" style="margin:0 0 2px 0;">' + parts.join(' &middot; ') + '</p>' : '';
+  }
+  function haDraftsHtml(rows) {
+    return (rows || []).map(function (dr) {
+      return '<div class="ha-draft" data-ha-draft-id="' + dr.id + '">' + haDraftLeadHtml(dr) + haipaRenderDraftCard(dr) + '</div>';
+    }).join('');
+  }
+  function haWireDrafts(el) {
+    Array.prototype.slice.call(el.querySelectorAll('.ha-draft .haipa-draft-card')).forEach(function (card) { haipaWireDraftCard(card); });
+  }
+  // HAIPA-AGENDA-DRAFTS:END client
   // HAIPA-AGENDA-ACTIONS:BEGIN client
   // ---- HAIPA Today / This Week: each "Needs Attention" inquiry opens and acts like an Inbox card (2026-12-07) ----
   var HA_T = { open: 'Open', reply: 'Reply by Email', call: 'Call', archive: 'Archive', test: 'Move to Test', inbox: 'Show in Inbox', haipa: 'HAIPA', waiting: 'Needs you', title: 'Needs Attention' };
@@ -36033,19 +36082,24 @@ ${GC_ADMIN_JS}
       var inquiriesHtml = haAgendaRows[haRange].map(haInquiryCardHtml).join('');
       // HAIPA-AGENDA-ACTIONS:END cards
 
-      var draftsHtml = (d.pendingDrafts || []).map(function (dr) {
-        return '<div class="item-card"><p style="font-weight:600;font-size:14px;margin:0 0 4px 0;">' + (HAIPA_DRAFT_LABELS[dr.type] || dr.type) + '</p>'
-          + '<p class="panel-sub" style="margin:0;">' + escHtmlAdmin(dr.subject || '') + (dr.target_email ? ' &middot; ' + escHtmlAdmin(dr.target_email) : '') + '</p></div>';
-      }).join('');
+      // HAIPA-AGENDA-DRAFTS:BEGIN html
+      var haDrafts = d.pendingDrafts || [];
+      var draftsHtml = haDraftsHtml(haDrafts);
+      // HAIPA-AGENDA-DRAFTS:END html
 
       var subCountHtml = '<div class="item-card"><p style="font-size:26px;font-weight:600;margin:0;">' + (d.newSubscriberCount || 0) + '</p><p class="panel-sub" style="margin:2px 0 0 0;">new website subscriber' + (d.newSubscriberCount === 1 ? '' : 's') + '</p></div>';
 
       // HAIPA-AGENDA-ACTIONS:BEGIN render
       el.innerHTML = haipaAgendaSection('Meetings', meetingsHtml, 'Nothing scheduled.')
         + haipaAgendaSection(HA_T.title + (haAgendaRows[haRange].length ? ' (' + haAgendaRows[haRange].length + ')' : ''), inquiriesHtml, 'Nothing new.')
-        + haipaAgendaSection('Pending Drafts', draftsHtml, 'No drafts awaiting review.')
+        // HAIPA-AGENDA-DRAFTS:BEGIN render
+        + haipaAgendaSection(HD_T.title + (haDrafts.length ? ' (' + haDrafts.length + ')' : ''), draftsHtml, 'No drafts awaiting review.')
+        // HAIPA-AGENDA-DRAFTS:END render
         + haipaAgendaSection('New Subscribers', subCountHtml, '');
+      // HAIPA-AGENDA-DRAFTS:BEGIN wire
       haWireAgendaInquiries(el, haRange);
+      haWireDrafts(el);
+      // HAIPA-AGENDA-DRAFTS:END wire
       // HAIPA-AGENDA-ACTIONS:END render
     }).catch(function () {
       document.getElementById(elId).innerHTML = '<p class="panel-sub">Could not load the agenda right now.</p>';
@@ -41049,6 +41103,10 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
   .haipa-agenda-list .ha-inq { cursor:pointer; }
   .haipa-agenda-list .ha-inq:focus-visible { outline:2px solid #1d1d1f; outline-offset:2px; }
   .haipa-agenda-list .ha-inq .item-message { white-space:pre-wrap; }
+  /* HAIPA-AGENDA-DRAFTS:BEGIN css */
+  .haipa-agenda-list .ha-draft .haipa-draft-card { max-width:none; margin-top:0; }
+  .haipa-agenda-list .ha-draft + .ha-draft { margin-top:6px; }
+  /* HAIPA-AGENDA-DRAFTS:END css */
   /* HAIPA-AGENDA-ACTIONS:END css */
   .haipa-stat-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:14px; margin-bottom:24px; }
 

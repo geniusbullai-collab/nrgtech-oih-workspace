@@ -1425,6 +1425,7 @@ function inlineScriptsParse(html, label) {
   if (fs.existsSync(path.join(__dirname, 'smoke_admin_buyers_fub_tag.cjs'))) await require('./smoke_admin_buyers_fub_tag.cjs')({ check, vm, assert, src });
   // --- OIH admin 2026-12-07: HAIPA Today / This Week "Needs Attention" cards open and act (only when _checks/patch_haipa_agenda_actions.py is applied) ---
   if (fs.existsSync(path.join(__dirname, 'smoke_haipa_agenda_actions.cjs'))) await require('./smoke_haipa_agenda_actions.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  if (fs.existsSync(path.join(__dirname, 'smoke_haipa_agenda_drafts.cjs'))) await require('./smoke_haipa_agenda_drafts.cjs')({ check, vm, assert, src, inlineScriptsParse });
 
   // --- B6: own report PDFs attached to admin emails (only when _checks/patch_b6_cma_attach.py has been applied) ---
   if (typeof T.attachOwnReportPdfs !== 'function') {

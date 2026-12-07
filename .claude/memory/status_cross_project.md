@@ -274,7 +274,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by HAIPA agenda actions chat 2026-12-07 (deploy window 2: patch_haipa_agenda_drafts.py on 05b0985c) |
 
 ## Log
 - 2026-11-23 created by Rome.

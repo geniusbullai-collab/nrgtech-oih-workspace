@@ -22,12 +22,12 @@ Usage:
   python3 _checks/patch_haipa_agenda_actions.py <path/to/worker.js>            apply (idempotent)
   python3 _checks/patch_haipa_agenda_actions.py <path/to/worker.js> --remove   take it back out (original bytes)
   python3 _checks/patch_haipa_agenda_actions.py <path/to/worker.js> --check    exit 0 applied, 1 absent, 2 partial
-Smoke: _checks/smoke_haipa_agenda_actions.cjs.
+Smoke: _checks/smoke_haipa_agenda_actions.cjs. Second part (pending drafts as review cards): _checks/patch_haipa_agenda_drafts.py, stacked on this.
 """
 import sys
 
 TAG = "HAIPA-AGENDA-ACTIONS"
-LATER_PHASES = []
+LATER_PHASES = ["HAIPA-AGENDA-DRAFTS:BEGIN"]  # the drafts add-on edits inside this one's blocks; remove it first
 
 # --- server ---------------------------------------------------------------------------------------------------------
 QUERY_OLD = '''        env.OIH_DB.prepare("SELECT id, category, name, email, message, status, created_at FROM inquiries WHERE status = 'new' OR (created_at >= ? AND created_at <= ?) ORDER BY created_at DESC LIMIT 30").bind(startMs, endMs).all(),
