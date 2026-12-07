@@ -24,3 +24,5 @@ Related: [[project_oih_ideal_buyer_program]] (program + landing page), [[project
 
 ---
 _Moved from Claude-HQ (`~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/`) into this repo on 2026-12-03; paths that pointed into HQ now read `.claude/memory/`. Project: OIH._
+
+**2026-12-07 — Conversion tracking LIVE.** Google's new flow has no "add manually" link: + New conversion action → Done on the website-scan screen (do not click Set up) → tick Submit lead form + Book appointment → Save and continue; the "Choose how to set up a Google tag" screen only shows the base tag (ignore it). Labels read via Google Ads REST (conversion_action.tag_snippets): guide `fkFPCLiQpMcdELaz_9FE`, consultation `gWDWCLuQpMcdELaz_9FE`. Roozbeh ran set_secret.sh (bindings 41); `_checks/deploy.sh` now expects 41. Live /buyers: gtag + oihIbpConv map verified in a real browser. Also found a second primary page-view action "Local actions - Website visits" (to set Secondary in 6d). COMPLETION-GUIDE step 6a rewritten for the new flow (commit 3891d14).
