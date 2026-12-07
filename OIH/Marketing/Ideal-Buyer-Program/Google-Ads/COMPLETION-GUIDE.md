@@ -161,11 +161,11 @@ The campaign still bids toward Google's default Get directions goal, whose actio
 
 6a · Create the two website actions:
 
-1. Goals (left menu) → Conversions → Summary → + New conversion action → Website.
-2. Enter ottawaidealhomes.ca → Scan → scroll down → + Add a conversion action manually.
-3. First action: Goal and action optimization = Submit lead form · Conversion name = IBP guide requested · Value = Don't use a value · Count = One · Click-through window default · Done.
-4. + Add a conversion action manually again: Goal = Book appointment · Conversion name = IBP consultation click · no value · Count = One · Done.
-5. Save and continue. When Google asks how to set up the tag choose Install the tag yourself (or Set up later). Do not paste anything anywhere; the site already has the code.
+1. Goals (left menu) → Conversions → Summary → + New conversion action. Google opens "Measure conversions on your website": the URL is ottawaidealhomes.ca and Google tag shows "Not installed yet". Leave the tick on Google tag and click Done. Do NOT click Set up: the site adds the tag itself once the labels are in place.
+2. On "Choose a category to create conversion actions" tick Submit lead form AND Book appointment (both boxes), then Save and continue.
+3. Google then shows one card per category. For each, if it offers a URL or page-load rule, choose the code / manual option instead (wording varies: "Use code", "Set up manually" or "Install the tag yourself").
+4. Rename them: Submit lead form = IBP guide requested · Book appointment = IBP consultation click. For both: Value = Don't use a value · Count = One · windows default · Primary. Save.
+5. If Google auto-named them and gave no rename box, open each new action afterwards from Goals → Conversions → Summary → Settings → Edit settings and rename it there. Do not paste anything on the website.
 
 The two names, exactly:
 
