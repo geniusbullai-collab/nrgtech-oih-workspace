@@ -5253,7 +5253,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-04T13:46:24Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-07T15:38:14Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -8400,7 +8400,7 @@ async function agEnsureTables(env) {
   if (tcols.indexOf("reminded_at") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN reminded_at TEXT").run();
   if (tcols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_tasks ADD COLUMN mail_id TEXT").run();
   const ccols = (((await env.DB.prepare("PRAGMA table_info(ag_clients)").all()).results) || []).map(function(c) { return c.name; });
-  for (const col of [["fub_id", "INTEGER"], ["source", "TEXT"], ["tags", "TEXT"], ["fub_updated", "TEXT"], ["fub_json", "TEXT"], ["legal_name", "TEXT"], ["address", "TEXT"], ["dob", "TEXT"], ["lawyer_name", "TEXT"], ["lawyer_firm", "TEXT"], ["lawyer_email", "TEXT"], ["co_client_id", "INTEGER"]]) if (ccols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_clients ADD COLUMN " + col[0] + " " + col[1]).run(); /* legal_name … co_client_id: prefill fields for forms (2026-11-20) */
+  for (const col of [["fub_id", "INTEGER"], ["source", "TEXT"], ["tags", "TEXT"], ["fub_updated", "TEXT"], ["fub_json", "TEXT"], ["legal_name", "TEXT"], ["address", "TEXT"], ["dob", "TEXT"], ["lawyer_name", "TEXT"], ["lawyer_firm", "TEXT"], ["lawyer_email", "TEXT"], ["co_client_id", "INTEGER"], ["lead_json", "TEXT"]]) if (ccols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_clients ADD COLUMN " + col[0] + " " + col[1]).run(); /* legal_name … co_client_id: prefill fields for forms (2026-11-20) */
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS ag_clients_fub ON ag_clients (user_id, fub_id)").run();
   /* seeded tenants (Ottawa Ideal Homes = 1): fixed ids, owner linked by email whenever the user row exists */
   for (let i = 0; i < AG_SEED_TENANTS.length; i++) {
@@ -9434,12 +9434,29 @@ async function agLeadInbound(request, env) {
   const ownerId = conn.owner_user_id;
   if (!ownerId) return refuse(409, "Tenant has no owner.", conn.tenant_id);
   const user = await env.DB.prepare("SELECT * FROM ag_users WHERE id = ?").bind(ownerId).first();
-  const lead = { category: agClip(b.category, 60) || "lead", source: agClip(b.source, 120) || (conn.meta && conn.meta.label) || conn.account || "website", message: agClip(b.message, 2000) || "", details: b.details && typeof b.details === "object" ? agClip(JSON.stringify(b.details), 1500) : agClip(b.details, 1500) || "", url: agClip(b.url, 300) || "", consent: b.consent === true, external_id: agClip(b.id, 60) || null };
+  const lead = { category: agClip(b.category, 60) || "lead", source: agClip(b.source, 120) || (conn.meta && conn.meta.label) || conn.account || "website", message: agClip(b.message, 2000) || "", details: b.details && typeof b.details === "object" ? agClip(JSON.stringify(b.details), 1500) : agClip(b.details, 1500) || "", details_obj: b.details && typeof b.details === "object" && !Array.isArray(b.details) ? b.details : null, url: agClip(b.url, 300) || "", consent: b.consent === true, external_id: agClip(b.id, 60) || null };
   const tenant = await env.DB.prepare("SELECT * FROM ag_tenants WHERE id = ?").bind(conn.tenant_id).first();
   const out = await agLeadProcess(env, tenant, user, lead, { name: agClip(b.name, 120), email: agClip(b.email, 160).toLowerCase() || null, phone: agE164(b.phone) || agClip(b.phone, 40) || null });
   if (out.error) return refuse(400, out.error, conn.tenant_id);
   return agJson(Object.assign({ ok: true }, out));
 }
+/* 2026-12-07 (Sue Fisher, OIH inquiry 182): the listing a website inquiry is about used to reach only the Haiku prompt; the to-do, the
+   drafted reply's context and the client record never named it, nothing landed in the chat, and the agent could not get the inquiry back.
+   agLeadListing reads the structured details a site sends (OIH: requestType, mlsId, listingId, address, city, price, beds, baths, photo)
+   and links the listing: the site's own url when it sends one, else the tenant's feed listing_url template with {mlsId} / {mls}. */
+function agLeadListing(lead, feedMeta) {
+  const d = lead.details_obj || null; if (!d) return null;
+  const s = function(v, n) { return v == null ? null : agClip(String(v), n || 160) || null; };
+  const num = function(v) { const x = Number(String(v == null ? "" : v).replace(/[^0-9.]/g, "")); return isFinite(x) && x > 0 ? x : null; };
+  const l = { mls: s(d.listingId || d.mls || d.mlsNumber || d.mls_number, 30), mlsId: s(d.mlsId || d.mls_id, 30), address: s(d.address || d.property || d.listing, 200), city: s(d.city, 80), price: num(d.price), beds: num(d.beds || d.bedrooms), baths: num(d.baths || d.bathrooms), photo: /^https:\/\//.test(String(d.photo || "")) ? agClip(String(d.photo), 600) : null, url: null };
+  const tpl = feedMeta && feedMeta.listing_url ? String(feedMeta.listing_url) : "";
+  if (/^https:\/\//.test(lead.url || "")) l.url = lead.url;
+  else if (tpl && (l.mlsId || l.mls)) l.url = tpl.replace("{mlsId}", encodeURIComponent(l.mlsId || l.mls)).replace("{mls}", encodeURIComponent(l.mls || l.mlsId));
+  if (!l.mls && !l.mlsId && !l.address) return null;
+  return l;
+}
+function agLeadRequest(lead) { const d = lead.details_obj || {}; return agClip(d.requestType || d.request || d.type || "", 60) || null; }
+function agLeadLine(listing) { if (!listing) return ""; return [listing.address ? listing.address + (listing.city ? ", " + listing.city : "") : null, listing.price ? "$" + listing.price.toLocaleString("en-CA") : null, listing.beds != null || listing.baths != null ? [listing.beds != null ? listing.beds + " bd" : null, listing.baths != null ? listing.baths + " ba" : null].filter(Boolean).join(" ") : null, listing.mls ? "MLS® " + listing.mls : null].filter(Boolean).join(" · "); }
 /* The lead pipeline shared by the website webhook and portal emails: client, to-do, drafted first reply, push, autopilot. */
 async function agLeadProcess(env, tenant, user, lead, contact) {
   let ownerId = user.id;
@@ -9453,7 +9470,10 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   /* P3 lead routing (b0_today.js): a brand-new lead goes where the owner's rules say; a known client stays with whoever holds them */
   let route = null; const leadLang = typeof agRouteDetectLang === "function" ? agRouteDetectLang((lead.message || "") + " " + (lead.details || "")) : null;
   if (!client && typeof agRoutePick === "function") { try { route = await agRoutePick(env, tenant, lead, leadLang, {}); } catch (e) { await agLog(env, ownerId, "route_error", String(e && e.message || e)); route = null; } if (route && route.user && route.user.id !== ownerId) { user = route.user; ownerId = route.user.id; } }
-  const note = "Web lead " + local.date + " (" + lead.category + " via " + lead.source + ")" + (lead.message ? ": " + agClip(lead.message, 300) : "");
+  let feedMeta = null; try { const fd = await agFeedConn(env, tenant); feedMeta = fd ? (fd.meta || null) : null; } catch (e) { feedMeta = null; }
+  const listing = agLeadListing(lead, feedMeta), reqType = agLeadRequest(lead), listingLine = agLeadLine(listing);
+  const about = (reqType ? reqType + (listingLine ? " · " : "") : "") + listingLine; /* "Schedule a Showing · 6120 Mcvagh Road, Orleans · $2,800 · 4 bd 3 ba · MLS® X14222062" */
+  const note = "Web lead " + local.date + " (" + lead.category + " via " + lead.source + ")" + (about ? " · " + about : "") + (listing && listing.url ? " · " + listing.url : "") + (lead.message ? ": " + agClip(lead.message, 300) : "");
   if (client) {
     await env.DB.prepare("UPDATE ag_clients SET kind = CASE WHEN kind = 'subscriber' THEN 'lead' ELSE kind END, stage = CASE WHEN kind = 'subscriber' THEN 'new' ELSE stage END, email = COALESCE(email, ?), phone = COALESCE(phone, ?), details = ?, consent_type = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN 'express' ELSE consent_type END, consent_note = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_note END, consent_at = CASE WHEN ? = 1 AND COALESCE(consent_type, '') <> 'none' THEN ? ELSE consent_at END, last_contact_at = ?, updated_at = ?, archived_at = NULL, archived_by = NULL WHERE id = ?") /* a new inquiry brings an archived client back (2026-11-29) */
       .bind(email, phone, agClip((client.details ? client.details + "\n" : "") + note, 3000), lead.consent ? 1 : 0, lead.consent ? 1 : 0, "Ticked the consent box on the " + lead.source + " form", lead.consent ? 1 : 0, now, now, now, client.id).run();
@@ -9464,9 +9484,13 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
     client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(r.meta.last_row_id).first();
     if (typeof agRouteStamp === "function") { try { await agRouteStamp(env, tenant, client, route, leadLang); } catch (e) { await agLog(env, ownerId, "route_error", "stamp: " + String(e && e.message || e)); } } /* P3 */
   }
-  await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, due_time, client_id, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-    .bind(ownerId, "Reply to " + client.name + " (" + lead.category.replace(/_/g, " ") + " lead)", agClip(lead.message, 500) || null, local.date, null, client.id, "open", "lead", now).run();
-  await agLog(env, ownerId, "lead_in", lead.source + " · " + client.name);
+  const tr = await env.DB.prepare("INSERT INTO ag_tasks (user_id, title, notes, due_date, due_time, client_id, status, source, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(ownerId, "Reply to " + client.name + " (" + lead.category.replace(/_/g, " ") + " lead)", agClip((about ? about + (listing && listing.url ? "\n" + listing.url : "") + "\n\n" : "") + (lead.message || ""), 900) || null, local.date, null, client.id, "open", "lead", now).run();
+  const taskId = tr.meta && tr.meta.last_row_id ? tr.meta.last_row_id : null;
+  await agLog(env, ownerId, "lead_in", lead.source + " · " + client.name + (about ? " · " + about : ""));
+  /* the inquiry itself, kept on the client: the client page, find_clients and recent_leads show it; a note keeps the full message */
+  const leadRec = { at: now, category: lead.category, source: lead.source, request: reqType, message: agClip(lead.message, 2000) || null, listing: listing, url: listing && listing.url ? listing.url : (/^https:\/\//.test(lead.url || "") ? lead.url : null), external_id: lead.external_id || null, task_id: taskId, approval_id: null };
+  try { await env.DB.prepare("INSERT INTO ag_notes (user_id, client_id, text, created_at) VALUES (?,?,?,?)").bind(ownerId, client.id, agClip("Website inquiry " + local.date + " via " + lead.source + (about ? "\n" + about : "") + (leadRec.url ? "\n" + leadRec.url : "") + (lead.message ? "\n\n" + lead.message : ""), 4000), now).run(); } catch (e) { /* the note is a convenience */ }
   /* the first reply: drafted now, sent by the agent's tap (or by autopilot after hours when the owner switched it on) */
   const kind = client.email ? "email" : "text";
   const canSend = kind === "email" ? !!(await agConnectionGet(env, tenant, user, "microsoft")) : !!(await agSmsConn(env, tenant));
@@ -9474,15 +9498,59 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   let approvalId = null, autoSent = false;
   if (draft && draft.body) {
     const r = await env.DB.prepare("INSERT INTO ag_approvals (user_id, kind, to_addr, subject, body, context, client_id, lead_source, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(ownerId, kind, kind === "email" ? client.email : client.phone, draft.subject || null, draft.body, agClip(lead.category.replace(/_/g, " ") + " lead from " + lead.source + (lead.message ? ": " + lead.message : ""), 600), client.id, lead.source, "waiting", now, now).run();
+      .bind(ownerId, kind, kind === "email" ? client.email : client.phone, draft.subject || null, draft.body, agClip((about ? about + " — " : "") + lead.category.replace(/_/g, " ") + " lead from " + lead.source + (lead.message ? ": " + lead.message : ""), 600), client.id, lead.source, "waiting", now, now).run();
     approvalId = r.meta.last_row_id;
+    leadRec.approval_id = approvalId;
     const settings = agSettings(user);
     if (settings.autopilot_after_hours && agAfterHours(local) && canSend && client.consent_type !== "none") {
       try { await agApprovalSend(env, tenant, user, approvalId, true); autoSent = true; } catch (e) { await agLog(env, ownerId, "autopilot_error", String(e && e.message || e)); }
     }
   }
-  await agPushUser(env, ownerId, { title: "New lead: " + client.name, body: autoSent ? "First reply sent on autopilot. " + agClip(lead.message, 80) : (approvalId ? "Reply drafted, tap to send. " : "") + agClip(lead.message || lead.category.replace(/_/g, " "), 100), url: "/?tab=today", tag: "lead-" + client.id, urgency: "high", ttl: 6 * 3600 });
-  return { client_id: client.id, approval_id: approvalId, auto_sent: autoSent };
+  try { await env.DB.prepare("UPDATE ag_clients SET lead_json = ? WHERE id = ?").bind(JSON.stringify(leadRec), client.id).run(); } catch (e) { await agLog(env, ownerId, "lead_json_error", String(e && e.message || e)); }
+  /* the inquiry lands in the chat as well, with the listing, so it is in the history and the agent can scroll back to it */
+  try {
+    const chatText = "New website lead: " + client.name + (reqType ? " asked to " + reqType.toLowerCase().replace(/^schedule a /, "schedule a ").replace(/^request /, "request ") : " sent an inquiry") + (listing && listing.address ? " about " + listing.address + (listing.city ? ", " + listing.city : "") : "") + " via " + lead.source + "." + (lead.message ? "\n\"" + agClip(lead.message, 400) + "\"" : "") + (autoSent ? "\nThe first reply went out on autopilot." : approvalId ? "\nA first reply is drafted on Today: open it to read, change or send it." : "\nSay the word and I'll draft a reply.");
+    await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(ownerId, "assistant", chatText, JSON.stringify([agLeadCard(client, leadRec, autoSent ? "sent" : approvalId ? "waiting" : null)]), now).run();
+  } catch (e) { await agLog(env, ownerId, "lead_chat_error", String(e && e.message || e)); }
+  await agPushUser(env, ownerId, { title: "New lead: " + client.name + (listing && listing.address ? " · " + listing.address : ""), body: autoSent ? "First reply sent on autopilot. " + agClip(lead.message, 80) : (approvalId ? "Reply drafted, tap to send. " : "") + agClip((about ? about + " — " : "") + (lead.message || lead.category.replace(/_/g, " ")), 120), url: "/?tab=today", tag: "lead-" + client.id, urgency: "high", ttl: 6 * 3600 });
+  return { client_id: client.id, approval_id: approvalId, task_id: taskId, auto_sent: autoSent, listing: listing ? { address: listing.address, mls: listing.mls, url: listing.url } : null };
+}
+/* The chat card for one website inquiry (new lead, and recent_leads) */
+function agLeadCard(client, lead, status) {
+  const l = agLeadPublic(lead) || {};
+  return { type: "lead", client_id: client.id, name: client.name, email: client.email || null, phone: client.phone || null, at: l.at, source: l.source, category: l.category, request: l.request, message: l.message, listing: l.listing, url: l.url, status: status || null, approval_id: l.approval_id || null, replied: l.replied || null };
+}
+/* 2026-12-07: the tenant's website tells NRG Agent that the agent answered an inquiry from the site's own admin (lead-key auth, like /api/leads/in).
+   Every waiting first-reply draft for that person leaves Today as "handled", the lead to-do closes, the client counts as contacted, and a note says where the reply went. */
+async function agLeadReplied(request, env) {
+  const auth = request.headers.get("authorization") || "";
+  const key = /^Bearer\s+(\S+)$/i.exec(auth) ? /^Bearer\s+(\S+)$/i.exec(auth)[1] : null;
+  const conn = await agLeadKeyLookup(env, key);
+  if (!conn) { await agLog(env, null, "lead_refused", "Unknown lead key. · replied"); return agJson({ ok: false, error: "Unknown lead key." }, 401); }
+  let b = {}; try { b = await request.json(); } catch (e) { return agJson({ ok: false, error: "Send JSON." }, 400); }
+  const email = agClip(b.email, 160).toLowerCase() || null, phone = agE164(b.phone) || null;
+  if (!email && !phone) return agJson({ ok: false, error: "Send the person's email or phone." }, 400);
+  const now = agNow(), via = agClip(b.via, 80) || (conn.meta && conn.meta.label) || conn.account || "the website admin", subject = agClip(b.subject, 200) || "", at = /^\d{4}-\d{2}-\d{2}/.test(String(b.at || "")) ? String(b.at).slice(0, 24) : now;
+  const users = ((await env.DB.prepare("SELECT id FROM ag_users WHERE tenant_id = ?").bind(conn.tenant_id).all()).results) || [];
+  const ids = users.map(function(u) { return u.id; });
+  if (!ids.length) return agJson({ ok: true, clients: 0, drafts: 0 });
+  const ph = ids.map(function() { return "?"; }).join(",");
+  const st = env.DB.prepare("SELECT * FROM ag_clients WHERE user_id IN (" + ph + ") AND ((? <> '' AND lower(email) = ?) OR (? <> '' AND phone = ?)) ORDER BY id DESC LIMIT 10");
+  const clients = ((await st.bind.apply(st, ids.concat([email || "", email || "", phone || "", phone || ""])).all()).results) || [];
+  let drafts = 0, tasks = 0;
+  for (let i = 0; i < clients.length; i++) {
+    const c = clients[i];
+    const td = await env.DB.prepare("UPDATE ag_tasks SET status = 'done', done_at = ? WHERE user_id = ? AND client_id = ? AND source = 'lead' AND status = 'open'").bind(now, c.user_id, c.id).run(); /* before the drafts: agApprovalHandled closes lead to-dos too, and this count must see them */
+    tasks += (td.meta && td.meta.changes) || 0;
+    const waiting = ((await env.DB.prepare("SELECT id FROM ag_approvals WHERE user_id = ? AND client_id = ? AND status = 'waiting' AND lead_source IS NOT NULL").bind(c.user_id, c.id).all()).results) || [];
+    for (let k = 0; k < waiting.length; k++) { const r = await agApprovalHandled(env, { id: c.user_id }, waiting[k].id, "answered from " + via); if (r.ok && !r.already) drafts++; }
+    await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE id = ?").bind(now, now, c.id).run();
+    let lj = null; try { lj = c.lead_json ? JSON.parse(c.lead_json) : null; } catch (e) { lj = null; }
+    if (lj) { lj.replied = { at: at, via: via, subject: subject || null }; try { await env.DB.prepare("UPDATE ag_clients SET lead_json = ? WHERE id = ?").bind(JSON.stringify(lj), c.id).run(); } catch (e) { /* best-effort */ } }
+    try { await env.DB.prepare("INSERT INTO ag_notes (user_id, client_id, text, created_at) VALUES (?,?,?,?)").bind(c.user_id, c.id, agClip("Replied from " + via + " on " + at.slice(0, 10) + (subject ? ": " + subject : "") + ". The drafted reply in NRG Agent was not needed.", 1000), now).run(); } catch (e) { /* the note is a convenience */ }
+    await agLog(env, c.user_id, "lead_replied_elsewhere", c.name + " · " + via + (subject ? " · " + subject : ""));
+  }
+  return agJson({ ok: true, clients: clients.length, drafts: drafts, tasks: tasks });
 }
 /* ---------- Portal lead emails (Phase 1 step 11, 2026-11-04): Realtor.ca and the other portals send leads by email; those become leads too ---------- */
 const AG_PORTAL_RE = /@(?:[a-z0-9.-]*\.)?(realtor\.ca|zillow\.com|point2\.com|point2homes\.com|kijiji\.ca|rew\.ca|zolo\.ca|homes\.com|trulia\.com|ovlg\.com|realtor\.com)$/i;
@@ -9511,8 +9579,29 @@ async function agPortalLead(env, tenant, user, m) {
   return !r.error;
 }
 async function agApprovalList(env, user) {
-  const rows = ((await env.DB.prepare("SELECT a.*, c.name AS client_name FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id AND c.user_id = a.user_id WHERE a.user_id = ? AND a.status = 'waiting' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all()).results) || [];
-  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at, attach: (function() { try { return a.attach_json ? JSON.parse(a.attach_json) : []; } catch (e) { return []; } })(), ref_kind: a.ref_kind || null, ref_id: a.ref_id || null, send_after: a.send_after || null }; });
+  const rows = ((await env.DB.prepare("SELECT a.*, c.name AS client_name, c.lead_json AS client_lead FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id AND c.user_id = a.user_id WHERE a.user_id = ? AND a.status = 'waiting' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all()).results) || [];
+  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at, attach: (function() { try { return a.attach_json ? JSON.parse(a.attach_json) : []; } catch (e) { return []; } })(), ref_kind: a.ref_kind || null, ref_id: a.ref_id || null, send_after: a.send_after || null, lead: a.lead_source ? agLeadPublic(a.client_lead) : null }; }); /* lead (2026-12-07): the inquiry behind a drafted first reply, listing included */
+}
+/* 2026-12-07: the inquiry stored on the client (ag_clients.lead_json) as the app shows it */
+function agLeadPublic(raw) {
+  let j = null; try { j = raw ? (typeof raw === "string" ? JSON.parse(raw) : raw) : null; } catch (e) { j = null; }
+  if (!j || typeof j !== "object") return null;
+  return { at: j.at || null, category: j.category || null, source: j.source || null, request: j.request || null, message: j.message || null, listing: j.listing || null, url: j.url || null, external_id: j.external_id || null, approval_id: j.approval_id || null, task_id: j.task_id || null, replied: j.replied || null };
+}
+/* A drafted first reply handled outside NRG Agent (the agent answered from their website's admin, by phone, or elsewhere): the draft leaves Today, the lead to-do closes, the client counts as contacted. */
+async function agApprovalHandled(env, user, id, how) {
+  const a = await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  if (!a) return { error: "Not found." };
+  if (a.status !== "waiting") return { ok: true, status: a.status, already: true };
+  const now = agNow();
+  await env.DB.prepare("UPDATE ag_approvals SET status = 'handled', updated_at = ? WHERE id = ? AND status = 'waiting'").bind(now, id).run();
+  if (a.client_id) {
+    await env.DB.prepare("UPDATE ag_tasks SET status = 'done', done_at = ? WHERE user_id = ? AND client_id = ? AND source = 'lead' AND status = 'open'").bind(now, user.id, a.client_id).run();
+    await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE id = ? AND user_id = ?").bind(now, now, a.client_id, user.id).run();
+  }
+  await agLog(env, user.id, "approval_handled", a.kind + " to " + a.to_addr + " · " + agClip(how || "handled elsewhere", 120));
+  if (a.ref_kind && typeof agShowApprovalDismissed === "function") { try { await agShowApprovalDismissed(env, a); } catch (e) { /* bookkeeping only */ } }
+  return { ok: true, status: "handled" };
 }
 async function agApprovalSend(env, tenant, user, id, auto, opts) {
   /* H17 (QA A1/A2 2026-11-29): claim first; opts.claimed = the caller (agShowAutoSend) already moved the row to 'sending' */
@@ -9547,9 +9636,22 @@ async function agApprovalSend(env, tenant, user, id, auto, opts) {
 async function agApprovalsApi(request, env, user, path) {
   const tenant = await agTenantFor(env, user);
   if (path === "/api/approvals") return agJson({ ok: true, approvals: await agApprovalList(env, user) });
-  const m = path.match(/^\/api\/approvals\/(\d+)\/(send|dismiss)$/);
+  const m = path.match(/^\/api\/approvals\/(\d+)\/(send|dismiss|edit|handled)$/);
   if (!m || request.method !== "POST") return agJson({ ok: false, error: "Not found." }, 404);
   const id = parseInt(m[1], 10);
+  if (m[2] === "edit") { /* 2026-12-07: the Today sheet edits the draft in place before sending */
+    let b = {}; try { b = await request.json(); } catch (e) { b = {}; }
+    const cur = await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+    if (!cur) return agJson({ ok: false, error: "Not found." }, 404);
+    if (cur.status !== "waiting") return agJson({ ok: false, error: "That draft was already handled." }, 409);
+    const body = agClip(b.body, cur.kind === "email" ? 6000 : 1000), subject = b.subject !== undefined ? agClip(b.subject, 200) : cur.subject;
+    if (!body) return agJson({ ok: false, error: "The message can't be empty." }, 400);
+    if (cur.ref_kind && cur.subject && subject !== cur.subject) return agJson({ ok: false, error: "Keep the subject as it is, so the reply stays in the same thread." }, 400);
+    await env.DB.prepare("UPDATE ag_approvals SET subject = ?, body = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(cur.kind === "email" ? (subject || null) : null, body, agNow(), id, user.id).run();
+    await agLog(env, user.id, "approval_edited", cur.kind + " to " + cur.to_addr);
+    return agJson({ ok: true, subject: cur.kind === "email" ? (subject || null) : null, body: body });
+  }
+  if (m[2] === "handled") { const hb = {}; let hx = {}; try { hx = await request.json(); } catch (e) { hx = hb; } const r = await agApprovalHandled(env, user, id, agClip(hx.how, 120) || "marked as already replied by the agent"); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 404 : 200); }
   if (m[2] === "dismiss") { await env.DB.prepare("UPDATE ag_approvals SET status = 'dismissed', updated_at = ? WHERE id = ? AND user_id = ? AND status = 'waiting'").bind(agNow(), id, user.id).run(); if (typeof agShowApprovalDismissed === "function") { try { await agShowApprovalDismissed(env, await env.DB.prepare("SELECT * FROM ag_approvals WHERE id = ? AND user_id = ?").bind(id, user.id).first()); } catch (e) { /* bookkeeping only */ } } return agJson({ ok: true }); }
   try { const r = await agApprovalSend(env, tenant, user, id, false); return agJson(r.error ? { ok: false, error: r.error } : r, r.error ? 400 : 200); }
   catch (e) { return agJson({ ok: false, error: "Couldn't send: " + agClip(String(e && e.message || e), 200) }, 502); }
@@ -9924,7 +10026,7 @@ async function agFubUpsert(env, userId, c, tenantId) { /* matches across the ten
     const consentAt = consentType !== row.consent_type ? now : row.consent_at;
     const last = c.last_contact_at && (!row.last_contact_at || c.last_contact_at > row.last_contact_at) ? c.last_contact_at : row.last_contact_at;
     const details = c.interest_note && !(row.details || "").includes("Interested around") ? ((row.details ? row.details + "\n" : "") + c.interest_note).slice(0, 4000) : row.details;
-    await env.DB.prepare("UPDATE ag_clients SET fub_id = ?, source = 'fub', name = ?, email = COALESCE(?, email), phone = COALESCE(?, phone), kind = ?, stage = ?, tags = ?, budget = COALESCE(?, budget), areas = COALESCE(areas, ?), details = ?, consent_type = ?, consent_note = ?, consent_at = ?, last_contact_at = ?, fub_updated = ?, fub_json = ?, updated_at = ? WHERE id = ?")
+    await env.DB.prepare("UPDATE ag_clients SET fub_id = ?, source = CASE WHEN COALESCE(source, '') IN ('', 'fub') THEN 'fub' ELSE source END, name = ?, email = COALESCE(?, email), phone = COALESCE(?, phone), kind = ?, stage = ?, tags = ?, budget = COALESCE(?, budget), areas = COALESCE(areas, ?), details = ?, consent_type = ?, consent_note = ?, consent_at = ?, last_contact_at = ?, fub_updated = ?, fub_json = ?, updated_at = ? WHERE id = ?")
       .bind(c.fub_id, c.name, c.email, c.phone, c.kind, c.stage, c.tags, c.budget, c.areas, details || null, consentType, consentNote || null, consentAt || null, last || null, c.updated, extras, now, row.id).run();
     return "updated";
   }
@@ -10913,6 +11015,7 @@ const AG_TOOLS = [
   { name: "find_clients", description: "Search the agent's clients by name, email, tag, area, kind or stage. Empty query lists the most recent clients (newsletter subscribers left out). With a query, newsletter subscribers that match come after the clients, marked subscriber: true = newsletter-only, not a client yet; say so if you name them. Archived clients are left out unless include_archived is true. For the account owner, team_clients lists teammates' matching clients (read-only, with the holder's name).", input_schema: { type: "object", properties: { query: { type: "string" }, include_archived: { type: "boolean", description: "true to also search archived clients (e.g. to restore one)" } }, additionalProperties: false } },
   { name: "archive_client", description: AG_DESC_ARCHIVE, input_schema: { type: "object", properties: {
     name: { type: "string", description: "the client's name or email as the agent said it" }, action: { type: "string", description: "archive (default), restore, or delete (only when the agent explicitly asks to delete permanently)" } }, required: ["name"], additionalProperties: false } },
+  { name: "recent_leads", description: "The inquiries that came in from the agent's website or the portals (the lead's name, when, what they asked, the listing it was about with its MLS® number and link, the message, and whether the drafted first reply is still waiting, was sent, or was answered elsewhere). ALWAYS call this when the agent asks about an inquiry, a lead, a showing request, a website request, 'what did X ask', or to bring an inquiry back; pass the person's name when they give one. Never say an inquiry is gone before calling it.", input_schema: { type: "object", properties: { name: { type: "string", description: "the lead's name or email, when the agent names one" }, days: { type: "integer", description: "how far back to look (default 60, max 400)" } }, additionalProperties: false } },
   { name: "upcoming_occasions", description: "Birthdays and closing (home) anniversaries coming up across ALL the agent's clients, from the dates their CRM holds (Follow Up Boss custom fields). Use for any question like who has a birthday this week / this month, whose anniversary is coming, who to send a card to. Returns name, kind, date, how many years, and the CRM link.", input_schema: { type: "object", properties: { days: { type: "integer", description: "how many days ahead to look (default 7, max 366)" } }, additionalProperties: false } },
   { name: "add_note", description: "Save a note, optionally about a client (meeting notes, showing feedback, call notes). Also marks the client as contacted today when it records a conversation.", input_schema: { type: "object", properties: {
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
@@ -10958,7 +11061,7 @@ async function agFindClient(env, userId, name) {
   return await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND (lower(name) = lower(?) OR lower(email) = lower(?)) ORDER BY (archived_at IS NOT NULL), (kind = 'subscriber' AND fub_id IS NULL AND last_contact_at IS NULL), updated_at DESC LIMIT 1").bind(userId, n, n).first()
     || await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lower(name) LIKE lower(?) ORDER BY (archived_at IS NOT NULL), (kind = 'subscriber' AND fub_id IS NULL AND last_contact_at IS NULL), updated_at DESC LIMIT 1").bind(userId, "%" + n + "%").first(); /* part 8 A: a real client before a subscriber */ /* archived clients last (2026-11-29) */
 }
-function agTaskCard(t, clientName) { return { id: t.id, title: t.title, due_date: t.due_date, due_time: t.due_time, status: t.status, client: clientName || null }; }
+function agTaskCard(t, clientName) { return { id: t.id, title: t.title, due_date: t.due_date, due_time: t.due_time, status: t.status, client: clientName || null, client_id: t.client_id || null, notes: t.notes || null, source: t.source || null }; } /* notes + client_id (2026-12-07): the Today sheet shows and edits a to-do in place */
 
 /* Brief A (2026-11-09): birthdays and closing anniversaries across all clients, from fub_json.custom (ISO dates; the year is the birth/closing year).
    Month/day match in the next N days from the agent's local date; 29 Feb counts as 28 Feb in non-leap years. */
@@ -11092,7 +11195,26 @@ async function agRunTool(env, user, name, input, cards) {
     const rows = q
       ? ((await env.DB.prepare("SELECT c.*, " + SUB + " AS subscriber FROM ag_clients c WHERE c.user_id = ?" + arch + " AND (name LIKE ? OR email LIKE ? OR tags LIKE ? OR areas LIKE ? OR kind LIKE ? OR stage LIKE ? OR details LIKE ?) ORDER BY subscriber ASC, updated_at DESC LIMIT 20").bind(uid, "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%", "%" + q + "%").all()).results) || []
       : ((await env.DB.prepare("SELECT c.*, 0 AS subscriber FROM ag_clients c WHERE c.user_id = ?" + arch + " AND NOT " + SUB + " ORDER BY updated_at DESC LIMIT 20").bind(uid).all()).results) || [];
-    return await agTeamFindExtra(env, user, q, { count: rows.length, clients: rows.map(function(c) { let f = null; if (c.source === "fub") { try { f = c.fub_json ? JSON.parse(c.fub_json) : null; } catch (e) { f = null; } } return { subscriber: c.subscriber ? true : undefined, id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, source: c.source || "nrg agent", tags: c.tags || null, archived: c.archived_at ? String(c.archived_at).slice(0, 10) : undefined, from_fub: f ? { stage: f.stage, source: f.source, assigned_to: f.assigned_to, address: f.address, custom: f.custom } : null }; }) });
+    return await agTeamFindExtra(env, user, q, { count: rows.length, clients: rows.map(function(c) { let f = null; if (c.source === "fub") { try { f = c.fub_json ? JSON.parse(c.fub_json) : null; } catch (e) { f = null; } } return { subscriber: c.subscriber ? true : undefined, id: c.id, name: c.name, email: c.email, phone: c.phone, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, details: c.details, consent: c.consent_type, last_contact: c.last_contact_at, source: c.source || "nrg agent", tags: c.tags || null, last_inquiry: (function() { const l = agLeadPublic(c.lead_json); return l ? { when: l.at, request: l.request, listing: l.listing ? agLeadLine(l.listing) : null, link: l.url, message: l.message ? agClip(l.message, 240) : null, more: "recent_leads has the full card" } : undefined; })(), archived: c.archived_at ? String(c.archived_at).slice(0, 10) : undefined, from_fub: f ? { stage: f.stage, source: f.source, assigned_to: f.assigned_to, address: f.address, custom: f.custom } : null }; }) });
+  }
+  if (name === "recent_leads") { /* 2026-12-07: website and portal inquiries, with the listing and the reply's state */
+    const days = Math.min(400, Math.max(1, parseInt(input.days, 10) || 60)), since = new Date(Date.now() - days * 86400000).toISOString(), q = agClip(input.name, 120);
+    const rows = q
+      ? ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lead_json IS NOT NULL AND (lower(name) LIKE lower(?) OR lower(email) = lower(?)) ORDER BY json_extract(lead_json, '$.at') DESC LIMIT 6").bind(uid, "%" + q + "%", q).all()).results) || []
+      : ((await env.DB.prepare("SELECT * FROM ag_clients WHERE user_id = ? AND lead_json IS NOT NULL AND json_extract(lead_json, '$.at') >= ? ORDER BY json_extract(lead_json, '$.at') DESC LIMIT 10").bind(uid, since).all()).results) || [];
+    const out = [];
+    for (let i = 0; i < rows.length; i++) {
+      const c = rows[i], l = agLeadPublic(c.lead_json); if (!l) continue;
+      const ap = l.approval_id ? await env.DB.prepare("SELECT status, sent_at FROM ag_approvals WHERE id = ? AND user_id = ?").bind(l.approval_id, uid).first() : null;
+      const status = ap ? ap.status : null;
+      out.push({ client_id: c.id, name: c.name, email: c.email, phone: c.phone, when: l.at, source: l.source, category: l.category, request: l.request, listing: l.listing, listing_link: l.url, message: l.message, first_reply: status === "waiting" ? "drafted, waiting for the agent's tap on Today" : status === "sent" ? "sent from NRG Agent" + (ap.sent_at ? " on " + String(ap.sent_at).slice(0, 10) : "") : status === "handled" ? "answered outside NRG Agent" + (l.replied ? " (" + (l.replied.via || "elsewhere") + (l.replied.subject ? ": " + l.replied.subject : "") + ")" : "") : status === "dismissed" ? "draft dismissed" : status || "no draft" });
+      if (out.length <= 5) cards.push(agLeadCard(c, c.lead_json, status));
+    }
+    if (!out.length && q) { /* an older lead from before inquiries were stored in full: fall back to the client's own record */
+      const c = await agFindClient(env, uid, q);
+      if (c) { out.push({ client_id: c.id, name: c.name, email: c.email, phone: c.phone, details: c.details, note: "This client's inquiry came in before NRG Agent kept inquiries in full; only the client record above is available." }); }
+    }
+    return { count: out.length, days: q ? null : days, leads: out, note: out.length ? "Each lead's card is already on screen; summarise, never repeat the listing facts verbatim." : (q ? "No website or portal inquiry from anyone called " + q + "." : "No website or portal inquiry in the last " + days + " days.") };
   }
   if (name === "archive_client") return await agClientArchiveTool(env, user, input, cards); /* b0_team.js, 2026-11-29 */
   if (name === "add_note") {
@@ -11349,6 +11471,9 @@ async function agChat(request, env, user) {
       if (mm) messages[messages.length - 1].content += "\n(App note: the agent tapped Reply on the inbox email with id " + mm.id + " from " + (mm.from_name || "") + " <" + mm.from_email + ">, subject \"" + mm.subject + "\". Its preview: " + agClip(mm.preview, 300) + " Write the reply with draft_message, channel email, reply_to_mail_id set to that id.)";
     }
     if (typeof agClientDeleteNote === "function") { const dn = agClientDeleteNote(message); if (dn) messages[messages.length - 1].content += "\n" + dn; } /* 2026-12-01 chat-delete: not stored, so history stays byte-stable */
+    /* 2026-12-07: "Ask NRG Agent about <name>" from a client page sends "About <name>:"; the record rides along so the assistant never says the person isn't on the list */
+    const aboutM = /^About (.{2,120}?):\s*([\s\S]*)$/.exec(message);
+    if (aboutM) { try { const ac = await agFindClient(env, user.id, aboutM[1].trim()); if (ac) { const al = agLeadPublic(ac.lead_json); messages[messages.length - 1].content += "\n(App note: the agent opened the client record of " + ac.name + " (id " + ac.id + ", " + (ac.kind || "client") + (ac.stage ? ", " + ac.stage : "") + (ac.email ? ", " + ac.email : "") + (ac.phone ? ", " + ac.phone : "") + ")." + (ac.details ? " Details: " + agClip(ac.details, 600) : "") + (al ? " Latest website inquiry " + String(al.at || "").slice(0, 10) + (al.request ? " · " + al.request : "") + (al.listing && al.listing.address ? " · " + al.listing.address + (al.listing.mls ? " (MLS® " + al.listing.mls + ")" : "") : "") + (al.message ? " · \"" + agClip(al.message, 300) + "\"" : "") + "; recent_leads has the full card." : "") + (aboutM[2].trim() ? "" : " They typed nothing after the name: give a short summary of what you know and ask what they want to do.") + ")"; } } catch (e) { /* context only */ } }
     if (pick.why === "hard" || pick.why === "better") messages[messages.length - 1].content += "\n(App note: this request runs on a more capable model. Everything recorded in earlier app notes is already done and still on screen; do only what this message asks, and create no to-dos or notes unless the agent asks for them.)";
     result = await runClaudeToolLoop(env, cfg.model, agSystemPrompt(user, memory, agLocalParts(), env), messages, AG_TOOLS, function(name, input) { return agRunTool(env, user, name, input, cards); }, 1500, { cache: cfg.cache, thinking: cfg.thinking, effort: cfg.effort });
     result.cfgKey = cfgKey; result.model = cfg.model; result.routed = pick.why;
@@ -11407,6 +11532,7 @@ function agActionLog(cardsJson) {
     if (c.type === "note") return "saved a note" + (c.client ? " on " + c.client : "");
     if (c.type === "draft") return "wrote and showed a " + c.channel + " draft" + (c.to ? " to " + c.to : "") + (c.can_send ? " with a Send button" : "") + " (it is still on screen; do not write it again unless asked)";
     if (c.type === "mail") return "listed " + c.mail.length + " triaged inbox emails";
+    if (c.type === "lead") return "showed the website inquiry card of " + c.name + (c.at ? " from " + String(c.at).slice(0, 10) : "") + (c.request ? " (" + c.request : "") + (c.listing && c.listing.address ? (c.request ? ", " : " (") + c.listing.address + (c.listing.mls ? ", MLS® " + c.listing.mls : "") : "") + (c.request || (c.listing && c.listing.address) ? ")" : "") + (c.status === "waiting" ? "; its drafted first reply is waiting on Today" : c.status === "sent" ? "; the first reply was sent" : c.status === "handled" ? "; the inquiry was answered outside NRG Agent" : "");
     if (c.type === "texts") return "listed " + c.texts.length + " text messages";
     if (c.type === "files") return "found " + c.files.length + " OneDrive files for \"" + c.query + "\"";
     if (c.type === "route") return "planned a route of " + c.stops.length + " stops, " + c.total_minutes + " minutes driving (card on screen)";
@@ -11524,12 +11650,19 @@ async function agClientDetail(env, user, id) {
   return agJson({ ok: true, team: team, client: c, notes: notes, tasks: tasks.map(function(t) { return agTaskCard(t, null); }), fub: fub, documents: await agDocList(env, user, id, null), deals: deals });
 }
 async function agTaskAction(request, env, user, id) {
+  /* 2026-12-07: the Today sheet edits a to-do in place (title, notes, due date and time), snoozes it, or deletes it. {status} alone works as before. */
   let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
-  const t = await env.DB.prepare("SELECT * FROM ag_tasks WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+  const t = await env.DB.prepare("SELECT t.*, c.name AS client FROM ag_tasks t LEFT JOIN ag_clients c ON c.id = t.client_id WHERE t.id = ? AND t.user_id = ?").bind(id, user.id).first();
   if (!t) return agJson({ ok: false, error: "Not found." }, 404);
-  const status = body.status === "open" ? "open" : "done";
-  await env.DB.prepare("UPDATE ag_tasks SET status = ?, done_at = ? WHERE id = ?").bind(status, status === "done" ? agNow() : null, id).run();
-  return agJson({ ok: true, status: status });
+  if (body.status === "deleted") { await env.DB.prepare("DELETE FROM ag_tasks WHERE id = ? AND user_id = ?").bind(id, user.id).run(); await agLog(env, user.id, "task_deleted", agClip(t.title, 120)); return agJson({ ok: true, status: "deleted" }); }
+  const fields = ["title", "notes", "due_date", "due_time"].filter(function(k) { return body[k] !== undefined; });
+  const status = body.status === "open" ? "open" : body.status === "done" ? "done" : fields.length ? t.status : "done";
+  const title = body.title !== undefined ? (agClip(body.title, 200) || t.title) : t.title;
+  const notes = body.notes !== undefined ? (agClip(body.notes, 1000) || null) : t.notes;
+  const due = body.due_date !== undefined ? (/^\d{4}-\d{2}-\d{2}$/.test(body.due_date || "") ? body.due_date : null) : t.due_date;
+  const time = body.due_time !== undefined ? (/^\d{2}:\d{2}$/.test(body.due_time || "") ? body.due_time : null) : t.due_time;
+  await env.DB.prepare("UPDATE ag_tasks SET title = ?, notes = ?, due_date = ?, due_time = ?, status = ?, done_at = ? WHERE id = ?").bind(title, notes, due, time, status, status === "done" ? agNow() : null, id).run();
+  return agJson({ ok: true, status: status, task: agTaskCard({ id: t.id, title: title, notes: notes, due_date: due, due_time: time, status: status, client_id: t.client_id, source: t.source }, t.client) });
 }
 
 /* ---------- static app files ---------- */
@@ -11601,6 +11734,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/whatsapp/twilio" && request.method === "POST" && typeof agWaInbound === "function") return agWaInbound(request, env, url, null, {}); /* part 7: signed by Twilio, tenant by To */
   if (path === "/api/whatsapp/status" && request.method === "POST" && typeof agWaStatus === "function") return agWaStatus(request, env, url);
   if (path === "/api/leads/in" && request.method === "POST") return agLeadInbound(request, env);
+  if (path === "/api/leads/replied" && request.method === "POST") return agLeadReplied(request, env); /* 2026-12-07: the site's admin answered the inquiry */
   if (path === "/api/leads/documents" || path.indexOf("/api/leads/documents/") === 0) return agDocsBridge(request, env, url, path); /* B5 (2026-11-24): the tenant's documents for its website admin, lead-key auth */
   const cb = path.match(/^\/api\/connect\/([a-z]+)\/callback$/);
   if (cb && request.method === "GET") return agConnectCallback(env, user, url, cb[1]);
@@ -14935,9 +15069,10 @@ function agTodayCap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() +
 function agTodayNeeds(d, deals, local, nowMs) {
   const rows = [], tone = { red: 0, amber: 1, grey: 2 };
   const push = function(r) { r.rank = tone[r.tone] * 10 + (r.sub_rank || 0); delete r.sub_rank; rows.push(r); }; /* inside a tone: deadlines today, overdue to-dos and hand-overs, deadlines in 1–2 days, then today's mail; oldest first after that */
-  (d.approvals || []).forEach(function(a) { push({ tone: "red", word: "Now", title: (a.kind === "email" ? "Email drafted for " : "Text drafted for ") + (a.client || a.to || "a client"), sub: agClip(a.context || a.subject || "", 90) || "Waiting for your tap", btn: "Send", action: { kind: "approval", id: a.id, to: a.client || a.to, mkind: a.kind }, at: a.at }); });
-  (d.texts || []).forEach(function(t) { push({ tone: "red", word: "Now", title: "Text from " + (t.client || t.from), sub: agClip(t.body, 90), btn: "Reply", action: { kind: "texts" }, at: t.at }); });
-  (d.whatsapp || []).forEach(function(w) { push({ tone: "red", word: "Now", title: "WhatsApp from " + (w.client || w.from), sub: agClip(w.body, 90), btn: "Reply", action: { kind: "whatsapp" }, at: w.at }); });
+  /* 2026-12-07: every row carries the ids the Today sheet needs (approval, text, WhatsApp, to-do, client) so a tap on the row opens it in full */
+  (d.approvals || []).forEach(function(a) { const lead = a.lead && a.lead.listing ? a.lead : null, line = lead ? [lead.request, lead.listing.address ? lead.listing.address + (lead.listing.city ? ", " + lead.listing.city : "") : null, lead.listing.mls ? "MLS® " + lead.listing.mls : null].filter(Boolean).join(" · ") : ""; push({ tone: "red", word: "Now", title: (a.kind === "email" ? "Email drafted for " : "Text drafted for ") + (a.client || a.to || "a client"), sub: agClip(line || a.context || a.subject || "", 90) || "Waiting for your tap", btn: "Send", action: { kind: "approval", id: a.id, to: a.client || a.to, mkind: a.kind, client_id: a.client_id || null }, at: a.at }); });
+  (d.texts || []).forEach(function(t) { push({ tone: "red", word: "Now", title: "Text from " + (t.client || t.from), sub: agClip(t.body, 90), btn: "Reply", action: { kind: "texts", id: t.id, client_id: t.client_id || null }, at: t.at }); });
+  (d.whatsapp || []).forEach(function(w) { push({ tone: "red", word: "Now", title: "WhatsApp from " + (w.client || w.from), sub: agClip(w.body, 90), btn: "Reply", action: { kind: "whatsapp", id: w.id, client_id: w.client_id || null }, at: w.at }); });
   (d.inbox || []).forEach(function(m) {
     if (!m.client_matter || !(m.urgency === "now" || m.urgency === "today")) return;
     push({ tone: m.urgency === "now" ? "red" : "amber", sub_rank: 3, word: m.urgency === "now" ? "Now" : "Today", title: "Email from " + (m.who || m.from_name || m.from_email), sub: agClip(m.what || m.subject, 90), btn: "Reply", action: { kind: "mail", id: m.id }, at: m.received_at });
@@ -14947,7 +15082,7 @@ function agTodayNeeds(d, deals, local, nowMs) {
     const n = dl.next; if (!n || n.diff == null || n.diff > 2) return;
     push({ tone: n.overdue ? "red" : "amber", sub_rank: n.overdue ? 0 : n.diff === 0 ? 0 : 2, word: n.overdue ? "Overdue" : n.diff === 0 ? "Today" : n.diff === 1 ? "Tomorrow" : "In 2 days", title: agTodayCap(n.line) + " · " + dl.short, sub: dl.client || agDealStatusLabel(dl.status), btn: "Open deal", action: { kind: "deal", id: dl.id }, at: null });
   });
-  (d.overdue || []).forEach(function(t) { push({ tone: "amber", sub_rank: 1, word: "Since " + agTodayDateWord(t.due_date, local), title: t.title, sub: t.client || "To-do", btn: "Done", action: { kind: "task", id: t.id }, at: null }); });
+  (d.overdue || []).forEach(function(t) { push({ tone: "amber", sub_rank: 1, word: "Since " + agTodayDateWord(t.due_date, local), title: t.title, sub: t.client || "To-do", btn: "Done", action: { kind: "task", id: t.id, client_id: t.client_id || null }, at: null }); });
   const fb = d.showings && d.showings.feedback_in ? d.showings.feedback_in : [];
   fb.forEach(function(s) { push({ tone: "grey", word: "When you can", title: "Showing feedback came in · " + agClip(s.address, 60), sub: (s.agent || "The showing agent") + (s.interest ? " · " + s.interest : ""), btn: "Open", action: { kind: "showings", id: s.id }, at: s.feedback_at || null }); });
   rows.sort(function(a, b) { return a.rank - b.rank || String(a.at || "9").localeCompare(String(b.at || "9")); });
@@ -15860,6 +15995,20 @@ img.vimg { max-width: 100%; height: auto; background: #fff; border-radius: 4px; 
 .sheet .handle { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
 .sheet h3 { margin: 0 0 10px; font-size: 18px; }
 .sheet .field input { width: 100%; }
+/* 2026-12-07 Today sheet: a Needs-you row opens in full (lead, listing, draft, to-do) with every action */
+.sheet .field textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 13px; outline: none; font: inherit; font-size: 16px; resize: vertical; min-height: 96px; }
+.sheet .field textarea:focus { border-color: var(--teal-2); }
+.sheet .sheetnote { color: var(--muted); font-size: 13.5px; margin: -4px 0 10px; }
+.sheet .quote { white-space: pre-wrap; font-size: 14.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.needtap { flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.needtap:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+.needtap .t, .needtap .sub { pointer-events: none; }
+.lead-home { display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; padding: 8px 0; }
+.lead-home img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; flex: none; background: var(--surface-2); }
+.lead-home .grow { flex: 1; min-width: 0; }
+.lead-home .t { font-weight: 650; }
+.lead-home .sub { color: var(--muted); font-size: 13px; }
+a.lead-home .t { color: var(--teal); }
 .radio-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 6px 2px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
 .radio-row .grow { flex: 1; min-width: 0; }
 .radio-row .t { font-weight: 600; }
@@ -16310,6 +16459,16 @@ function agentAppClient() {
       });
       return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + (c.total || c.listings.length) + (c.truncated ? "+" : "")), c.listings.length ? h("div", { class: "list", style: "border:0" }, rows) : h("div", { class: "sub" }, "Nothing matched."), c.site && c.listings.length ? h("div", { class: "sub" }, "Tap a home to open it on " + c.site + ".") : null]);
     }
+    if (c.type === "lead") { /* 2026-12-07: a website inquiry with the home it is about, posted when the lead lands and by recent_leads */
+      var ls = c.listing || {}, when = c.at ? String(c.at).slice(0, 10) : "";
+      var st = c.status === "waiting" ? "First reply drafted, waiting for your tap on Today." : c.status === "sent" ? "First reply sent from NRG Agent." : c.status === "handled" ? "Answered " + (c.replied && c.replied.via ? "from " + c.replied.via : "outside NRG Agent") + (c.replied && c.replied.at ? " on " + String(c.replied.at).slice(0, 10) : "") + "." : c.status === "dismissed" ? "The drafted reply was dismissed." : "";
+      var kids = [h("span", { class: "k" }, "Website inquiry" + (c.source ? " · " + c.source : "") + (when ? " · " + when : "")), h("div", { class: "t" }, c.name + (c.request ? " · " + c.request : ""))];
+      if (ls.address || ls.mls) kids.push(leadHome(ls, c.url));
+      if (c.message) kids.push(h("div", { class: "body" }, c.message));
+      if (st) kids.push(h("div", { class: "sub" }, st));
+      kids.push(h("div", { class: "row-btns" }, [c.status === "waiting" ? h("button", { class: "btn pri", onclick: function() { go("today"); } }, "Open the draft on Today") : null, c.client_id ? h("button", { class: "btn", onclick: function() { state.tab = "clients"; state.seg = "clients"; state.clientId = c.client_id; render(); } }, "Open client") : null]));
+      return h("div", { class: "card" }, kids);
+    }
     if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
     if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
     if (c.type === "market") { /* Narges 2026-11-29 item 18: market numbers as one table, no property cards */
@@ -16568,19 +16727,129 @@ function agentAppClient() {
     else if (a.kind === "chat") { state.tab = "chat"; render(); send(a.text, null, null, null); }
     else jumpTo({ texts: "ag-texts", whatsapp: "ag-whatsapp", mail: "ag-inbox" }[a.kind] || "ag-needs");
   }
-  function needRow(r) {
+  /* 2026-12-07: the home a website inquiry is about (photo, address, price, MLS®, link to the listing page) */
+  function leadHome(ls, url) {
+    var facts = [ls.price ? "$" + Number(ls.price).toLocaleString("en-CA") : null, ls.beds != null ? ls.beds + " bd" : null, ls.baths != null ? ls.baths + " ba" : null].filter(Boolean).join(" · ");
+    var kids = [ls.photo ? h("img", { src: ls.photo, alt: "", loading: "lazy" }) : null, h("div", { class: "grow" }, [h("div", { class: "t" }, (ls.address || "The listing") + (ls.city ? ", " + ls.city : "")), facts ? h("div", { class: "sub" }, facts) : null, h("div", { class: "sub", style: "font-family:var(--mono);font-size:12px" }, [ls.mls ? "MLS® " + ls.mls : null, url ? "Open the listing" : null].filter(Boolean).join(" · "))])];
+    return url ? h("a", { class: "lead-home", href: url, target: "_blank", rel: "noopener" }, kids) : h("div", { class: "lead-home" }, kids);
+  }
+  function leadBlock(l) {
+    var kids = [h("span", { class: "k" }, "The inquiry" + (l.source ? " · " + l.source : ""))];
+    kids.push(h("div", { class: "sub" }, [l.request, l.at ? "came in " + sinceText(l.at) : null].filter(Boolean).join(" · ")));
+    if (l.listing) kids.push(leadHome(l.listing, l.url));
+    if (l.message) kids.push(h("div", { class: "body" }, l.message));
+    return h("div", { class: "card", style: "margin-bottom:12px" }, kids);
+  }
+  /* The sheet behind a Needs-you row: everything about it and every action (send, edit, rework, already replied, dismiss; done, snooze, edit, delete; reply, archive) */
+  function needSheet(r, d) {
+    var a = r.action || {}, kind = a.kind, box = h("div", {}), note = h("div", { class: "note", role: "status", style: "margin-top:8px" });
+    var fin = function(msg) { dismissSheet(); if (msg) toast(msg); fresh.today = { at: 0, json: null, url: null }; render(); };
+    var openClient = a.client_id ? h("button", { class: "btn", onclick: function() { dismissSheet(); state.tab = "clients"; state.seg = "clients"; state.clientId = a.client_id; render(); } }, "Open client") : null;
+    var gone = function(what) { box.appendChild(h("h3", {}, r.title)); box.appendChild(h("div", { class: "sheetnote" }, what + " Pull down on Today to refresh.")); box.appendChild(h("div", { class: "row-btns tap" }, [openClient])); return box; };
+    if (kind === "approval") {
+      var ap = (d.approvals || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!ap) return gone("This draft is no longer waiting.");
+      var isMail = ap.kind === "email";
+      box.appendChild(h("h3", {}, r.title));
+      box.appendChild(h("div", { class: "sheetnote" }, (isMail ? "Email to " : ap.kind === "whatsapp" ? "WhatsApp to " : "Text to ") + (ap.to || "") + (ap.source ? " · from " + ap.source : "") + (ap.at ? " · drafted " + sinceText(ap.at) : "")));
+      if (ap.lead) box.appendChild(leadBlock(ap.lead)); else if (ap.context) box.appendChild(h("div", { class: "quote" }, ap.context));
+      var subjIn = isMail ? h("input", { type: "text", value: ap.subject || "", "aria-label": "Subject" }) : null;
+      var bodyTa = h("textarea", { rows: "8", "aria-label": isMail ? "Message" : "Text" }); bodyTa.value = ap.body || "";
+      if (subjIn) box.appendChild(h("div", { class: "field" }, [h("label", {}, "Subject"), subjIn]));
+      box.appendChild(h("div", { class: "field" }, [h("label", {}, isMail ? "Message (edit it here if you like)" : "Text (edit it here if you like)"), bodyTa]));
+      var changed = function() { return (subjIn && subjIn.value !== (ap.subject || "")) || bodyTa.value !== (ap.body || ""); };
+      var save = function() { if (!changed()) return Promise.resolve({ ok: true }); var p = { body: bodyTa.value }; if (subjIn) p.subject = subjIn.value; return api("/api/approvals/" + ap.id + "/edit", p).then(function(res) { if (res.ok) { ap.subject = res.subject; ap.body = res.body; } return res; }); };
+      var sendB = h("button", { class: "btn pri", onclick: function() {
+        if (!window.confirm("Send this " + (isMail ? "email" : "message") + " to " + (ap.client || ap.to) + "?")) return;
+        sendB.disabled = true; note.textContent = "Sending…";
+        save().then(function(res) { if (!res.ok) { sendB.disabled = false; note.textContent = res.error || "Couldn't save your changes."; return; } return api("/api/approvals/" + ap.id + "/send", {}).then(function(r2) { if (r2.ok) fin("Sent."); else { sendB.disabled = false; note.textContent = r2.error || "Couldn't send."; } }); });
+      } }, "Send");
+      var saveB = h("button", { class: "btn", onclick: function() { saveB.disabled = true; save().then(function(res) { saveB.disabled = false; note.textContent = res.ok ? "Saved. It stays on Today until you send it." : (res.error || "Couldn't save."); if (res.ok) fresh.today = { at: 0, json: null, url: null }; }); } }, "Save changes");
+      var reworkB = h("button", { class: "btn", onclick: function() { var ask = window.prompt("What should change in this draft?", ""); if (!ask || !ask.trim()) return; dismissSheet(); state.tab = "chat"; render(); send(ask.trim(), null, null, ap.id); } }, "Rework in chat");
+      var handledB = h("button", { class: "btn", onclick: function() { if (!window.confirm("Mark this as already answered? The draft leaves Today and " + (ap.client || "the lead") + " counts as contacted.")) return; handledB.disabled = true; api("/api/approvals/" + ap.id + "/handled", { how: "marked as already replied on Today" }).then(function(res) { if (res.ok) fin("Marked as replied."); else { handledB.disabled = false; note.textContent = res.error || "Couldn't update."; } }); } }, "Already replied");
+      var dismissB = h("button", { class: "btn danger", onclick: function() { if (!window.confirm("Dismiss this draft? Nothing is sent and it leaves Today.")) return; dismissB.disabled = true; api("/api/approvals/" + ap.id + "/dismiss", {}).then(function(res) { if (res.ok) fin("Dismissed."); else { dismissB.disabled = false; note.textContent = res.error || "Couldn't dismiss."; } }); } }, "Dismiss");
+      box.appendChild(h("div", { class: "row-btns tap" }, [sendB, saveB, reworkB, handledB, dismissB, openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    if (kind === "task") {
+      var t = (d.overdue || []).concat(d.today || [], d.upcoming || [], d.undated || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!t) return gone("This to-do is no longer open.");
+      box.appendChild(h("h3", {}, "To-do"));
+      box.appendChild(h("div", { class: "sheetnote" }, [t.client ? "For " + t.client : null, t.due_date ? "due " + dueLabel(t) : "no date", t.source === "lead" ? "from a website lead" : t.source === "chat" ? "added in chat" : null].filter(Boolean).join(" · ")));
+      var link = /https:\/\/\S+/.exec(t.notes || "");
+      var titleIn = h("input", { type: "text", value: t.title || "", "aria-label": "Title" });
+      var notesTa = h("textarea", { rows: "4", "aria-label": "Notes", placeholder: "Notes" }); notesTa.value = t.notes || "";
+      var dateIn = h("input", { type: "date", value: t.due_date || "", "aria-label": "Due date" }), timeIn = h("input", { type: "time", value: t.due_time || "", "aria-label": "Due time" });
+      box.appendChild(h("div", { class: "field" }, [h("label", {}, "Title"), titleIn]));
+      box.appendChild(h("div", { class: "field" }, [h("label", {}, "Notes"), notesTa]));
+      if (link) box.appendChild(h("div", { class: "sheetnote" }, h("a", { href: link[0], target: "_blank", rel: "noopener" }, "Open the link in the notes")));
+      box.appendChild(h("div", { style: "display:flex;gap:10px" }, [h("div", { class: "field", style: "flex:1" }, [h("label", {}, "Due date"), dateIn]), h("div", { class: "field", style: "flex:1" }, [h("label", {}, "Time"), timeIn])]));
+      var busy = false, upd = function(patch, msg) { if (busy) return; busy = true; note.textContent = "Saving…"; api("/api/tasks/" + t.id, patch).then(function(res) { busy = false; if (res.ok) fin(msg); else note.textContent = res.error || "Couldn't update."; }); };
+      box.appendChild(h("div", { class: "row-btns tap" }, [
+        h("button", { class: "btn pri", onclick: function() { upd({ status: "done" }, "Done."); } }, "Done"),
+        h("button", { class: "btn", onclick: function() { if (!titleIn.value.trim()) { note.textContent = "Give it a title."; return; } upd({ title: titleIn.value.trim(), notes: notesTa.value, due_date: dateIn.value || "", due_time: timeIn.value || "" }, "Saved."); } }, "Save"),
+        h("button", { class: "btn", onclick: function() { upd({ due_date: localDate(1) }, "Moved to tomorrow."); } }, "Tomorrow"),
+        h("button", { class: "btn", onclick: function() { upd({ due_date: localDate(7) }, "Moved a week out."); } }, "Next week"),
+        h("button", { class: "btn danger", onclick: function() { if (!window.confirm("Delete this to-do? This can't be undone.")) return; upd({ status: "deleted" }, "Deleted."); } }, "Delete"),
+        openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    if (kind === "texts") {
+      var tx = (d.texts || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!tx) return gone("This text is no longer waiting.");
+      box.appendChild(h("h3", {}, "Text from " + tx.client));
+      box.appendChild(h("div", { class: "sheetnote" }, (tx.from || "") + (tx.at ? " · " + sinceText(tx.at) : "")));
+      box.appendChild(h("div", { class: "quote" }, tx.body || ""));
+      var tdone = h("button", { class: "btn", onclick: function() { tdone.disabled = true; api("/api/sms/" + encodeURIComponent(tx.id) + "/status", { status: "done" }).then(function(res) { if (res.ok) fin("Done."); else { tdone.disabled = false; note.textContent = res.error || "Couldn't update."; } }); } }, "Done, no reply needed");
+      box.appendChild(h("div", { class: "row-btns tap" }, [h("button", { class: "btn pri", onclick: function() { dismissSheet(); state.tab = "chat"; render(); send("Reply to the text from " + tx.client, null, tx.id); } }, "Reply"), tdone, openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    if (kind === "whatsapp") {
+      var w = (d.whatsapp || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!w) return gone("This WhatsApp message is no longer waiting.");
+      box.appendChild(h("h3", {}, "WhatsApp from " + w.client));
+      box.appendChild(h("div", { class: "list" }, waRow(w, function() { fin("Done."); })));
+      if (openClient) box.appendChild(h("div", { class: "row-btns tap", style: "margin-top:10px" }, [openClient]));
+      return box;
+    }
+    if (kind === "mail") {
+      var m = (d.inbox || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!m) return gone("This email is no longer in the list.");
+      box.appendChild(h("h3", {}, "Email from " + (m.who || m.from_name || m.from_email)));
+      box.appendChild(h("div", { class: "sheetnote" }, [m.from_email, m.received_at ? sinceText(m.received_at) : null, m.urgency ? m.urgency : null].filter(Boolean).join(" · ")));
+      if (m.subject) box.appendChild(h("div", { class: "t", style: "margin-bottom:6px" }, m.subject));
+      box.appendChild(h("div", { class: "quote" }, m.preview || m.what || ""));
+      if (m.what && m.preview) box.appendChild(h("div", { class: "sheetnote" }, "In short: " + m.what));
+      if (m.next_step) box.appendChild(h("div", { class: "sheetnote", style: "color:var(--teal)" }, "Next: " + m.next_step));
+      var arcB = h("button", { class: "btn", onclick: function() { arcB.disabled = true; archiveMail([m.id], function() { fresh.today = { at: 0, json: null, url: null }; render(); }).then(function(res) { if (res.ok) fin("Archived."); else { arcB.disabled = false; note.textContent = "Couldn't archive. Try again."; } }); } }, "Archive");
+      box.appendChild(h("div", { class: "row-btns tap" }, [h("button", { class: "btn pri", onclick: function() { dismissSheet(); state.tab = "chat"; render(); send("Reply to " + (m.from_name || m.from_email) + " about \"" + m.subject + "\"", m.id); } }, "Reply"), arcB, m.link ? h("a", { class: "btn", href: m.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open in Outlook") : null, openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    return gone("");
+  }
+  function needRow(r, d) {
     var note = h("div", { class: "note", role: "status", style: "width:100%;display:none" }), btn = null;
     if (r.action && r.action.kind !== "showings") btn = h("button", { class: "btn sm" + (r.tone === "red" ? " pri" : ""), onclick: function() { needAct(r, btn, note); } }, r.btn);
-    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "ndot " + r.tone }), h("div", { class: "grow" }, [h("div", { class: "t" }, r.title), h("div", { class: "sub" }, [h("span", { class: "word " + r.tone }, r.word), r.sub ? " · " + r.sub : null])]), btn, note]);
+    var body = [h("div", { class: "t" }, r.title), h("div", { class: "sub" }, [h("span", { class: "word " + r.tone }, r.word), r.sub ? " · " + r.sub : null])];
+    /* 2026-12-07: a tap on the row itself opens it in full (drafts, to-dos, texts, WhatsApp, emails) or goes where the button goes (clients, deals) */
+    var k = r.action ? r.action.kind : null, sheetKinds = { approval: 1, task: 1, texts: 1, whatsapp: 1, mail: 1 }, navKinds = { client: 1, deal: 1, team: 1 };
+    var grow = sheetKinds[k] && d ? h("button", { class: "needtap", "aria-label": "Open: " + r.title, onclick: function() { openSheet("need", needSheet(r, d), { label: r.title }); } }, body)
+      : navKinds[k] ? h("button", { class: "needtap", "aria-label": "Open: " + r.title, onclick: function() { needAct(r, btn, note); } }, body) : h("div", { class: "grow" }, body);
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "ndot " + r.tone }), grow, btn, note]);
   }
   function needsSection(box, d) {
     var rows = d.needs || [];
     secHead(box, "Needs you today", null);
     if (!rows.length) { box.appendChild(h("div", { class: "empty" }, "You're all caught up. New texts, replies, deadlines and overdue to-dos show up here.")); return; }
     var list = h("div", { class: "list" }), more = rows.slice(6);
-    rows.slice(0, 6).forEach(function(r) { list.appendChild(needRow(r)); });
+    rows.slice(0, 6).forEach(function(r) { list.appendChild(needRow(r, d)); });
     box.appendChild(list);
-    if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r)); }); mb.remove(); } }, "Show " + more.length + " more"); box.appendChild(mb); }
+    if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r, d)); }); mb.remove(); } }, "Show " + more.length + " more"); box.appendChild(mb); }
+    box.appendChild(h("div", { class: "note", style: "margin-top:6px" }, "Tap a line to open it with every option: read and change a draft, mark it already replied or dismiss it; snooze, edit or delete a to-do."));
   }
   function scheduleSection(box, d) {
     secHead(box, "Today's schedule", null);

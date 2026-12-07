@@ -28,9 +28,10 @@ function agTodayCap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() +
 function agTodayNeeds(d, deals, local, nowMs) {
   const rows = [], tone = { red: 0, amber: 1, grey: 2 };
   const push = function(r) { r.rank = tone[r.tone] * 10 + (r.sub_rank || 0); delete r.sub_rank; rows.push(r); }; /* inside a tone: deadlines today, overdue to-dos and hand-overs, deadlines in 1–2 days, then today's mail; oldest first after that */
-  (d.approvals || []).forEach(function(a) { push({ tone: "red", word: "Now", title: (a.kind === "email" ? "Email drafted for " : "Text drafted for ") + (a.client || a.to || "a client"), sub: agClip(a.context || a.subject || "", 90) || "Waiting for your tap", btn: "Send", action: { kind: "approval", id: a.id, to: a.client || a.to, mkind: a.kind }, at: a.at }); });
-  (d.texts || []).forEach(function(t) { push({ tone: "red", word: "Now", title: "Text from " + (t.client || t.from), sub: agClip(t.body, 90), btn: "Reply", action: { kind: "texts" }, at: t.at }); });
-  (d.whatsapp || []).forEach(function(w) { push({ tone: "red", word: "Now", title: "WhatsApp from " + (w.client || w.from), sub: agClip(w.body, 90), btn: "Reply", action: { kind: "whatsapp" }, at: w.at }); });
+  /* 2026-12-07: every row carries the ids the Today sheet needs (approval, text, WhatsApp, to-do, client) so a tap on the row opens it in full */
+  (d.approvals || []).forEach(function(a) { const lead = a.lead && a.lead.listing ? a.lead : null, line = lead ? [lead.request, lead.listing.address ? lead.listing.address + (lead.listing.city ? ", " + lead.listing.city : "") : null, lead.listing.mls ? "MLS® " + lead.listing.mls : null].filter(Boolean).join(" · ") : ""; push({ tone: "red", word: "Now", title: (a.kind === "email" ? "Email drafted for " : "Text drafted for ") + (a.client || a.to || "a client"), sub: agClip(line || a.context || a.subject || "", 90) || "Waiting for your tap", btn: "Send", action: { kind: "approval", id: a.id, to: a.client || a.to, mkind: a.kind, client_id: a.client_id || null }, at: a.at }); });
+  (d.texts || []).forEach(function(t) { push({ tone: "red", word: "Now", title: "Text from " + (t.client || t.from), sub: agClip(t.body, 90), btn: "Reply", action: { kind: "texts", id: t.id, client_id: t.client_id || null }, at: t.at }); });
+  (d.whatsapp || []).forEach(function(w) { push({ tone: "red", word: "Now", title: "WhatsApp from " + (w.client || w.from), sub: agClip(w.body, 90), btn: "Reply", action: { kind: "whatsapp", id: w.id, client_id: w.client_id || null }, at: w.at }); });
   (d.inbox || []).forEach(function(m) {
     if (!m.client_matter || !(m.urgency === "now" || m.urgency === "today")) return;
     push({ tone: m.urgency === "now" ? "red" : "amber", sub_rank: 3, word: m.urgency === "now" ? "Now" : "Today", title: "Email from " + (m.who || m.from_name || m.from_email), sub: agClip(m.what || m.subject, 90), btn: "Reply", action: { kind: "mail", id: m.id }, at: m.received_at });
@@ -40,7 +41,7 @@ function agTodayNeeds(d, deals, local, nowMs) {
     const n = dl.next; if (!n || n.diff == null || n.diff > 2) return;
     push({ tone: n.overdue ? "red" : "amber", sub_rank: n.overdue ? 0 : n.diff === 0 ? 0 : 2, word: n.overdue ? "Overdue" : n.diff === 0 ? "Today" : n.diff === 1 ? "Tomorrow" : "In 2 days", title: agTodayCap(n.line) + " · " + dl.short, sub: dl.client || agDealStatusLabel(dl.status), btn: "Open deal", action: { kind: "deal", id: dl.id }, at: null });
   });
-  (d.overdue || []).forEach(function(t) { push({ tone: "amber", sub_rank: 1, word: "Since " + agTodayDateWord(t.due_date, local), title: t.title, sub: t.client || "To-do", btn: "Done", action: { kind: "task", id: t.id }, at: null }); });
+  (d.overdue || []).forEach(function(t) { push({ tone: "amber", sub_rank: 1, word: "Since " + agTodayDateWord(t.due_date, local), title: t.title, sub: t.client || "To-do", btn: "Done", action: { kind: "task", id: t.id, client_id: t.client_id || null }, at: null }); });
   const fb = d.showings && d.showings.feedback_in ? d.showings.feedback_in : [];
   fb.forEach(function(s) { push({ tone: "grey", word: "When you can", title: "Showing feedback came in · " + agClip(s.address, 60), sub: (s.agent || "The showing agent") + (s.interest ? " · " + s.interest : ""), btn: "Open", action: { kind: "showings", id: s.id }, at: s.feedback_at || null }); });
   rows.sort(function(a, b) { return a.rank - b.rank || String(a.at || "9").localeCompare(String(b.at || "9")); });

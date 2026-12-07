@@ -1115,6 +1115,114 @@ def agent_whatsapp():
     finally:
         call("POST", "/api/auth/logout", {}, cookie)
 step("NRG Agent WhatsApp: webhooks signed-only, no sender = no send, Admin card", agent_whatsapp)
+def agent_leads():
+    """2026-12-07 (Sue Fisher): a website inquiry keeps its listing (client lead_json, to-do notes, draft context, a note, a chat card), the site's admin can
+       report its own reply (/api/leads/replied -> draft handled, to-do done), drafts can be edited / marked handled from Today, to-dos edited / snoozed / deleted."""
+    import hashlib, urllib.request
+    A = "https://app.nrgtech.ca"
+    def call(method, path, body=None, cookie="", headers=None):
+        data = json.dumps(body).encode() if body is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "content-type": "application/json", "Cookie": cookie}; hdrs.update(headers or {})
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try:
+            r = OPENER.open(req, timeout=90); return Resp(r.status, r.read().decode("utf-8", "ignore"), dict(r.headers))
+        except urllib.error.HTTPError as e:
+            return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    def j(r):
+        try: return r.json()
+        except Exception: raise AssertionError("not JSON (HTTP %d): %s" % (r.status, r.body[:160]))
+    em = "journey-test@nrgtech.ca"; code = "975310"; lead_em = "journey-listing@example.com"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    v = call("POST", "/api/auth/verify", {"email": em, "code": code})
+    ck = re.search(r"ag_session=([a-f0-9]{64})", v.headers.get("Set-Cookie") or v.headers.get("set-cookie") or "")
+    if v.status != 200 or not ck: raise AssertionError("sign-in failed: HTTP %d %s" % (v.status, v.body[:160]))
+    cookie = "ag_session=" + ck.group(1)
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    tid = q("SELECT tenant_id FROM ag_users WHERE id = ?", [uid])[0]["tenant_id"]
+    def clean():
+        ids = [r["id"] for r in q("SELECT id FROM ag_clients WHERE lower(email) = ?", [lead_em])]
+        for cid in ids:
+            for t in ("ag_approvals", "ag_tasks", "ag_notes"): q("DELETE FROM %s WHERE client_id = ?" % t, [cid])
+            q("DELETE FROM ag_clients WHERE id = ?", [cid])
+        q("DELETE FROM ag_messages WHERE user_id IN (SELECT id FROM ag_users WHERE tenant_id = ?) AND (cards_json LIKE ? OR text LIKE ?)", [tid, "%" + lead_em + "%", "%Journey Listing%"])
+        q("DELETE FROM ag_approvals WHERE user_id = ? AND lead_source = 'journey-edit'", [uid])
+        q("DELETE FROM ag_tasks WHERE user_id = ? AND source = 'journey-edit'", [uid])
+    clean()
+    wk = j(call("POST", "/api/setup/website", {"label": "journey leads"}, cookie=cookie))
+    if not (wk.get("ok") and re.match(r"nrgl_[a-f0-9]{32}$", wk.get("key") or "")): raise AssertionError("website key: %s" % str(wk)[:160])
+    key = {"Authorization": "Bearer " + wk["key"]}
+    out = []
+    try:
+        details = {"requestType": "Schedule a Showing", "mlsId": 123456, "listingId": "X1234567", "address": "12 Journey Way", "city": "Ottawa", "price": 650000, "beds": 3, "baths": 2, "photo": "https://example.com/p.jpg"}
+        li = None
+        for attempt in range(6):  # the app host can lag the new upload for a minute
+            li = j(call("POST", "/api/leads/in", {"id": 424242, "category": "listing_inquiry", "name": "Journey Listing", "email": lead_em, "message": "[Schedule a Showing] Could I see it on Saturday afternoon?", "source": "Journey Site — Listing Inquiry", "url": "https://example.com/search?mlsId=123456", "details": details}, cookie="", headers=key))
+            if li.get("ok") and li.get("listing"): break
+            time.sleep(5)
+        if not (li.get("ok") and li.get("client_id") and li.get("approval_id") and li.get("task_id")): raise AssertionError("lead in: %s" % str(li)[:200])
+        if (li.get("listing") or {}).get("address") != "12 Journey Way" or (li.get("listing") or {}).get("mls") != "X1234567" or (li.get("listing") or {}).get("url") != "https://example.com/search?mlsId=123456": raise AssertionError("listing not parsed: %s" % str(li)[:200])
+        cid, apid, tkid = li["client_id"], li["approval_id"], li["task_id"]
+        c = q("SELECT user_id, lead_json, details, source FROM ag_clients WHERE id = ?", [cid])[0]
+        lj = json.loads(c["lead_json"] or "{}")
+        if not (lj.get("listing", {}).get("mls") == "X1234567" and lj.get("request") == "Schedule a Showing" and lj.get("approval_id") == apid and lj.get("task_id") == tkid and lj.get("external_id") == "424242" and lj.get("url") == "https://example.com/search?mlsId=123456"): raise AssertionError("lead_json: %s" % str(lj)[:300])
+        if "12 Journey Way" not in (c["details"] or "") or c["source"] == "fub": raise AssertionError("client details/source: %s / %s" % ((c["details"] or "")[:160], c["source"]))
+        ap = q("SELECT status, context, subject FROM ag_approvals WHERE id = ?", [apid])[0]
+        if ap["status"] != "waiting" or not ap["context"].startswith("Schedule a Showing · 12 Journey Way, Ottawa · $650,000 · 3 bd 2 ba · MLS® X1234567"): raise AssertionError("draft context: %s" % ap["context"][:200])
+        tk = q("SELECT status, notes FROM ag_tasks WHERE id = ?", [tkid])[0]
+        if tk["status"] != "open" or "12 Journey Way" not in (tk["notes"] or "") or "https://example.com/search?mlsId=123456" not in (tk["notes"] or ""): raise AssertionError("to-do notes: %s" % (tk["notes"] or "")[:200])
+        if not q("SELECT id FROM ag_notes WHERE client_id = ? AND text LIKE 'Website inquiry %'", [cid]): raise AssertionError("no inquiry note on the client")
+        msgs = q("SELECT text, cards_json FROM ag_messages WHERE user_id = ? AND cards_json LIKE '%\"type\":\"lead\"%' ORDER BY id DESC LIMIT 1", [c["user_id"]])
+        if not msgs or "Journey Listing" not in msgs[0]["text"] or "12 Journey Way" not in msgs[0]["text"]: raise AssertionError("no lead chat message: %s" % (msgs[0]["text"][:160] if msgs else None))
+        card = json.loads(msgs[0]["cards_json"])[0]
+        if card.get("type") != "lead" or card.get("status") != "waiting" or (card.get("listing") or {}).get("mls") != "X1234567" or card.get("client_id") != cid: raise AssertionError("lead card: %s" % str(card)[:200])
+        out.append("lead stored with listing + chat card")
+        mine = c["user_id"] == uid
+        if mine:
+            t = j(call("GET", "/api/today", cookie=cookie))
+            row = [r for r in t.get("needs", []) if r.get("action", {}).get("kind") == "approval" and r["action"].get("id") == apid]
+            if not row or "12 Journey Way" not in row[0].get("sub", "") or row[0]["action"].get("client_id") != cid: raise AssertionError("today row: %s" % (row[0] if row else t.get("needs", [])[:2]))
+            apl = [a for a in t.get("approvals", []) if a["id"] == apid]
+            if not apl or (apl[0].get("lead") or {}).get("listing", {}).get("mls") != "X1234567": raise AssertionError("today approvals lack the lead: %s" % str(apl)[:200])
+            # the chat brings the inquiry back (recent_leads) with the listing
+            ch = j(call("POST", "/api/chat", {"message": "Bring back the inquiry from Journey Listing. Which listing was it about?"}, cookie=cookie))
+            lead_cards = [x for x in ch.get("cards", []) if x.get("type") == "lead"]
+            if not ch.get("ok") or not (lead_cards or "12 Journey Way" in (ch.get("reply") or "") or "X1234567" in (ch.get("reply") or "")): raise AssertionError("chat could not bring the inquiry back: %s" % str(ch)[:300])
+            out.append("Today row + chat recall OK")
+        else: out.append("lead routed to a teammate (Today/chat checks skipped)")
+        # the site's admin answered: the draft leaves Today, the to-do closes
+        rp = j(call("POST", "/api/leads/replied", {"email": lead_em, "subject": "Re: your showing request", "via": "journey admin"}, cookie="", headers=key))
+        if not (rp.get("ok") and rp.get("clients") >= 1 and rp.get("drafts") >= 1 and rp.get("tasks") >= 1): raise AssertionError("replied bridge: %s" % str(rp)[:200])
+        if q("SELECT status FROM ag_approvals WHERE id = ?", [apid])[0]["status"] != "handled" or q("SELECT status FROM ag_tasks WHERE id = ?", [tkid])[0]["status"] != "done": raise AssertionError("replied bridge did not close the draft / to-do")
+        lj2 = json.loads(q("SELECT lead_json FROM ag_clients WHERE id = ?", [cid])[0]["lead_json"])
+        if (lj2.get("replied") or {}).get("via") != "journey admin" or not q("SELECT id FROM ag_notes WHERE client_id = ? AND text LIKE 'Replied from journey admin%'", [cid]): raise AssertionError("replied not recorded on the client: %s" % str(lj2.get("replied")))
+        if call("POST", "/api/leads/replied", {"email": lead_em}, cookie="", headers={"Authorization": "Bearer nrgl_" + "f" * 32}).status != 401: raise AssertionError("replied with a wrong key should be 401")
+        if call("POST", "/api/leads/replied", {}, cookie="", headers=key).status != 400: raise AssertionError("replied without email/phone should be 400")
+        out.append("replied bridge OK")
+        # Today sheet endpoints, on rows of the signed-in user: edit a draft, mark it handled; edit / snooze / delete a to-do
+        q("INSERT INTO ag_approvals (user_id, kind, to_addr, subject, body, context, client_id, lead_source, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [uid, "email", lead_em, "Old subject", "Old body", "journey", cid, "journey-edit", "waiting", started, started])
+        eid = q("SELECT id FROM ag_approvals WHERE user_id = ? AND lead_source = 'journey-edit' ORDER BY id DESC LIMIT 1", [uid])[0]["id"]
+        ed = j(call("POST", "/api/approvals/%d/edit" % eid, {"subject": "New subject", "body": "New body, edited on Today."}, cookie=cookie))
+        row = q("SELECT subject, body, status FROM ag_approvals WHERE id = ?", [eid])[0]
+        if not ed.get("ok") or row["subject"] != "New subject" or row["body"] != "New body, edited on Today." or row["status"] != "waiting": raise AssertionError("edit draft: %s / %s" % (str(ed)[:120], row))
+        if call("POST", "/api/approvals/%d/edit" % eid, {"body": ""}, cookie=cookie).status != 400: raise AssertionError("empty body accepted")
+        hd = j(call("POST", "/api/approvals/%d/handled" % eid, {"how": "journey"}, cookie=cookie))
+        if not hd.get("ok") or q("SELECT status FROM ag_approvals WHERE id = ?", [eid])[0]["status"] != "handled": raise AssertionError("handled: %s" % str(hd)[:120])
+        if call("POST", "/api/approvals/%d/edit" % eid, {"body": "late"}, cookie=cookie).status != 409: raise AssertionError("editing a handled draft should be 409")
+        q("INSERT INTO ag_tasks (user_id, title, notes, due_date, status, source, created_at) VALUES (?,?,?,?,?,?,?)", [uid, "Journey sheet to-do", "n1", "2026-01-01", "open", "journey-edit", started])
+        tid2 = q("SELECT id FROM ag_tasks WHERE user_id = ? AND source = 'journey-edit' ORDER BY id DESC LIMIT 1", [uid])[0]["id"]
+        te = j(call("POST", "/api/tasks/%d" % tid2, {"title": "Journey sheet to-do (edited)", "notes": "n2", "due_date": "2026-12-31", "due_time": "09:30"}, cookie=cookie))
+        tr = q("SELECT title, notes, due_date, due_time, status FROM ag_tasks WHERE id = ?", [tid2])[0]
+        if not te.get("ok") or te.get("status") != "open" or (te.get("task") or {}).get("notes") != "n2" or tr != {"title": "Journey sheet to-do (edited)", "notes": "n2", "due_date": "2026-12-31", "due_time": "09:30", "status": "open"}: raise AssertionError("task edit: %s / %s" % (str(te)[:160], tr))
+        if not j(call("POST", "/api/tasks/%d" % tid2, {"due_date": ""}, cookie=cookie)).get("ok") or q("SELECT due_date FROM ag_tasks WHERE id = ?", [tid2])[0]["due_date"] is not None: raise AssertionError("clearing the due date failed")
+        if j(call("POST", "/api/tasks/%d" % tid2, {"status": "done"}, cookie=cookie)).get("status") != "done": raise AssertionError("done failed")
+        if j(call("POST", "/api/tasks/%d" % tid2, {"status": "deleted"}, cookie=cookie)).get("status") != "deleted" or q("SELECT id FROM ag_tasks WHERE id = ?", [tid2]): raise AssertionError("delete failed")
+        if call("POST", "/api/tasks/%d" % tid2, {"status": "done"}, cookie=cookie).status != 404: raise AssertionError("a deleted to-do should be 404")
+        out.append("draft edit/handled + to-do edit/snooze/delete OK")
+    finally:
+        clean()
+    call("POST", "/api/auth/logout", {}, cookie)
+    return "; ".join(out)
+step("NRG Agent leads: listing kept, chat card, replied bridge, Today sheet endpoints", agent_leads)
 def no_exceptions():
     rows = q("SELECT created_at, meta FROM nrg_ai_events WHERE event_type = 'request_exception' AND created_at >= ?", [started])
     if rows: raise AssertionError("%d request_exception logged: %s" % (len(rows), rows[0]["meta"][:200]))

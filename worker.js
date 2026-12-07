@@ -2933,6 +2933,27 @@ const INQUIRY_CONFIRMATION_EMAILS = {
 // if both external syncs fail), then best-effort syncs to FUB (always) and Mailchimp (only with
 // consent) — sync failures are written into the D1 row itself rather than thrown, so a slow/down
 // third-party API never blocks the visitor from completing their form.
+// NRG-LEAD-BRIDGE:BEGIN replied-fn
+// 2026-12-07 (Sue Fisher, inquiry 182): the listing page link rides along with a listing inquiry, and a reply sent from here
+// tells NRG Agent so its drafted first reply leaves Narges's Today list. Both best-effort, same lead key as the lead post.
+function nrgLeadListingUrl(details) {
+  const id = details && typeof details === "object" ? details.mlsId : null;
+  return id != null && /^[0-9]{5,12}$/.test(String(id)) ? `${SITE_URL}/search?mlsId=${encodeURIComponent(String(id))}` : undefined;
+}
+async function notifyNrgAgentReplied(env, { email, subject, via }) {
+  if (!env.NRG_AGENT_LEAD_KEY || !email) return;
+  try {
+    await fetch("https://app.nrgtech.ca/api/leads/replied", {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: "Bearer " + env.NRG_AGENT_LEAD_KEY },
+      body: JSON.stringify({ email: String(email).trim().toLowerCase(), subject: String(subject || "").slice(0, 200), via: via || "the Ottawa Ideal Homes admin panel", at: new Date().toISOString() }),
+      signal: AbortSignal.timeout(6000),
+    });
+  } catch (err) {
+    // never blocks the reply; the draft can still be marked "Already replied" on Today
+  }
+}
+// NRG-LEAD-BRIDGE:END replied-fn
 async function recordInquiry(env, { category, name, email, phone, message, details, source, fubType, address, consentMarketing }) {
   if (!env.OIH_DB) return null;
   let rowId = null;
@@ -2973,7 +2994,9 @@ async function recordInquiry(env, { category, name, email, phone, message, detai
       await fetch("https://app.nrgtech.ca/api/leads/in", {
         method: "POST",
         headers: { "content-type": "application/json", Authorization: "Bearer " + env.NRG_AGENT_LEAD_KEY },
-        body: JSON.stringify({ id: rowId, category, name, email, phone, message, details, source: source || category, consent: consentMarketing === true }),
+        // NRG-LEAD-BRIDGE:BEGIN post-url
+        body: JSON.stringify({ id: rowId, category, name, email, phone, message, details, source: source || category, consent: consentMarketing === true, url: nrgLeadListingUrl(details) }),
+        // NRG-LEAD-BRIDGE:END post-url
         signal: AbortSignal.timeout(8000),
       });
     } catch (err) {
@@ -13339,6 +13362,12 @@ async function logInquiryActivity(env, { inquiryId, email, type, detail, actor, 
     // through this function, so none of them need to know the status rules.
     const autoEvent = INQUIRY_ACTIVITY_STATUS_EVENTS[type];
     if (autoEvent) await applyAutoInquiryStatus(env, { inquiryId, email, event: autoEvent, actor });
+    // NRG-LEAD-BRIDGE:BEGIN replied-hook
+    if (type === "draft_sent" && email) {
+      const subjM = /\nSubject: ([^\n]+)/.exec(String(detail || ""));
+      await notifyNrgAgentReplied(env, { email, subject: subjM ? subjM[1] : "", via: "the Ottawa Ideal Homes admin panel" });
+    }
+    // NRG-LEAD-BRIDGE:END replied-hook
   } catch (err) {
     // best-effort — see comment above
   }

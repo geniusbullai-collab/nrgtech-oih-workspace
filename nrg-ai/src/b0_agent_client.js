@@ -214,6 +214,20 @@ img.vimg { max-width: 100%; height: auto; background: #fff; border-radius: 4px; 
 .sheet .handle { width: 36px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
 .sheet h3 { margin: 0 0 10px; font-size: 18px; }
 .sheet .field input { width: 100%; }
+/* 2026-12-07 Today sheet: a Needs-you row opens in full (lead, listing, draft, to-do) with every action */
+.sheet .field textarea { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 13px; outline: none; font: inherit; font-size: 16px; resize: vertical; min-height: 96px; }
+.sheet .field textarea:focus { border-color: var(--teal-2); }
+.sheet .sheetnote { color: var(--muted); font-size: 13.5px; margin: -4px 0 10px; }
+.sheet .quote { white-space: pre-wrap; font-size: 14.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+.needtap { flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.needtap:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+.needtap .t, .needtap .sub { pointer-events: none; }
+.lead-home { display: flex; gap: 10px; align-items: center; text-decoration: none; color: inherit; padding: 8px 0; }
+.lead-home img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; flex: none; background: var(--surface-2); }
+.lead-home .grow { flex: 1; min-width: 0; }
+.lead-home .t { font-weight: 650; }
+.lead-home .sub { color: var(--muted); font-size: 13px; }
+a.lead-home .t { color: var(--teal); }
 .radio-row { display: flex; gap: 12px; align-items: center; min-height: 56px; padding: 6px 2px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; }
 .radio-row .grow { flex: 1; min-width: 0; }
 .radio-row .t { font-weight: 600; }
@@ -664,6 +678,16 @@ function agentAppClient() {
       });
       return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + (c.total || c.listings.length) + (c.truncated ? "+" : "")), c.listings.length ? h("div", { class: "list", style: "border:0" }, rows) : h("div", { class: "sub" }, "Nothing matched."), c.site && c.listings.length ? h("div", { class: "sub" }, "Tap a home to open it on " + c.site + ".") : null]);
     }
+    if (c.type === "lead") { /* 2026-12-07: a website inquiry with the home it is about, posted when the lead lands and by recent_leads */
+      var ls = c.listing || {}, when = c.at ? String(c.at).slice(0, 10) : "";
+      var st = c.status === "waiting" ? "First reply drafted, waiting for your tap on Today." : c.status === "sent" ? "First reply sent from NRG Agent." : c.status === "handled" ? "Answered " + (c.replied && c.replied.via ? "from " + c.replied.via : "outside NRG Agent") + (c.replied && c.replied.at ? " on " + String(c.replied.at).slice(0, 10) : "") + "." : c.status === "dismissed" ? "The drafted reply was dismissed." : "";
+      var kids = [h("span", { class: "k" }, "Website inquiry" + (c.source ? " · " + c.source : "") + (when ? " · " + when : "")), h("div", { class: "t" }, c.name + (c.request ? " · " + c.request : ""))];
+      if (ls.address || ls.mls) kids.push(leadHome(ls, c.url));
+      if (c.message) kids.push(h("div", { class: "body" }, c.message));
+      if (st) kids.push(h("div", { class: "sub" }, st));
+      kids.push(h("div", { class: "row-btns" }, [c.status === "waiting" ? h("button", { class: "btn pri", onclick: function() { go("today"); } }, "Open the draft on Today") : null, c.client_id ? h("button", { class: "btn", onclick: function() { state.tab = "clients"; state.seg = "clients"; state.clientId = c.client_id; render(); } }, "Open client") : null]));
+      return h("div", { class: "card" }, kids);
+    }
     if (c.type === "mail") return h("div", { class: "card" }, [h("span", { class: "k" }, c.title + " · " + c.mail.length), c.mail.length ? h("div", { class: "list", style: "border:0" }, c.mail.map(function(m) { return mailRow(m, null); })) : h("div", { class: "sub" }, "Nothing waiting.")]);
     if (c.type === "events") return h("div", { class: "card" }, [h("span", { class: "k" }, "Calendar · " + c.date + " · " + c.events.length), c.events.length ? h("div", { class: "list", style: "border:0" }, c.events.map(eventRow)) : h("div", { class: "sub" }, "Nothing booked.")]);
     if (c.type === "market") { /* Narges 2026-11-29 item 18: market numbers as one table, no property cards */
@@ -922,19 +946,129 @@ function agentAppClient() {
     else if (a.kind === "chat") { state.tab = "chat"; render(); send(a.text, null, null, null); }
     else jumpTo({ texts: "ag-texts", whatsapp: "ag-whatsapp", mail: "ag-inbox" }[a.kind] || "ag-needs");
   }
-  function needRow(r) {
+  /* 2026-12-07: the home a website inquiry is about (photo, address, price, MLS®, link to the listing page) */
+  function leadHome(ls, url) {
+    var facts = [ls.price ? "$" + Number(ls.price).toLocaleString("en-CA") : null, ls.beds != null ? ls.beds + " bd" : null, ls.baths != null ? ls.baths + " ba" : null].filter(Boolean).join(" · ");
+    var kids = [ls.photo ? h("img", { src: ls.photo, alt: "", loading: "lazy" }) : null, h("div", { class: "grow" }, [h("div", { class: "t" }, (ls.address || "The listing") + (ls.city ? ", " + ls.city : "")), facts ? h("div", { class: "sub" }, facts) : null, h("div", { class: "sub", style: "font-family:var(--mono);font-size:12px" }, [ls.mls ? "MLS® " + ls.mls : null, url ? "Open the listing" : null].filter(Boolean).join(" · "))])];
+    return url ? h("a", { class: "lead-home", href: url, target: "_blank", rel: "noopener" }, kids) : h("div", { class: "lead-home" }, kids);
+  }
+  function leadBlock(l) {
+    var kids = [h("span", { class: "k" }, "The inquiry" + (l.source ? " · " + l.source : ""))];
+    kids.push(h("div", { class: "sub" }, [l.request, l.at ? "came in " + sinceText(l.at) : null].filter(Boolean).join(" · ")));
+    if (l.listing) kids.push(leadHome(l.listing, l.url));
+    if (l.message) kids.push(h("div", { class: "body" }, l.message));
+    return h("div", { class: "card", style: "margin-bottom:12px" }, kids);
+  }
+  /* The sheet behind a Needs-you row: everything about it and every action (send, edit, rework, already replied, dismiss; done, snooze, edit, delete; reply, archive) */
+  function needSheet(r, d) {
+    var a = r.action || {}, kind = a.kind, box = h("div", {}), note = h("div", { class: "note", role: "status", style: "margin-top:8px" });
+    var fin = function(msg) { dismissSheet(); if (msg) toast(msg); fresh.today = { at: 0, json: null, url: null }; render(); };
+    var openClient = a.client_id ? h("button", { class: "btn", onclick: function() { dismissSheet(); state.tab = "clients"; state.seg = "clients"; state.clientId = a.client_id; render(); } }, "Open client") : null;
+    var gone = function(what) { box.appendChild(h("h3", {}, r.title)); box.appendChild(h("div", { class: "sheetnote" }, what + " Pull down on Today to refresh.")); box.appendChild(h("div", { class: "row-btns tap" }, [openClient])); return box; };
+    if (kind === "approval") {
+      var ap = (d.approvals || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!ap) return gone("This draft is no longer waiting.");
+      var isMail = ap.kind === "email";
+      box.appendChild(h("h3", {}, r.title));
+      box.appendChild(h("div", { class: "sheetnote" }, (isMail ? "Email to " : ap.kind === "whatsapp" ? "WhatsApp to " : "Text to ") + (ap.to || "") + (ap.source ? " · from " + ap.source : "") + (ap.at ? " · drafted " + sinceText(ap.at) : "")));
+      if (ap.lead) box.appendChild(leadBlock(ap.lead)); else if (ap.context) box.appendChild(h("div", { class: "quote" }, ap.context));
+      var subjIn = isMail ? h("input", { type: "text", value: ap.subject || "", "aria-label": "Subject" }) : null;
+      var bodyTa = h("textarea", { rows: "8", "aria-label": isMail ? "Message" : "Text" }); bodyTa.value = ap.body || "";
+      if (subjIn) box.appendChild(h("div", { class: "field" }, [h("label", {}, "Subject"), subjIn]));
+      box.appendChild(h("div", { class: "field" }, [h("label", {}, isMail ? "Message (edit it here if you like)" : "Text (edit it here if you like)"), bodyTa]));
+      var changed = function() { return (subjIn && subjIn.value !== (ap.subject || "")) || bodyTa.value !== (ap.body || ""); };
+      var save = function() { if (!changed()) return Promise.resolve({ ok: true }); var p = { body: bodyTa.value }; if (subjIn) p.subject = subjIn.value; return api("/api/approvals/" + ap.id + "/edit", p).then(function(res) { if (res.ok) { ap.subject = res.subject; ap.body = res.body; } return res; }); };
+      var sendB = h("button", { class: "btn pri", onclick: function() {
+        if (!window.confirm("Send this " + (isMail ? "email" : "message") + " to " + (ap.client || ap.to) + "?")) return;
+        sendB.disabled = true; note.textContent = "Sending…";
+        save().then(function(res) { if (!res.ok) { sendB.disabled = false; note.textContent = res.error || "Couldn't save your changes."; return; } return api("/api/approvals/" + ap.id + "/send", {}).then(function(r2) { if (r2.ok) fin("Sent."); else { sendB.disabled = false; note.textContent = r2.error || "Couldn't send."; } }); });
+      } }, "Send");
+      var saveB = h("button", { class: "btn", onclick: function() { saveB.disabled = true; save().then(function(res) { saveB.disabled = false; note.textContent = res.ok ? "Saved. It stays on Today until you send it." : (res.error || "Couldn't save."); if (res.ok) fresh.today = { at: 0, json: null, url: null }; }); } }, "Save changes");
+      var reworkB = h("button", { class: "btn", onclick: function() { var ask = window.prompt("What should change in this draft?", ""); if (!ask || !ask.trim()) return; dismissSheet(); state.tab = "chat"; render(); send(ask.trim(), null, null, ap.id); } }, "Rework in chat");
+      var handledB = h("button", { class: "btn", onclick: function() { if (!window.confirm("Mark this as already answered? The draft leaves Today and " + (ap.client || "the lead") + " counts as contacted.")) return; handledB.disabled = true; api("/api/approvals/" + ap.id + "/handled", { how: "marked as already replied on Today" }).then(function(res) { if (res.ok) fin("Marked as replied."); else { handledB.disabled = false; note.textContent = res.error || "Couldn't update."; } }); } }, "Already replied");
+      var dismissB = h("button", { class: "btn danger", onclick: function() { if (!window.confirm("Dismiss this draft? Nothing is sent and it leaves Today.")) return; dismissB.disabled = true; api("/api/approvals/" + ap.id + "/dismiss", {}).then(function(res) { if (res.ok) fin("Dismissed."); else { dismissB.disabled = false; note.textContent = res.error || "Couldn't dismiss."; } }); } }, "Dismiss");
+      box.appendChild(h("div", { class: "row-btns tap" }, [sendB, saveB, reworkB, handledB, dismissB, openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    if (kind === "task") {
+      var t = (d.overdue || []).concat(d.today || [], d.upcoming || [], d.undated || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!t) return gone("This to-do is no longer open.");
+      box.appendChild(h("h3", {}, "To-do"));
+      box.appendChild(h("div", { class: "sheetnote" }, [t.client ? "For " + t.client : null, t.due_date ? "due " + dueLabel(t) : "no date", t.source === "lead" ? "from a website lead" : t.source === "chat" ? "added in chat" : null].filter(Boolean).join(" · ")));
+      var link = /https:\/\/\S+/.exec(t.notes || "");
+      var titleIn = h("input", { type: "text", value: t.title || "", "aria-label": "Title" });
+      var notesTa = h("textarea", { rows: "4", "aria-label": "Notes", placeholder: "Notes" }); notesTa.value = t.notes || "";
+      var dateIn = h("input", { type: "date", value: t.due_date || "", "aria-label": "Due date" }), timeIn = h("input", { type: "time", value: t.due_time || "", "aria-label": "Due time" });
+      box.appendChild(h("div", { class: "field" }, [h("label", {}, "Title"), titleIn]));
+      box.appendChild(h("div", { class: "field" }, [h("label", {}, "Notes"), notesTa]));
+      if (link) box.appendChild(h("div", { class: "sheetnote" }, h("a", { href: link[0], target: "_blank", rel: "noopener" }, "Open the link in the notes")));
+      box.appendChild(h("div", { style: "display:flex;gap:10px" }, [h("div", { class: "field", style: "flex:1" }, [h("label", {}, "Due date"), dateIn]), h("div", { class: "field", style: "flex:1" }, [h("label", {}, "Time"), timeIn])]));
+      var busy = false, upd = function(patch, msg) { if (busy) return; busy = true; note.textContent = "Saving…"; api("/api/tasks/" + t.id, patch).then(function(res) { busy = false; if (res.ok) fin(msg); else note.textContent = res.error || "Couldn't update."; }); };
+      box.appendChild(h("div", { class: "row-btns tap" }, [
+        h("button", { class: "btn pri", onclick: function() { upd({ status: "done" }, "Done."); } }, "Done"),
+        h("button", { class: "btn", onclick: function() { if (!titleIn.value.trim()) { note.textContent = "Give it a title."; return; } upd({ title: titleIn.value.trim(), notes: notesTa.value, due_date: dateIn.value || "", due_time: timeIn.value || "" }, "Saved."); } }, "Save"),
+        h("button", { class: "btn", onclick: function() { upd({ due_date: localDate(1) }, "Moved to tomorrow."); } }, "Tomorrow"),
+        h("button", { class: "btn", onclick: function() { upd({ due_date: localDate(7) }, "Moved a week out."); } }, "Next week"),
+        h("button", { class: "btn danger", onclick: function() { if (!window.confirm("Delete this to-do? This can't be undone.")) return; upd({ status: "deleted" }, "Deleted."); } }, "Delete"),
+        openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    if (kind === "texts") {
+      var tx = (d.texts || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!tx) return gone("This text is no longer waiting.");
+      box.appendChild(h("h3", {}, "Text from " + tx.client));
+      box.appendChild(h("div", { class: "sheetnote" }, (tx.from || "") + (tx.at ? " · " + sinceText(tx.at) : "")));
+      box.appendChild(h("div", { class: "quote" }, tx.body || ""));
+      var tdone = h("button", { class: "btn", onclick: function() { tdone.disabled = true; api("/api/sms/" + encodeURIComponent(tx.id) + "/status", { status: "done" }).then(function(res) { if (res.ok) fin("Done."); else { tdone.disabled = false; note.textContent = res.error || "Couldn't update."; } }); } }, "Done, no reply needed");
+      box.appendChild(h("div", { class: "row-btns tap" }, [h("button", { class: "btn pri", onclick: function() { dismissSheet(); state.tab = "chat"; render(); send("Reply to the text from " + tx.client, null, tx.id); } }, "Reply"), tdone, openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    if (kind === "whatsapp") {
+      var w = (d.whatsapp || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!w) return gone("This WhatsApp message is no longer waiting.");
+      box.appendChild(h("h3", {}, "WhatsApp from " + w.client));
+      box.appendChild(h("div", { class: "list" }, waRow(w, function() { fin("Done."); })));
+      if (openClient) box.appendChild(h("div", { class: "row-btns tap", style: "margin-top:10px" }, [openClient]));
+      return box;
+    }
+    if (kind === "mail") {
+      var m = (d.inbox || []).filter(function(x) { return x.id === a.id; })[0];
+      if (!m) return gone("This email is no longer in the list.");
+      box.appendChild(h("h3", {}, "Email from " + (m.who || m.from_name || m.from_email)));
+      box.appendChild(h("div", { class: "sheetnote" }, [m.from_email, m.received_at ? sinceText(m.received_at) : null, m.urgency ? m.urgency : null].filter(Boolean).join(" · ")));
+      if (m.subject) box.appendChild(h("div", { class: "t", style: "margin-bottom:6px" }, m.subject));
+      box.appendChild(h("div", { class: "quote" }, m.preview || m.what || ""));
+      if (m.what && m.preview) box.appendChild(h("div", { class: "sheetnote" }, "In short: " + m.what));
+      if (m.next_step) box.appendChild(h("div", { class: "sheetnote", style: "color:var(--teal)" }, "Next: " + m.next_step));
+      var arcB = h("button", { class: "btn", onclick: function() { arcB.disabled = true; archiveMail([m.id], function() { fresh.today = { at: 0, json: null, url: null }; render(); }).then(function(res) { if (res.ok) fin("Archived."); else { arcB.disabled = false; note.textContent = "Couldn't archive. Try again."; } }); } }, "Archive");
+      box.appendChild(h("div", { class: "row-btns tap" }, [h("button", { class: "btn pri", onclick: function() { dismissSheet(); state.tab = "chat"; render(); send("Reply to " + (m.from_name || m.from_email) + " about \"" + m.subject + "\"", m.id); } }, "Reply"), arcB, m.link ? h("a", { class: "btn", href: m.link, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Open in Outlook") : null, openClient]));
+      box.appendChild(note);
+      return box;
+    }
+    return gone("");
+  }
+  function needRow(r, d) {
     var note = h("div", { class: "note", role: "status", style: "width:100%;display:none" }), btn = null;
     if (r.action && r.action.kind !== "showings") btn = h("button", { class: "btn sm" + (r.tone === "red" ? " pri" : ""), onclick: function() { needAct(r, btn, note); } }, r.btn);
-    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "ndot " + r.tone }), h("div", { class: "grow" }, [h("div", { class: "t" }, r.title), h("div", { class: "sub" }, [h("span", { class: "word " + r.tone }, r.word), r.sub ? " · " + r.sub : null])]), btn, note]);
+    var body = [h("div", { class: "t" }, r.title), h("div", { class: "sub" }, [h("span", { class: "word " + r.tone }, r.word), r.sub ? " · " + r.sub : null])];
+    /* 2026-12-07: a tap on the row itself opens it in full (drafts, to-dos, texts, WhatsApp, emails) or goes where the button goes (clients, deals) */
+    var k = r.action ? r.action.kind : null, sheetKinds = { approval: 1, task: 1, texts: 1, whatsapp: 1, mail: 1 }, navKinds = { client: 1, deal: 1, team: 1 };
+    var grow = sheetKinds[k] && d ? h("button", { class: "needtap", "aria-label": "Open: " + r.title, onclick: function() { openSheet("need", needSheet(r, d), { label: r.title }); } }, body)
+      : navKinds[k] ? h("button", { class: "needtap", "aria-label": "Open: " + r.title, onclick: function() { needAct(r, btn, note); } }, body) : h("div", { class: "grow" }, body);
+    return h("div", { class: "item", style: "flex-wrap:wrap" }, [h("span", { class: "ndot " + r.tone }), grow, btn, note]);
   }
   function needsSection(box, d) {
     var rows = d.needs || [];
     secHead(box, "Needs you today", null);
     if (!rows.length) { box.appendChild(h("div", { class: "empty" }, "You're all caught up. New texts, replies, deadlines and overdue to-dos show up here.")); return; }
     var list = h("div", { class: "list" }), more = rows.slice(6);
-    rows.slice(0, 6).forEach(function(r) { list.appendChild(needRow(r)); });
+    rows.slice(0, 6).forEach(function(r) { list.appendChild(needRow(r, d)); });
     box.appendChild(list);
-    if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r)); }); mb.remove(); } }, "Show " + more.length + " more"); box.appendChild(mb); }
+    if (more.length) { var mb = h("button", { class: "linkbtn", onclick: function() { more.forEach(function(r) { list.appendChild(needRow(r, d)); }); mb.remove(); } }, "Show " + more.length + " more"); box.appendChild(mb); }
+    box.appendChild(h("div", { class: "note", style: "margin-top:6px" }, "Tap a line to open it with every option: read and change a draft, mark it already replied or dismiss it; snooze, edit or delete a to-do."));
   }
   function scheduleSection(box, d) {
     secHead(box, "Today's schedule", null);
