@@ -1,0 +1,73 @@
+# NRG Agent: Narges's personal introduction email to Ottawa realtors
+
+Drafted 2026-12-07 for Roozbeh to pass to Narges. **Status: DRAFT, nothing sent.**
+
+This is a one-to-one email from Narges, sent from her Royal LePage mailbox, one agent at a time. It is deliberately not a campaign: no HTML template, no images, no buttons, no tracking links, no "unsubscribe" footer block. Plain text, her normal signature, and a question at the end so the reply is the natural next step.
+
+Every feature named below is live in the app as of 2026-12-07 (fact sheet `_team/reports/2026-11-24-nrg-agent-feature-facts.md` plus the 2026-12-03/04 Team and Brokerage updates). Nothing planned is mentioned.
+
+---
+
+## Subject line (pick one, lower-case and personal, no product name)
+
+1. `Something I've been using between showings`
+2. `Quick one, [First name]`
+3. `The assistant I wish I'd had last spring`
+
+---
+
+## The email
+
+> **Hi [First name],**
+>
+> *(if she knows them)* It was good running into you at [place / the open house on X Street / the OREB session]. I've been meaning to write.
+>
+> *(if she doesn't)* We haven't met, but I've seen your name on a few listings in [area] and I'm writing agent to agent, because I think this will be useful to you.
+>
+> For the last couple of months I've been running my business with an AI assistant called NRG Agent. Full disclosure: it's built by NRGTech, the Ottawa company that built our Ottawa Ideal Homes website, and I was its first user. So I'm biased, but I've also used it every day since October, and I wouldn't be writing to you about it if it weren't earning its place.
+>
+> What it does for me, in plain terms:
+>
+> - At 7:30 every morning it sends me a brief: today's showings, what's overdue, which clients have gone quiet, and the emails and texts that came in overnight.
+> - When a lead comes in from my website or from Realtor.ca, it saves the client, adds a to-do and drafts the first reply. I read it, fix a word if I need to, and tap Send.
+> - Buyers text me at 10 pm about condo fees or offer dates. In the morning I ask it to draft the answer from my notes on that client, and it does.
+> - Between showings I ask for sold comps on the street I'm standing on and a CMA draft is ready before I'm back in the car.
+> - It keeps my clients, notes and to-dos in one place, reads my Outlook calendar, and pulls in my Follow Up Boss contacts.
+>
+> The part I care about most: nothing goes out on its own. Every message is a draft I approve. It's built in Ottawa for Ontario agents, so things like land transfer tax and CASL consent are already in it.
+>
+> It's $49.99 a month, or $128.99 with your own MLS® feed connected (that's the version I use, for the comps). There's a 14-day free trial with no card: nrgtech.ca/nrg-agent.
+>
+> If you'd rather see it than read about it, reply and tell me when you have 20 minutes. I'll walk you through it on my own account, or Roozbeh from NRGTech will, and you can ask him the technical questions I can't answer.
+>
+> Either way, I'd love to hear what you think, and if this isn't for you, just tell me and I won't bring it up again.
+>
+> Narges
+>
+> *(her usual Royal LePage Team Realty signature: name, REALTOR®, brokerage, phone)*
+
+Word count, greeting to sign-off: about 330.
+
+---
+
+## Notes for Roozbeh (not part of the email)
+
+**Why it's written this way**
+- The opening is personal and specific; the bracketed line changes per recipient. A pasted first paragraph is the one thing a realtor smells as marketing.
+- One disclosure sentence up front (NRGTech built our site, I was its first user). It makes the recommendation believable and it covers the fact that she has an interest in the product. **Please adjust that sentence to how you two want to describe her relationship to NRGTech**; I kept to what is public (NRGTech built the OIH site; OIH is tenant 1).
+- Every claim matches what is live today: morning brief at 07:30 as a push, lead reply drafts for website and portal leads, two-way texting with drafts, sold comps and CMA from her own SimplyRETS feed (Pro), clients, notes, to-dos, Outlook calendar (read), Follow Up Boss import, land transfer tax, CASL consent record, everything a draft she approves. Not mentioned on purpose: WhatsApp, Gmail, voice, social posting, e-signature, automatic nudge drafts.
+- The ask is a reply, not a click. The trial link is there for those who prefer to look alone.
+- "Roozbeh from NRGTech will" assumes you are happy to take 20-minute walkthroughs. If not, delete that clause and she does them all.
+
+**CASL, in plain language**
+- Even a personal one-to-one email that recommends a paid product is a commercial electronic message under CASL. Agents she knows personally: existing business relationship or personal relationship, fine. Agents she does not know: she can rely on their business email being conspicuously published (brokerage sites, Realtor.ca) with no "no unsolicited messages" notice, because the message is relevant to their business.
+- The three things CASL requires are in the draft: who she is and how to reach her (her signature), and a way to say stop (the last sentence, "just tell me and I won't bring it up again" is an unsubscribe mechanism she must honour within 10 business days, by not emailing that person again). Keep that sentence.
+- Keep a simple list of who she wrote to and who said no, so nobody gets a second email. A note in NRG Agent on each contact does the job.
+
+**Royal LePage mailbox**
+- Sending a product recommendation from a brokerage address is her call and her brokerage's policy. If Team Realty has a rule about promoting outside businesses from brokerage email, the same text works from narges@ottawaidealhomes.ca with one wording change ("the company that built our website" stays true).
+- One at a time, by hand, from Outlook. No BCC lists, no mail-merge add-ins: those are what turn a personal note into bulk mail, both in the eyes of the recipient and of Microsoft's spam filters. Ten to fifteen a day is plenty.
+
+**Follow-up (if they reply)**
+- Interested: offer two time slots for the walkthrough, or send the trial link again with "start here, I'll check in on day 3".
+- Silence after 10 days: one short follow-up at most ("Did you get a chance to look? Happy to show you in person at [coffee place] if easier."). Then stop.

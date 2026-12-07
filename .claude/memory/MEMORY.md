@@ -66,6 +66,8 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [Team/Brokerage roadmap](project_nrg_agent_team_brokerage_roadmap.md) — 2026-11-25: Team + Brokerage = Book a demo until built; next program after Narges guide: finish Team, then Brokerage
 - [OIH on NRG Agent onboarding](project_oih_nrg_agent_onboarding.md) — 2026-11-05: OIH = tenant 1; ops/verification only in that chat; two owner tests pending; files in…
 
+- [Narges personal NRG Agent intro email](project_nrg_agent_narges_personal_intro.md) — 2026-12-07: one-to-one plain-text email from her Royal LePage mailbox (not a campaign) drafted in NRGTech-Email-Campaign/nrg-agent-intro/narges-personal-intro.md; unsent
+
 ## OIH
 
 - [Header/footer consistency rule](feedback_header_footer_consistency.md) — header+footer must match everywhere; 2026-09-01: fixed an 11-day bug where nav was silently still…
