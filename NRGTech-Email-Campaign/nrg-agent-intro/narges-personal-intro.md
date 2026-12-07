@@ -2,6 +2,8 @@
 
 Drafted 2026-12-07 for Roozbeh to pass to Narges. **Status: DRAFT, nothing sent.**
 
+**Files (2026-12-07, second pass on Roozbeh's request):** `narges-personal-intro.txt` (plain text, link inline) and `narges-personal-intro.html` (NRGTech header + footer, letter card, one teal link button to nrgtech.ca/nrg-agent, Narges's Royal LePage signature block). Previews: `preview-narges-desktop.png`, `preview-narges-mobile.png`. The HTML has both opening paragraphs; delete the one that does not apply, fill [First name], [place/area], [phone], [email]. Links carry `utm_source=narges&utm_medium=email&utm_campaign=nrg-agent-personal-intro`. Roozbeh confirmed 2026-12-07: walkthrough line keeps him in; the NRGTech header/footer is wanted even though it makes the note look less hand-written.
+
 This is a one-to-one email from Narges, sent from her Royal LePage mailbox, one agent at a time. It is deliberately not a campaign: no HTML template, no images, no buttons, no tracking links, no "unsubscribe" footer block. Plain text, her normal signature, and a question at the end so the reply is the natural next step.
 
 Every feature named below is live in the app as of 2026-12-07 (fact sheet `_team/reports/2026-11-24-nrg-agent-feature-facts.md` plus the 2026-12-03/04 Team and Brokerage updates). Nothing planned is mentioned.
@@ -24,7 +26,7 @@ Every feature named below is live in the app as of 2026-12-07 (fact sheet `_team
 >
 > *(if she doesn't)* We haven't met, but I've seen your name on a few listings in [area] and I'm writing agent to agent, because I think this will be useful to you.
 >
-> For the last couple of months I've been running my business with an AI assistant called NRG Agent. Full disclosure: it's built by NRGTech, the Ottawa company that built our Ottawa Ideal Homes website, and I was its first user. So I'm biased, but I've also used it every day since October, and I wouldn't be writing to you about it if it weren't earning its place.
+> For the last couple of months I've been running my business with an AI assistant called NRG Agent (https://nrgtech.ca/nrg-agent). Full disclosure: it's built by NRGTech, the Ottawa company that built our Ottawa Ideal Homes website, and I was its first user. So I'm biased, but I've also used it every day since October, and I wouldn't be writing to you about it if it weren't earning its place.
 >
 > What it does for me, in plain terms:
 >
@@ -36,7 +38,9 @@ Every feature named below is live in the app as of 2026-12-07 (fact sheet `_team
 >
 > The part I care about most: nothing goes out on its own. Every message is a draft I approve. It's built in Ottawa for Ontario agents, so things like land transfer tax and CASL consent are already in it.
 >
-> It's $49.99 a month, or $128.99 with your own MLS® feed connected (that's the version I use, for the comps). There's a 14-day free trial with no card: nrgtech.ca/nrg-agent.
+> It's $49.99 a month, or $128.99 with your own MLS® feed connected (that's the version I use, for the comps). There's a 14-day free trial with no card, and everything else is on the page:
+>
+> https://nrgtech.ca/nrg-agent
 >
 > If you'd rather see it than read about it, reply and tell me when you have 20 minutes. I'll walk you through it on my own account, or Roozbeh from NRGTech will, and you can ask him the technical questions I can't answer.
 >
