@@ -1,6 +1,6 @@
 # Ideal Buyer Program terms page: what we still need
 
-Draft, 2026-12-07. Nothing has been sent. Roozbeh passes Part 1 to Narges. Narges sends Part 2 to the broker herself, if written approval is not already on file.
+CLOSED 2026-12-07: answers received from Narges via Roozbeh, page filled and live (5fb96982). The broker email in Part 2 was dropped by Roozbeh. Kept as a record. Roozbeh passes Part 1 to Narges. Narges sends Part 2 to the broker herself, if written approval is not already on file.
 
 The live page https://ottawaidealhomes.ca/buyers/terms has 13 bracket placeholders. The Google Ads campaign went live on 2026-12-07 and its "Program Terms" link sends paid visitors to this page.
 

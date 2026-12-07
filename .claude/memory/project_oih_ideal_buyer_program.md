@@ -51,3 +51,5 @@ Related: [[project_oih_brand_kit]], [[project_google_integrations]] (Meta/Google
 
 ---
 _Moved from Claude-HQ (`~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/`) into this repo on 2026-12-03; paths that pointed into HQ now read `.claude/memory/`. Project: OIH._
+
+**2026-12-07 — TERMS PLACEHOLDERS FILLED, LIVE 5fb96982** (Roozbeh deployed; `_checks/patch_ibp_terms_fill.py`). Narges (via Roozbeh): title REALTOR(R); broker of record approved verbally ("consider it done"), so the page says "with the brokerage's approval" / "Approved by Royal LePage Team Realty, Brokerage" with no "in writing" and no approval date; address 1723 Carling Avenue, Ottawa, ON K2A 1C8; phone (613) 263-4943 (also used as the brokerage contact); version 3.1, effective Nov 11, 2026 (v3.1 go-live; Narges gave no date); last updated Dec 7, 2026. No email to Jason Ralph. RECO register lists her category as Salesperson (Roozbeh chose REALTOR(R)). Smoke check now requires the filled values once the marker is present.

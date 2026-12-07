@@ -346,8 +346,18 @@ function inlineScriptsParse(html, label) {
     const b = rendered['buyers'], t = rendered['buyers terms'];
     for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '/buyers/terms', 'after closing', 'Buyer Representation Agreement', 'Not intended to solicit', 'v-greeting.mp4', 'v-greeting-poster.jpg', 'data-once', 'calendly.com/ottawaidealhomes/consultation?a1=Ideal%20Buyer%20Program', 'id="ibp-guide-form"', '/api/buyers/guide'])
       assert(b.includes(k), '/buyers missing ' + k);
-    for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '$500,000', 'March 31, 2027', 'Commercial property', 'outside the Ottawa area', '[Effective date]', '[Broker of Record name]', 'Twelve points', 'Not intended to solicit'])
+    for (const k of ['$2,000', 'Welcome Home Gift', 'gift card', 'Conditions apply', 'Royal LePage Team Realty, Brokerage', '$500,000', 'March 31, 2027', 'Commercial property', 'outside the Ottawa area', 'Twelve points', 'Not intended to solicit'])
       assert(t.includes(k), '/buyers/terms missing ' + k);
+    // 2026-12-07: placeholders filled by _checks/patch_ibp_terms_fill.py. Accept the old bracketed page (so this
+    // suite still passes on a tree without the patch), but once filled, every value must be there and no bracket left.
+    if (t.includes('IBP terms filled 2026-12-07')) {
+      for (const k of ['Effective November 11, 2026', 'REALTOR&reg;', '1723 Carling Avenue, Ottawa, ON K2A 1C8', '(613) 263-4943', 'Version 3.1'])
+        assert(t.includes(k), '/buyers/terms (filled) missing ' + k);
+      assert(!/class="ph">\[/.test(t), '/buyers/terms (filled) still shows a bracket placeholder');
+      assert(!/approved in writing/i.test(t), '/buyers/terms (filled) must not claim written approval');
+    } else {
+      for (const k of ['[Effective date]', '[Broker of Record name]']) assert(t.includes(k), '/buyers/terms missing ' + k);
+    }
     // the page body (between header and footer) must never use the words the proposal forbids
     for (const [name, html] of [['buyers', b], ['buyers terms', t]]) {
       const body = html.slice(html.indexOf('<main'), html.indexOf('</main>'));

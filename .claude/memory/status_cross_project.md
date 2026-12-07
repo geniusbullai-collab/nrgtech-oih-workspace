@@ -277,6 +277,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
+- 2026-12-07 IBP terms fill: OIH `_checks/patch_ibp_terms_fill.py` on 366fde13 deployed by Roozbeh, live 5fb96982 MATCH, 41 bindings, smoke 429/0 (smoke check updated to accept the filled page); verified live in a browser (/buyers/terms 0 placeholders, no written-approval claim; /, /buyers, /buyers/terms, /buyer-guide, /admin, /faq 200; admin API 401 signed out; inline scripts parse); lock freed.
 - 2026-12-07 NRG Agent leads chat: nrgtech-site deployed twice via deploy_worker.sh (first run auto-rolled back: the new journey step counted lead to-dos after agApprovalHandled had already closed them; fixed, second run 51/51, live build 15:38:14Z). OIH `_checks/patch_nrg_lead_bridge.py` on b62c11e0 deployed by Roozbeh, live 366fde13f43a1932 MATCH, 40 bindings, smoke 429/0; verified live (/, /search, /admin, /faq 200, 47 inline scripts parse, admin API 401 signed out); lock freed.
 - 2026-11-23 created by Rome.
 - 2026-11-24 Rome: rule 0 added (lock = deploy window only) after the nrgtech-site row was held for a whole build.

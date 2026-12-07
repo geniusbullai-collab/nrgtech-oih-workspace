@@ -30723,8 +30723,7 @@ ${chrome.header}
     <p class="ibp-eyebrow">Ideal Buyer Program</p>
     <h1>Program terms, in plain language.</h1>
     <p class="ibp-lede">What the $2,000 Welcome Home Gift is, who gives it, when, who qualifies, and what it depends on. The version you sign with your Buyer Representation Agreement is the one that counts.</p>
-    <p class="ibp-meta">Effective ${ph("[Effective date]")} &middot; Last updated ${ph("[Date]")} &middot; Offered by Narges Shahsavarani, ${ph("[Registered title: Salesperson / Broker]")}, Royal LePage Team Realty, Brokerage. Program approved in writing by the Broker of Record on ${ph("[Approval date]")}.</p>
-    <p class="ibp-note">Items shown in brackets are decisions the Broker of Record is still confirming. They will be filled in before the program takes its first agreement; nothing in brackets is a promise yet.</p>
+    <p class="ibp-meta">Effective November 11, 2026 &middot; Last updated December 7, 2026 &middot; Offered by Narges Shahsavarani, REALTOR&reg;, Royal LePage Team Realty, Brokerage, with the brokerage&rsquo;s approval.</p><!-- IBP terms filled 2026-12-07 -->
   </section>
 
   <section class="ibp-summary">
@@ -30810,7 +30809,7 @@ ${chrome.header}
       <details><summary>Can I get it as cash, or as a discount on the price instead?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>No. The gift is given after closing as gift cards from the retailer you choose. It is never cash, and it is not applied to the purchase price.</p></details>
       <details><summary>What if I buy a home listed by Narges?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>That purchase is excluded, because Narges would be representing both sides and the brokerage keeps those situations simple.</p></details>
       <details><summary>What if I change my mind about the agent?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Ending the BRA before closing ends the gift too. Everything else about ending a BRA is in the agreement itself.</p></details>
-      <details><summary>Who do I talk to?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Narges first. For anything about the brokerage&rsquo;s side of the program, the Broker of Record at Royal LePage Team Realty, ${ph("[Broker name, phone, email]")}.</p></details>
+      <details><summary>Who do I talk to?<span class="ibp-arrow" aria-hidden="true"></span></summary><p>Narges first. For anything about the brokerage&rsquo;s side of the program, Royal LePage Team Realty, Brokerage, 1723 Carling Avenue, Ottawa, ON K2A 1C8, <a href="tel:+16132634943" style="color:#1d1d1f">(613) 263-4943</a>.</p></details>
     </div>
   </section>
 
@@ -30818,16 +30817,16 @@ ${chrome.header}
     <p class="ibp-eyebrow">Who stands behind it</p>
     <h2>Given by Narges. Approved by Royal LePage Team Realty.</h2>
     <div class="ibp-who">
-      <div><p class="k">Given by</p><p class="v">Narges Shahsavarani, ${ph("[Registered title]")} &middot; <a href="mailto:narges@ottawaidealhomes.ca" style="color:#1d1d1f">narges@ottawaidealhomes.ca</a></p></div>
-      <div><p class="k">Brokerage</p><p class="v">Royal LePage Team Realty, Brokerage &middot; ${ph("[Office address]")} &middot; ${ph("[Office phone]")}</p></div>
-      <div><p class="k">Approved by</p><p class="v">${ph("[Broker of Record name]")}, Broker of Record, on ${ph("[Approval date]")}</p></div>
-      <div><p class="k">These terms</p><p class="v">Version ${ph("[3.0]")}, effective ${ph("[Effective date]")}. Earlier versions are available on request.</p></div>
+      <div><p class="k">Given by</p><p class="v">Narges Shahsavarani, REALTOR&reg; &middot; <a href="mailto:narges@ottawaidealhomes.ca" style="color:#1d1d1f">narges@ottawaidealhomes.ca</a></p></div>
+      <div><p class="k">Brokerage</p><p class="v">Royal LePage Team Realty, Brokerage &middot; 1723 Carling Avenue, Ottawa, ON K2A 1C8 &middot; <a href="tel:+16132634943" style="color:#1d1d1f">(613) 263-4943</a></p></div>
+      <div><p class="k">Approved by</p><p class="v">Royal LePage Team Realty, Brokerage</p></div>
+      <div><p class="k">These terms</p><p class="v">Version 3.1, effective November 11, 2026. Earlier versions are available on request.</p></div>
     </div>
     <p style="margin-top:22px"><a class="ibp-btn secondary" href="/buyers">&larr; Back to the Ideal Buyer Program</a></p>
   </section>
 
   <footer class="ibp-foot">
-    <p>$2,000 Welcome Home Gift, given as gift cards from the retailer of your choice by Narges Shahsavarani, ${ph("[Registered title]")}, within 30 days after closing on qualifying residential purchases of $500,000 or more in the Ottawa area, under an exclusive Buyer Representation Agreement signed by March 31, 2027. Subject to lender approval. Not combinable with other offers. Never given as cash. Conditions apply as set out on this page. ${IBP_SOLICIT_LINE}</p>
+    <p>$2,000 Welcome Home Gift, given as gift cards from the retailer of your choice by Narges Shahsavarani, REALTOR&reg;, within 30 days after closing on qualifying residential purchases of $500,000 or more in the Ottawa area, under an exclusive Buyer Representation Agreement signed by March 31, 2027. Subject to lender approval. Not combinable with other offers. Never given as cash. Conditions apply as set out on this page. ${IBP_SOLICIT_LINE}</p>
     <p class="ibp-brokerage">${IBP_BROKERAGE_LINE}</p>
   </footer>
 </main>
