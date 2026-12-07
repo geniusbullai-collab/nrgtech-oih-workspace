@@ -176,7 +176,7 @@ IBP consultation click
 
 6b · Copy the two labels: Goals → Conversions → Summary → click IBP guide requested → Tag setup → Install the tag yourself → in the Event snippet, the value after send_to looks like AW-18425567670/AbCdEfGhIjKlMnOp. The part after the slash is the label. Copy it. Do the same for IBP consultation click. Send me both labels (the AW id is already known: AW-18425567670).
 
-6c · Phone-call action: + New conversion action → Phone calls → Calls from ads using call assets → name IBP call from ad → Call length 60 seconds → Count One → Save. Nothing to copy.
+6c · Phone-call action: + New conversion action → Done on the website screen → on the category list tick Phone call lead (only that one) → Save and continue → when Google asks which calls to count choose Calls from ads (call assets), not calls to a number on your website → name IBP call from ad → Call length 60 seconds → Count One → Save. Nothing to copy.
 
 - Call action name: `IBP call from ad`
 
