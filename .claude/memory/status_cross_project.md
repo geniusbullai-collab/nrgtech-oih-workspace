@@ -274,11 +274,12 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | LOCKED by HAIPA agenda actions chat 2026-12-07 (deploy window 2: patch_haipa_agenda_drafts.py on 05b0985c) |
+| oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
 - 2026-11-23 created by Rome.
 - 2026-11-24 Rome: rule 0 added (lock = deploy window only) after the nrgtech-site row was held for a whole build.
+- 2026-12-07 HAIPA agenda actions chat (2nd deploy): OIH `_checks/patch_haipa_agenda_drafts.py` on 05b0985c deployed by Roozbeh, live b62c11e0fe19da65 MATCH, 40 bindings, smoke 429/0; verified live (pages 200, inline scripts parse, agenda + drafts/send APIs 401 signed out; signed in: Today's Review button lands on HAIPA Today, 18 pending drafts render as review cards with Approve & Send / Edit / Discard, Edit then Cancel toggles in-place editing; nothing sent). Note: the browser pane loaded the page ~10 s after upload and still got the old version once; a reload fixed it (edge propagation). Lock freed.
 - 2026-12-07 HAIPA agenda actions chat: OIH `_checks/patch_haipa_agenda_actions.py` on 9dfc4e09 deployed by Roozbeh, live 05b0985c1893094a MATCH, 40 bindings, smoke 425/0; verified live (pages 200, inline scripts parse on /, /search, /faq, /resources/ottawa-guide, /admin; agenda + status APIs 401 signed out; signed-in click-through in the browser pane with sample rows: cards render, card opens the Inbox popup, popup close re-reads, HAIPA focused chat opens, Show in Inbox opens the Inbox, Archive posts status=archived for the right id and re-reads); lock freed.
 - 2026-11-24 12:31 UTC chat 1 accuracy released nrgtech-site (held 07:13–12:31 during offline build, no deploy made); will retake only for the deploy window.
 - 2026-11-24 07:45 EST false-claims copy fix released nrgtech-site (held 07:36–07:45): fetched live (unchanged since 2026-11-23T18:59:51Z), gate-passed build ready, deploy_worker.sh refused by the permission prompt, nothing uploaded; src/worker.js restored to chat 1's build. Will retake only to deploy after Roozbeh's OK. Anyone deploying first: fetch live as usual; our 4 scripts (patch_a2_site, patch_offer_a1, build_kb, patch_claims_2026_11_24) re-base on any live.
