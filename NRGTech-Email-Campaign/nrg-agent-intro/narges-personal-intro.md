@@ -57,7 +57,7 @@ Word count, greeting to sign-off: about 330.
 - One disclosure sentence up front (NRGTech built our site, I was its first user). It makes the recommendation believable and it covers the fact that she has an interest in the product. **Please adjust that sentence to how you two want to describe her relationship to NRGTech**; I kept to what is public (NRGTech built the OIH site; OIH is tenant 1).
 - Every claim matches what is live today: morning brief at 07:30 as a push, lead reply drafts for website and portal leads, two-way texting with drafts, sold comps and CMA from her own SimplyRETS feed (Pro), clients, notes, to-dos, Outlook calendar (read), Follow Up Boss import, land transfer tax, CASL consent record, everything a draft she approves. Not mentioned on purpose: WhatsApp, Gmail, voice, social posting, e-signature, automatic nudge drafts.
 - The ask is a reply, not a click. The trial link is there for those who prefer to look alone.
-- "Roozbeh from NRGTech will" assumes you are happy to take 20-minute walkthroughs. If not, delete that clause and she does them all.
+- "Roozbeh from NRGTech will": confirmed by Roozbeh on 2026-12-07, he takes 20-minute walkthroughs alongside Narges.
 
 **CASL, in plain language**
 - Even a personal one-to-one email that recommends a paid product is a commercial electronic message under CASL. Agents she knows personally: existing business relationship or personal relationship, fine. Agents she does not know: she can rely on their business email being conspicuously published (brokerage sites, Realtor.ca) with no "no unsolicited messages" notice, because the message is relevant to their business.

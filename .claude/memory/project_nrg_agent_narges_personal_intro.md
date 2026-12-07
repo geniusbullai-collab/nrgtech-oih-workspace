@@ -11,4 +11,4 @@ Draft: `NRGTech-Email-Campaign/nrg-agent-intro/narges-personal-intro.md` (three 
 
 **Rules followed:** only live features named (morning brief 07:30 push, lead reply drafts for website + portal leads, two-way texting drafts, sold comps/CMA from her own feed on Pro, clients/notes/to-dos, Outlook calendar read, Follow Up Boss import, LTT, CASL consent record, every message a draft); prices $49.99 / $128.99 with MLS; one disclosure sentence (NRGTech built the OIH site, she was its first user) that Roozbeh may reword; a plain "tell me and I won't bring it up again" line kept as the CASL stop mechanism.
 
-**Status:** draft, nothing sent. Roozbeh passes it to Narges (she has no Claude session). Open: his wording for the disclosure sentence and whether he takes the walkthroughs.
+**Status:** draft, nothing sent. Roozbeh passes it to Narges (she has no Claude session). Decided 2026-12-07: Roozbeh stays in the email as a walkthrough option (he takes 20-minute demos alongside Narges). Open: his wording for the disclosure sentence.
