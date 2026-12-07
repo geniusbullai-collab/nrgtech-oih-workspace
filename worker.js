@@ -17361,14 +17361,25 @@ async function handleHaipaAgenda(request, env) {
   if (env.OIH_DB) {
     try {
       const [inqResult, draftsResult, subResult] = await Promise.all([
-        env.OIH_DB.prepare("SELECT id, category, name, email, message, status, created_at FROM inquiries WHERE status = 'new' OR (created_at >= ? AND created_at <= ?) ORDER BY created_at DESC LIMIT 30").bind(startMs, endMs).all(),
+        // HAIPA-AGENDA-ACTIONS:BEGIN query
+        (async () => {
+          // Full rows, as the Inbox list carries them, and only what is still open: nothing closed, archived or in the
+          // Test folder. The folder column is added on demand; if that ever fails, fall back to the folder-blind query.
+          let useFolder = true;
+          try { await ensureInquiryFolderColumn(env); } catch (err) { useFolder = false; }
+          const sql = "SELECT * FROM inquiries WHERE (status = 'new' OR (created_at >= ? AND created_at <= ?)) AND status NOT IN ('closed', 'archived')" + (useFolder ? " AND " + INQUIRY_NOT_TEST_SQL : "") + " ORDER BY created_at DESC LIMIT 30";
+          return env.OIH_DB.prepare(sql).bind(startMs, endMs).all();
+        })(),
+        // HAIPA-AGENDA-ACTIONS:END query
         (async () => {
           await ensureHaipaDraftsTable(env);
           return env.OIH_DB.prepare("SELECT id, type, target_email, subject, status, created_at FROM haipa_drafts WHERE status = 'pending' ORDER BY created_at DESC LIMIT 20").all();
         })(),
         env.OIH_DB.prepare("SELECT COUNT(*) as n FROM subscribers WHERE created_at >= ? AND created_at <= ?").bind(startMs, endMs).first(),
       ]);
-      newInquiries = inqResult.results || [];
+      // HAIPA-AGENDA-ACTIONS:BEGIN flag
+      newInquiries = (inqResult.results || []).map((row) => Object.assign({}, row, { needs_you: inquiryNeedsYou(row).needs }));
+      // HAIPA-AGENDA-ACTIONS:END flag
       pendingDrafts = draftsResult.results || [];
       newSubscriberCount = (subResult && subResult.n) || 0;
     } catch (err) {
@@ -35263,12 +35274,14 @@ ${GC_ADMIN_JS}
     Array.prototype.slice.call(document.querySelectorAll('.haipa-tab-panel')).forEach(function (p) {
       p.classList.toggle('active', p.getAttribute('data-haipa-tab-content') === name);
     });
-    if (!haipaSubLoaded[name]) {
+    // HAIPA-AGENDA-ACTIONS:BEGIN tabs
+    // Today and This Week are re-read on every visit (an action elsewhere may have cleared an item); Analytics once.
+    if (name === 'today' || name === 'week') { haipaSubLoaded[name] = true; loadHaipaAgenda(name); }
+    else if (!haipaSubLoaded[name]) {
       haipaSubLoaded[name] = true;
-      if (name === 'today') loadHaipaAgenda('today');
-      if (name === 'week') loadHaipaAgenda('week');
       if (name === 'analytics') loadHaipaAnalytics();
     }
+    // HAIPA-AGENDA-ACTIONS:END tabs
   }
 
   function haipaFmtDate(ts) {
@@ -35914,6 +35927,93 @@ ${GC_ADMIN_JS}
     return '<div class="haipa-agenda-section"><h3>' + title + '</h3><div class="haipa-agenda-list">' + (itemsHtml || '<p class="panel-sub">' + emptyText + '</p>') + '</div></div>';
   }
 
+  // HAIPA-AGENDA-ACTIONS:BEGIN client
+  // ---- HAIPA Today / This Week: each "Needs Attention" inquiry opens and acts like an Inbox card (2026-12-07) ----
+  var HA_T = { open: 'Open', reply: 'Reply by Email', call: 'Call', archive: 'Archive', test: 'Move to Test', inbox: 'Show in Inbox', haipa: 'HAIPA', waiting: 'Needs you', title: 'Needs Attention' };
+  var haAgendaRows = { today: [], week: [] };
+  var haAgendaWatching = false;
+  var haAgendaFromDetail = false;
+  function haInquiryCardHtml(inq) {
+    var details = parseDetails(inq) || {};
+    var who = escHtmlAdmin(inq.name || inq.email || 'Unknown');
+    var meta = [inq.email ? escHtmlAdmin(inq.email) : '', inq.phone ? escHtmlAdmin(inq.phone) : '', fmtDate(inq.created_at)].filter(Boolean).join(' &middot; ');
+    var msg = inq.message || '';
+    var digits = inq.phone ? String(inq.phone).replace(/[^0-9+]/g, '') : '';
+    return '<div class="item-card ha-inq' + (inq.needs_you ? ' nx-needs' : '') + '" data-ha-id="' + inq.id + '" tabindex="0" role="button" aria-label="Open the inquiry from ' + who + '">'
+      + '<div class="item-top"><div><p class="item-name">' + who + '</p><p class="item-meta">' + meta + '</p></div>'
+      + '<div class="item-badges">' + (inq.needs_you ? '<span class="badge nx-badge">' + HA_T.waiting + '</span>' : '')
+      + '<span class="badge badge-cat">' + escHtmlAdmin(CATEGORY_LABELS[inq.category] || inq.category || '') + '</span>' + statusBadgeHtml(inq) + '</div></div>'
+      + listingCardPreview(details)
+      + '<p class="item-message" style="margin:0 0 10px 0;">' + escHtmlAdmin(msg.slice(0, 220)) + (msg.length > 220 ? '&hellip;' : '') + '</p>'
+      + '<div class="item-actions">'
+      + '<button type="button" class="primary" data-ha-act="open" data-stop="1">' + HA_T.open + '</button>'
+      + (inq.email ? '<button type="button" data-ha-act="reply" data-stop="1">' + HA_T.reply + '</button>' : '')
+      + (digits ? '<a class="m-only" data-stop="1" href="tel:' + digits + '">' + HA_T.call + '</a>' : '')
+      + statusSelectHtml(inq, '')
+      + '<button type="button" data-ha-act="archive" data-stop="1">' + HA_T.archive + '</button>'
+      + '<button type="button" data-ha-act="test" data-stop="1">' + HA_T.test + '</button>'
+      + '<button type="button" data-ha-act="inbox" data-stop="1">' + HA_T.inbox + '</button>'
+      + '<button type="button" class="haipa-item-btn" data-ha-act="haipa" data-stop="1">' + HA_T.haipa + '</button>'
+      + '</div></div>';
+  }
+  function haReloadAgendas() {
+    ['today', 'week'].forEach(function (r) { if (haipaSubLoaded[r]) loadHaipaAgenda(r); });
+  }
+  // The inquiry popup is the Inbox's own; a status change or archive in there closes it, so the agenda is re-read when
+  // a popup opened from here closes.
+  function haWatchDetailOverlay() {
+    if (haAgendaWatching || typeof MutationObserver !== 'function') return;
+    var overlay = document.getElementById('inquiry-detail-overlay');
+    if (!overlay) return;
+    haAgendaWatching = true;
+    var wasOpen = overlay.style.display !== 'none';
+    new MutationObserver(function () {
+      var open = overlay.style.display !== 'none';
+      if (wasOpen && !open && haAgendaFromDetail) { haAgendaFromDetail = false; haReloadAgendas(); }
+      wasOpen = open;
+    }).observe(overlay, { attributes: true, attributeFilter: ['style'] });
+  }
+  function haOpenDetail(inq) {
+    haWatchDetailOverlay();
+    haAgendaFromDetail = true;
+    openInquiryDetail(inq);
+  }
+  function haWireAgendaInquiries(el, range) {
+    var rows = haAgendaRows[range] || [];
+    function rowFor(node) {
+      var card = node.closest('.ha-inq');
+      var id = card ? card.getAttribute('data-ha-id') : null;
+      return rows.filter(function (x) { return String(x.id) === String(id); })[0];
+    }
+    Array.prototype.slice.call(el.querySelectorAll('.ha-inq')).forEach(function (card) {
+      card.addEventListener('click', function () { var inq = rowFor(card); if (inq) haOpenDetail(inq); });
+      card.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target !== card) return;
+        e.preventDefault();
+        var inq = rowFor(card); if (inq) haOpenDetail(inq);
+      });
+    });
+    Array.prototype.slice.call(el.querySelectorAll('.ha-inq [data-stop="1"]')).forEach(function (n) {
+      n.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    Array.prototype.slice.call(el.querySelectorAll('.ha-inq [data-ha-act]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var inq = rowFor(btn); if (!inq) return;
+        var act = btn.getAttribute('data-ha-act');
+        if (act === 'open') haOpenDetail(inq);
+        else if (act === 'reply') openReplyComposer(inq.email, haReloadAgendas);
+        else if (act === 'archive') { btn.disabled = true; setInquiryStatus(inq.id, 'archived', haReloadAgendas); }
+        else if (act === 'test') { btn.disabled = true; moveInquiryFolder([inq.id], 'test', haReloadAgendas); }
+        else if (act === 'inbox') { if (typeof nxOpenInbox === 'function') nxOpenInbox({ id: inq.id }); else activatePanel('inbox'); }
+        else if (act === 'haipa') openHaipaPopup('Inquiry from ' + (inq.name || 'Unknown'), haipaContextForInquiry(inq, parseDetails(inq)));
+      });
+    });
+    Array.prototype.slice.call(el.querySelectorAll('.ha-inq .inq-status-select')).forEach(function (sel) {
+      sel.addEventListener('change', function () { setInquiryStatus(sel.getAttribute('data-inquiry-id'), sel.value, haReloadAgendas); });
+    });
+  }
+  // HAIPA-AGENDA-ACTIONS:END client
   function loadHaipaAgenda(range) {
     var elId = range === 'week' ? 'haipa-week-content' : 'haipa-today-content';
     fetch('/api/admin/haipa/agenda?range=' + range).then(function (r) { return r.json(); }).then(function (d) {
@@ -35927,10 +36027,11 @@ ${GC_ADMIN_JS}
           + '</div>';
       }).join('');
 
-      var inquiriesHtml = (d.newInquiries || []).map(function (inq) {
-        return '<div class="item-card"><p style="font-weight:600;font-size:14px;margin:0 0 4px 0;">' + escHtmlAdmin(inq.name || inq.email || 'Unknown') + '<span class="badge" style="margin-left:8px;background:#f5f5f7;color:#3a3a3c;">' + escHtmlAdmin(inq.category || '') + '</span></p>'
-          + '<p class="item-message" style="margin:0;">' + escHtmlAdmin((inq.message || '').slice(0, 160)) + '</p></div>';
-      }).join('');
+      // HAIPA-AGENDA-ACTIONS:BEGIN cards
+      var haRange = range === 'week' ? 'week' : 'today';
+      haAgendaRows[haRange] = d.newInquiries || [];
+      var inquiriesHtml = haAgendaRows[haRange].map(haInquiryCardHtml).join('');
+      // HAIPA-AGENDA-ACTIONS:END cards
 
       var draftsHtml = (d.pendingDrafts || []).map(function (dr) {
         return '<div class="item-card"><p style="font-weight:600;font-size:14px;margin:0 0 4px 0;">' + (HAIPA_DRAFT_LABELS[dr.type] || dr.type) + '</p>'
@@ -35939,10 +36040,13 @@ ${GC_ADMIN_JS}
 
       var subCountHtml = '<div class="item-card"><p style="font-size:26px;font-weight:600;margin:0;">' + (d.newSubscriberCount || 0) + '</p><p class="panel-sub" style="margin:2px 0 0 0;">new website subscriber' + (d.newSubscriberCount === 1 ? '' : 's') + '</p></div>';
 
+      // HAIPA-AGENDA-ACTIONS:BEGIN render
       el.innerHTML = haipaAgendaSection('Meetings', meetingsHtml, 'Nothing scheduled.')
-        + haipaAgendaSection('Needs Attention', inquiriesHtml, 'Nothing new.')
+        + haipaAgendaSection(HA_T.title + (haAgendaRows[haRange].length ? ' (' + haAgendaRows[haRange].length + ')' : ''), inquiriesHtml, 'Nothing new.')
         + haipaAgendaSection('Pending Drafts', draftsHtml, 'No drafts awaiting review.')
         + haipaAgendaSection('New Subscribers', subCountHtml, '');
+      haWireAgendaInquiries(el, haRange);
+      // HAIPA-AGENDA-ACTIONS:END render
     }).catch(function () {
       document.getElementById(elId).innerHTML = '<p class="panel-sub">Could not load the agenda right now.</p>';
     });
@@ -40941,6 +41045,11 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
   .haipa-agenda-section { margin-bottom:28px; }
   .haipa-agenda-section h3 { font-size:15px; font-weight:600; margin:0 0 10px 0; }
   .haipa-agenda-list { display:flex; flex-direction:column; gap:10px; }
+  /* HAIPA-AGENDA-ACTIONS:BEGIN css */
+  .haipa-agenda-list .ha-inq { cursor:pointer; }
+  .haipa-agenda-list .ha-inq:focus-visible { outline:2px solid #1d1d1f; outline-offset:2px; }
+  .haipa-agenda-list .ha-inq .item-message { white-space:pre-wrap; }
+  /* HAIPA-AGENDA-ACTIONS:END css */
   .haipa-stat-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:14px; margin-bottom:24px; }
 
   table.admin-table { width:100%; border-collapse:collapse; background:#ffffff; border-radius:14px; overflow:hidden; border:1px solid #ebebed; }
