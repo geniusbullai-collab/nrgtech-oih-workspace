@@ -2,7 +2,7 @@
 
 Written 2026-12-07 for Narges to send (the original email was addressed to her, after a LinkedIn connection). Roozbeh in CC. Nothing sent. Assessment behind it: `.claude/memory/project_partnership_securemyoffer_brokerbot.md`.
 
-Fill in: `[First name]`, and the meeting link if we host (otherwise let him send one). Proposed time: **Monday, December 14, 2026 at 12:00 pm EST**.
+Fill in: `[First name]`, and the meeting link if we host (otherwise let him send one). Proposed time: **Thursday, December 10, 2026 at 12:00 pm EST** (changed by Roozbeh from Monday Dec 14).
 
 ---
 
@@ -31,7 +31,7 @@ Before we meet, a few questions so we can come prepared:
 8. What are the wholesale or integration-partner terms? I noticed the pricing page and the homepage show different tiers, and that initial values and listing alerts are billed separately. A price sheet would help.
 9. How is homeowner consent for the monthly emails handled, so it meets CASL?
 
-Would **Monday, December 14 at 12:00 pm Eastern** work for a 45-minute call? Happy to do Teams or Google Meet; send a link or I'll set one up. Since we are all in Ottawa, meeting in person another day works too.
+Would **this Thursday, December 10 at 12:00 pm Eastern** work for a 45-minute call? Happy to do Teams or Google Meet; send a link or I'll set one up. Since we are all in Ottawa, meeting in person another day works too.
 
 Looking forward to it.
 
