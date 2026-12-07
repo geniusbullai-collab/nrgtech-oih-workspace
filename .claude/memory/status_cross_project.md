@@ -274,10 +274,10 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | LOCKED by NRG Agent leads chat 2026-12-07 (root worker.js = b62c11e0 + patch_nrg_lead_bridge.py, smoke 429/0; waiting on Roozbeh's `zsh _checks/deploy.sh`) |
+| oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
-- 2026-12-07 NRG Agent leads chat: nrgtech-site deployed twice via deploy_worker.sh (first run auto-rolled back: the new journey step counted lead to-dos after agApprovalHandled had already closed them; fixed, second run 51/51, live build 15:38:14Z). OIH row LOCKED for the lead-bridge window (patch on root worker.js, smoke 429/0, Roozbeh deploys).
+- 2026-12-07 NRG Agent leads chat: nrgtech-site deployed twice via deploy_worker.sh (first run auto-rolled back: the new journey step counted lead to-dos after agApprovalHandled had already closed them; fixed, second run 51/51, live build 15:38:14Z). OIH `_checks/patch_nrg_lead_bridge.py` on b62c11e0 deployed by Roozbeh, live 366fde13f43a1932 MATCH, 40 bindings, smoke 429/0; verified live (/, /search, /admin, /faq 200, 47 inline scripts parse, admin API 401 signed out); lock freed.
 - 2026-11-23 created by Rome.
 - 2026-11-24 Rome: rule 0 added (lock = deploy window only) after the nrgtech-site row was held for a whole build.
 - 2026-12-07 HAIPA agenda actions chat (2nd deploy): OIH `_checks/patch_haipa_agenda_drafts.py` on 05b0985c deployed by Roozbeh, live b62c11e0fe19da65 MATCH, 40 bindings, smoke 429/0; verified live (pages 200, inline scripts parse, agenda + drafts/send APIs 401 signed out; signed in: Today's Review button lands on HAIPA Today, 18 pending drafts render as review cards with Approve & Send / Edit / Discard, Edit then Cancel toggles in-place editing; nothing sent). Note: the browser pane loaded the page ~10 s after upload and still got the old version once; a reload fixed it (edge propagation). Lock freed.

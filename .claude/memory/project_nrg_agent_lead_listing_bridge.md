@@ -22,6 +22,8 @@ the OIH→NRG Agent webhook worked in real time (NRG rows 3 s after the inquiry)
 
 **Sue Fisher repaired live 2026-12-07** (7 D1 statements, scratch script, nothing sent): draft 91 handled + context prefixed, to-do 323 done (05:35:15Z = Narges's OIH reply, inquiry_activity 343), client 1901 source 'website' + lead_json with the X14222062 listing + replied via the OIH admin, 2 notes, 1 restored chat lead card, ag_events `lead_repaired`.
 
-**Still open:** signed-in click-through of the new Today sheet on app.nrgtech.ca (Roozbeh or Narges; the browser pane is not signed in); OIH side of the bridge goes live with the next `_checks/deploy.sh` run by Roozbeh.
+**OIH side LIVE 366fde13f43a1932 2026-12-07** (Roozbeh ran `_checks/deploy.sh`; pages 200, inline scripts parse, admin API 401 signed out).
+
+**Still open:** signed-in click-through of the new Today sheet on app.nrgtech.ca (Roozbeh or Narges; the browser pane is not signed in); first real admin reply should show up as `lead_replied_elsewhere` in ag_events.
 
 Related: [[project_nrg_agent_app_team_leads]], [[project_oih_nrg_agent_onboarding]], [[feedback_build_on_copy_not_root]].
