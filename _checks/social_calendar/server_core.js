@@ -256,6 +256,7 @@ async function handleSocialApprove(request, env) {
   const d = await socialReadApprovalToken(env, token.t);
   if (!d) return request.method === "POST" ? socialJson({ error: "expired" }, 410) : new Response(renderSocialApprovalPage({ state: "expired" }), { status: 410, headers: SOCIAL_HEADERS });
   if (d.k === "adplan") return handleSocialAdPlanApprove(request, env, d, token);
+  if (d.k === "boost") return handleSocialBoostApprove(request, env, d, token);
   const p = await socialGetPost(env, d.id);
   if (!p) return new Response(renderSocialApprovalPage({ state: "missing" }), { status: 404, headers: SOCIAL_HEADERS });
   const stale = p.version !== d.v || p.status !== "pending_approval";

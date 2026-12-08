@@ -82,7 +82,7 @@ Treat every figure as "verify before filming"; the Studio's market snapshot tool
 
 ## 6. Social ads: the December boost plan
 
-The tool suggests a month budget and the posts worth paid reach, scores them (pillar, a measurable call to action, format, a landing page), and writes a plan. Narges approves the plan from one email; after that each boost **starts by itself** the first cron tick after its post is live and stops after its days. Targeting is fixed for compliance: Meta **Housing** special ad category, Ottawa 25 km radius, ages 18+, no interest or demographic narrowing. Objectives: website clicks (link posts) or engagement (news reactions).
+The tool suggests a month budget and the posts worth paid reach, scores them (pillar, a measurable call to action, format, a landing page), and writes a plan. Narges approves the budget from one email. Then, each time one of these posts goes live, she gets **one more email for that boost** (post, amount, days, goal) and the boost starts only when she approves it there; she can skip any boost. It stops after its days. Targeting is fixed for compliance: Meta **Housing** special ad category, Ottawa 25 km radius, ages 18+, no interest or demographic narrowing. Objectives: website clicks (link posts) or engagement (news reactions).
 
 | Post | Title | Budget | Goal | Why |
 |---|---|---|---|---|
@@ -99,7 +99,8 @@ Not automated on purpose: lead-form ads, retargeting audiences, anything outside
 ## 7. Approvals (Narges)
 
 - One email per post: title, platforms, date/time, the media, the caption and the link. **Approve, post on schedule** or **Request changes** (a note is required for changes, it goes back to the executive).
-- One email per ad plan with the list of boosts and the total.
+- One email per ad plan with the list of boosts and the total (this approves the budget only).
+- One email per boost once its post is live: **Approve this boost** starts it on the spot; **Skip this boost** means no money behind that post.
 - Links expire after 21 days and die the moment the post is edited, so an old email can never approve a changed post.
 - Nothing posts without an approval. Admins (Narges, Roozbeh) can also approve or publish from the calendar itself when signed in.
 
@@ -112,7 +113,7 @@ Not automated on purpose: lead-form ads, retargeting audiences, anything outside
 | YouTube Shorts | same OAuth as Video Studio | live for Video Studio already |
 | Google Business | same Business Profile integration as the admin | live |
 | TikTok | manual (download + "Mark posted manually") | no TikTok publishing API in our setup |
-| Meta boosts | Marketing API, campaign ACTIVE after Narges approves | first boost is the live test |
+| Meta boosts | Marketing API, campaign created ACTIVE the moment Narges approves that boost's own email | first boost is the live test |
 | HAIPA Studio | Claude (Sonnet) + Browser Rendering for graphics | same keys as HAIPA |
 
 First-week checklist after launch: one real post through Instagram + Facebook with Narges's approval; one $10 boost; confirm both appear in Meta Business Suite; then let the schedule run.

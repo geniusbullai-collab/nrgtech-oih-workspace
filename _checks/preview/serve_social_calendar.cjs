@@ -33,6 +33,7 @@ http.createServer(async (rq, rs) => {
     const chunks = []; for await (const c of rq) chunks.push(c);
     const u = new URL(rq.url, 'https://ottawaidealhomes.ca');
     if (u.pathname === '/__admin' || u.pathname === '/__exec') { rs.writeHead(302, { 'set-cookie': 'preview_admin=' + (u.pathname === '/__admin' ? '1' : '; Max-Age=0') + '; Path=/', location: '/social-media-calendar' }); rs.end(); return; }
+    if (u.pathname === '/__fakepublish') { const id = u.searchParams.get('id'); const post = await ctx.socialGetPost(env, id); await ctx.socialUpdatePost(env, post, { status: 'published', publish: { instagram: { id: '17900000000000000', at: Date.now() } } }, null, { bump: false }); rs.writeHead(200); rs.end('faked published ' + id); return; }
     if (u.pathname === '/__tick') { const r = await ctx.runSocialPublishTick(env); rs.writeHead(200, { 'content-type': 'application/json' }); rs.end(JSON.stringify(r)); return; }
     const headers = {}; for (const [k, v] of Object.entries(rq.headers)) if (!['host', 'connection', 'content-length', 'transfer-encoding'].includes(k)) headers[k] = v;
     if (/preview_admin=1/.test(rq.headers.cookie || '')) headers.cookie = (rq.headers.cookie || '') + '; admin_session=tok';

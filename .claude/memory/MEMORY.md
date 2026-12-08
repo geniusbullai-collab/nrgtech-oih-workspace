@@ -72,7 +72,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [Narges personal NRG Agent intro email](project_nrg_agent_narges_personal_intro.md) — 2026-12-07: one-to-one plain-text email from her Royal LePage mailbox (not a campaign) drafted in NRGTech-Email-Campaign/nrg-agent-intro/narges-personal-intro.md; unsent
 
 ## OIH
-- [OIH social media calendar](project_oih_social_calendar.md) — LIVE 2026-12-08: /social-media-calendar (executive password, HAIPA Social Studio, Narges email approvals, cron auto-publish IG/FB/YT/GBP, Meta boosts auto-enabled after her approval); real publish + first boost unproven
+- [OIH social media calendar](project_oih_social_calendar.md) — LIVE 2026-12-08: /social-media-calendar (executive password, HAIPA Social Studio, Narges email approvals, cron auto-publish IG/FB/YT/GBP, Meta boosts: budget plan by email, then one email per boost that starts only on her OK); real publish + first boost unproven
 
 - [Header/footer consistency rule](feedback_header_footer_consistency.md) — header+footer must match everywhere; 2026-09-01: fixed an 11-day bug where nav was silently still…
 - [OIH working rules](feedback_oih_working_rules.md) — consolidated standing rules for OIH work: user runs deploys with his own token, Claude verifies live; drafts-only sends, no…

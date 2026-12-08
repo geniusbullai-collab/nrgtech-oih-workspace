@@ -187,9 +187,16 @@ async function handleSocialAdPlanApi(request, env) {
     const token = await socialApprovalToken(env, "adplan", month, plan.version);
     const link = `${SITE_URL}${SOCIAL_PATH}/approve?t=${encodeURIComponent(token)}`;
     const rows = plan.items.map((it) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e5ea;">${escapeHtml(it.date)}</td><td style="padding:6px 8px;border-bottom:1px solid #e5e5ea;">${escapeHtml(it.title)}</td><td style="padding:6px 8px;border-bottom:1px solid #e5e5ea;white-space:nowrap;">$${it.daily}/day × ${it.days} d = $${it.daily * it.days}</td></tr>`).join("");
-    const sent = await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Approve the ${month} boost plan ($${plan.planned || 0} CAD)`, heading: "A social ads budget is waiting for your approval", bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(socialActorLabel(g.actor))} proposes boosting ${plan.items.length} posts in ${month} for a total of <strong>$${plan.planned || 0} CAD</strong> (budget set: $${plan.total}).</p><table style="border-collapse:collapse;width:100%;font-size:14px;">${rows}</table><p style="margin:12px 0 0 0;color:#6e6e73;font-size:13px;">Once you approve, each boost starts by itself on the day after its post is published (Meta Housing category, Ottawa 25 km, ages 18+). You can pause any campaign in the admin's Meta Ads tab.</p>`, ctaText: "Review the plan", ctaUrl: link, preheader: `${plan.items.length} boosts, $${plan.planned || 0}` });
+    const sent = await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Approve the ${month} boost plan ($${plan.planned || 0} CAD)`, heading: "A social ads budget is waiting for your approval", bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(socialActorLabel(g.actor))} proposes boosting ${plan.items.length} posts in ${month} for a total of <strong>$${plan.planned || 0} CAD</strong> (budget set: $${plan.total}).</p><table style="border-collapse:collapse;width:100%;font-size:14px;">${rows}</table><p style="margin:12px 0 0 0;color:#6e6e73;font-size:13px;">This approves the budget only. When each of these posts is live you get one more email for that boost, and nothing runs until you approve it there (Meta Housing category, Ottawa 25 km, ages 18+). You can pause any campaign in the admin's Meta Ads tab.</p>`, ctaText: "Review the plan", ctaUrl: link, preheader: `${plan.items.length} boosts, $${plan.planned || 0}` });
     plan = { ...plan, status: "pending_approval", approval: { submittedAt: Date.now(), submittedBy: socialActorLabel(g.actor), version: plan.version, emailed: sent.ok, emailError: sent.error || null, link } };
     await socialSaveAdPlan(env, plan); return socialJson({ plan, emailed: sent.ok, emailError: sent.error || null });
+  }
+  if (action === "retry") { // after a Meta refusal or a skip: clear the item so the next tick emails Narges again (plan approval kept)
+    const it = plan.items.find((x) => x.postId === String(body.postId || ""));
+    if (!it) return socialJson({ error: "not_found" }, 404);
+    if (it.result) return socialJson({ error: "running", message: "This boost is already running." }, 409);
+    delete it.error; delete it.ask; delete it.declined; it.retriedAt = Date.now(); it.retriedBy = socialActorLabel(g.actor);
+    await socialSaveAdPlan(env, plan); await socialLog(env, it.postId, g.actor, "boost_retry", {}); return socialJson({ plan });
   }
   if (action === "withdraw") { plan = { ...plan, status: "draft", approval: null, version: (plan.version || 1) + 1 }; await socialSaveAdPlan(env, plan); return socialJson({ plan }); }
   return socialJson({ error: "bad_action" }, 400);
@@ -210,8 +217,31 @@ async function handleSocialAdPlanApprove(request, env, d, token) {
   }
   return socialJson({ error: "bad_request" }, 400);
 }
+// One email per boost: Narges approves or skips each boost after its post is live (plan approval = the budget only).
+async function handleSocialBoostApprove(request, env, d, token) {
+  const [month, postId, askAt] = String(d.id || "").split("|");
+  const plan = await socialLoadAdPlan(env, month);
+  const item = plan.items.find((it) => it.postId === postId);
+  const post = await socialGetPost(env, postId);
+  const stale = !item || !post || plan.version !== d.v || plan.status !== "approved" || item.result || item.error || item.declined || !item.ask || String(item.ask.sentAt) !== String(askAt);
+  if (request.method === "GET") return new Response(renderSocialApprovalPage({ state: stale ? "stale" : "review", boost: { item, post, month }, token: token.t }), { headers: SOCIAL_HEADERS });
+  if (stale) return socialJson({ error: "stale", message: item && item.result ? "This boost is already running." : item && item.declined ? "This boost was already skipped." : "The plan changed after this was sent; a newer link will follow." }, 409);
+  const approver = { kind: "admin", name: "Narges", email: SOCIAL_APPROVER_EMAIL };
+  if (token.decision === "approve") {
+    try { item.result = { ...(await socialCreateBoost(env, post, item)), approvedAt: Date.now(), approvedBy: SOCIAL_APPROVER_EMAIL }; await socialLog(env, post.id, approver, "boost_started", item.result); }
+    catch (err) { item.error = String(err.message || err).slice(0, 300); await socialLog(env, post.id, approver, "boost_failed", { error: item.error }); await socialSaveAdPlan(env, plan); return socialJson({ error: "boost_failed", message: `Approved, but Meta refused the boost: ${item.error}. The executive can fix the post and ask again.` }, 502); }
+    await socialSaveAdPlan(env, plan);
+    return socialJson({ ok: true, message: `Approved. The boost is live for ${item.days} days at $${item.daily}/day.` });
+  }
+  if (token.decision === "changes") {
+    item.declined = { at: Date.now(), by: SOCIAL_APPROVER_EMAIL, note: String(token.note || "").slice(0, 1000) };
+    await socialLog(env, post.id, approver, "boost_declined", { note: item.declined.note }); await socialSaveAdPlan(env, plan);
+    return socialJson({ ok: true, message: "Skipped. No money goes behind this post." });
+  }
+  return socialJson({ error: "bad_request" }, 400);
+}
 // Boost = a Housing-category campaign promoting the already-published post (Instagram media or Facebook post).
-// Created ACTIVE because Narges approved the plan; a failure is written on the item and emailed once.
+// Created ACTIVE only from Narges's per-boost approval link (handleSocialBoostApprove); a failure is written on the item and emailed once.
 async function socialCreateBoost(env, post, item) {
   const act = env.META_AD_ACCOUNT_ID;
   const pub = post.publish || {};
@@ -248,8 +278,14 @@ async function runSocialAdsTick(env) {
       if (!post || !["published", "partly_published"].includes(post.status)) continue;
       const pub = post.publish || {};
       if (!((pub.instagram && pub.instagram.id) || (pub.facebook && pub.facebook.id))) continue;
-      try { item.result = await socialCreateBoost(env, post, item); await socialLog(env, post.id, null, "boost_started", item.result); }
-      catch (err) { item.error = String(err.message || err).slice(0, 300); await socialLog(env, post.id, null, "boost_failed", { error: item.error }); await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Boost failed: ${post.title.slice(0, 60)}`, heading: "A boost could not start", bodyHtml: `<p style="margin:0;white-space:pre-wrap;">${escapeHtml(item.error)}</p>`, ctaText: "Open the calendar", ctaUrl: `${SITE_URL}${SOCIAL_PATH}` }); }
+      if (item.ask || item.declined) continue; // Narges already has (or answered) this boost's own email
+      // Each boost gets its own approval (Roozbeh, 2026-12-08): the plan approval is the budget; nothing runs until she approves this one.
+      const askAt = Date.now(); // the link is bound to this ask: an "Ask again" later makes the older email's link stale
+      const token = await socialApprovalToken(env, "boost", `${m}|${post.id}|${askAt}`, plan.version);
+      const link = `${SITE_URL}${SOCIAL_PATH}/approve?t=${encodeURIComponent(token)}`;
+      const sent = await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Boost this post? $${item.daily}/day × ${item.days} — ${post.title.slice(0, 50)}`, heading: "A post is live and ready to boost", bodyHtml: `<p style="margin:0 0 12px 0;"><strong>${escapeHtml(post.title)}</strong> (${escapeHtml(post.date)}) is published. The approved plan sets aside <strong>$${item.daily}/day for ${item.days} days ($${item.daily * item.days} CAD)</strong>, goal: ${item.objective === "traffic" ? "website clicks" : "engagement"}.</p><p style="margin:0 0 12px 0;color:#6e6e73;font-size:13px;">${escapeHtml(item.reason || "")}</p><p style="margin:0;color:#6e6e73;font-size:13px;">Nothing runs until you approve it. Meta Housing category, Ottawa 25 km, ages 18+.</p>`, ctaText: "Review this boost", ctaUrl: link, preheader: `$${item.daily * item.days} boost waiting for your OK` });
+      item.ask = { sentAt: askAt, emailed: sent.ok, emailError: sent.error || null, link };
+      await socialLog(env, post.id, null, "boost_asked", { daily: item.daily, days: item.days, emailed: sent.ok });
       changed = true;
     }
     if (changed) await socialSaveAdPlan(env, plan);

@@ -1674,6 +1674,12 @@ function inlineScriptsParse(html, label) {
     const plan = ctx.renderSocialApprovalPage({ state: 'review', plan: { month: '2026-12', planned: 75, items: [{ date: '2026-12-10', title: 'IBP', daily: 15, days: 5 }] }, token: 'a.b' });
     assert(plan.includes('$75') && inlineScriptsParse(plan, 'social plan approve') === 1, 'ad plan approval page');
     for (const st of ['stale', 'expired', 'missing']) assert(ctx.renderSocialApprovalPage({ state: st, post, token: '' }).includes('<!doctype html>'), 'approval ' + st);
+    if (typeof ctx.handleSocialBoostApprove === 'function') { // per-boost approval (2026-12-08 evening): one email per boost, nothing runs on the plan approval alone
+      const bo = ctx.renderSocialApprovalPage({ state: 'review', boost: { item: { postId: 'sp_1', daily: 15, days: 5, objective: 'traffic', reason: 'r <i>' }, post, month: '2026-12' }, token: 'a.b' });
+      assert(bo.includes('Boost this post?') && bo.includes('$75 CAD') && bo.includes('data-kind="boost"') && bo.includes('&lt;i&gt;') && inlineScriptsParse(bo, 'social boost approve') === 1, 'boost approval page');
+      assert(!src.includes('item.result = await socialCreateBoost(env, post, item); await socialLog(env, post.id, null, "boost_started"'), 'the ads tick must not create boosts by itself');
+      assert(src.includes('socialApprovalToken(env, "boost"') && src.includes('if (d.k === "boost") return handleSocialBoostApprove'), 'boost token + dispatcher wired');
+    }
     assert.equal(new Date(ctx.socialPublishAt('2026-12-09', '12:00')).toISOString(), '2026-12-09T17:00:00.000Z', 'Ottawa 12:00 EST = 17:00Z');
     assert(src.includes('timed("social", () => runSocialPublishTick(env))'), 'scheduled() runs the social publish tick');
   });
