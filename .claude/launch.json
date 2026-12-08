@@ -114,6 +114,16 @@
         "8795"
       ],
       "port": 8795
+    },
+    {
+      "name": "oih-social-calendar-preview",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/node",
+      "runtimeArgs": [
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_checks/preview/serve_social_calendar.cjs",
+        "_checks/build/worker.social.js",
+        "8796"
+      ],
+      "port": 8796
     }
   ]
 }

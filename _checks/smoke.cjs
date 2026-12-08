@@ -1661,6 +1661,23 @@ function inlineScriptsParse(html, label) {
   });
 
   // CRON-CPU:END smoke-check
+  // SOCIAL-CAL:BEGIN smoke-check
+  // Social Media Calendar (2026-12-08): lives in _checks/patch_social_calendar.py until it ships; checked when present, never required.
+  if (typeof ctx.renderSocialCalendarPage === 'function') await check('Social calendar: login / no-password / app pages render, inline scripts parse, noindex; approval pages (post + ad plan) render', async () => {
+    const login = ctx.renderSocialCalendarPage({ mode: 'login' }), app = ctx.renderSocialCalendarPage({ mode: 'app', actor: { kind: 'admin', name: 'x' } }), nopw = ctx.renderSocialCalendarPage({ mode: 'no_password' });
+    assert(login.includes('Calendar password') && inlineScriptsParse(login, 'social login') === 1, 'login page');
+    assert(nopw.includes('No calendar password') && inlineScriptsParse(nopw, 'social nopw') === 0, 'no-password page');
+    assert(app.includes('id="cal"') && app.includes('noindex') && inlineScriptsParse(app, 'social app') === 1, 'app page');
+    const post = ctx.socialRowToPost({ id: 'sp_1', date: '2026-12-10', time: '11:00', platforms_json: '["instagram"]', title: 'T <i>', caption: 'c <b>', status: 'pending_approval', version: 1, media_json: '[]', created_at: 1, updated_at: 1 });
+    const rev = ctx.renderSocialApprovalPage({ state: 'review', post, token: 'a.b' });
+    assert(rev.includes('&lt;b&gt;') && rev.includes('data-token="a.b"') && inlineScriptsParse(rev, 'social approve') === 1, 'approval page');
+    const plan = ctx.renderSocialApprovalPage({ state: 'review', plan: { month: '2026-12', planned: 75, items: [{ date: '2026-12-10', title: 'IBP', daily: 15, days: 5 }] }, token: 'a.b' });
+    assert(plan.includes('$75') && inlineScriptsParse(plan, 'social plan approve') === 1, 'ad plan approval page');
+    for (const st of ['stale', 'expired', 'missing']) assert(ctx.renderSocialApprovalPage({ state: st, post, token: '' }).includes('<!doctype html>'), 'approval ' + st);
+    assert.equal(new Date(ctx.socialPublishAt('2026-12-09', '12:00')).toISOString(), '2026-12-09T17:00:00.000Z', 'Ottawa 12:00 EST = 17:00Z');
+    assert(src.includes('timed("social", () => runSocialPublishTick(env))'), 'scheduled() runs the social publish tick');
+  });
+  // SOCIAL-CAL:END smoke-check
   finished = true;
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (!fail) fs.writeFileSync(OK, new Date().toISOString());

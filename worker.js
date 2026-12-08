@@ -42529,7 +42529,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
           <div class="panel-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div><h1 class="panel-title">Video Studio</h1><p class="panel-sub">Scripts in Narges's voice, in English or Farsi, approved by her before anything is voiced, rendered or posted.</p></div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <a href="/naiges" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;border-radius:980px;padding:10px 20px;font-size:13.5px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;text-decoration:none;white-space:nowrap;">Project hub ↗</a>
+              <a href="/naiges" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;border-radius:980px;padding:10px 20px;font-size:13.5px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;text-decoration:none;white-space:nowrap;">Project hub ↗</a><!-- SOCIAL-CAL:BEGIN vs-link --><a href="/social-media-calendar" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;border-radius:980px;padding:10px 20px;font-size:13.5px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;text-decoration:none;white-space:nowrap;margin-left:8px;">Social calendar ↗</a><!-- SOCIAL-CAL:END vs-link -->
               <button type="button" id="vs-settings-btn" style="border-radius:980px;padding:10px 20px;font-size:13.5px;font-weight:600;background:#fff;color:#1d1d1f;border:1px solid #d2d2d7;cursor:pointer;white-space:nowrap;font-family:inherit;">Settings</button>
               <button type="button" id="vs-new-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 20px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;">+ New video</button>
             </div>
@@ -66662,6 +66662,9 @@ async function maybeInjectLiveChatWidget(response, request) {
   const url = new URL(request.url);
   // /360plan is an internal, password-gated document: no chat bubble or brokerage badge there either.
   if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/360plan")) return response;
+  // SOCIAL-CAL:BEGIN widget
+  if (url.pathname.startsWith(SOCIAL_PATH)) return response; // internal tool: no chat bubble or brokerage badge
+  // SOCIAL-CAL:END widget
   const ct = response.headers.get("content-type") || "";
   if (!ct.includes("text/html")) return response;
   const html = await response.text();
@@ -67277,6 +67280,30 @@ async function handleRequest(request, env, ctx) {
       return new Response(renderAdminLoginPage(chrome, { bootstrapMode: !bootstrapDone }), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
 
+    // SOCIAL-CAL:BEGIN routes
+    if (url.pathname === SOCIAL_PATH || url.pathname === SOCIAL_PATH + "/") {
+      const actor = await socialActor(request, env);
+      if (actor) return new Response(renderSocialCalendarPage({ mode: "app", actor }), { headers: SOCIAL_HEADERS });
+      const pw = await socialPasswordRecord(env);
+      return new Response(renderSocialCalendarPage({ mode: pw ? "login" : "no_password" }), { status: 401, headers: SOCIAL_HEADERS });
+    }
+    if (url.pathname === SOCIAL_PATH + "/approve") return handleSocialApprove(request, env);
+    if (url.pathname.startsWith("/api/social/")) {
+      const p = url.pathname, m = request.method;
+      if (p === "/api/social/login" && m === "POST") return handleSocialLogin(request, env);
+      if (p === "/api/social/logout" && m === "POST") return socialLogoutResponse();
+      if (p === "/api/social/password" && m === "POST") return handleSocialPassword(request, env);
+      if (p === "/api/social/me" && m === "GET") return handleSocialMe(request, env);
+      if (p === "/api/social/posts" || p === "/api/social/posts/delete" || p === "/api/social/posts/action") return handleSocialPostsApi(request, env);
+      if (p === "/api/social/upload" && m === "POST") return handleSocialUpload(request, env);
+      if (p === "/api/social/media/remove" && m === "POST") return handleSocialMediaRemove(request, env);
+      if (p === "/api/social/studio" && m === "POST") return handleSocialStudio(request, env);
+      if (p === "/api/social/approve" && m === "POST") return handleSocialApprove(request, env);
+      if (p === "/api/social/adplan") return handleSocialAdPlanApi(request, env);
+      if (p === "/api/social/export.csv" && m === "GET") return handleSocialExport(request, env);
+      return socialJson({ error: "not_found" }, 404);
+    }
+    // SOCIAL-CAL:END routes
     if (url.pathname === "/services") {
       return new Response(renderServicesPage(chrome), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
@@ -68094,6 +68121,889 @@ function guardKvQuota(env) {
   return Object.create(env, { BLOG_KV: { value: guarded, enumerable: true, writable: false, configurable: false } });
 }
 
+// SOCIAL-CAL:BEGIN module
+// ===== OIH Social Media Calendar: constants assembled by _checks/patch_social_calendar.py from _checks/social_calendar/ =====
+const SOCIAL_SEED_2026_12 = [{"date": "2026-12-08", "time": "17:00", "platforms": ["instagram", "tiktok", "youtube", "facebook"], "pillar": "Market & rates", "category": "Educational", "title": "Rate-watch eve: what tomorrow's Bank of Canada decision means for a $600k Ottawa purchase", "format": "Reel (30-40 s) + Story poll", "hook": "Tomorrow at 9:45 the Bank of Canada decides. Here is what a hold vs a hike does to a $600k Ottawa purchase.", "caption": "A quarter point is about $14 a month per $100,000 borrowed on a 25-year amortization. On a $480k mortgage that is roughly $65 a month either way. The headline is not your budget; your pre-approval and your stress-test rate are. Tomorrow I'll post the real number.", "cta": "Try the mortgage calculator (link in bio) or DM RATE for a lender introduction.", "link": "/mortgage-calculator?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Saves, DM RATE replies, calculator sessions", "why": "The Oct 28 hike was the first since 2023 and markets price ~84% odds of another on Dec 9. Rate anxiety is the single biggest buyer question this week; posting the eve sets up tomorrow's reaction reel and the Story poll (fixed / variable / renting) tells us who follows us.", "how": "HAIPA: write the 35-second script + a 'stat' graphic (per $100k figure). Record on phone or render with NAIGES EN voice in Video Studio. Story poll: 'Fixed / Variable / Renting?'", "lang": "en", "boost": {"suggested": false}, "stories": "Story poll 19:00: Fixed / Variable / Renting? + countdown sticker to 9:45 tomorrow"}, {"date": "2026-12-09", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Market & rates", "category": "News", "title": "Bank of Canada decision day: the real monthly change for Ottawa buyers and renewers", "format": "Reel EN (40 s) + FA Short cutdown + FB carousel version", "hook": "The Bank of Canada just [held at 2.50% / moved to 2.75%]. Here is what changed for you by lunchtime.", "caption": "Film AFTER the 9:45 release. Three people: a buyer with a $600k budget, a homeowner renewing in 2027, a renter deciding whether 2027 is the year. One number each. Close with: a rate decision changes the payment, not the plan.", "cta": "DM RATE and I'll connect you with a lender for a real pre-approval. Mortgage calculator in bio.", "link": "/mortgage-calculator?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Views, DM RATE, calculator sessions, pre-approval estimator forms", "why": "Decision lands 9:45 ET Dec 9; press conference 10:30. Same-day reaction content is what the draft calendar planned for Dec 9 and it is right. The FA cutdown serves the Persian audience the YouTube/TikTok sheets target.", "how": "HAIPA: after the release, paste the headline; it writes EN script + FA translation + the per-$100k figures. Video Studio renders EN + FA versions (NAIGES). Carousel: 'stat' template x3 slides for Facebook.", "lang": "en+fa", "boost": {"suggested": true, "daily": 10, "days": 3, "objective": "engagement", "reason": "Timely, high-save content; a small boost extends the 48-hour news window to Ottawa renters and renewers."}, "stories": "Story at 10:00: screenshot of the decision + 'DM RATE' sticker"}, {"date": "2026-12-10", "time": "11:00", "platforms": ["instagram", "facebook", "gbp"], "pillar": "Ideal Buyer Program", "category": "Program", "title": "Ideal Buyer Program explainer #1: the $2,000 Welcome Home Gift, how it works", "format": "Carousel (6 slides) + Google Business post", "hook": "Buying in Ottawa in 2027? There is a $2,000 Welcome Home Gift waiting at closing. Here is exactly how it works.", "caption": "Slide 1 hook. Slide 2: what it is (gift cards, never cash). Slide 3: who qualifies ($500k+ purchase, buyer representation agreement signed by Mar 31 2027). Slide 4: what you also get (Buyer Guide, Home Evaluation of your current home, HAI search). Slide 5: how to start (free consultation). Slide 6: terms link + Narges + brokerage line.", "cta": "Read the program and book a free consultation at ottawaidealhomes.ca/buyers", "link": "/buyers?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Link taps to /buyers, Buyer Guide downloads, consultations booked", "why": "The draft calendar never mentions OIH's live flagship offer. The program has a hard Mar 31 2027 deadline, so December (when spring buyers plan) is the month to put it in front of people three times. Google Business posts also feed AI-search answers about Narges.", "how": "HAIPA: 'design_carousel' with the 'announcement' template; copy comes from the live /buyers page. GBP post: summary + Learn more button to /buyers.", "lang": "en", "boost": {"suggested": true, "daily": 15, "days": 5, "objective": "traffic", "reason": "The one offer with a deadline and a landing page; the best candidate for paid reach (Housing category, Ottawa 25 km)."}, "stories": ""}, {"date": "2026-12-11", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Market & rates", "category": "News", "title": "November Ottawa market in 60 seconds: 852 sales, $668k average, 4,009 listings, 34 days", "format": "Reel EN + FA Short + FB carousel", "hook": "Ottawa buyers held the edge in November. Four numbers explain why.", "caption": "852 homes sold (down 3.5% from last year). Average price $668,321 (down 1.7%). 4,009 active listings, the second-highest November in a decade. Median 34 days to sell, up from 27. Translation: sellers need sharper pricing; buyers have choice and time. Source: Ottawa Real Estate Board, December 3.", "cta": "Selling in 2027? Get a free Home Evaluation (link in bio). Buying? Ask HAI what is available today.", "link": "/home-evaluation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Home Evaluation starts, HAI sessions, saves", "why": "OREB released November figures on Dec 3; the executive's sheet had no market-stats post until Dec 28. Monthly numbers are the most shared realtor content format and position Narges as the local source. Use the admin Market Update tab figures (same source) so the website and social agree.", "how": "HAIPA: 'get_market_snapshot' then 'stat' graphics (4 slides) + 35-second script. FA version through Video Studio.", "lang": "en+fa", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-12", "time": "10:00", "platforms": ["instagram", "tiktok", "youtube"], "pillar": "Lifestyle Ottawa", "category": "Lifestyle", "title": "15-minute neighbourhood test: Wellington West / Hintonburg without a car", "format": "Reel (b-roll walk, 25-35 s) + Story set", "hook": "Could you do a whole Saturday here without driving? Wellington West, timed.", "caption": "Coffee, groceries, the library, a park and the LRT, all inside 15 minutes on foot. Filmed Saturday morning. Which neighbourhood should I test next?", "cta": "DM AREA and I'll send you the Ottawa Guide with every neighbourhood profile.", "link": "/resources/ottawa-guide?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Comments naming neighbourhoods, DM AREA, Ottawa Guide downloads", "why": "Lifestyle content is the follow-driver and it is the weak spot in OIH's feed. The Ottawa Guide PDF (gated form) is the natural conversion. Rotate neighbourhoods not covered in November.", "how": "Phone b-roll (consent for faces). HAIPA writes on-screen text + caption; no AI avatar needed.", "lang": "en", "boost": {"suggested": false}, "stories": "3 frames: timer start, coffee + grocery, LRT. Poll: 'Would you live car-free in Ottawa?'"}, {"date": "2026-12-13", "time": "18:00", "platforms": ["instagram"], "pillar": "Relationship", "category": "Engagement", "title": "Sunday question box: what is stopping your 2027 move?", "format": "Story (question sticker)", "hook": "Honest question for Sunday: what is stopping your move in 2027? Rates, prices, timing, something else?", "caption": "Replies stay private. I'll answer the common ones this week (no names).", "cta": "Reply with one word; the answers become this week's posts.", "link": "", "kpi": "Replies, DM conversations", "why": "Low-effort warm-audience touch that feeds content. Replies become objections to answer on Dec 22, 23 and 28.", "how": "No production. Executive collects replies into the post notes for HAIPA.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-14", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Seller education", "category": "Educational", "title": "Selling in spring 2027? Pick your list date and work backwards", "format": "Reel (timeline, 40 s) + checklist carousel", "hook": "Want to list in April? Your first task is this week, not March.", "caption": "Count back from the list date: photos and staging 2 weeks before, repairs and paint 6 weeks, declutter 8 weeks, pricing and a Home Evaluation 10 weeks, which is now. With a median 34 days on market, pricing right at launch matters more than it did a year ago.", "cta": "Start with a free Home Evaluation: a real comparable-sales report for your home, not a guess. Link in bio.", "link": "/home-evaluation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Home Evaluation starts, carousel saves, DM SPRING", "why": "The draft had 'choose a listing date backwards' on Dec 23; moving it to Dec 14 gives spring sellers a realistic head start and routes to OIH's strongest seller lead magnet (the CMA PDF) instead of a DM.", "how": "HAIPA: 'checklist' carousel template (8 weeks countdown) + script. Narges on camera or NAIGES EN.", "lang": "en", "boost": {"suggested": true, "daily": 10, "days": 4, "objective": "traffic", "reason": "Seller lead magnet with a measurable conversion (Home Evaluation form)."}, "stories": ""}, {"date": "2026-12-15", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Market & rates", "category": "News", "title": "What Royal LePage / CREA expect for Ottawa in 2027 (published this week)", "format": "Reel EN + FA Short", "hook": "The 2027 forecasts are out. Here is the Ottawa line, and what I'd actually do with it.", "caption": "Royal LePage publishes its Market Survey Forecast around Dec 10-15 and CREA's national numbers (price +1.1%, sales +2.1% for 2027) are already public. Quote the Ottawa figure once it is out, then say what a flat year means: no rush premium for buyers, pricing discipline for sellers. If the RLP release slips, run CREA's December 15 stats instead.", "cta": "Want a plan for a flat year? Book a free 20-minute consultation.", "link": "/consultation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Views, consultation bookings, saves", "why": "Forecast-reaction posts rank well for 'Ottawa real estate 2027' searches and the Persian audience asks for exactly this. Verify the Ottawa number against the actual release before filming; never invent a figure.", "how": "HAIPA: web_search the release on the day, then script. Video Studio EN + FA.", "lang": "en+fa", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-16", "time": "11:00", "platforms": ["instagram", "facebook"], "pillar": "Buyer education", "category": "Educational", "title": "Deposit vs down payment: the visual timeline buyers mix up", "format": "Carousel (5 slides)", "hook": "These two payments are not the same, and the first one is due within 24 hours.", "caption": "Deposit: part of your offer, paid to the listing brokerage trust account within 24 hours of acceptance, usually 2-5% in Ottawa. Down payment: paid at closing, deposit counts toward it. Where the money sits, when it moves, what happens if the deal falls through. Lawyer and lender both need the paper trail.", "cta": "Get the free Buyer Guide with the full closing timeline (link in bio).", "link": "/buyer-guide?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Saves, Buyer Guide downloads", "why": "Kept from the draft (good idea, high intent). Moved to midweek and pointed at the gated Buyer Guide so the lead is captured on the website, not only in a DM.", "how": "HAIPA: 'checklist' or 'stat' carousel template. No video needed.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-17", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Buyer education", "category": "Educational", "title": "Condo week: status certificate questions + why Ottawa condos trade differently right now", "format": "Reel EN (status certificate) + FA Short (condo market)", "hook": "Before you fall for the condo, ask your lawyer these five questions.", "caption": "Reserve fund balance and last study, special assessments, insurance deductible, pending litigation, rules on rentals and pets. In November condo (apartment) sales fell while single-family rose, so condo buyers have leverage: use the certificate review period.", "cta": "DM CONDO for the one-page condo document checklist.", "link": "/resources/buyers-guide?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "DM CONDO, checklist downloads, saves", "why": "The draft had two condo posts (Dec 17 and Dec 28); merging into one 'condo week' with an EN legal angle and an FA market angle avoids repetition. Apartment sales down y/y is the hook.", "how": "HAIPA: script EN + FA; 'checklist' graphic for the five questions. Video Studio renders.", "lang": "en+fa", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-18", "time": "11:00", "platforms": ["instagram", "facebook"], "pillar": "Ideal Buyer Program", "category": "Program", "title": "Ideal Buyer Program #2: who qualifies, who doesn't, and what people get wrong", "format": "Reel (Q&A, 45 s) + Google review spotlight on Facebook", "hook": "Is the $2,000 gift real? Yes. Is it cash? No. Does everyone qualify? No. Let me clear it up.", "caption": "Five quick answers: gift cards at closing, $500k+ purchase, buyer representation agreement by Mar 31 2027, works with any lender, and you still get the full service (Home Evaluation of your current home, HAI search, negotiation). Pair with one real Google review on Facebook (quote, first name, with permission).", "cta": "Terms and sign-up: ottawaidealhomes.ca/buyers", "link": "/buyers?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Link taps, Buyer Guide downloads, consultations", "why": "Second IBP touch, objection-handling format. Reviews are the proof layer the draft lacked; /testimonials already renders live Google reviews so the quote can be verified.", "how": "HAIPA: 'get_google_reviews' to pick a review, then script. Narges on camera preferred (trust).", "lang": "en", "boost": {"suggested": true, "daily": 15, "days": 5, "objective": "traffic", "reason": "Second flight on the program before the holiday lull; retargets viewers of the Dec 10 carousel."}, "stories": ""}, {"date": "2026-12-19", "time": "10:00", "platforms": ["instagram", "tiktok", "youtube"], "pillar": "Lifestyle Ottawa", "category": "Lifestyle", "title": "Holiday lights drive: Taffy Lane and two more streets worth the detour", "format": "Reel (b-roll, 25 s) + Story set", "hook": "Three Ottawa streets that go all-in on lights every December. Save for the weekend.", "caption": "Taffy Lane (Orléans) and two neighbourhood picks. Soft brand presence, no sales pitch. Ask followers for their street.", "cta": "Tag the street you'd add.", "link": "", "kpi": "Shares, comments, follows", "why": "Seasonal lifestyle content is the most shared December format in local accounts. Verify the streets are still decorated this year before filming.", "how": "Phone b-roll in the evening; HAIPA writes caption + on-screen text.", "lang": "en", "boost": {"suggested": false}, "stories": "3 frames of lights + 'Your street?' question sticker"}, {"date": "2026-12-20", "time": "18:00", "platforms": ["instagram"], "pillar": "Market & rates", "category": "News", "title": "Two weeks to January: rent guideline 1.9% and the new Ottawa renovation licence (teaser)", "format": "Story (3 frames)", "hook": "Two things change for Ottawa renters on January 1. Tomorrow I'll explain both in 60 seconds.", "caption": "Frame 1: 1.9% guideline. Frame 2: renovation licence by-law. Frame 3: 'tomorrow 12:00' countdown.", "cta": "Turn on reminders.", "link": "", "kpi": "Story completion, replies", "why": "Sets up Monday's news post; Stories are cheap and keep the account active on a Sunday.", "how": "HAIPA 'story' template, 3 frames.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-21", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Market & rates", "category": "News", "title": "January 1 changes: Ontario 1.9% rent guideline + Ottawa's Rental Renovation Licence by-law", "format": "Reel EN + FA Short + FA long-form (5-7 min, YouTube)", "hook": "Renting in Ottawa? Two rules change on January 1. One protects you, one caps your increase.", "caption": "Rent increase guideline for 2027 is 1.9% (down from 2.1%), with 90 days' written notice on the LTB form. Ottawa's Rental Renovation Licence by-law takes effect Jan 1: a landlord who issues an N13 for renovations must apply to the City for a licence within 7 days, hold a building permit first, and give tenants the City's rights guide. Then the honest question: at 1.9% increases, is 2027 your year to buy or to stay?", "cta": "DM PLAN for a rent-vs-buy conversation, no pressure.", "link": "/consultation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Views, DM PLAN, FA long-form watch time", "why": "Both facts are confirmed (ontario.ca; City of Ottawa council, July 15 2026, in force Jan 1 2027). The draft calendar had 'rent reduction eligibility' which is not a January 2027 rule; this replaces it with what actually changes. Persian long-form on YouTube is the draft's own plan and this topic suits it.", "how": "HAIPA: EN + FA scripts (short + long). Video Studio renders FA long-form with NAIGES; add the AI-disclosure line.", "lang": "en+fa", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-22", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Buyer education", "category": "Educational", "title": "Lease ends in June? Your buying timeline starts in January", "format": "Reel (timeline, 35 s)", "hook": "Your lease ends in June. The day you should start is not in May.", "caption": "Pre-approval in January (rates can move again on Jan 28). Search and showings February-March. Offer by April for a June closing (30-60 days). Notice to your landlord 60 days before the end of the term. Book the movers early; June is the busiest month.", "cta": "DM LEASE and I'll send a one-page timeline for your date.", "link": "/consultation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "DM LEASE, consultations booked", "why": "Kept from the draft (spring pipeline). Dec 13 question-box replies feed the examples.", "how": "HAIPA: 'timeline' carousel + script. Narges or NAIGES EN.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-23", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Seller education", "category": "Educational", "title": "Your sale price is not your take-home: a $700k Ottawa closing statement, line by line", "format": "Reel (40 s) + stat carousel", "hook": "Sold for $700,000? Here is what actually lands in your account.", "caption": "Illustrative only: mortgage payoff, commission + HST, legal fees, discharge fee, adjustments for taxes and utilities, moving. Then the net. Every figure is an example, not a promise.", "cta": "Run your own numbers on the Net Proceeds Calculator (link in bio).", "link": "/net-proceeds-calculator?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Calculator sessions, saves, Home Evaluation starts", "why": "OIH already has a Net Proceeds Calculator; the draft sent this topic to a DM worksheet. Owned-tool CTAs are measurable and feed the inbox.", "how": "HAIPA: 'stat' carousel with the illustrative statement; script. Compliance: say 'illustrative', no guaranteed figures.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-24", "time": "10:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Relationship", "category": "Holiday", "title": "Christmas Eve greeting from Narges (no sales)", "format": "Reel (15 s, Narges on camera) + Story", "hook": "Merry Christmas from our family to yours.", "caption": "Thank-you to clients, colleagues and followers for 2026. Office closed Dec 24-27; back Dec 28. Persian line at the end for the Persian community.", "cta": "None.", "link": "", "kpi": "Comments, shares", "why": "Relationship touch; real face, no avatar, no pitch. Both the IG and TikTok drafts planned this.", "how": "Narges films on her phone; HAIPA writes the EN + FA caption only.", "lang": "en+fa", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-25", "time": "09:00", "platforms": ["instagram", "facebook"], "pillar": "Relationship", "category": "Holiday", "title": "Christmas Day: one graphic, no post in feed", "format": "Story only", "hook": "Merry Christmas, Ottawa.", "caption": "Single branded Story frame. Nothing in the feed today.", "cta": "None.", "link": "", "kpi": "n/a", "why": "Quiet day by design; a feed post on Dec 25 reads as scheduled filler.", "how": "HAIPA 'story' template.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-26", "time": "11:00", "platforms": ["instagram", "facebook"], "pillar": "Buyer education", "category": "Educational", "title": "Boxing Day: what $650,000 buys in three Ottawa neighbourhoods today", "format": "Carousel (live listings, 4 slides) + Story poll", "hook": "Boxing Day browsing: three real homes, three neighbourhoods, same $650k.", "caption": "Pull three active listings around $650k (Kanata, Barrhaven, Orléans or similar) from the live feed. Each slide: price, beds/baths, neighbourhood, MLS number and listing brokerage (required). Close with the garage-vs-extra-room poll in Stories.", "cta": "See every listing with HAI at ottawaidealhomes.ca/search", "link": "/search?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Link taps, HAI sessions, poll replies", "why": "Boxing Day has high scroll time. Using live MLS data keeps it real; the draft's 'wishlist poll' becomes the Story companion. Compliance: show MLS number and listing brokerage on every slide; no sold prices without VOW.", "how": "HAIPA: 'search_mls_listings' then 'design_carousel' with the 'listing' template; executive checks brokerage attribution.", "lang": "en", "boost": {"suggested": false}, "stories": "Poll: Garage or extra room?"}, {"date": "2026-12-27", "time": "18:00", "platforms": ["instagram"], "pillar": "Relationship", "category": "Engagement", "title": "Sunday question: buying first or selling first in 2027?", "format": "Story (poll + question)", "hook": "Own a home and need to move in 2027? Which comes first for you?", "caption": "Poll: Buy first / Sell first / Not sure. Question sticker for the why.", "cta": "Reply; tomorrow's post answers the common cases.", "link": "", "kpi": "Poll votes, replies", "why": "Feeds Monday's decision-tree post with real situations.", "how": "No production.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-28", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Seller education", "category": "Educational", "title": "Buy first or sell first? The Ottawa decision tree for 2027 movers", "format": "Reel (45 s) + carousel", "hook": "Own a home and need to move? Start here, not with a listing.", "caption": "Branches: equity and bridge-financing room, market speed (34 days median), conditional-on-sale offers in a balanced market, rental-back possession. One rule: know your number (Home Evaluation) before either path.", "cta": "DM MOVE for the sequence plan, or start with a free Home Evaluation.", "link": "/home-evaluation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "DM MOVE, Home Evaluation starts, saves", "why": "Kept from the draft; moved after the Sunday poll so the examples are real. Balanced-market data makes conditional offers a real option this year.", "how": "HAIPA: 'checklist' carousel as a decision tree + script.", "lang": "en", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-29", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Market & rates", "category": "News", "title": "2026 in review: Ottawa's year in five numbers, and what matters for your 2027 decision", "format": "Carousel EN (6 slides) + FA long-form (YouTube) + Reel", "hook": "2026 is almost over. Five numbers explain the Ottawa market, and one of them matters for you.", "caption": "YTD sales 12,185 (down 7%), average price flat-to-down, inventory the highest in years, days on market up, two rate hikes in Q4 (confirm after Dec 9). Then the 2027 view: CREA national +1.1% price, CMHC flat construction, so plan on a steady, choice-rich market. Verify December figures after OREB's early-January release; this uses January-November data and says so.", "cta": "Ask HAI anything about 2027, or book a free consultation.", "link": "/hai?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Saves, HAI sessions, FA long-form watch time, consultations", "why": "Year-end data posts are evergreen for January searches and the FA long-form version serves the YouTube plan. Boost into the first days of January when people plan.", "how": "HAIPA: 'get_market_snapshot' + 'stat' carousel; EN + FA scripts; Video Studio for FA long-form.", "lang": "en+fa", "boost": {"suggested": true, "daily": 12, "days": 5, "objective": "engagement", "reason": "Runs Dec 29-Jan 2, the week people decide; strongest save-and-share format."}, "stories": ""}, {"date": "2026-12-30", "time": "12:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Ideal Buyer Program", "category": "Program", "title": "First-time buyers: the federal GST rebate on new homes + the Ideal Buyer Program, stacked", "format": "Reel EN + FA Short", "hook": "First-time buyer in Ottawa? Two programs can stack in 2027, and one has a March deadline.", "caption": "Federal first-time-buyer GST rebate: up to $50,000 on a new build, 100% of the GST up to $1M, phased out by $1.5M, law since March 2026 and CRA is paying claims; paid after closing unless the builder credits it, so get that in writing. Then the Ideal Buyer Program's $2,000 Welcome Home Gift on any $500k+ purchase with a buyer agreement by Mar 31 2027.", "cta": "Program details and the free Buyer Guide: ottawaidealhomes.ca/buyers", "link": "/buyers?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Link taps, Buyer Guide downloads, DM GST", "why": "Third IBP touch, paired with a government program that is confirmed and widely misunderstood (new builds only; resale does not qualify). FA version for the Persian first-time-buyer audience.", "how": "HAIPA: EN + FA scripts; 'stat' graphic for the rebate thresholds. Verify thresholds on canada.ca before posting.", "lang": "en+fa", "boost": {"suggested": false}, "stories": ""}, {"date": "2026-12-31", "time": "11:00", "platforms": ["instagram", "facebook", "tiktok", "youtube"], "pillar": "Relationship", "category": "Holiday", "title": "One small action before January + Happy New Year", "format": "Reel (30 s) + Story countdown", "hook": "One small action before January, then go enjoy tonight.", "caption": "Three choices: book a January consultation, run a Home Evaluation, or get a pre-approval estimate. Pick one, 5 minutes. Then: thank you for 2026, see you in 2027. Persian greeting at the end.", "cta": "Book your January consultation (link in bio).", "link": "/consultation?utm_source={platform}&utm_medium=social&utm_campaign=dec2026", "kpi": "Consultations booked for January, Home Evaluation starts", "why": "The draft ended on this note (Dec 31 'choose your first action'); it is the right close and the only year-end sales touch.", "how": "HAIPA: script + 'announcement' graphic. Narges on camera for the greeting.", "lang": "en+fa", "boost": {"suggested": false}, "stories": "Countdown sticker to midnight + 'Book January' link sticker"}];
+const SOCIAL_APP_CSS = "*{box-sizing:border-box}\nhtml,body{margin:0;background:#f5f5f7;color:#1d1d1f;font-family:Inter,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif;-webkit-font-smoothing:antialiased}\nbutton,input,select,textarea{font-family:inherit;font-size:14px;color:inherit}\na{color:inherit}\n.sc-top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid rgba(0,0,0,.08)}\n.sc-top-in{max-width:1480px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}\n.sc-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;white-space:nowrap}\n.sc-brand small{color:#6e6e73;font-weight:500}\n.sc-month{display:flex;align-items:center;gap:6px;font-weight:600;font-size:16px}\n.sc-month button{border:1px solid #d2d2d7;background:#fff;border-radius:980px;width:32px;height:32px;cursor:pointer}\n.sc-spacer{flex:1}\n.pill{border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:9px 16px;font-weight:600;cursor:pointer;white-space:nowrap}\n.pill.ghost{background:#fff;color:#1d1d1f;border:1px solid #d2d2d7}\n.pill.danger{background:#fff;color:#c0392b;border:1px solid #f1c3bd}\n.pill:disabled{opacity:.45;cursor:default}\n.pill.sm{padding:6px 12px;font-size:12.5px}\n.chips{display:flex;gap:6px;flex-wrap:wrap}\n.chip{border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:5px 11px;font-size:12.5px;cursor:pointer;font-weight:500}\n.chip.on{background:#1d1d1f;color:#fff;border-color:#1d1d1f}\n.sc-main{max-width:1480px;margin:0 auto;padding:16px 20px 60px}\n.sc-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}\n.tile{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}\n.tile b{display:block;font-size:22px;letter-spacing:-.02em}\n.tile span{color:#6e6e73;font-size:12.5px}\n.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}\n.grid .dow{color:#6e6e73;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:0 4px}\n.day{background:#fff;border-radius:14px;min-height:118px;padding:8px;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:5px}\n.day.pad{background:transparent;box-shadow:none}\n.day.today{outline:2px solid #1d1d1f}\n.day .dn{font-size:12.5px;font-weight:600;color:#6e6e73;display:flex;justify-content:space-between;align-items:center}\n.day .dn button{border:none;background:transparent;color:#6e6e73;cursor:pointer;font-size:16px;line-height:1;padding:0 2px}\n.card{border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.3;cursor:pointer;background:#f5f5f7;border-left:4px solid #d2d2d7}\n.card:hover{background:#ebebf0}\n.card .t{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n.card .m{display:flex;gap:4px;align-items:center;color:#6e6e73;margin-top:3px;flex-wrap:wrap}\n.pf{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 4px;background:#e5e5ea;color:#3a3a3c;letter-spacing:.02em}\n.st-idea{border-left-color:#d2d2d7}.st-drafting{border-left-color:#8e8e93}.st-pending_approval{border-left-color:#f0a030}.st-changes_requested{border-left-color:#e0702a}\n.st-approved{border-left-color:#2f9e5a}.st-publishing{border-left-color:#2f9e5a}.st-published{border-left-color:#1d1d1f;background:#1d1d1f;color:#fff}.st-published .m{color:#d2d2d7}.st-published .pf{background:#3a3a3c;color:#f5f5f7}\n.st-partly_published{border-left-color:#c0392b}.st-failed{border-left-color:#c0392b;background:#fff1ef}.st-posted_manually{border-left-color:#1d1d1f}.st-skipped{opacity:.5;text-decoration:line-through}\n.badge{display:inline-block;border-radius:980px;padding:3px 10px;font-size:12px;font-weight:600;background:#e5e5ea;color:#3a3a3c}\n.badge.b-pending_approval{background:#fdebd0;color:#8a4b00}.badge.b-approved,.badge.b-publishing{background:#d9f2e3;color:#146c3a}.badge.b-published,.badge.b-posted_manually{background:#1d1d1f;color:#fff}.badge.b-failed,.badge.b-partly_published{background:#fde0db;color:#8f2416}.badge.b-changes_requested{background:#fde7d6;color:#8a3b00}\n.list table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}\n.list th,.list td{text-align:left;padding:10px 12px;border-bottom:1px solid #f0f0f2;font-size:13px;vertical-align:top}\n.list th{color:#6e6e73;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}\n.list tr{cursor:pointer}.list tr:hover td{background:#fafafa}\n.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:#fff;box-shadow:-10px 0 40px rgba(0,0,0,.12);z-index:40;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s ease}\n.drawer.open{transform:none}\n.drawer-head{padding:14px 18px;border-bottom:1px solid #ececf0;display:flex;align-items:center;gap:10px}\n.drawer-head h2{margin:0;font-size:16px;flex:1;line-height:1.25}\n.drawer-head .x{border:none;background:#f5f5f7;border-radius:980px;width:32px;height:32px;cursor:pointer;font-size:16px}\n.tabs{display:flex;gap:4px;padding:8px 14px;border-bottom:1px solid #ececf0}\n.tabs button{border:none;background:transparent;border-radius:980px;padding:7px 12px;font-weight:600;color:#6e6e73;cursor:pointer}\n.tabs button.on{background:#1d1d1f;color:#fff}\n.drawer-body{flex:1;overflow:auto;padding:14px 18px 24px}\n.f{margin-bottom:12px}\n.f label{display:block;font-size:11.5px;font-weight:600;color:#6e6e73;letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}\n.f input,.f select,.f textarea{width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:9px 11px;background:#fff}\n.f textarea{min-height:84px;resize:vertical;line-height:1.45}\n.f.ro .v{white-space:pre-wrap;background:#f5f5f7;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.5;color:#3a3a3c}\n.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}\n.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}\n.note{background:#f5f5f7;border-radius:12px;padding:10px 12px;font-size:13px;color:#3a3a3c;line-height:1.5}\n.note.warn{background:#fdebd0;color:#6b3a00}.note.err{background:#fde0db;color:#8f2416}.note.ok{background:#d9f2e3;color:#146c3a}\n.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}\n.media .it{position:relative;border-radius:12px;overflow:hidden;background:#f5f5f7;aspect-ratio:4/5}\n.media .it img,.media .it video{width:100%;height:100%;object-fit:cover;display:block}\n.media .it .rm{position:absolute;top:6px;right:6px;border:none;background:rgba(0,0,0,.65);color:#fff;border-radius:980px;width:26px;height:26px;cursor:pointer}\n.media .it .lb{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;border-radius:6px;padding:2px 6px}\n.chat{display:flex;flex-direction:column;height:100%;min-height:420px}\n.chat-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0 10px}\n.msg{max-width:92%;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}\n.msg.u{align-self:flex-end;background:#1d1d1f;color:#fff}\n.msg.a{align-self:flex-start;background:#f5f5f7}\n.msg.s{align-self:flex-start;color:#6e6e73;font-size:12.5px;background:transparent;padding:0 4px}\n.chat-in{display:flex;gap:8px;padding-top:8px;border-top:1px solid #ececf0}\n.chat-in textarea{flex:1;border:1px solid #d2d2d7;border-radius:12px;padding:9px 11px;min-height:44px;max-height:140px;resize:vertical}\n.hist{list-style:none;margin:0;padding:0}\n.hist li{padding:8px 0;border-bottom:1px solid #f0f0f2;font-size:13px}\n.hist li span{color:#6e6e73;font-size:12px;display:block}\n.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;display:none;align-items:center;justify-content:center;padding:16px}\n.modal-bg.open{display:flex}\n.modal{background:#fff;border-radius:20px;width:min(760px,100%);max-height:92vh;overflow:auto;padding:22px}\n.modal h2{margin:0 0 6px;font-size:18px}\n.modal .sub{color:#6e6e73;font-size:13.5px;margin:0 0 14px}\n.plan table{width:100%;border-collapse:collapse;font-size:13px}\n.plan th,.plan td{padding:8px 6px;border-bottom:1px solid #f0f0f2;text-align:left;vertical-align:top}\n.plan input{width:64px;border:1px solid #d2d2d7;border-radius:8px;padding:5px 7px}\n.plan select{border:1px solid #d2d2d7;border-radius:8px;padding:5px 7px}\n.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d1d1f;color:#fff;border-radius:980px;padding:10px 18px;font-size:13.5px;z-index:60;display:none}\n.toast.show{display:block}\n.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}\n.login .card-l{background:#fff;border-radius:20px;padding:36px 32px;max-width:400px;width:100%;box-shadow:0 1px 3px rgba(0,0,0,.08)}\n.login h1{margin:0 0 6px;font-size:22px;text-align:center}\n.login p{color:#6e6e73;font-size:14px;text-align:center;margin:0 0 24px}\n.login input{width:100%;border:1px solid #d2d2d7;border-radius:10px;padding:12px 14px;font-size:15px;margin-bottom:14px}\n.login .pill{width:100%;padding:13px}\n.login .err{color:#c0392b;font-size:13px;margin:0 0 12px;text-align:center;min-height:18px}\n@media (max-width:900px){.grid{grid-template-columns:1fr}.grid .dow{display:none}.day.pad{display:none}.day{min-height:0}.sc-main{padding:12px}}\n";
+const SOCIAL_APP_JS = "(function () {\n  'use strict';\n  var S = { me: null, month: '2026-12', posts: [], plan: null, sel: null, tab: 'post', view: 'grid', fPlatform: '', fStatus: '', chat: {}, busy: false };\n  var $ = function (id) { return document.getElementById(id); };\n  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>\"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]; }); };\n  var PF = { instagram: 'IG', facebook: 'FB', tiktok: 'TT', youtube: 'YT', gbp: 'GBP' };\n  var PFN = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', gbp: 'Google Business' };\n  var STN = { idea: 'Idea', drafting: 'Drafting', pending_approval: 'Waiting for Narges', changes_requested: 'Changes requested', approved: 'Approved · scheduled', publishing: 'Publishing…', published: 'Published', partly_published: 'Partly published', failed: 'Failed', posted_manually: 'Posted manually', skipped: 'Skipped' };\n  var PILLARS = ['Market & rates', 'Buyer education', 'Seller education', 'Ideal Buyer Program', 'Lifestyle Ottawa', 'Relationship', 'Proof'];\n  var toastT; function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 3200); }\n  function api(path, opts) {\n    opts = opts || {}; var init = { method: opts.method || (opts.body ? 'POST' : 'GET'), headers: {} };\n    if (opts.body && !(opts.body instanceof FormData)) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(opts.body); } else if (opts.body) init.body = opts.body;\n    return fetch(path, init).then(function (r) { return r.json().then(function (j) { if (!r.ok) { var e = new Error(j.message || j.error || ('HTTP ' + r.status)); e.code = j.error; e.data = j; throw e; } return j; }); });\n  }\n  function monthLabel(m) { var p = m.split('-'); return new Date(+p[0], +p[1] - 1, 1).toLocaleString('en-CA', { month: 'long', year: 'numeric' }); }\n  function shiftMonth(m, d) { var p = m.split('-'); var dt = new Date(+p[0], +p[1] - 1 + d, 1); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); }\n  function todayKey() { var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()); var g = function (k) { return p.find(function (x) { return x.type === k; }).value; }; return g('year') + '-' + g('month') + '-' + g('day'); }\n  function when(p) { var d = new Date(p.publishAt || Date.now()); return d.toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }\n\n  function load() {\n    return api('/api/social/posts?month=' + S.month).then(function (d) { S.posts = d.posts; S.plan = d.adPlan; if (d.seeded) toast('December plan loaded into the calendar'); render(); if (S.sel) { var f = S.posts.find(function (p) { return p.id === S.sel.id; }); if (f) { S.sel = f; renderDrawer(); } } });\n  }\n  function visible() { return S.posts.filter(function (p) { return (!S.fPlatform || p.platforms.indexOf(S.fPlatform) !== -1) && (!S.fStatus || (S.fStatus === 'needs' ? ['idea', 'drafting', 'changes_requested', 'failed', 'partly_published'].indexOf(p.status) !== -1 : p.status === S.fStatus)); }); }\n  function cardHtml(p) {\n    return '<div class=\"card st-' + p.status + '\" data-id=\"' + p.id + '\"><div class=\"t\">' + esc(p.title || '(untitled)') + '</div><div class=\"m\">' + p.platforms.map(function (x) { return '<span class=\"pf\">' + PF[x] + '</span>'; }).join('') + ' ' + esc(p.time) + (p.boost && p.boost.suggested ? ' · $' : '') + (p.media.length ? ' · ' + p.media.length + ' file' + (p.media.length > 1 ? 's' : '') : '') + '</div></div>';\n  }\n  function render() {\n    $('month-label').textContent = monthLabel(S.month);\n    var ps = visible(), c = function (f) { return S.posts.filter(f).length; };\n    $('summary').innerHTML = [['Posts', S.posts.length], ['Need work', c(function (p) { return ['idea', 'drafting', 'changes_requested', 'failed', 'partly_published'].indexOf(p.status) !== -1; })], ['With Narges', c(function (p) { return p.status === 'pending_approval'; })], ['Scheduled', c(function (p) { return p.status === 'approved'; })], ['Published', c(function (p) { return ['published', 'posted_manually'].indexOf(p.status) !== -1; })], ['Ad plan', S.plan && S.plan.items && S.plan.items.length ? '$' + (S.plan.planned || 0) + ' · ' + (STN[S.plan.status] || S.plan.status) : 'none']].map(function (t) { return '<div class=\"tile\"><b>' + esc(t[1]) + '</b><span>' + esc(t[0]) + '</span></div>'; }).join('');\n    var host = $('cal');\n    if (S.view === 'list') {\n      host.className = 'list';\n      host.innerHTML = '<table><thead><tr><th>When</th><th>Post</th><th>Platforms</th><th>Status</th><th>Boost</th></tr></thead><tbody>' + ps.map(function (p) { return '<tr data-id=\"' + p.id + '\"><td>' + esc(p.date) + '<br>' + esc(p.time) + '</td><td><b>' + esc(p.title) + '</b><br><span style=\"color:#6e6e73\">' + esc(p.pillar) + ' · ' + esc(p.format) + '</span></td><td>' + p.platforms.map(function (x) { return '<span class=\"pf\">' + PF[x] + '</span> '; }).join('') + '</td><td><span class=\"badge b-' + p.status + '\">' + esc(STN[p.status] || p.status) + '</span></td><td>' + (p.boost && p.boost.suggested ? '$' + p.boost.daily + '/d × ' + p.boost.days : '') + '</td></tr>'; }).join('') + '</tbody></table>';\n    } else {\n      host.className = 'grid';\n      var p = S.month.split('-'), first = new Date(+p[0], +p[1] - 1, 1), days = new Date(+p[0], +p[1], 0).getDate(), pad = first.getDay(), tk = todayKey();\n      var h = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (d) { return '<div class=\"dow\">' + d + '</div>'; }).join('');\n      for (var i = 0; i < pad; i++) h += '<div class=\"day pad\"></div>';\n      for (var d = 1; d <= days; d++) { var key = S.month + '-' + String(d).padStart(2, '0'); var items = ps.filter(function (x) { return x.date === key; }); h += '<div class=\"day' + (key === tk ? ' today' : '') + '\"><div class=\"dn\"><span>' + d + '</span><button type=\"button\" title=\"New post\" data-new=\"' + key + '\">+</button></div>' + items.map(cardHtml).join('') + '</div>'; }\n      host.innerHTML = h;\n    }\n  }\n  function open(p) { S.sel = p; S.tab = S.tab === 'studio' && !S.me.connections.studio ? 'post' : S.tab; renderDrawer(); $('drawer').classList.add('open'); }\n  function close() { $('drawer').classList.remove('open'); S.sel = null; }\n  function field(label, name, val, type, opts) {\n    if (type === 'textarea') return '<div class=\"f\"><label>' + label + '</label><textarea name=\"' + name + '\"' + (opts && opts.rows ? ' style=\"min-height:' + opts.rows * 22 + 'px\"' : '') + '>' + esc(val) + '</textarea></div>';\n    if (type === 'select') return '<div class=\"f\"><label>' + label + '</label><select name=\"' + name + '\">' + opts.map(function (o) { return '<option value=\"' + esc(o) + '\"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></div>';\n    return '<div class=\"f\"><label>' + label + '</label><input name=\"' + name + '\" type=\"' + (type || 'text') + '\" value=\"' + esc(val) + '\" /></div>';\n  }\n  function renderDrawer() {\n    var p = S.sel; if (!p) return;\n    $('d-title').textContent = p.title || 'New post';\n    $('d-status').innerHTML = '<span class=\"badge b-' + p.status + '\">' + esc(STN[p.status] || p.status) + '</span>';\n    var tabs = $('d-tabs'); Array.prototype.forEach.call(tabs.children, function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === S.tab); });\n    var b = $('d-body'), locked = ['publishing', 'published'].indexOf(p.status) !== -1, isAdmin = S.me.actor.kind === 'admin';\n    if (S.tab === 'post') {\n      var h = '';\n      if (p.status === 'changes_requested' && p.approval && p.approval.note) h += '<div class=\"note warn\"><b>Narges asked for changes:</b> ' + esc(p.approval.note) + '</div><br>';\n      if (p.status === 'pending_approval') h += '<div class=\"note\">Sent to Narges ' + (p.approval && p.approval.emailed ? 'by email' : '(email did not go out: ' + esc(p.approval && p.approval.emailError) + ')') + ' on ' + esc(new Date(p.approval.submittedAt).toLocaleString('en-CA')) + '. Editing the post withdraws it.</div><br>';\n      if (p.status === 'approved') h += '<div class=\"note ok\">Approved by Narges. It publishes itself at ' + esc(when(p)) + ' to ' + p.platforms.filter(function (x) { return S.me.manualPlatforms.indexOf(x) === -1; }).map(function (x) { return PFN[x]; }).join(', ') + (p.platforms.some(function (x) { return S.me.manualPlatforms.indexOf(x) !== -1; }) ? '. TikTok is posted by hand from the media tab.' : '.') + '</div><br>';\n      if (p.error) h += '<div class=\"note err\">' + esc(p.error) + '</div><br>';\n      if (p.publish) { var pl = Object.keys(p.publish).filter(function (k) { return p.publish[k] && (p.publish[k].id || p.publish[k].manual); }); if (pl.length) h += '<div class=\"note ok\">Live: ' + pl.map(function (k) { var r = p.publish[k]; return r.url ? '<a href=\"' + esc(r.url) + '\" target=\"_blank\" rel=\"noopener\">' + PFN[k] + '</a>' : PFN[k] + (r.manual ? ' (manual)' : ''); }).join(' · ') + '</div><br>'; }\n      h += '<form id=\"pf\">' + '<div class=\"row2\">' + field('Date', 'date', p.date, 'date') + field('Time (Ottawa)', 'time', p.time, 'time') + '</div>';\n      h += '<div class=\"f\"><label>Platforms</label><div class=\"chips\">' + Object.keys(PFN).map(function (k) { return '<label class=\"chip' + (p.platforms.indexOf(k) !== -1 ? ' on' : '') + '\"><input type=\"checkbox\" name=\"platforms\" value=\"' + k + '\"' + (p.platforms.indexOf(k) !== -1 ? ' checked' : '') + ' style=\"display:none\"> ' + PFN[k] + '</label>'; }).join('') + '</div></div>';\n      h += field('Title / idea', 'title', p.title) + '<div class=\"row2\">' + field('Pillar', 'pillar', p.pillar, 'select', PILLARS.indexOf(p.pillar) === -1 ? [p.pillar].concat(PILLARS) : PILLARS) + field('Format', 'format', p.format) + '</div>';\n      h += field('Hook (first line / on-screen)', 'hook', p.hook, 'textarea', { rows: 2 }) + field('Caption', 'caption', p.caption, 'textarea', { rows: 6 });\n      if (p.lang !== 'en') h += field('Persian caption', 'captionFa', p.captionFa, 'textarea', { rows: 4 });\n      h += field('Hashtags', 'hashtags', p.hashtags, 'textarea', { rows: 2 }) + '<div class=\"row2\">' + field('Call to action', 'cta', p.cta) + field('Link (site path, {platform} allowed)', 'link', p.link) + '</div>';\n      h += field('KPI to watch', 'kpi', p.kpi) + field('Stories companion', 'stories', p.stories) + '<div class=\"row2\">' + field('Language', 'lang', p.lang, 'select', ['en', 'fa', 'en+fa']) + field('Category', 'category', p.category) + '</div>';\n      h += '<div class=\"f ro\"><label>Why this, now (research)</label><div class=\"v\">' + esc(p.why || '—') + '</div></div><div class=\"f ro\"><label>How to build it</label><div class=\"v\">' + esc(p.how || '—') + '</div></div>';\n      h += '<div class=\"f\"><label>Boost suggestion</label><div class=\"row2\"><label class=\"chip' + (p.boost.suggested ? ' on' : '') + '\"><input type=\"checkbox\" name=\"boostSuggested\"' + (p.boost.suggested ? ' checked' : '') + ' style=\"display:none\"> Suggest a boost</label><span></span></div><div class=\"row2\" style=\"margin-top:8px\"><div class=\"f\"><label>Budget per day (CAD)</label><input name=\"boostDaily\" type=\"number\" min=\"0\" placeholder=\"e.g. 15\" value=\"' + esc(p.boost.daily || '') + '\" /></div><div class=\"f\"><label>Days</label><input name=\"boostDays\" type=\"number\" min=\"0\" placeholder=\"e.g. 5\" value=\"' + esc(p.boost.days || '') + '\" /></div></div><textarea name=\"boostReason\" placeholder=\"Why boost this one\" style=\"margin-top:8px\">' + esc(p.boost.reason || '') + '</textarea></div>';\n      if (p.script && p.script.script) h += '<div class=\"f ro\"><label>Video script (' + esc(p.script.language || 'en') + (p.script.durationSec ? ', ' + p.script.durationSec + ' s' : '') + ')</label><div class=\"v\">' + esc(p.script.hook ? p.script.hook + '\\n\\n' : '') + esc(p.script.script) + (p.script.shots && p.script.shots.length ? '\\n\\nShots:\\n' + esc(p.script.shots.map(function (s, i) { return (i + 1) + '. ' + s; }).join('\\n')) : '') + (p.script.disclosure ? '\\n\\n' + esc(p.script.disclosure) : '') + '</div></div>';\n      h += '</form>';\n      h += '<div class=\"actions\">' + (!locked ? '<button class=\"pill\" id=\"save\">Save</button>' : '');\n      if (['idea', 'drafting', 'changes_requested', 'failed', 'partly_published'].indexOf(p.status) !== -1) h += '<button class=\"pill\" id=\"submit\">Send to Narges for approval</button>';\n      if (p.status === 'pending_approval') h += '<button class=\"pill ghost\" data-act=\"withdraw\">Withdraw</button>';\n      if (p.status === 'approved' && isAdmin) h += '<button class=\"pill ghost\" data-act=\"publish_now\">Publish now (admin)</button>';\n      if (['approved', 'drafting', 'changes_requested', 'failed', 'partly_published', 'idea'].indexOf(p.status) !== -1) h += '<button class=\"pill ghost\" data-act=\"mark_posted\">Mark posted manually</button>';\n      if (['published', 'partly_published', 'failed', 'posted_manually', 'skipped'].indexOf(p.status) !== -1 && p.status !== 'published') h += '<button class=\"pill ghost\" data-act=\"reopen\">Reopen</button>';\n      h += '<button class=\"pill ghost\" data-act=\"duplicate\">Duplicate</button>' + (p.status !== 'skipped' && !locked ? '<button class=\"pill ghost\" data-act=\"skip\">Skip</button>' : '') + (!locked ? '<button class=\"pill danger\" id=\"del\">Delete</button>' : '') + '</div>';\n      b.innerHTML = h;\n      Array.prototype.forEach.call(b.querySelectorAll('.chip input'), function (i) { i.addEventListener('change', function () { i.parentNode.classList.toggle('on', i.checked); }); });\n    } else if (S.tab === 'studio') {\n      if (!S.me.connections.studio) { b.innerHTML = '<div class=\"note err\">HAIPA is not connected on this site yet.</div>'; return; }\n      var log = S.chat[p.id] || (S.chat[p.id] = []);\n      b.innerHTML = '<div class=\"chat\"><div class=\"chips\" style=\"margin-bottom:8px\">' + [['Write the caption', 'Write the hook, caption, call to action and hashtags for this post, in the OIH voice, with sources for any number. Save them.'], ['Design the graphic', 'Design the main graphic for this post with the best template for it (4:5), then save alt text.'], ['Make a carousel', 'Build a 5-6 slide carousel for this post (4:5), one idea per slide, source line on the last slide.'], ['Reel script', 'Write the reel / short script for this post: hook, 35-45 seconds spoken, shot list and on-screen text. Save it.'], ['Persian version', 'Write the Persian caption and hook for this post (natural Farsi, not a literal translation) and save them.'], ['Story frames', 'Design 3 Story frames (9:16) that tease this post, and save the Stories plan.'], ['Check facts', 'Check every number and claim in this post against the market snapshot and a web search; list what is confirmed, what to fix, and fix the caption.']].map(function (q) { return '<button type=\"button\" class=\"chip\" data-q=\"' + esc(q[1]) + '\">' + esc(q[0]) + '</button>'; }).join('') + '</div><div class=\"chat-log\" id=\"chat-log\">' + (log.length ? '' : '<div class=\"msg a\">I have the post \"' + esc(p.title) + '\". Tell me what to build, or tap a quick action.</div>') + log.map(function (m) { return '<div class=\"msg ' + m.k + '\">' + esc(m.t) + '</div>'; }).join('') + '</div><div class=\"chat-in\"><textarea id=\"chat-text\" placeholder=\"Ask HAIPA Social Studio…\"></textarea><button class=\"pill\" id=\"chat-send\"' + (S.busy ? ' disabled' : '') + '>Send</button></div></div>';\n      var cl = $('chat-log'); cl.scrollTop = cl.scrollHeight;\n    } else if (S.tab === 'media') {\n      b.innerHTML = '<div class=\"note\">Instagram and Facebook post the files below in this order (1 file = image or reel, several images = carousel). YouTube uses the first video. TikTok: download the vertical video and post it by hand, then mark the post as posted.</div><br><div class=\"media\">' + p.media.map(function (m) { return '<div class=\"it\">' + (m.kind === 'video' ? '<video src=\"' + esc(m.url) + '\" controls preload=\"metadata\"></video>' : '<img src=\"' + esc(m.url) + '\" alt=\"\" loading=\"lazy\" />') + (!locked ? '<button class=\"rm\" data-rm=\"' + m.id + '\" title=\"Remove\">×</button>' : '') + '<span class=\"lb\">' + esc(m.source === 'haipa' ? 'HAIPA · ' + (m.template || 'graphic') : m.name || m.kind) + '</span></div>'; }).join('') + '</div><br>' + (!locked ? '<div class=\"actions\"><label class=\"pill ghost\">Upload image or video<input type=\"file\" id=\"up\" accept=\".jpg,.jpeg,.png,.webp,.mp4\" multiple style=\"display:none\"></label>' + p.media.map(function (m) { return '<a class=\"pill ghost sm\" href=\"' + esc(m.url) + '\" download>Download ' + esc(m.kind) + '</a>'; }).join('') + '</div>' : '');\n    } else {\n      b.innerHTML = '<ul class=\"hist\" id=\"hist\"><li>Loading…</li></ul>';\n      api('/api/social/posts?id=' + p.id).then(function (d) { $('hist').innerHTML = d.events.length ? d.events.map(function (e) { return '<li><b>' + esc(e.event.replace(/_/g, ' ')) + '</b> ' + (e.detail && typeof e.detail === 'object' ? esc(JSON.stringify(e.detail).slice(0, 200)) : esc(e.detail || '')) + '<span>' + esc(e.actor || 'system') + ' · ' + esc(new Date(e.at).toLocaleString('en-CA')) + '</span></li>'; }).join('') : '<li>No activity yet.</li>'; });\n    }\n  }\n  function readForm() {\n    var f = $('pf'), o = {};\n    Array.prototype.forEach.call(f.querySelectorAll('[name]'), function (el) { if (el.name === 'platforms') return; if (el.name.indexOf('boost') === 0) return; o[el.name] = el.value; });\n    o.platforms = Array.prototype.map.call(f.querySelectorAll('input[name=platforms]:checked'), function (c) { return c.value; });\n    o.boost = { suggested: f.querySelector('[name=boostSuggested]').checked, daily: +f.querySelector('[name=boostDaily]').value || 0, days: +f.querySelector('[name=boostDays]').value || 0, reason: f.querySelector('[name=boostReason]').value, objective: S.sel.boost.objective || 'engagement' };\n    return o;\n  }\n  function save() { var body = readForm(); body.id = S.sel.id; return api('/api/social/posts', { body: body }).then(function (d) { S.sel = d.post; toast('Saved'); return load(); }); }\n  function act(a, extra) { var body = { id: S.sel.id, action: a }; if (extra) for (var k in extra) body[k] = extra[k]; return api('/api/social/posts/action', { body: body }).then(function (d) { S.sel = d.post; if (a === 'submit') toast(d.emailed ? 'Sent to Narges for approval' : 'Saved as pending, but the email failed: ' + d.emailError); else if (a === 'publish_now') toast(d.errors && d.errors.length ? d.errors.join(' | ') : 'Published'); else toast('Done'); return load(); }).catch(function (e) { toast(e.message); }); }\n  function sendChat(text) {\n    if (S.busy || !text.trim()) return; var p = S.sel, log = S.chat[p.id]; log.push({ k: 'u', t: text }); S.busy = true; renderDrawer();\n    var cl = $('chat-log'), live = document.createElement('div'); live.className = 'msg a'; live.textContent = '…'; cl.appendChild(live); var step = document.createElement('div'); step.className = 'msg s'; cl.appendChild(step);\n    var msgs = log.filter(function (m) { return m.k === 'u' || m.k === 'a'; }).map(function (m) { return { role: m.k === 'u' ? 'user' : 'assistant', content: m.t }; });\n    fetch('/api/social/studio', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ postId: p.id, messages: msgs }) }).then(function (r) {\n      if (!r.ok) return r.json().then(function (j) { throw new Error(j.message || j.error); });\n      var rd = r.body.getReader(), dec = new TextDecoder(), buf = '', txt = '';\n      function handle(o) {\n        if (o.type === 'text') { txt += o.text; live.textContent = txt; cl.scrollTop = cl.scrollHeight; }\n        else if (o.type === 'text_reset') { txt = ''; live.textContent = '…'; }\n        else if (o.type === 'step') { step.textContent = o.text; }\n        else if (o.type === 'post') { S.sel = o.post; var i = S.posts.findIndex(function (x) { return x.id === o.post.id; }); if (i !== -1) S.posts[i] = o.post; render(); $('d-title').textContent = o.post.title; }\n        else if (o.type === 'media') { step.textContent = 'Graphic ready'; }\n        else if (o.type === 'done') { log.push({ k: 'a', t: o.text }); if (o.post) { S.sel = o.post; } }\n        else if (o.type === 'error') { log.push({ k: 'a', t: 'Something went wrong: ' + o.message }); }\n      }\n      return rd.read().then(function go(res) { if (res.done) { if (buf.trim()) { try { handle(JSON.parse(buf)); } catch (e) {} } return; } buf += dec.decode(res.value, { stream: true }); var lines = buf.split('\\n'); buf = lines.pop(); lines.forEach(function (l) { if (l.trim()) { try { handle(JSON.parse(l)); } catch (e) {} } }); return rd.read().then(go); });\n    }).catch(function (e) { log.push({ k: 'a', t: 'Something went wrong: ' + e.message }); }).then(function () { S.busy = false; renderDrawer(); load(); });\n  }\n  function upload(files) {\n    var seq = Promise.resolve(); Array.prototype.forEach.call(files, function (f) { seq = seq.then(function () { var fd = new FormData(); fd.append('file', f); fd.append('postId', S.sel.id); toast('Uploading ' + f.name + '…'); return api('/api/social/upload', { body: fd }).then(function (d) { S.sel = d.post; }); }); });\n    seq.then(function () { toast('Uploaded'); return load(); }).catch(function (e) { toast(e.message); });\n  }\n  // --- ad plan ---\n  function renderPlan() {\n    var pl = S.plan || { items: [], total: 0, status: 'draft' }, m = $('plan-body'); var planned = pl.items.reduce(function (a, it) { return a + it.daily * it.days; }, 0);\n    var h = '<div class=\"note\">' + (S.me.connections.ads ? 'Meta Ads is connected. Once Narges approves, each boost starts automatically the first cron tick after its post is live (Housing category, Ottawa 25 km, 18+), and stops after its days.' : 'Meta Ads is not connected on this site; the plan can still be approved and will start when the connection exists.') + '</div><br>';\n    if (pl.status === 'pending_approval') h += '<div class=\"note warn\">Sent to Narges on ' + esc(new Date(pl.approval.submittedAt).toLocaleString('en-CA')) + '. Saving a change withdraws it.</div><br>';\n    if (pl.status === 'approved') h += '<div class=\"note ok\">Approved by Narges on ' + esc(new Date(pl.approval.approvedAt).toLocaleString('en-CA')) + '.</div><br>';\n    if (pl.status === 'changes_requested') h += '<div class=\"note warn\">Narges asked for changes: ' + esc(pl.approval && pl.approval.note) + '</div><br>';\n    h += '<div class=\"row2\"><div class=\"f\"><label>Month budget (CAD)</label><input id=\"plan-total\" type=\"number\" min=\"0\" value=\"' + esc(pl.total || 300) + '\" /></div><div class=\"f\"><label>Planned</label><div class=\"v\" style=\"padding:9px 0;font-weight:600\">$' + planned + '</div></div></div>';\n    h += '<div class=\"plan\"><table><thead><tr><th>Date</th><th>Post</th><th>$/day</th><th>Days</th><th>Goal</th><th>Why</th><th></th></tr></thead><tbody>' + pl.items.map(function (it, i) { var r = it.result ? '<div class=\"note ok\" style=\"padding:4px 8px;font-size:11px\">live</div>' : it.error ? '<div class=\"note err\" style=\"padding:4px 8px;font-size:11px\">' + esc(it.error) + '</div>' : ''; return '<tr data-i=\"' + i + '\"><td>' + esc(it.date) + '</td><td>' + esc(it.title) + r + '</td><td><input class=\"pd\" type=\"number\" value=\"' + esc(it.daily) + '\" min=\"1\"></td><td><input class=\"pn\" type=\"number\" value=\"' + esc(it.days) + '\" min=\"1\"></td><td><select class=\"po\"><option value=\"engagement\"' + (it.objective !== 'traffic' ? ' selected' : '') + '>Engagement</option><option value=\"traffic\"' + (it.objective === 'traffic' ? ' selected' : '') + '>Website clicks</option></select></td><td style=\"font-size:12px;color:#6e6e73\">' + esc(it.reason) + '</td><td><button type=\"button\" class=\"chip\" data-prm=\"' + i + '\">×</button></td></tr>'; }).join('') + '</tbody></table></div>';\n    h += '<div class=\"f\" style=\"margin-top:12px\"><label>Add a post</label><select id=\"plan-add\"><option value=\"\">Choose…</option>' + S.posts.filter(function (p) { return !pl.items.some(function (it) { return it.postId === p.id; }); }).map(function (p) { return '<option value=\"' + p.id + '\">' + esc(p.date + ' · ' + p.title) + '</option>'; }).join('') + '</select></div>';\n    h += '<div class=\"actions\"><button class=\"pill ghost\" id=\"plan-suggest\">Suggest a plan for this budget</button><button class=\"pill\" id=\"plan-save\">Save</button>' + (pl.items.length && pl.status !== 'pending_approval' && pl.status !== 'approved' ? '<button class=\"pill\" id=\"plan-submit\">Send to Narges for approval</button>' : '') + (pl.status === 'pending_approval' ? '<button class=\"pill ghost\" id=\"plan-withdraw\">Withdraw</button>' : '') + '</div>';\n    m.innerHTML = h;\n  }\n  function planItemsFromTable() { var pl = S.plan; return Array.prototype.map.call($('plan-body').querySelectorAll('tbody tr'), function (tr) { var it = pl.items[+tr.getAttribute('data-i')]; return { postId: it.postId, title: it.title, date: it.date, daily: +tr.querySelector('.pd').value, days: +tr.querySelector('.pn').value, objective: tr.querySelector('.po').value, reason: it.reason }; }); }\n  function planApi(action, extra) { var body = { month: S.month, action: action }; if (extra) for (var k in extra) body[k] = extra[k]; return api('/api/social/adplan', { body: body }).then(function (d) { S.plan = d.plan; if (action === 'submit') toast(d.emailed ? 'Ad plan sent to Narges' : 'Email failed: ' + d.emailError); renderPlan(); render(); }).catch(function (e) { toast(e.message); }); }\n  // --- settings ---\n  function renderSettings() {\n    var c = S.me.connections, m = $('settings-body');\n    m.innerHTML = '<div class=\"f\"><label>Connections</label><div class=\"note\">' + [['Instagram', c.instagram], ['Facebook Page', c.facebook], ['YouTube', c.youtube], ['Google Business Profile', c.gbp], ['Meta Ads (boosts)', c.ads], ['HAIPA (Claude)', c.studio], ['Graphics renderer', c.graphics], ['Approval emails', c.email], ['TikTok', c.tiktok]].map(function (x) { return (x[1] ? '✓ ' : '— ') + x[0] + (x[1] ? '' : x[0] === 'TikTok' ? ' (manual: download + post)' : ' (not connected)'); }).join('<br>') + '</div></div>' + (S.me.actor.kind === 'admin' ? '<div class=\"f\"><label>Executive password (set or rotate)</label><input id=\"pw\" type=\"password\" autocomplete=\"new-password\" placeholder=\"At least 10 characters\" /></div><div class=\"actions\"><button class=\"pill\" id=\"pw-save\">Save password</button></div><div class=\"note\">Share it with the social media executive by phone or in person. Rotating it signs out the old one. Approvals always go to ' + esc(S.me.approver) + '.</div>' : '<div class=\"note\">Signed in with the executive password. Narges and Roozbeh set or rotate it from the admin side.</div>');\n  }\n  // --- events ---\n  document.addEventListener('click', function (e) {\n    var t = e.target.closest('[data-id]'); if (t && !e.target.closest('.drawer')) { var p = S.posts.find(function (x) { return x.id === t.getAttribute('data-id'); }); if (p) open(p); return; }\n    var n = e.target.closest('[data-new]'); if (n) { api('/api/social/posts', { body: { date: n.getAttribute('data-new'), time: '12:00', title: '', platforms: ['instagram', 'facebook'], pillar: 'Buyer education' } }).then(function (d) { S.tab = 'post'; return load().then(function () { open(d.post); }); }); return; }\n    if (e.target.id === 'save') { e.preventDefault(); save().catch(function (x) { toast(x.message); }); }\n    if (e.target.id === 'submit') { e.preventDefault(); save().then(function () { return act('submit'); }).catch(function (x) { toast(x.message); }); }\n    if (e.target.id === 'del') { e.preventDefault(); if (confirm('Delete this post from the calendar?')) api('/api/social/posts/delete', { body: { id: S.sel.id } }).then(function () { close(); return load(); }).catch(function (x) { toast(x.message); }); }\n    var a = e.target.closest('[data-act]'); if (a) { e.preventDefault(); var action = a.getAttribute('data-act'); if (action === 'mark_posted') { var note = prompt('Where / when was it posted? (optional)') || ''; act(action, { note: note }); } else if (action === 'duplicate') { var dt = prompt('Date for the copy (YYYY-MM-DD)', S.sel.date); if (dt) act(action, { date: dt }); } else act(action); }\n    var tb = e.target.closest('#d-tabs button'); if (tb) { S.tab = tb.getAttribute('data-tab'); renderDrawer(); }\n    if (e.target.id === 'd-close') close();\n    var q = e.target.closest('[data-q]'); if (q) sendChat(q.getAttribute('data-q'));\n    if (e.target.id === 'chat-send') { var ta = $('chat-text'); var v = ta.value; ta.value = ''; sendChat(v); }\n    var rm = e.target.closest('[data-rm]'); if (rm) api('/api/social/media/remove', { body: { id: S.sel.id, mediaId: rm.getAttribute('data-rm') } }).then(function (d) { S.sel = d.post; renderDrawer(); load(); });\n    if (e.target.id === 'prev') { S.month = shiftMonth(S.month, -1); load(); } if (e.target.id === 'next') { S.month = shiftMonth(S.month, 1); load(); }\n    if (e.target.id === 'view-grid') { S.view = 'grid'; render(); } if (e.target.id === 'view-list') { S.view = 'list'; render(); }\n    var fp = e.target.closest('[data-fp]'); if (fp) { S.fPlatform = S.fPlatform === fp.getAttribute('data-fp') ? '' : fp.getAttribute('data-fp'); Array.prototype.forEach.call(document.querySelectorAll('[data-fp]'), function (c) { c.classList.toggle('on', c.getAttribute('data-fp') === S.fPlatform); }); render(); }\n    var fs = e.target.closest('[data-fs]'); if (fs) { S.fStatus = S.fStatus === fs.getAttribute('data-fs') ? '' : fs.getAttribute('data-fs'); Array.prototype.forEach.call(document.querySelectorAll('[data-fs]'), function (c) { c.classList.toggle('on', c.getAttribute('data-fs') === S.fStatus); }); render(); }\n    if (e.target.id === 'open-plan') { renderPlan(); $('plan-modal').classList.add('open'); }\n    if (e.target.id === 'open-settings') { renderSettings(); $('settings-modal').classList.add('open'); }\n    if (e.target.classList.contains('modal-bg')) e.target.classList.remove('open');\n    if (e.target.id === 'plan-suggest') planApi('suggest', { total: +$('plan-total').value });\n    if (e.target.id === 'plan-save') planApi('save', { total: +$('plan-total').value, items: planItemsFromTable() });\n    if (e.target.id === 'plan-submit') planApi('save', { total: +$('plan-total').value, items: planItemsFromTable() }).then(function () { return planApi('submit'); });\n    if (e.target.id === 'plan-withdraw') planApi('withdraw');\n    var prm = e.target.closest('[data-prm]'); if (prm) { S.plan.items.splice(+prm.getAttribute('data-prm'), 1); renderPlan(); }\n    if (e.target.id === 'pw-save') { api('/api/social/password', { body: { password: $('pw').value } }).then(function () { toast('Password saved'); $('pw').value = ''; }).catch(function (x) { toast(x.message); }); }\n    if (e.target.id === 'signout') { api('/api/social/logout', { body: {} }).then(function () { location.reload(); }); }\n    if (e.target.id === 'export') { location.href = '/api/social/export.csv?month=' + S.month; }\n  });\n  document.addEventListener('change', function (e) {\n    if (e.target.id === 'up') upload(e.target.files);\n    if (e.target.id === 'plan-add') { var p = S.posts.find(function (x) { return x.id === e.target.value; }); if (p) { S.plan.items = (S.plan.items || []).concat([{ postId: p.id, title: p.title, date: p.date, daily: p.boost.daily || 10, days: p.boost.days || 3, objective: p.boost.objective || 'engagement', reason: p.boost.reason || '' }]); renderPlan(); } }\n  });\n  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && e.target.id === 'chat-text') { e.preventDefault(); $('chat-send').click(); } if (e.key === 'Escape') close(); });\n  api('/api/social/me').then(function (me) { S.me = me; $('who').textContent = me.actor.kind === 'admin' ? me.actor.name + ' (admin)' : 'Executive'; if (me.actor.kind !== 'admin') $('open-settings').textContent = 'Connections'; return load(); }).catch(function () { location.reload(); });\n})();\n";
+const SOCIAL_LOGIN_JS = "(function () {\n  var f = document.getElementById('lf'), e = document.getElementById('err'), b = document.getElementById('go');\n  f.addEventListener('submit', function (ev) {\n    ev.preventDefault(); e.textContent = ''; b.disabled = true;\n    fetch('/api/social/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('pw').value }) })\n      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || 'Could not sign in.'); location.reload(); }); })\n      .catch(function (x) { e.textContent = x.message; b.disabled = false; });\n  });\n})();\n";
+const SOCIAL_APPROVE_JS = "(function () {\n  var t = document.body.getAttribute('data-token'), out = document.getElementById('out');\n  function go(decision) {\n    var note = document.getElementById('note').value;\n    if (decision === 'changes' && !note.trim()) { out.className = 'note warn'; out.textContent = 'Tell the executive what to change.'; return; }\n    Array.prototype.forEach.call(document.querySelectorAll('button'), function (b) { b.disabled = true; });\n    fetch('/api/social/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: t, decision: decision, note: note }) })\n      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || j.error || 'Something went wrong.'); out.className = 'note ok'; out.textContent = decision === 'approve' ? (j.when ? 'Approved. It will post itself at ' + j.when + ' (Ottawa time).' : 'Approved. The boosts start by themselves once each post is live.') : 'Sent back with your note.'; document.getElementById('acts').style.display = 'none'; }); })\n      .catch(function (x) { out.className = 'note err'; out.textContent = x.message; Array.prototype.forEach.call(document.querySelectorAll('button'), function (b) { b.disabled = false; }); });\n  }\n  document.getElementById('ok').addEventListener('click', function () { go('approve'); });\n  document.getElementById('ch').addEventListener('click', function () { go('changes'); });\n})();\n";
+// ===== OIH Social Media Calendar (2026-12-08) — core: storage, access, posts API, approval =====
+// Page: /social-media-calendar (password for the social media executive; a signed-in admin walks in without it).
+// Flow: idea → drafting (HAIPA Social Studio builds copy/media) → pending_approval (email to Narges) → approved →
+// published by the cron tick on schedule (Instagram, Facebook, YouTube, Google Business; TikTok stays manual).
+const SOCIAL_PATH = "/social-media-calendar";
+const SOCIAL_APPROVER_EMAIL = "narges@ottawaidealhomes.ca";
+const SOCIAL_SESSION_DAYS = 14;
+const SOCIAL_PLATFORMS = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube", gbp: "Google Business" };
+const SOCIAL_STATUSES = ["idea", "drafting", "pending_approval", "changes_requested", "approved", "publishing", "published", "partly_published", "failed", "posted_manually", "skipped"];
+const SOCIAL_MANUAL_PLATFORMS = ["tiktok"];
+const SOCIAL_HEADERS = { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" };
+
+async function ensureSocialTables(env) {
+  if (!env.OIH_DB) return;
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS social_posts (id TEXT PRIMARY KEY, date TEXT NOT NULL, time TEXT, platforms_json TEXT, pillar TEXT, category TEXT, title TEXT, format TEXT, hook TEXT, caption TEXT, caption_fa TEXT, hashtags TEXT, cta TEXT, link TEXT, kpi TEXT, why TEXT, how TEXT, lang TEXT, stories TEXT, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, media_json TEXT, script_json TEXT, boost_json TEXT, approval_json TEXT, publish_json TEXT, error TEXT, publish_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)").run();
+  await env.OIH_DB.prepare("CREATE TABLE IF NOT EXISTS social_events (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id TEXT, at INTEGER NOT NULL, actor TEXT, event TEXT NOT NULL, detail TEXT)").run();
+}
+
+function socialId() { return vsId("sp"); }
+function socialParse(s, fb) { try { const v = JSON.parse(s); return v == null ? fb : v; } catch (err) { return fb; } }
+function socialJson(data, status, extra) { return jsonResponse(data, status || 200, { "cache-control": "no-store", ...(extra || {}) }); }
+
+// Ottawa wall-clock date + time → epoch ms (DST-safe: guess, then correct by the Ottawa parts of the guess).
+function socialPublishAt(date, time) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ""));
+  if (!m) return null;
+  const t = /^(\d{1,2}):(\d{2})$/.exec(String(time || "12:00")) || [null, "12", "00"];
+  const want = Date.UTC(+m[1], +m[2] - 1, +m[3], +t[1], +t[2]);
+  let guess = want + 5 * 3600000;
+  for (let i = 0; i < 2; i++) {
+    const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(guess));
+    const g = (k) => parseInt(p.find((x) => x.type === k).value, 10);
+    const local = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute"));
+    guess += want - local;
+  }
+  return guess;
+}
+
+async function socialHmac(env, text) {
+  const secret = env.UNSUBSCRIBE_SECRET || env.RESEND_API_KEY || "oih-social";
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("social|" + secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+}
+function socialSafeEqual(a, b) {
+  a = String(a || ""); b = String(b || "");
+  if (a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function socialPasswordRecord(env) { return socialParse(await appStateGet(env, "social:password"), null); }
+async function socialSessionCookie(env, rec) {
+  const exp = Date.now() + SOCIAL_SESSION_DAYS * 86400000;
+  const sig = await socialHmac(env, `session|${exp}|${rec.setAt}`);
+  return `social_session=${exp}.${sig}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SOCIAL_SESSION_DAYS * 86400}`;
+}
+// Who is using the calendar: a signed-in admin (Narges, Roozbeh) or the executive with the shared password.
+async function socialActor(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (admin) return { kind: "admin", name: admin.name, email: admin.email };
+  const raw = getCookie(request, "social_session");
+  if (!raw) return null;
+  const [exp, sig] = String(raw).split(".");
+  if (!(+exp > Date.now())) return null;
+  const rec = await socialPasswordRecord(env);
+  if (!rec) return null;
+  if (!socialSafeEqual(sig, await socialHmac(env, `session|${exp}|${rec.setAt}`))) return null;
+  return { kind: "executive", name: "Social media executive", email: null };
+}
+async function socialGuard(request, env) {
+  const actor = await socialActor(request, env);
+  if (!actor) return { res: socialJson({ error: "unauthorized" }, 401) };
+  if (!env.OIH_DB) return { res: socialJson({ error: "not_configured", detail: "D1 is not bound" }, 500) };
+  await ensureSocialTables(env);
+  return { actor };
+}
+function socialActorLabel(actor) { return actor.kind === "admin" ? `${actor.name} (${actor.email})` : "Social media executive"; }
+
+async function socialApprovalToken(env, kind, id, version) {
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({ k: kind, id, v: version, e: Date.now() + 21 * 86400000 })));
+  return `${payload}.${await socialHmac(env, "approve|" + payload)}`;
+}
+async function socialReadApprovalToken(env, token) {
+  const [payload, sig] = String(token || "").split(".");
+  if (!payload || !sig || !socialSafeEqual(sig, await socialHmac(env, "approve|" + payload))) return null;
+  try {
+    const d = JSON.parse(new TextDecoder().decode(base64ToBytes(payload.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((payload.length + 3) % 4))));
+    if (!(d.e > Date.now())) return null;
+    return d;
+  } catch (err) { return null; }
+}
+
+// --- posts ---
+function socialRowToPost(r) {
+  if (!r) return null;
+  return { id: r.id, date: r.date, time: r.time || "12:00", platforms: socialParse(r.platforms_json, []), pillar: r.pillar || "", category: r.category || "", title: r.title || "", format: r.format || "",
+    hook: r.hook || "", caption: r.caption || "", captionFa: r.caption_fa || "", hashtags: r.hashtags || "", cta: r.cta || "", link: r.link || "", kpi: r.kpi || "", why: r.why || "", how: r.how || "", lang: r.lang || "en", stories: r.stories || "",
+    status: r.status, version: r.version || 1, media: socialParse(r.media_json, []), script: socialParse(r.script_json, null), boost: socialParse(r.boost_json, { suggested: false }), approval: socialParse(r.approval_json, null), publish: socialParse(r.publish_json, null),
+    error: r.error || null, publishAt: r.publish_at || null, createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by || null };
+}
+const SOCIAL_TEXT_FIELDS = ["pillar", "category", "title", "format", "hook", "caption", "captionFa", "hashtags", "cta", "link", "kpi", "why", "how", "lang", "stories"];
+const SOCIAL_COL = { captionFa: "caption_fa" };
+async function socialGetPost(env, id) {
+  const r = await env.OIH_DB.prepare("SELECT * FROM social_posts WHERE id = ?").bind(String(id || "")).first();
+  return socialRowToPost(r);
+}
+async function socialListPosts(env, month) {
+  const m = /^\d{4}-\d{2}$/.test(String(month || "")) ? month : ottawaDayKey(new Date()).slice(0, 7);
+  const r = await env.OIH_DB.prepare("SELECT * FROM social_posts WHERE date >= ? AND date < ? ORDER BY date, time").bind(m + "-01", m + "-32").all();
+  return (r.results || []).map(socialRowToPost);
+}
+async function socialLog(env, postId, actor, event, detail) {
+  try { await env.OIH_DB.prepare("INSERT INTO social_events (post_id, at, actor, event, detail) VALUES (?, ?, ?, ?, ?)").bind(postId || null, Date.now(), actor ? socialActorLabel(actor) : "system", event, detail ? JSON.stringify(detail).slice(0, 4000) : null).run(); } catch (err) { /* log only */ }
+}
+async function socialEvents(env, postId) {
+  const r = await env.OIH_DB.prepare("SELECT at, actor, event, detail FROM social_events WHERE post_id = ? ORDER BY at DESC LIMIT 40").bind(postId).all();
+  return (r.results || []).map((e) => ({ at: e.at, actor: e.actor, event: e.event, detail: socialParse(e.detail, e.detail) }));
+}
+async function socialInsertPost(env, p, actor) {
+  const now = Date.now();
+  const id = p.id || socialId();
+  await env.OIH_DB.prepare("INSERT INTO social_posts (id, date, time, platforms_json, pillar, category, title, format, hook, caption, caption_fa, hashtags, cta, link, kpi, why, how, lang, stories, status, version, media_json, script_json, boost_json, approval_json, publish_json, error, publish_at, created_at, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(id, p.date, p.time || "12:00", JSON.stringify(p.platforms || []), p.pillar || "", p.category || "", p.title || "", p.format || "", p.hook || "", p.caption || "", p.captionFa || "", p.hashtags || "", p.cta || "", p.link || "", p.kpi || "", p.why || "", p.how || "", p.lang || "en", p.stories || "",
+      p.status || "idea", 1, JSON.stringify(p.media || []), p.script ? JSON.stringify(p.script) : null, JSON.stringify(p.boost || { suggested: false }), null, null, null, socialPublishAt(p.date, p.time), now, now, actor ? socialActorLabel(actor) : "seed").run();
+  return id;
+}
+// Any content edit bumps the version: a pending approval link for the older version stops working.
+async function socialUpdatePost(env, post, patch, actor, { bump = true } = {}) {
+  const next = { ...post, ...patch };
+  const sets = ["date = ?", "time = ?", "platforms_json = ?", "status = ?", "version = ?", "media_json = ?", "script_json = ?", "boost_json = ?", "approval_json = ?", "publish_json = ?", "error = ?", "publish_at = ?", "updated_at = ?", "updated_by = ?"];
+  const binds = [next.date, next.time || "12:00", JSON.stringify(next.platforms || []), next.status, bump ? (post.version || 1) + 1 : post.version, JSON.stringify(next.media || []), next.script ? JSON.stringify(next.script) : null, JSON.stringify(next.boost || { suggested: false }), next.approval ? JSON.stringify(next.approval) : null, next.publish ? JSON.stringify(next.publish) : null, next.error || null, socialPublishAt(next.date, next.time), Date.now(), actor ? socialActorLabel(actor) : "system"];
+  for (const f of SOCIAL_TEXT_FIELDS) { sets.push(`${SOCIAL_COL[f] || f.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase())} = ?`); binds.push(String(next[f] == null ? "" : next[f]).slice(0, f === "caption" || f === "captionFa" || f === "why" || f === "how" ? 6000 : 1500)); }
+  binds.push(post.id);
+  await env.OIH_DB.prepare(`UPDATE social_posts SET ${sets.join(", ")} WHERE id = ?`).bind(...binds).run();
+  return socialGetPost(env, post.id);
+}
+async function socialSeedIfEmpty(env, month) {
+  if (month !== "2026-12") return false;
+  const c = await env.OIH_DB.prepare("SELECT COUNT(*) AS n FROM social_posts WHERE date >= '2026-12-01' AND date < '2026-12-32'").first();
+  if (c && c.n > 0) return false;
+  for (const p of SOCIAL_SEED_2026_12) await socialInsertPost(env, p, null);
+  return true;
+}
+
+function socialCleanPostInput(b) {
+  const out = {};
+  if (b.date !== undefined) { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.date))) throw Object.assign(new Error("Date must be YYYY-MM-DD."), { status: 400 }); out.date = b.date; }
+  if (b.time !== undefined) { if (!/^\d{1,2}:\d{2}$/.test(String(b.time))) throw Object.assign(new Error("Time must be HH:MM (Ottawa time)."), { status: 400 }); out.time = String(b.time).padStart(5, "0"); }
+  if (b.platforms !== undefined) out.platforms = (Array.isArray(b.platforms) ? b.platforms : []).map((x) => String(x)).filter((x) => SOCIAL_PLATFORMS[x]);
+  for (const f of SOCIAL_TEXT_FIELDS) if (b[f] !== undefined) out[f] = String(b[f] == null ? "" : b[f]);
+  if (b.boost !== undefined && b.boost && typeof b.boost === "object") out.boost = { suggested: !!b.boost.suggested, daily: Math.max(0, Math.min(500, Number(b.boost.daily) || 0)), days: Math.max(0, Math.min(31, parseInt(b.boost.days, 10) || 0)), objective: b.boost.objective === "traffic" ? "traffic" : "engagement", reason: String(b.boost.reason || "").slice(0, 500) };
+  if (b.script !== undefined) out.script = b.script && typeof b.script === "object" ? b.script : null;
+  return out;
+}
+
+async function handleSocialPostsApi(request, env) {
+  const g = await socialGuard(request, env); if (g.res) return g.res;
+  const url = new URL(request.url);
+  if (request.method === "GET") {
+    const month = url.searchParams.get("month") || ottawaDayKey(new Date()).slice(0, 7);
+    const seeded = await socialSeedIfEmpty(env, month);
+    const id = url.searchParams.get("id");
+    if (id) { const p = await socialGetPost(env, id); return p ? socialJson({ post: p, events: await socialEvents(env, id) }) : socialJson({ error: "not_found" }, 404); }
+    return socialJson({ month, seeded, posts: await socialListPosts(env, month), adPlan: await socialLoadAdPlan(env, month) });
+  }
+  const body = await metaReadJson(request);
+  if (!body) return socialJson({ error: "bad_request" }, 400);
+  try {
+    if (url.pathname === "/api/social/posts/delete") {
+      const p = await socialGetPost(env, body.id);
+      if (!p) return socialJson({ error: "not_found" }, 404);
+      if (["publishing", "published", "partly_published"].includes(p.status)) return socialJson({ error: "locked", message: "A published post stays in the calendar; mark it skipped instead." }, 400);
+      await env.OIH_DB.prepare("DELETE FROM social_posts WHERE id = ?").bind(p.id).run();
+      await socialLog(env, p.id, g.actor, "deleted", { title: p.title });
+      return socialJson({ ok: true });
+    }
+    if (url.pathname === "/api/social/posts/action") return socialPostAction(env, g.actor, body);
+    const patch = socialCleanPostInput(body);
+    if (body.id) {
+      const p = await socialGetPost(env, body.id);
+      if (!p) return socialJson({ error: "not_found" }, 404);
+      if (["publishing", "published"].includes(p.status)) return socialJson({ error: "locked", message: "This post is published; duplicate it to reuse the content." }, 400);
+      const contentChanged = Object.keys(patch).some((k) => JSON.stringify(patch[k]) !== JSON.stringify(p[k]));
+      let status = p.status;
+      if (contentChanged && ["pending_approval", "approved", "changes_requested", "failed", "partly_published"].includes(p.status)) status = "drafting";
+      if (contentChanged && p.status === "idea") status = "drafting";
+      const updated = await socialUpdatePost(env, p, { ...patch, status, approval: status === "drafting" && p.status !== "drafting" ? null : p.approval }, g.actor, { bump: contentChanged });
+      if (contentChanged) await socialLog(env, p.id, g.actor, "edited", { fields: Object.keys(patch) });
+      return socialJson({ post: updated });
+    }
+    if (!patch.date) return socialJson({ error: "bad_request", message: "A date is required." }, 400);
+    const id = await socialInsertPost(env, { ...patch, status: "idea", platforms: patch.platforms || ["instagram"] }, g.actor);
+    await socialLog(env, id, g.actor, "created", { title: patch.title || "" });
+    return socialJson({ post: await socialGetPost(env, id) });
+  } catch (err) {
+    return socialJson({ error: "failed", message: String(err.message || err).slice(0, 300) }, err.status || 500);
+  }
+}
+
+// submit → email to Narges; withdraw; mark_posted (manual platforms); skip; reopen; duplicate.
+async function socialPostAction(env, actor, body) {
+  const p = await socialGetPost(env, body.id);
+  if (!p) return socialJson({ error: "not_found" }, 404);
+  const action = String(body.action || "");
+  if (action === "submit") {
+    if (!p.caption.trim()) return socialJson({ error: "incomplete", message: "Write the caption before sending it for approval." }, 400);
+    if (!p.platforms.length) return socialJson({ error: "incomplete", message: "Pick at least one platform." }, 400);
+    const needsMedia = p.platforms.some((x) => x !== "gbp");
+    if (needsMedia && !p.media.length) return socialJson({ error: "incomplete", message: "Attach the image, carousel or video first; Instagram and Facebook cannot post text alone." }, 400);
+    const token = await socialApprovalToken(env, "post", p.id, p.version);
+    const link = `${SITE_URL}${SOCIAL_PATH}/approve?t=${encodeURIComponent(token)}`;
+    const when = socialWhenLabel(p);
+    const preview = p.media.find((m) => m.kind === "image");
+    const bodyHtml = `<p style="margin:0 0 12px 0;">${escapeHtml(socialActorLabel(actor))} is asking you to approve a post for <strong>${escapeHtml(p.platforms.map((x) => SOCIAL_PLATFORMS[x]).join(", "))}</strong>, scheduled for <strong>${escapeHtml(when)}</strong>.</p>` +
+      `<p style="margin:0 0 8px 0;font-weight:600;">${escapeHtml(p.title)}</p>` + (preview ? `<p style="margin:0 0 12px 0;"><img src="${SITE_URL}${escapeHtml(preview.url)}" alt="" style="max-width:100%;border-radius:12px;" /></p>` : "") +
+      `<p style="margin:0 0 12px 0;white-space:pre-wrap;">${escapeHtml(p.caption)}${p.hashtags ? "\n\n" + escapeHtml(p.hashtags) : ""}</p>` + (p.media.length > 1 ? `<p style="margin:0 0 12px 0;color:#6e6e73;">${p.media.length} media files attached; open the review page to see all of them.</p>` : "") +
+      `<p style="margin:0;color:#6e6e73;font-size:13px;">Approve on the review page and it posts itself at the scheduled time. Request changes and it goes back to the executive with your note. Nothing is published without your approval.</p>`;
+    const sent = await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Approve: ${p.title.slice(0, 70)} (${when})`, heading: "A social post is waiting for your approval", bodyHtml, ctaText: "Review and approve", ctaUrl: link, preheader: p.hook || p.title });
+    const approval = { submittedAt: Date.now(), submittedBy: socialActorLabel(actor), version: p.version, emailed: sent.ok, emailError: sent.ok ? null : sent.error, link };
+    const updated = await socialUpdatePost(env, p, { status: "pending_approval", approval, error: null }, actor, { bump: false });
+    await socialLog(env, p.id, actor, "submitted", { emailed: sent.ok, error: sent.error || null });
+    return socialJson({ post: updated, emailed: sent.ok, emailError: sent.error || null });
+  }
+  if (action === "withdraw" && p.status === "pending_approval") {
+    const updated = await socialUpdatePost(env, p, { status: "drafting", approval: null }, actor, { bump: true });
+    await socialLog(env, p.id, actor, "withdrawn"); return socialJson({ post: updated });
+  }
+  if (action === "mark_posted") {
+    const updated = await socialUpdatePost(env, p, { status: "posted_manually", publish: { ...(p.publish || {}), manual: { at: Date.now(), by: socialActorLabel(actor), note: String(body.note || "").slice(0, 500) } } }, actor, { bump: false });
+    await socialLog(env, p.id, actor, "posted_manually", { note: body.note || "" }); return socialJson({ post: updated });
+  }
+  if (action === "skip") { const updated = await socialUpdatePost(env, p, { status: "skipped" }, actor, { bump: false }); await socialLog(env, p.id, actor, "skipped"); return socialJson({ post: updated }); }
+  if (action === "reopen") { const updated = await socialUpdatePost(env, p, { status: "drafting", approval: null, error: null }, actor, { bump: true }); await socialLog(env, p.id, actor, "reopened"); return socialJson({ post: updated }); }
+  if (action === "duplicate") {
+    const id = await socialInsertPost(env, { ...p, id: null, date: body.date || p.date, status: "drafting", approval: null, publish: null, error: null }, actor);
+    await socialLog(env, id, actor, "duplicated", { from: p.id }); return socialJson({ post: await socialGetPost(env, id) });
+  }
+  if (action === "publish_now") {
+    if (actor.kind !== "admin") return socialJson({ error: "forbidden", message: "Only an admin can publish ahead of schedule." }, 403);
+    if (p.status !== "approved") return socialJson({ error: "not_approved", message: "Only an approved post can be published." }, 400);
+    const r = await socialPublishPost(env, p, actor);
+    return socialJson({ post: r.post, errors: r.errors });
+  }
+  return socialJson({ error: "bad_action" }, 400);
+}
+function socialWhenLabel(p) {
+  const d = new Date(socialPublishAt(p.date, p.time) || Date.now());
+  return d.toLocaleString("en-CA", { timeZone: "America/Toronto", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+// --- approval (email link; the token is the credential) ---
+async function handleSocialApprove(request, env) {
+  const url = new URL(request.url);
+  if (!env.OIH_DB) return new Response("Not configured", { status: 500 });
+  await ensureSocialTables(env);
+  const token = request.method === "POST" ? ((await metaReadJson(request)) || {}) : { t: url.searchParams.get("t") };
+  const d = await socialReadApprovalToken(env, token.t);
+  if (!d) return request.method === "POST" ? socialJson({ error: "expired" }, 410) : new Response(renderSocialApprovalPage({ state: "expired" }), { status: 410, headers: SOCIAL_HEADERS });
+  if (d.k === "adplan") return handleSocialAdPlanApprove(request, env, d, token);
+  const p = await socialGetPost(env, d.id);
+  if (!p) return new Response(renderSocialApprovalPage({ state: "missing" }), { status: 404, headers: SOCIAL_HEADERS });
+  const stale = p.version !== d.v || p.status !== "pending_approval";
+  if (request.method === "GET") return new Response(renderSocialApprovalPage({ state: stale ? "stale" : "review", post: p, token: token.t }), { headers: SOCIAL_HEADERS });
+  if (stale) return socialJson({ error: "stale", message: p.status === "approved" ? "Already approved." : "This version was changed after it was sent; ask for a fresh link." }, 409);
+  const approver = { kind: "admin", name: "Narges", email: SOCIAL_APPROVER_EMAIL };
+  if (token.decision === "approve") {
+    const updated = await socialUpdatePost(env, p, { status: "approved", approval: { ...(p.approval || {}), approvedAt: Date.now(), approvedBy: SOCIAL_APPROVER_EMAIL, note: String(token.note || "").slice(0, 1000) }, error: null }, approver, { bump: false });
+    await socialLog(env, p.id, approver, "approved", { note: token.note || "" });
+    return socialJson({ ok: true, post: updated, when: socialWhenLabel(updated) });
+  }
+  if (token.decision === "changes") {
+    const updated = await socialUpdatePost(env, p, { status: "changes_requested", approval: { ...(p.approval || {}), changesAt: Date.now(), note: String(token.note || "").slice(0, 1000) } }, approver, { bump: false });
+    await socialLog(env, p.id, approver, "changes_requested", { note: token.note || "" });
+    return socialJson({ ok: true, post: updated });
+  }
+  return socialJson({ error: "bad_request" }, 400);
+}
+
+// --- password (admin sets or rotates it; sessions die with a rotation) ---
+async function handleSocialLogin(request, env) {
+  const body = (await metaReadJson(request)) || {};
+  const rec = await socialPasswordRecord(env);
+  if (!rec) return socialJson({ error: "no_password", message: "No calendar password is set yet. Ask Narges or Roozbeh to set one from the admin side of this page." }, 400);
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const rlKey = `social:login:${ip}`;
+  const tries = parseInt(await appStateGet(env, rlKey), 10) || 0;
+  if (tries >= 8) return socialJson({ error: "rate_limited", message: "Too many attempts. Try again in an hour." }, 429);
+  const ok = await verifyPassword(String(body.password || ""), rec.salt, rec.hash);
+  if (!ok) { await appStateSet(env, rlKey, String(tries + 1), { expirationTtl: 3600 }); return socialJson({ error: "wrong_password", message: "That password is not right." }, 401); }
+  return socialJson({ ok: true }, 200, { "set-cookie": await socialSessionCookie(env, rec) });
+}
+async function handleSocialPassword(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return socialJson({ error: "unauthorized" }, 401);
+  const body = (await metaReadJson(request)) || {};
+  const pw = String(body.password || "");
+  if (pw.length < 10) return socialJson({ error: "weak", message: "Use at least 10 characters." }, 400);
+  const { hash, salt } = await hashPassword(pw);
+  await appStateSet(env, "social:password", JSON.stringify({ hash, salt, setAt: Date.now(), setBy: admin.email }));
+  await ensureSocialTables(env);
+  await socialLog(env, null, { kind: "admin", name: admin.name, email: admin.email }, "password_set");
+  return socialJson({ ok: true });
+}
+function socialLogoutResponse() { return socialJson({ ok: true }, 200, { "set-cookie": `social_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` }); }
+
+async function handleSocialMe(request, env) {
+  const actor = await socialActor(request, env);
+  if (!actor) return socialJson({ error: "unauthorized", passwordSet: !!(await socialPasswordRecord(env)) }, 401);
+  const conn = { instagram: vsIgConfigured(env), facebook: !!(env.META_SYSTEM_USER_TOKEN && env.META_PAGE_ID && env.META_APP_SECRET), youtube: !!(env.YOUTUBE_CLIENT_ID || env.GOOGLE_BUSINESS_CLIENT_ID), gbp: gbpConfigured(env), ads: metaConfigured(env), studio: !!env.ANTHROPIC_API_KEY, graphics: !!(env.CF_BROWSER_RENDERING_TOKEN && env.CF_ACCOUNT_ID), email: !!env.RESEND_API_KEY, tiktok: false };
+  return socialJson({ actor, connections: conn, approver: SOCIAL_APPROVER_EMAIL, passwordSet: !!(await socialPasswordRecord(env)), platforms: SOCIAL_PLATFORMS, statuses: SOCIAL_STATUSES, manualPlatforms: SOCIAL_MANUAL_PLATFORMS });
+}
+
+// --- media: uploads land in KV like Video Studio renders and are served from /media/<file> (public URL, which Meta needs) ---
+async function socialStoreMedia(env, bytes, ext) {
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(10))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const file = `social-${rnd}.${ext}`;
+  if (bytes.byteLength <= VS_KV_PART) await env.BLOG_KV.put(`asset:${file}`, bytes);
+  else {
+    const parts = Math.ceil(bytes.byteLength / VS_KV_PART);
+    for (let i = 0; i < parts; i++) await env.BLOG_KV.put(`asset:${file}.p${i}`, bytes.slice(i * VS_KV_PART, Math.min(bytes.byteLength, (i + 1) * VS_KV_PART)));
+    await env.BLOG_KV.put(`assetmeta:${file}`, JSON.stringify({ size: bytes.byteLength, parts, partSize: VS_KV_PART }));
+  }
+  return { file, url: `/media/${file}`, bytes: bytes.byteLength };
+}
+async function handleSocialUpload(request, env) {
+  const g = await socialGuard(request, env); if (g.res) return g.res;
+  if (!env.BLOG_KV) return socialJson({ error: "not_configured" }, 500);
+  let form; try { form = await request.formData(); } catch (err) { return socialJson({ error: "bad_request" }, 400); }
+  const file = form.get("file"); const postId = String(form.get("postId") || "");
+  if (!file || typeof file.arrayBuffer !== "function") return socialJson({ error: "bad_request", message: "No file." }, 400);
+  const name = String(file.name || "upload"); const ext = (name.split(".").pop() || "").toLowerCase();
+  if (!ASSET_CONTENT_TYPES[ext] || ext === "svg") return socialJson({ error: "bad_type", message: "Use JPG, PNG, WEBP or MP4." }, 400);
+  const bytes = await file.arrayBuffer();
+  if (bytes.byteLength > 95 * 1024 * 1024) return socialJson({ error: "too_big", message: "Keep files under 95 MB." }, 400);
+  const stored = await socialStoreMedia(env, bytes, ext);
+  const item = { id: vsId("sm"), kind: ext === "mp4" || ext === "webm" ? "video" : "image", file: stored.file, url: stored.url, bytes: stored.bytes, name: name.slice(0, 120), source: "upload", at: Date.now() };
+  if (postId) {
+    const p = await socialGetPost(env, postId);
+    if (p) { const status = p.status === "idea" ? "drafting" : (["pending_approval", "approved", "changes_requested"].includes(p.status) ? "drafting" : p.status); const updated = await socialUpdatePost(env, p, { media: p.media.concat([item]), status }, g.actor); await socialLog(env, p.id, g.actor, "media_added", { file: item.file, kind: item.kind }); return socialJson({ media: item, post: updated }); }
+  }
+  return socialJson({ media: item });
+}
+async function handleSocialMediaRemove(request, env) {
+  const g = await socialGuard(request, env); if (g.res) return g.res;
+  const body = (await metaReadJson(request)) || {};
+  const p = await socialGetPost(env, body.id);
+  if (!p) return socialJson({ error: "not_found" }, 404);
+  const media = p.media.filter((m) => m.id !== body.mediaId);
+  const updated = await socialUpdatePost(env, p, { media, status: ["pending_approval", "approved"].includes(p.status) ? "drafting" : p.status }, g.actor);
+  await socialLog(env, p.id, g.actor, "media_removed", { mediaId: body.mediaId });
+  return socialJson({ post: updated });
+}
+
+async function handleSocialExport(request, env) {
+  const g = await socialGuard(request, env); if (g.res) return g.res;
+  const month = new URL(request.url).searchParams.get("month") || ottawaDayKey(new Date()).slice(0, 7);
+  const posts = await socialListPosts(env, month);
+  const cols = ["date", "time", "platforms", "status", "pillar", "category", "title", "format", "hook", "caption", "captionFa", "hashtags", "cta", "link", "kpi", "why", "how", "lang", "stories", "boostDaily", "boostDays", "media"];
+  const esc = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const lines = [cols.join(",")].concat(posts.map((p) => cols.map((c) => esc(c === "platforms" ? p.platforms.join(" ") : c === "boostDaily" ? (p.boost.suggested ? p.boost.daily : "") : c === "boostDays" ? (p.boost.suggested ? p.boost.days : "") : c === "media" ? p.media.map((m) => SITE_URL + m.url).join(" ") : p[c])).join(",")));
+  return new Response("﻿" + lines.join("\r\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="oih-social-${month}.csv"`, "cache-control": "no-store" } });
+}
+
+// ===== HAIPA Social Studio: caption writer, graphic/carousel designer, reel script writer, market + OIH knowledge =====
+const SOCIAL_MARKET_NOTES = `December 2026 facts gathered 2026-12-08 (verify anything older than a week before it goes out):
+- OREB November 2026 (released Dec 3): 852 residential sales (-3.5% vs Nov 2025, -18.7% vs Oct); average price $668,321 (-1.7% y/y); single-family average $799,655 (-2.9%), 452 single-family sales (+2.7%); townhouse 271 (-10.9%); 4,009 active listings (+5.8%, second-highest November in a decade); 1,588 new listings (+8.3% y/y); median 34 days on market (27 a year earlier); January-November 12,185 sales (-7.0%). OREB's words: balanced market, buyers holding the edge.
+- Bank of Canada: policy rate 2.50% after the October 28 2026 hike (first increase since 2023). Decision Wednesday December 9 2026 at 9:45 ET (press conference 10:30); before the decision markets priced about 84% odds of a hike to 2.75%. Next decision late January 2027. Rule of thumb: a 0.25% change is about $14/month per $100,000 of mortgage on a 25-year amortization.
+- Ontario rent increase guideline for 2027: 1.9% (2.1% in 2026), 90 days' written notice on the LTB form; many units are exempt (ontario.ca/rent).
+- City of Ottawa Rental Renovation Licence by-law (council July 15 2026) takes effect January 1 2027: a landlord issuing an N13 for renovations must apply for a City licence within 7 days, hold a building permit first, and give tenants the City's rights guide.
+- Federal first-time-home-buyer GST rebate on new homes: law since March 2026, up to $50,000, 100% of GST on new homes up to $1M, phased out to $1.5M, CRA accepting claims; paid after closing unless the builder credits it at closing. Resale homes do not qualify.
+- 2027 outlook: CREA national average price +1.1% and sales +2.1% for 2027; CMHC expects Ottawa housing starts in 2027-28 to stay near 2026 levels; Royal LePage's city forecast usually lands mid-December (quote it only once published).
+- Ottawa seasonality: December is a planning month; listings and sales pick up from late January; spring market starts in March.`;
+
+const SOCIAL_KNOWLEDGE = `OTTAWA IDEAL HOMES (OIH) — facts you may use (never invent others):
+- Narges Shahsavarani, REALTOR® with Royal LePage Team Realty, Brokerage, 1723 Carling Avenue, Ottawa K2A 1C8, (613) 263-4943, narges@ottawaidealhomes.ca. Office hours Monday to Friday 9 am-7 pm. English and Persian (Farsi). 23 years in Ottawa/Nepean, 17+ years investing, licensed 2021, MBA, engineering background. Royal LePage Sales Achievement Award 2022. Website ottawaidealhomes.ca; Instagram @ottawaidealhomes; Facebook Ottawaidealhomes.
+- Ideal Buyer Program (LIVE, ottawaidealhomes.ca/buyers): a $2,000 Welcome Home Gift at closing (gift cards, never cash) for buyers who sign a buyer representation agreement by March 31 2027 and close a purchase of $500,000 or more; full terms at /buyers/terms. Includes the free Ottawa First-Time Buyer Guide (/buyer-guide), a Home Evaluation of the buyer's current home and HAI listing search. Never promise anything outside the written terms.
+- Free tools on the site: Home Evaluation (/home-evaluation; a real comparable-sales report with a PDF), HAI chat (/hai; listing search with live MLS data), Search (/search), Mortgage Calculator (/mortgage-calculator), Net Proceeds Calculator (/net-proceeds-calculator), Pre-Approval Estimator (/pre-approval-estimator), Ottawa Guide PDF (/resources/ottawa-guide), Resource Hub checklists (/resources), FAQ (/faq, 156 answers), Testimonials = live Google reviews (/testimonials), Consultation booking (/consultation, Calendly). Add utm_source=<platform>&utm_medium=social&utm_campaign=dec2026 to links.
+- Listings: Narges's own listings at /listings. Any listing shown on social must show the MLS® number and the listing brokerage; sold prices only in private channels (VOW rules).
+- Video: OIH has a Video Studio (NAIGES) that renders Narges's AI replica in English and Persian from an approved script; synthetic videos carry an AI-disclosure line. Reels filmed on her phone are preferred for trust pieces.
+BRAND VOICE: warm, direct, specific, plain words, no hype, no exclamation stacks, no emojis in the first line, one idea per post, Ottawa-specific, numbers with their source and date. Hooks are a single sentence. Captions: hook, 2-4 short lines, one clear call to action, then hashtags (6-10, local: #OttawaRealEstate #OttawaHomes #Kanata #Barrhaven #Orleans #OttawaRealtor #YOW plus topic tags). Persian copy is natural Tehrani-register Farsi, not a word-for-word translation.
+COMPLIANCE (RECO/TRESA + platform rules): every post identifies Narges as a REALTOR® with Royal LePage Team Realty, Brokerage (in the caption footer or on the graphic). No guaranteed returns, no "best"/"#1" claims, no fair-housing-sensitive targeting language, illustrative figures labelled illustrative, no client names without consent, no sold prices from the MLS on public channels, no medical/financial advice; mortgage figures are examples and buyers must confirm with a lender. AI-generated avatars and voices get a disclosure line. Boosted posts run under Meta's Housing special ad category (no age/interest targeting). Direct messages must respect CASL: offer, don't push.`;
+
+const SOCIAL_STUDIO_SYSTEM = `You are HAIPA Social Studio, the social-media creator inside Ottawa Ideal Homes' social calendar. You work for the social media executive and for Narges. Everything you make is a draft: nothing publishes until Narges approves it in the calendar.
+You can: write hooks, captions (English and Persian), hashtags and alt text; design branded graphics and carousels (real PNG files rendered from OIH's brand templates); write reel / short-video scripts with shot lists and on-screen text; pull the Ottawa market snapshot, live MLS listings and Google reviews; search the web for current facts.
+Working rules:
+1. Start from the calendar post you are given (get_post). Keep its date, platforms and intent unless asked to change them.
+2. Ground every number in get_market_snapshot, a tool result or a web_search result and say the source and date in the caption when a number appears. If you cannot verify a figure, say so and leave a [verify] marker instead of guessing.
+3. Save your work with the tools (save_post_copy, design_graphic, design_carousel, write_video_script); text in chat alone is not saved. After saving, summarize in two or three lines what changed and what the executive should do next (record, upload, send for approval).
+4. Formats: Instagram/Facebook feed image 1080x1350 (4:5) or 1080x1080; carousel 4-8 slides 1080x1350; Story and Reel cover 1080x1920; YouTube Shorts and TikTok share the vertical master. Captions: Instagram up to 2,200 characters but aim for 500-900; TikTok 150-300; YouTube Shorts title under 70 characters; Google Business posts up to 1,500 characters, no hashtags.
+5. Respect the brand voice and compliance notes below without being asked. Add the footer line "Narges Shahsavarani, REALTOR® · Royal LePage Team Realty, Brokerage" on graphics (the templates do it) and in captions.
+6. Be concise in chat; the output lives in the post, not in the conversation.
+
+${SOCIAL_KNOWLEDGE}
+
+MARKET SNAPSHOT (also available via get_market_snapshot with the live Market Update figures):
+${SOCIAL_MARKET_NOTES}`;
+
+const SOCIAL_STUDIO_TOOLS = [
+  { name: "get_post", description: "Read the calendar post being worked on (all fields, media list, script).", input_schema: { type: "object", properties: {} } },
+  { name: "save_post_copy", description: "Save copy into the post. Only the fields you pass change.", input_schema: { type: "object", properties: { title: { type: "string" }, hook: { type: "string", description: "One-sentence opening line / on-screen hook" }, caption: { type: "string", description: "Full English caption without hashtags" }, captionFa: { type: "string", description: "Persian caption, when the post is bilingual" }, hashtags: { type: "string", description: "Space-separated hashtags" }, cta: { type: "string" }, link: { type: "string", description: "Site path such as /buyers?utm_source=instagram..." }, altText: { type: "string", description: "Alt text for the main image" }, youtubeTitle: { type: "string" }, gbpSummary: { type: "string", description: "Google Business post text (no hashtags, max 1500 chars)" } } } },
+  { name: "design_graphic", description: "Render one branded PNG and attach it to the post. Templates: stat (one big number), quote, checklist (bullet lines), tip (headline + 2-3 lines), announcement (program / offer), story (9:16 frame), listing (price, beds/baths, area, MLS number, brokerage).", input_schema: { type: "object", required: ["template", "headline"], properties: { template: { type: "string", enum: ["stat", "quote", "checklist", "tip", "announcement", "story", "listing"] }, ratio: { type: "string", enum: ["4:5", "1:1", "9:16"], description: "Default 4:5; story uses 9:16" }, theme: { type: "string", enum: ["light", "dark"] }, eyebrow: { type: "string", description: "Small label above the headline, e.g. OTTAWA MARKET · NOVEMBER 2026" }, headline: { type: "string" }, stat: { type: "string", description: "The big number for the stat template, e.g. $668,321" }, lines: { type: "array", items: { type: "string" }, description: "Up to 6 short lines / bullets" }, footnote: { type: "string", description: "Source + date line" }, slideLabel: { type: "string", description: "e.g. 2/6" } } } },
+  { name: "design_carousel", description: "Render 2-8 branded slides (same templates as design_graphic) and attach them in order.", input_schema: { type: "object", required: ["slides"], properties: { ratio: { type: "string", enum: ["4:5", "1:1"] }, theme: { type: "string", enum: ["light", "dark"] }, slides: { type: "array", minItems: 2, maxItems: 8, items: { type: "object", required: ["template", "headline"], properties: { template: { type: "string" }, eyebrow: { type: "string" }, headline: { type: "string" }, stat: { type: "string" }, lines: { type: "array", items: { type: "string" } }, footnote: { type: "string" } } } } } } },
+  { name: "write_video_script", description: "Save a reel / short / long-form script with shot list and on-screen text into the post.", input_schema: { type: "object", required: ["title", "script"], properties: { title: { type: "string" }, language: { type: "string", enum: ["en", "fa"] }, durationSec: { type: "integer" }, hook: { type: "string" }, script: { type: "string", description: "Spoken words, line by line" }, shots: { type: "array", items: { type: "string" }, description: "Shot list in order" }, onScreenText: { type: "array", items: { type: "string" } }, disclosure: { type: "string", description: "AI-disclosure line when NAIGES renders it" } } } },
+  { name: "get_market_snapshot", description: "Live Ottawa Market Update figures from the admin panel plus the December research notes.", input_schema: { type: "object", properties: {} } },
+  { name: "search_mls_listings", description: "Live MLS listings in Ottawa (active). Use for listing-based posts; include MLS number and brokerage on the graphic.", input_schema: { type: "object", properties: { query: { type: "string", description: "Area, street or neighbourhood" }, minPrice: { type: "number" }, maxPrice: { type: "number" }, type: { type: "string", description: "RES or CND" }, limit: { type: "integer" } } } },
+  { name: "get_google_reviews", description: "Recent Google reviews of Ottawa Ideal Homes (for testimonial posts; quote with first name only).", input_schema: { type: "object", properties: { limit: { type: "integer" } } } },
+  HAIPA_WEB_SEARCH_TOOL,
+];
+
+function socialGraphicSize(ratio) { return ratio === "9:16" ? { w: 1080, h: 1920 } : ratio === "1:1" ? { w: 1080, h: 1080 } : { w: 1080, h: 1350 }; }
+// Brand template rendered by Browser Rendering: Inter, white/off-black/fog, 980px pills, the H mark, brokerage footer.
+function socialGraphicHtml(spec) {
+  const size = socialGraphicSize(spec.ratio);
+  const dark = spec.theme === "dark";
+  const bg = dark ? "#1d1d1f" : "#ffffff", ink = dark ? "#f5f5f7" : "#1d1d1f", slate = dark ? "#a1a1a6" : "#6e6e73", fog = dark ? "#2c2c2e" : "#f5f5f7";
+  const t = String(spec.template || "tip");
+  const lines = (Array.isArray(spec.lines) ? spec.lines : []).slice(0, 6).map((l) => String(l).slice(0, 110));
+  const li = lines.map((l, i) => `<li><span class="n">${t === "checklist" ? "✓" : String(i + 1)}</span><span>${escapeHtml(l)}</span></li>`).join("");
+  const headSize = t === "stat" ? 54 : spec.ratio === "9:16" ? 80 : t === "quote" ? 60 : 68;
+  const body = t === "stat"
+    ? `<div class="stat">${escapeHtml(String(spec.stat || ""))}</div><h1>${escapeHtml(spec.headline)}</h1>${lines.length ? `<ul>${li}</ul>` : ""}`
+    : t === "quote"
+    ? `<div class="q">“</div><h1 class="quote">${escapeHtml(spec.headline)}</h1>${lines.length ? `<p class="by">${escapeHtml(lines[0])}</p>` : ""}`
+    : t === "listing"
+    ? `<div class="stat">${escapeHtml(String(spec.stat || ""))}</div><h1>${escapeHtml(spec.headline)}</h1><ul class="plain">${lines.map((l) => `<li><span>${escapeHtml(l)}</span></li>`).join("")}</ul>`
+    : `<h1>${escapeHtml(spec.headline)}</h1>${lines.length ? `<ul${t === "tip" || t === "announcement" || t === "story" ? ' class="plain"' : ""}>${li}</ul>` : ""}`;
+  return `<!doctype html><html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
+  html,body{margin:0;padding:0;width:${size.w}px;height:${size.h}px;overflow:hidden;background:${bg};color:${ink};font-family:Inter,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  .card{position:relative;box-sizing:border-box;width:${size.w}px;height:${size.h}px;padding:${spec.ratio === "9:16" ? "150px 88px 170px" : "96px 88px 150px"};display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;justify-content:space-between;color:${slate};font-size:26px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+  .top .mark{display:flex;align-items:center;gap:14px;color:${ink};letter-spacing:0;text-transform:none;font-size:30px;font-weight:600}
+  .eyebrow{margin-top:${spec.ratio === "9:16" ? 90 : 60}px;color:${slate};font-size:28px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+  h1{margin:18px 0 0;font-size:${headSize}px;line-height:1.1;letter-spacing:-.02em;font-weight:700;max-width:${size.w - 176}px}
+  h1.quote{font-weight:600;font-size:60px;line-height:1.22;letter-spacing:-.01em}
+  .q{font-size:160px;line-height:.7;margin-top:70px;color:${slate};font-weight:700}
+  .by{margin-top:34px;color:${slate};font-size:30px;font-weight:500}
+  .stat{margin-top:40px;font-size:${spec.ratio === "9:16" ? 170 : 150}px;line-height:1;font-weight:700;letter-spacing:-.04em}
+  ul{list-style:none;margin:48px 0 0;padding:0;display:flex;flex-direction:column;gap:22px;font-size:36px;line-height:1.35;font-weight:500}
+  ul li{display:flex;gap:22px;align-items:flex-start;background:${fog};border-radius:24px;padding:22px 28px}
+  ul.plain li{background:transparent;padding:0}
+  ul .n{flex:0 0 52px;height:52px;border-radius:50%;background:${ink};color:${bg};display:inline-flex;align-items:center;justify-content:center;font-size:26px;font-weight:700}
+  .spacer{flex:1}
+  .foot{position:absolute;left:88px;right:88px;bottom:70px;display:flex;flex-direction:column;gap:10px;color:${slate};font-size:24px;line-height:1.3}
+  .foot .brand{color:${ink};font-weight:600;font-size:26px}
+  .pill{display:inline-block;border-radius:980px;background:${ink};color:${bg};padding:16px 34px;font-size:30px;font-weight:600;margin-top:46px;align-self:flex-start}
+  </style></head><body><div class="card">
+  <div class="top"><span class="mark">${hMark(1.1)} Ottawa Ideal Homes</span><span>${escapeHtml(String(spec.slideLabel || ""))}</span></div>
+  ${spec.eyebrow ? `<div class="eyebrow">${escapeHtml(String(spec.eyebrow))}</div>` : ""}
+  ${body}
+  ${spec.pill ? `<span class="pill">${escapeHtml(String(spec.pill))}</span>` : ""}
+  <div class="spacer"></div>
+  <div class="foot">${spec.footnote ? `<div>${escapeHtml(String(spec.footnote))}</div>` : ""}<div class="brand">Narges Shahsavarani, REALTOR® · Royal LePage Team Realty, Brokerage</div><div>ottawaidealhomes.ca · (613) 263-4943</div></div>
+  </div></body></html>`;
+}
+async function socialScreenshot(env, html, size) {
+  if (!env.CF_BROWSER_RENDERING_TOKEN || !env.CF_ACCOUNT_ID) throw new Error("Graphics need Browser Rendering (CF_BROWSER_RENDERING_TOKEN / CF_ACCOUNT_ID).");
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/browser-rendering/screenshot`, {
+    method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${env.CF_BROWSER_RENDERING_TOKEN}` },
+    body: JSON.stringify({ html, viewport: { width: size.w, height: size.h, deviceScaleFactor: 1 }, screenshotOptions: { type: "png", fullPage: false }, gotoOptions: { waitUntil: "networkidle0", timeout: 30000 } }),
+  });
+  if (!res.ok) throw new Error(`Browser Rendering ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) { const j = await res.json(); if (j && j.result && typeof j.result === "string") return base64ToBytes(j.result).buffer; throw new Error("Browser Rendering returned no image."); }
+  return await res.arrayBuffer();
+}
+async function socialRenderGraphic(env, spec) {
+  const size = socialGraphicSize(spec.ratio);
+  const png = await socialScreenshot(env, socialGraphicHtml(spec), size);
+  const stored = await socialStoreMedia(env, png, "png");
+  return { id: vsId("sm"), kind: "image", file: stored.file, url: stored.url, bytes: stored.bytes, name: `${spec.template || "graphic"}-${spec.ratio || "4:5"}.png`, source: "haipa", template: spec.template, at: Date.now(), width: size.w, height: size.h };
+}
+
+async function socialRunStudioTool(env, actor, post, name, input) {
+  const refresh = async () => socialGetPost(env, post.id);
+  const touch = async (patch, event, detail) => {
+    const cur = await refresh();
+    const status = ["idea", "pending_approval", "approved", "changes_requested", "failed", "partly_published"].includes(cur.status) ? "drafting" : cur.status;
+    const updated = await socialUpdatePost(env, cur, { ...patch, status, approval: status === "drafting" ? null : cur.approval }, actor);
+    await socialLog(env, cur.id, actor, event, detail);
+    return updated;
+  };
+  if (name === "get_post") return { content: await refresh() };
+  if (name === "get_market_snapshot") {
+    let mu = null; try { mu = await loadMarketUpdate(env); } catch (err) { mu = null; }
+    return { content: { marketUpdate: mu, notes: SOCIAL_MARKET_NOTES } };
+  }
+  if (name === "search_mls_listings" || name === "get_google_reviews") return runHaipaTool(env, { name: actor.name, email: actor.email || "social@ottawaidealhomes.ca" }, name, input);
+  if (name === "save_post_copy") {
+    const patch = {};
+    for (const k of ["title", "hook", "caption", "captionFa", "hashtags", "cta", "link"]) if (typeof input[k] === "string") patch[k] = input[k];
+    const cur = await refresh();
+    const extras = { ...(cur.script && cur.script.extras ? cur.script.extras : {}) };
+    for (const k of ["altText", "youtubeTitle", "gbpSummary"]) if (typeof input[k] === "string") extras[k] = input[k];
+    if (Object.keys(extras).length) patch.script = { ...(cur.script || {}), extras };
+    const updated = await touch(patch, "copy_saved", { fields: Object.keys(input) });
+    return { content: { ok: true, saved: Object.keys(patch) }, post: updated };
+  }
+  if (name === "design_graphic") {
+    const item = await socialRenderGraphic(env, { ...input, ratio: input.ratio || (input.template === "story" ? "9:16" : "4:5"), theme: input.theme || "light" });
+    const cur = await refresh();
+    const updated = await touch({ media: cur.media.concat([item]) }, "graphic_rendered", { template: input.template, file: item.file });
+    return { content: { ok: true, url: `${SITE_URL}${item.url}`, mediaId: item.id }, post: updated, media: item };
+  }
+  if (name === "design_carousel") {
+    const slides = (Array.isArray(input.slides) ? input.slides : []).slice(0, 8);
+    if (slides.length < 2) return { content: { error: "Give at least two slides." } };
+    const items = [];
+    for (let i = 0; i < slides.length; i++) items.push(await socialRenderGraphic(env, { ...slides[i], ratio: input.ratio || "4:5", theme: input.theme || "light", slideLabel: `${i + 1}/${slides.length}` }));
+    const cur = await refresh();
+    const updated = await touch({ media: cur.media.concat(items) }, "carousel_rendered", { slides: items.length });
+    return { content: { ok: true, slides: items.map((m) => `${SITE_URL}${m.url}`) }, post: updated, media: items };
+  }
+  if (name === "write_video_script") {
+    const cur = await refresh();
+    const script = { ...(cur.script || {}), title: String(input.title || "").slice(0, 150), language: input.language === "fa" ? "fa" : "en", durationSec: parseInt(input.durationSec, 10) || null, hook: String(input.hook || "").slice(0, 300), script: String(input.script || "").slice(0, 8000), shots: (Array.isArray(input.shots) ? input.shots : []).slice(0, 20).map((s) => String(s).slice(0, 200)), onScreenText: (Array.isArray(input.onScreenText) ? input.onScreenText : []).slice(0, 20).map((s) => String(s).slice(0, 120)), disclosure: String(input.disclosure || "").slice(0, 300), savedAt: Date.now() };
+    const updated = await touch({ script }, "script_saved", { title: script.title, language: script.language });
+    return { content: { ok: true, next: "Record on phone and upload the MP4 to the post, or (admin) open Video Studio to render it with NAIGES, then upload the render here." }, post: updated };
+  }
+  return { content: { error: `Unknown tool ${name}` } };
+}
+function socialStepLabel(name, input) {
+  return { get_post: "Reading the post…", get_market_snapshot: "Pulling the Ottawa market snapshot…", search_mls_listings: "Searching live listings…", get_google_reviews: "Reading Google reviews…", save_post_copy: "Saving the copy…", design_graphic: `Designing a ${input.template || ""} graphic…`, design_carousel: `Rendering ${(input.slides || []).length} slides…`, write_video_script: "Writing the script…" }[name] || `Running ${name}…`;
+}
+
+// POST {postId, messages:[{role, content}]} → NDJSON stream: text / text_reset / step / post / media / done / error
+async function handleSocialStudio(request, env) {
+  const g = await socialGuard(request, env); if (g.res) return g.res;
+  if (!env.ANTHROPIC_API_KEY) return socialJson({ error: "not_configured", message: "HAIPA is not connected (ANTHROPIC_API_KEY)." }, 500);
+  const body = await metaReadJson(request);
+  if (!body || !body.postId) return socialJson({ error: "bad_request" }, 400);
+  const post = await socialGetPost(env, body.postId);
+  if (!post) return socialJson({ error: "not_found" }, 404);
+  const history = haipaSanitizeHistory(Array.isArray(body.messages) ? body.messages : []).slice(-20);
+  if (!history.length || history[history.length - 1].role !== "user") return socialJson({ error: "bad_request" }, 400);
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const enc = new TextEncoder();
+  const emit = (o) => writer.write(enc.encode(JSON.stringify(o) + "\n")).catch(() => {});
+  const heartbeat = setInterval(() => emit({ type: "ping" }), 15000);
+  (async () => {
+    const budget = { used: 0, limit: 40 };
+    try {
+      const ctxMsg = `Calendar post in the studio (id ${post.id}):\n${JSON.stringify({ date: post.date, time: post.time, platforms: post.platforms, pillar: post.pillar, title: post.title, format: post.format, hook: post.hook, caption: post.caption, captionFa: post.captionFa, hashtags: post.hashtags, cta: post.cta, link: post.link, kpi: post.kpi, why: post.why, how: post.how, lang: post.lang, stories: post.stories, media: post.media.map((m) => ({ id: m.id, kind: m.kind, name: m.name, url: SITE_URL + m.url })), script: post.script }, null, 1)}`;
+      const apiMessages = [{ role: "user", content: ctxMsg }, { role: "assistant", content: "Understood. I have the post; tell me what to build." }].concat(history.map((m) => ({ role: m.role, content: m.content })));
+      let finalText = null, round = 0, pending = null;
+      while (finalText === null) {
+        if (pending) {
+          const results = [];
+          for (const block of pending.blocks) {
+            await emit({ type: "step", text: socialStepLabel(block.name, block.input || {}) });
+            let result;
+            try { result = await socialRunStudioTool(env, g.actor, post, block.name, block.input || {}); } catch (err) { result = { content: { error: String(err.message || err).slice(0, 300) } }; }
+            if (result.post) await emit({ type: "post", post: result.post });
+            if (result.media) await emit({ type: "media", media: result.media });
+            results.push({ type: "tool_result", tool_use_id: block.id, content: JSON.stringify(result.content).slice(0, 60000) });
+          }
+          apiMessages.push({ role: "assistant", content: pending.assistant });
+          apiMessages.push({ role: "user", content: results });
+          pending = null;
+        }
+        if (round >= 10) break;
+        const last = round === 9;
+        const req = { model: MODEL, max_tokens: 8000, system: SOCIAL_STUDIO_SYSTEM, messages: apiMessages, tools: SOCIAL_STUDIO_TOOLS };
+        if (last) req.tool_choice = { type: "none" };
+        await emit({ type: "text_reset" });
+        const data = await haipaCallClaude(env, req, { budget, onText: (t) => emit({ type: "text", text: t }), onRetry: async (attempt, err) => { await emit({ type: "text_reset" }); await emit({ type: "step", text: haipaRetryLabel(err, attempt) }); } });
+        round++;
+        if (data.stop_reason === "pause_turn") { apiMessages.push({ role: "assistant", content: data.content }); continue; }
+        const tools = (data.content || []).filter((x) => x.type === "tool_use");
+        if (data.stop_reason === "tool_use" && tools.length) { pending = { assistant: data.content, blocks: tools }; continue; }
+        finalText = (data.content || []).filter((x) => x.type === "text").map((x) => x.text).join("\n\n");
+      }
+      if (!finalText) finalText = "I ran out of steps before finishing; ask me to continue.";
+      await emit({ type: "done", text: finalText, post: await socialGetPost(env, post.id) });
+    } catch (err) {
+      await emit({ type: "error", message: String((err && err.message) || err).slice(0, 300) });
+    } finally {
+      clearInterval(heartbeat);
+      try { await writer.close(); } catch (err) { /* closed */ }
+    }
+  })();
+  return new Response(readable, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" } });
+}
+
+// ===== Publishing (cron + Publish now), Meta boosts (ad plan), approval of the ad plan =====
+function socialAbs(url) { return /^https?:\/\//.test(url) ? url : `${SITE_URL}${url}`; }
+function socialCaptionFor(post, platform) {
+  const extras = (post.script && post.script.extras) || {};
+  if (platform === "gbp") return String(extras.gbpSummary || `${post.caption}`).slice(0, 1500);
+  const link = post.link ? socialAbs(post.link.replace("{platform}", platform)) : "";
+  const parts = [post.caption.trim()];
+  if (platform !== "instagram" && link) parts.push(link);
+  if (post.hashtags.trim()) parts.push(post.hashtags.trim());
+  if (!/Royal LePage/i.test(post.caption)) parts.push("Narges Shahsavarani, REALTOR® · Royal LePage Team Realty, Brokerage");
+  return parts.join("\n\n").slice(0, platform === "instagram" ? 2200 : 5000);
+}
+async function socialIgWait(env, containerId) {
+  let code = "IN_PROGRESS", detail = "";
+  for (let i = 0; i < 20; i++) {
+    const st = await metaGraph(env, "GET", `${containerId}`, { fields: "status_code,status" });
+    code = st.status_code || code; detail = st.status || "";
+    if (code === "FINISHED" || code === "ERROR" || code === "EXPIRED") break;
+    await new Promise((r) => setTimeout(r, 4000));
+  }
+  if (code !== "FINISHED") throw new Error(`Instagram container ${code}: ${detail || "not ready in time"}`);
+}
+async function socialPublishInstagram(env, post) {
+  if (!vsIgConfigured(env)) throw new Error("Instagram is not connected.");
+  const ig = env.META_INSTAGRAM_ACCOUNT_ID;
+  const caption = socialCaptionFor(post, "instagram");
+  const images = post.media.filter((m) => m.kind === "image"), videos = post.media.filter((m) => m.kind === "video");
+  const isStory = /story/i.test(post.format) && !/reel|carousel/i.test(post.format);
+  let containerId;
+  if (isStory) {
+    const m = videos[0] || images[0];
+    if (!m) throw new Error("A Story needs an image or video.");
+    containerId = (await metaGraph(env, "POST", `${ig}/media`, m.kind === "video" ? { media_type: "STORIES", video_url: socialAbs(m.url) } : { media_type: "STORIES", image_url: socialAbs(m.url) })).id;
+  } else if (videos.length && !images.length) {
+    containerId = (await metaGraph(env, "POST", `${ig}/media`, { media_type: "REELS", video_url: socialAbs(videos[0].url), caption, share_to_feed: "true" })).id;
+  } else if (images.length + videos.length > 1) {
+    const children = [];
+    for (const m of post.media.slice(0, 10)) {
+      const c = await metaGraph(env, "POST", `${ig}/media`, m.kind === "video" ? { media_type: "VIDEO", video_url: socialAbs(m.url), is_carousel_item: "true" } : { image_url: socialAbs(m.url), is_carousel_item: "true" });
+      await socialIgWait(env, c.id); children.push(c.id);
+    }
+    containerId = (await metaGraph(env, "POST", `${ig}/media`, { media_type: "CAROUSEL", children: children.join(","), caption })).id;
+  } else if (images.length) {
+    containerId = (await metaGraph(env, "POST", `${ig}/media`, { image_url: socialAbs(images[0].url), caption })).id;
+  } else throw new Error("Instagram needs an image or a video.");
+  await socialIgWait(env, containerId);
+  const pub = await metaGraph(env, "POST", `${ig}/media_publish`, { creation_id: containerId });
+  let permalink = null; try { permalink = (await metaGraph(env, "GET", `${pub.id}`, { fields: "permalink" })).permalink || null; } catch (err) { permalink = null; }
+  return { id: pub.id, url: permalink, kind: isStory ? "story" : videos.length && !images.length ? "reel" : post.media.length > 1 ? "carousel" : "image" };
+}
+// Facebook Page posts use the Page token (fetched with the system-user token) and its own appsecret_proof.
+async function socialFbPageToken(env) {
+  const d = await metaGraph(env, "GET", `${env.META_PAGE_ID}`, { fields: "access_token,name" });
+  if (!d.access_token) throw new Error("The system user cannot act as the Page (no Page token). Grant the Page in Business settings.");
+  return d.access_token;
+}
+async function socialFbGraph(env, token, method, path, params) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.META_APP_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const proof = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(token)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...params, access_token: token, appsecret_proof: proof })) if (v != null) u.append(k, typeof v === "string" ? v : JSON.stringify(v));
+  const res = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${path}${method === "GET" ? "?" + u.toString() : ""}`, method === "GET" ? {} : { method, headers: { "content-type": "application/x-www-form-urlencoded" }, body: u.toString() });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || (data && data.error)) throw new Error((data && data.error && (data.error.error_user_msg || data.error.message)) || `Facebook ${res.status}`);
+  return data;
+}
+async function socialPublishFacebook(env, post) {
+  if (!(env.META_SYSTEM_USER_TOKEN && env.META_PAGE_ID && env.META_APP_SECRET)) throw new Error("Facebook is not connected.");
+  const token = await socialFbPageToken(env);
+  const page = env.META_PAGE_ID, message = socialCaptionFor(post, "facebook");
+  const images = post.media.filter((m) => m.kind === "image"), videos = post.media.filter((m) => m.kind === "video");
+  let id;
+  if (videos.length && !images.length) id = (await socialFbGraph(env, token, "POST", `${page}/videos`, { file_url: socialAbs(videos[0].url), description: message })).id;
+  else if (images.length > 1) {
+    const ids = [];
+    for (const m of images.slice(0, 10)) ids.push({ media_fbid: (await socialFbGraph(env, token, "POST", `${page}/photos`, { url: socialAbs(m.url), published: "false" })).id });
+    id = (await socialFbGraph(env, token, "POST", `${page}/feed`, { message, attached_media: ids })).id;
+  } else if (images.length) id = (await socialFbGraph(env, token, "POST", `${page}/photos`, { url: socialAbs(images[0].url), message })).post_id || (await socialFbGraph(env, token, "GET", `${page}`, { fields: "id" })).id;
+  else id = (await socialFbGraph(env, token, "POST", `${page}/feed`, { message, link: post.link ? socialAbs(post.link.replace("{platform}", "facebook")) : undefined })).id;
+  return { id, url: `https://www.facebook.com/${id}` };
+}
+async function socialPublishYoutube(env, post) {
+  const v = post.media.find((m) => m.kind === "video");
+  if (!v) throw new Error("YouTube needs a video file.");
+  const extras = (post.script && post.script.extras) || {};
+  const bytes = await vsReadAsset(env, v.file);
+  const tags = post.hashtags.split(/\s+/).filter(Boolean).map((h) => h.replace(/^#/, "")).slice(0, 20);
+  return vsYoutubeUpload(env, { bytes, title: String(extras.youtubeTitle || post.title).slice(0, 100), description: socialCaptionFor(post, "youtube"), tags, privacy: "public", publishAt: null, lang: post.lang === "fa" ? "fa" : "en" });
+}
+async function socialPublishGbp(env, post) {
+  if (!gbpConfigured(env)) throw new Error("Google Business Profile is not connected.");
+  const img = post.media.find((m) => m.kind === "image");
+  const link = post.link ? socialAbs(post.link.replace("{platform}", "gbp")) : "";
+  const r = await gbpCreatePost(env, { summary: socialCaptionFor(post, "gbp"), topicType: "STANDARD", ctaType: link ? "LEARN_MORE" : "", ctaUrl: link, imageUrl: img ? socialAbs(img.url) : "" });
+  return { id: r && (r.name || r.id) || "posted", url: r && r.searchUrl ? r.searchUrl : null };
+}
+// Publishes every platform of an approved post that has no result yet; records ids for the boost step.
+async function socialPublishPost(env, post, actor) {
+  const lock = await env.OIH_DB.prepare("UPDATE social_posts SET status = 'publishing', updated_at = ? WHERE id = ? AND status IN ('approved', 'publishing')").bind(Date.now(), post.id).run();
+  if (!(lock.meta && lock.meta.changes)) return { post, errors: ["not approved"] };
+  const results = { ...(post.publish || {}) }, errors = [];
+  for (const platform of post.platforms) {
+    if (results[platform] && results[platform].id) continue;
+    if (SOCIAL_MANUAL_PLATFORMS.includes(platform)) { results[platform] = { manual: true, at: Date.now() }; continue; }
+    try {
+      const fn = { instagram: socialPublishInstagram, facebook: socialPublishFacebook, youtube: socialPublishYoutube, gbp: socialPublishGbp }[platform];
+      if (!fn) throw new Error(`No publisher for ${platform}`);
+      results[platform] = { ...(await fn(env, post)), at: Date.now() };
+      await socialLog(env, post.id, actor, `published_${platform}`, results[platform]);
+    } catch (err) {
+      errors.push(`${SOCIAL_PLATFORMS[platform]}: ${String(err.message || err).slice(0, 240)}`);
+      await socialLog(env, post.id, actor, `publish_failed_${platform}`, { error: String(err.message || err).slice(0, 300) });
+    }
+  }
+  const done = post.platforms.every((pl) => results[pl] && (results[pl].id || results[pl].manual));
+  const anyOk = post.platforms.some((pl) => results[pl] && results[pl].id);
+  const status = errors.length ? (anyOk ? "partly_published" : "failed") : "published";
+  const cur = await socialGetPost(env, post.id);
+  const updated = await socialUpdatePost(env, cur, { status, publish: results, error: errors.length ? errors.join(" | ") : null }, actor, { bump: false });
+  if (errors.length) await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Social post ${status === "failed" ? "failed" : "partly published"}: ${post.title.slice(0, 60)}`, heading: "A scheduled social post needs attention", bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(post.title)} (${escapeHtml(socialWhenLabel(post))}) did not go out everywhere:</p><p style="margin:0 0 12px 0;white-space:pre-wrap;">${escapeHtml(errors.join("\n"))}</p><p style="margin:0;color:#6e6e73;font-size:13px;">Open the calendar, fix the post and send it for approval again, or mark it posted manually.</p>`, ctaText: "Open the calendar", ctaUrl: `${SITE_URL}${SOCIAL_PATH}` });
+  return { post: updated, errors, done };
+}
+async function runSocialPublishTick(env) {
+  if (!env.OIH_DB) return;
+  await ensureSocialTables(env);
+  const due = await env.OIH_DB.prepare("SELECT * FROM social_posts WHERE status = 'approved' AND publish_at IS NOT NULL AND publish_at <= ? ORDER BY publish_at LIMIT 3").bind(Date.now()).all();
+  for (const r of due.results || []) await socialPublishPost(env, socialRowToPost(r), null);
+  await runSocialAdsTick(env);
+}
+
+// ----- Ads: one plan per month, suggested from the calendar, approved by Narges, enabled by the system -----
+// Plan = { month, total, items: [{postId, daily, days, objective}], status: draft|pending_approval|approved|changes_requested, ... }
+async function socialLoadAdPlan(env, month) {
+  const plan = socialParse(await appStateGet(env, `social:adplan:${month}`), null);
+  return plan || { month, total: 0, items: [], status: "draft", version: 1 };
+}
+async function socialSaveAdPlan(env, plan) { await appStateSet(env, `social:adplan:${plan.month}`, JSON.stringify(plan)); return plan; }
+function socialScoreBoost(p) {
+  let s = 0;
+  if (/program/i.test(p.pillar) || /buyers/.test(p.link)) s += 5;
+  if (/market/i.test(p.pillar)) s += 3;
+  if (/seller/i.test(p.pillar)) s += 3;
+  if (/home-evaluation|consultation|buyer-guide|ottawa-guide/.test(p.link)) s += 2;
+  if (/carousel|reel/i.test(p.format)) s += 1;
+  if (/relationship|holiday|engagement/i.test(p.pillar + p.category)) s -= 6;
+  if (p.platforms.includes("instagram") || p.platforms.includes("facebook")) s += 1; else s -= 10;
+  if (p.boost && p.boost.suggested) s += 2;
+  return s;
+}
+// Deterministic suggestion: rank posts, give the top ones flights that fit the month's total (CAD).
+function socialSuggestAdPlan(posts, total) {
+  const budget = Math.max(0, Number(total) || 0);
+  const ranked = posts.filter((p) => !["skipped", "failed"].includes(p.status) && (p.platforms.includes("instagram") || p.platforms.includes("facebook"))).map((p) => ({ p, s: socialScoreBoost(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.p.date.localeCompare(b.p.date));
+  const items = []; let left = budget;
+  for (const { p, s } of ranked) {
+    if (left < 30) break;
+    const daily = p.boost && p.boost.suggested && p.boost.daily ? p.boost.daily : s >= 6 ? 15 : 10;
+    const days = p.boost && p.boost.suggested && p.boost.days ? p.boost.days : s >= 6 ? 5 : 3;
+    const cost = Math.min(daily * days, left);
+    const d = Math.max(1, Math.floor(cost / daily));
+    items.push({ postId: p.id, title: p.title, date: p.date, daily, days: d, objective: (p.boost && p.boost.objective) || (/buyers|home-evaluation|consultation/.test(p.link) ? "traffic" : "engagement"), reason: (p.boost && p.boost.reason) || "Ranked by pillar, call to action and format." });
+    left -= daily * d;
+    if (items.length >= 6) break;
+  }
+  return { items, planned: budget - left, total: budget };
+}
+async function handleSocialAdPlanApi(request, env) {
+  const g = await socialGuard(request, env); if (g.res) return g.res;
+  const url = new URL(request.url);
+  if (request.method === "GET") return socialJson({ plan: await socialLoadAdPlan(env, url.searchParams.get("month") || ottawaDayKey(new Date()).slice(0, 7)), adsConnected: metaConfigured(env) });
+  const body = (await metaReadJson(request)) || {};
+  const month = /^\d{4}-\d{2}$/.test(String(body.month || "")) ? body.month : ottawaDayKey(new Date()).slice(0, 7);
+  let plan = await socialLoadAdPlan(env, month);
+  const action = String(body.action || "save");
+  if (action === "suggest") {
+    const posts = await socialListPosts(env, month);
+    const s = socialSuggestAdPlan(posts, body.total != null ? body.total : (plan.total || 300));
+    plan = { ...plan, total: s.total, planned: s.planned, items: s.items, status: "draft", version: (plan.version || 1) + 1, suggestedAt: Date.now(), suggestedBy: socialActorLabel(g.actor), approval: null };
+    await socialSaveAdPlan(env, plan); return socialJson({ plan });
+  }
+  if (action === "save") {
+    const items = (Array.isArray(body.items) ? body.items : []).map((it) => ({ postId: String(it.postId || ""), title: String(it.title || "").slice(0, 200), date: String(it.date || ""), daily: Math.max(1, Math.min(500, Number(it.daily) || 10)), days: Math.max(1, Math.min(31, parseInt(it.days, 10) || 3)), objective: it.objective === "traffic" ? "traffic" : "engagement", reason: String(it.reason || "").slice(0, 400) })).filter((it) => it.postId);
+    plan = { ...plan, total: Math.max(0, Number(body.total) || 0), items, planned: items.reduce((a, it) => a + it.daily * it.days, 0), status: "draft", version: (plan.version || 1) + 1, approval: null, savedBy: socialActorLabel(g.actor), savedAt: Date.now() };
+    await socialSaveAdPlan(env, plan); return socialJson({ plan });
+  }
+  if (action === "submit") {
+    if (!plan.items.length) return socialJson({ error: "empty", message: "Add at least one boost first." }, 400);
+    const token = await socialApprovalToken(env, "adplan", month, plan.version);
+    const link = `${SITE_URL}${SOCIAL_PATH}/approve?t=${encodeURIComponent(token)}`;
+    const rows = plan.items.map((it) => `<tr><td style="padding:6px 8px;border-bottom:1px solid #e5e5ea;">${escapeHtml(it.date)}</td><td style="padding:6px 8px;border-bottom:1px solid #e5e5ea;">${escapeHtml(it.title)}</td><td style="padding:6px 8px;border-bottom:1px solid #e5e5ea;white-space:nowrap;">$${it.daily}/day × ${it.days} d = $${it.daily * it.days}</td></tr>`).join("");
+    const sent = await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Approve the ${month} boost plan ($${plan.planned || 0} CAD)`, heading: "A social ads budget is waiting for your approval", bodyHtml: `<p style="margin:0 0 12px 0;">${escapeHtml(socialActorLabel(g.actor))} proposes boosting ${plan.items.length} posts in ${month} for a total of <strong>$${plan.planned || 0} CAD</strong> (budget set: $${plan.total}).</p><table style="border-collapse:collapse;width:100%;font-size:14px;">${rows}</table><p style="margin:12px 0 0 0;color:#6e6e73;font-size:13px;">Once you approve, each boost starts by itself on the day after its post is published (Meta Housing category, Ottawa 25 km, ages 18+). You can pause any campaign in the admin's Meta Ads tab.</p>`, ctaText: "Review the plan", ctaUrl: link, preheader: `${plan.items.length} boosts, $${plan.planned || 0}` });
+    plan = { ...plan, status: "pending_approval", approval: { submittedAt: Date.now(), submittedBy: socialActorLabel(g.actor), version: plan.version, emailed: sent.ok, emailError: sent.error || null, link } };
+    await socialSaveAdPlan(env, plan); return socialJson({ plan, emailed: sent.ok, emailError: sent.error || null });
+  }
+  if (action === "withdraw") { plan = { ...plan, status: "draft", approval: null, version: (plan.version || 1) + 1 }; await socialSaveAdPlan(env, plan); return socialJson({ plan }); }
+  return socialJson({ error: "bad_action" }, 400);
+}
+async function handleSocialAdPlanApprove(request, env, d, token) {
+  const plan = await socialLoadAdPlan(env, d.id);
+  const stale = plan.version !== d.v || plan.status !== "pending_approval";
+  if (request.method === "GET") return new Response(renderSocialApprovalPage({ state: stale ? "stale" : "review", plan, token: token.t }), { headers: SOCIAL_HEADERS });
+  if (stale) return socialJson({ error: "stale", message: plan.status === "approved" ? "Already approved." : "The plan changed after it was sent; ask for a fresh link." }, 409);
+  if (token.decision === "approve") {
+    const next = { ...plan, status: "approved", approval: { ...(plan.approval || {}), approvedAt: Date.now(), approvedBy: SOCIAL_APPROVER_EMAIL, note: String(token.note || "").slice(0, 1000) } };
+    await socialSaveAdPlan(env, next); await socialLog(env, null, { kind: "admin", name: "Narges", email: SOCIAL_APPROVER_EMAIL }, "adplan_approved", { month: plan.month, planned: plan.planned });
+    return socialJson({ ok: true, plan: next });
+  }
+  if (token.decision === "changes") {
+    const next = { ...plan, status: "changes_requested", approval: { ...(plan.approval || {}), changesAt: Date.now(), note: String(token.note || "").slice(0, 1000) } };
+    await socialSaveAdPlan(env, next); return socialJson({ ok: true, plan: next });
+  }
+  return socialJson({ error: "bad_request" }, 400);
+}
+// Boost = a Housing-category campaign promoting the already-published post (Instagram media or Facebook post).
+// Created ACTIVE because Narges approved the plan; a failure is written on the item and emailed once.
+async function socialCreateBoost(env, post, item) {
+  const act = env.META_AD_ACCOUNT_ID;
+  const pub = post.publish || {};
+  const name = `Boost ${post.date} · ${post.title.slice(0, 60)}`;
+  const creativeSpec = {};
+  if (pub.instagram && pub.instagram.id && env.META_INSTAGRAM_ACCOUNT_ID) { creativeSpec.instagram_user_id = env.META_INSTAGRAM_ACCOUNT_ID; creativeSpec.source_instagram_media_id = pub.instagram.id; }
+  else if (pub.facebook && pub.facebook.id) creativeSpec.object_story_id = String(pub.facebook.id).includes("_") ? pub.facebook.id : `${env.META_PAGE_ID}_${pub.facebook.id}`;
+  else throw new Error("Nothing to boost yet (no Instagram or Facebook post id).");
+  const traffic = item.objective === "traffic" && post.link;
+  const start = new Date(); const end = new Date(start.getTime() + item.days * 86400000);
+  let campaignId = null;
+  try {
+    const camp = await metaGraph(env, "POST", `${act}/campaigns`, { name, objective: traffic ? "OUTCOME_TRAFFIC" : "OUTCOME_ENGAGEMENT", status: "ACTIVE", buying_type: "AUCTION", special_ad_categories: ["HOUSING"], special_ad_category_country: ["CA"], is_adset_budget_sharing_enabled: false });
+    campaignId = camp.id;
+    const adset = await metaGraph(env, "POST", `${act}/adsets`, { name: `${name} — Ad Set`, campaign_id: campaignId, status: "ACTIVE", daily_budget: String(Math.round(item.daily * 100)), billing_event: "IMPRESSIONS", optimization_goal: traffic ? "LINK_CLICKS" : "POST_ENGAGEMENT", bid_strategy: "LOWEST_COST_WITHOUT_CAP", start_time: start.toISOString(), end_time: end.toISOString(), targeting: metaHousingTargeting([META_DEFAULT_LOCATION]) });
+    const creative = await metaGraph(env, "POST", `${act}/adcreatives`, { name: `${name} — Creative`, ...creativeSpec });
+    const ad = await metaGraph(env, "POST", `${act}/ads`, { name: `${name} — Ad`, adset_id: adset.id, creative: { creative_id: creative.id }, status: "ACTIVE" });
+    return { campaignId, adsetId: adset.id, adId: ad.id, startedAt: start.getTime(), endsAt: end.getTime() };
+  } catch (err) {
+    if (campaignId) { try { await metaGraph(env, "DELETE", campaignId); } catch (e) { /* best effort */ } }
+    throw err;
+  }
+}
+async function runSocialAdsTick(env) {
+  if (!metaConfigured(env) || !env.OIH_DB) return;
+  const month = ottawaDayKey(new Date()).slice(0, 7);
+  for (const m of [month, ottawaDayKey(new Date(Date.now() - 20 * 86400000)).slice(0, 7)].filter((v, i, a) => a.indexOf(v) === i)) {
+    const plan = await socialLoadAdPlan(env, m);
+    if (plan.status !== "approved") continue;
+    let changed = false;
+    for (const item of plan.items) {
+      if (item.result || item.error) continue;
+      const post = await socialGetPost(env, item.postId);
+      if (!post || !["published", "partly_published"].includes(post.status)) continue;
+      const pub = post.publish || {};
+      if (!((pub.instagram && pub.instagram.id) || (pub.facebook && pub.facebook.id))) continue;
+      try { item.result = await socialCreateBoost(env, post, item); await socialLog(env, post.id, null, "boost_started", item.result); }
+      catch (err) { item.error = String(err.message || err).slice(0, 300); await socialLog(env, post.id, null, "boost_failed", { error: item.error }); await sendBrandedEmail(env, { to: SOCIAL_APPROVER_EMAIL, subject: `Boost failed: ${post.title.slice(0, 60)}`, heading: "A boost could not start", bodyHtml: `<p style="margin:0;white-space:pre-wrap;">${escapeHtml(item.error)}</p>`, ctaText: "Open the calendar", ctaUrl: `${SITE_URL}${SOCIAL_PATH}` }); }
+      changed = true;
+    }
+    if (changed) await socialSaveAdPlan(env, plan);
+  }
+}
+
+// ===== Pages: the calendar app (login / app / no password yet) and Narges's approval page =====
+function socialHead(title) {
+  return `<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(title)} &mdash; ${SITE_NAME}</title><meta name="robots" content="noindex, nofollow" />${ADMIN_APP_ICON_TAGS}<link rel="preconnect" href="https://fonts.googleapis.com" /><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" /><style>${SOCIAL_APP_CSS}</style>`;
+}
+function renderSocialCalendarPage({ mode, actor }) {
+  if (mode !== "app") {
+    const noPw = mode === "no_password";
+    return `<!doctype html><html lang="en"><head>${socialHead("Social Media Calendar")}</head><body><div class="login"><div class="card-l"><div style="text-align:center;margin-bottom:18px">${hMark(1.6)}</div><h1>Social Media Calendar</h1><p>Ottawa Ideal Homes · planning, HAIPA studio, approvals and publishing.</p>${noPw
+      ? `<div class="note warn">No calendar password has been set yet. Narges or Roozbeh: <a href="/admin">sign in to the admin</a>, come back to this page and set the executive password under Settings.</div>`
+      : `<form id="lf"><p class="err" id="err"></p><input id="pw" type="password" autocomplete="current-password" placeholder="Calendar password" required /><button class="pill" id="go" type="submit">Open the calendar</button></form><p style="margin-top:18px;font-size:12.5px">Admins: <a href="/admin">sign in to the admin</a> and this page opens without a password.</p>`}</div></div>${noPw ? "" : `<script>${SOCIAL_LOGIN_JS}</script>`}</body></html>`;
+  }
+  const chips = (list, attr) => list.map(([k, l]) => `<button type="button" class="chip" data-${attr}="${k}">${l}</button>`).join("");
+  return `<!doctype html><html lang="en"><head>${socialHead("Social Media Calendar")}</head><body>
+<div class="sc-top"><div class="sc-top-in"><div class="sc-brand">${hMark(1)} Social Calendar <small>· Ottawa Ideal Homes</small></div><div class="sc-month"><button type="button" id="prev" aria-label="Previous month">‹</button><span id="month-label">…</span><button type="button" id="next" aria-label="Next month">›</button></div><div class="chips">${chips(Object.entries(SOCIAL_PLATFORMS), "fp")}</div><div class="chips">${chips([["needs", "Needs work"], ["pending_approval", "With Narges"], ["approved", "Scheduled"], ["published", "Published"]], "fs")}</div><div class="sc-spacer"></div><button type="button" class="chip" id="view-grid">Month</button><button type="button" class="chip" id="view-list">List</button><button type="button" class="pill ghost sm" id="open-plan">Ad plan</button><button type="button" class="pill ghost sm" id="export">CSV</button><button type="button" class="pill ghost sm" id="open-settings">Settings</button><span id="who" style="font-size:12.5px;color:#6e6e73"></span><button type="button" class="chip" id="signout">Sign out</button></div></div>
+<main class="sc-main"><div class="sc-summary" id="summary"></div><div id="cal" class="grid"></div><p class="note" style="margin-top:16px">How it works: open a day, build the post with HAIPA Social Studio (caption, graphics, carousel, reel script), upload the video if there is one, then <b>Send to Narges for approval</b>. Narges approves from her email; the post publishes itself at its time to Instagram, Facebook, YouTube and Google Business. TikTok is downloaded and posted by hand. Boosts live under <b>Ad plan</b> and follow the same approval.</p></main>
+<aside class="drawer" id="drawer"><div class="drawer-head"><div><h2 id="d-title"></h2><div id="d-status" style="margin-top:4px"></div></div><button type="button" class="x" id="d-close" aria-label="Close">×</button></div><div class="tabs" id="d-tabs"><button type="button" data-tab="post">Post</button><button type="button" data-tab="studio">HAIPA Studio</button><button type="button" data-tab="media">Media</button><button type="button" data-tab="history">History</button></div><div class="drawer-body" id="d-body"></div></aside>
+<div class="modal-bg" id="plan-modal"><div class="modal"><h2>Ad plan · boosts</h2><p class="sub">Pick the posts worth paid reach, set a budget, send the plan to Narges. Approved boosts start by themselves once each post is live.</p><div id="plan-body"></div></div></div>
+<div class="modal-bg" id="settings-modal"><div class="modal"><h2>Settings</h2><p class="sub">Connections and the executive password.</p><div id="settings-body"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>${SOCIAL_APP_JS}</script></body></html>`;
+}
+function renderSocialApprovalPage({ state, post, plan, token }) {
+  const shell = (inner, withScript) => `<!doctype html><html lang="en"><head>${socialHead("Approve")}</head><body data-token="${escapeHtml(token || "")}"><div class="login" style="align-items:flex-start"><div class="card-l" style="max-width:640px">${inner}</div></div>${withScript ? `<script>${SOCIAL_APPROVE_JS}</script>` : ""}</body></html>`;
+  if (state === "expired") return shell(`<h1>This link has expired</h1><p>Ask the executive to send the post again from the calendar.</p>`);
+  if (state === "missing") return shell(`<h1>Post not found</h1><p>It may have been deleted from the calendar.</p>`);
+  if (state === "stale") return shell(`<h1>Already handled</h1><p>${post ? (post.status === "approved" ? "This post is approved and scheduled." : "This version was changed after it was sent; a newer approval link will follow.") : plan && plan.status === "approved" ? "This ad plan is approved." : "This plan changed after it was sent; a newer link will follow."}</p><p><a href="${SOCIAL_PATH}">Open the calendar</a></p>`);
+  if (plan) {
+    const rows = plan.items.map((it) => `<tr><td style="padding:8px 6px;border-bottom:1px solid #f0f0f2">${escapeHtml(it.date)}</td><td style="padding:8px 6px;border-bottom:1px solid #f0f0f2">${escapeHtml(it.title)}<div style="color:#6e6e73;font-size:12px">${escapeHtml(it.reason || "")}</div></td><td style="padding:8px 6px;border-bottom:1px solid #f0f0f2;white-space:nowrap">$${it.daily}/day × ${it.days} = <b>$${it.daily * it.days}</b></td></tr>`).join("");
+    return shell(`<h1>Approve the ${escapeHtml(plan.month)} boost plan</h1><p>${plan.items.length} posts, <b>$${plan.planned || 0} CAD</b> in total. Meta Housing category, Ottawa 25 km, ages 18+. Each boost starts by itself after its post is live and stops after its days.</p><table style="width:100%;border-collapse:collapse;font-size:13.5px;text-align:left">${rows}</table><div class="f" style="margin-top:16px"><label>Note (required for changes)</label><textarea id="note" style="width:100%;min-height:70px;border:1px solid #d2d2d7;border-radius:10px;padding:9px 11px"></textarea></div><div id="out" class="note" style="display:block;min-height:0"></div><div class="actions" id="acts"><button class="pill" id="ok" type="button">Approve the plan</button><button class="pill ghost" id="ch" type="button">Request changes</button></div>`, true);
+  }
+  const media = post.media.map((m) => m.kind === "video" ? `<video src="${escapeHtml(m.url)}" controls style="width:100%;border-radius:12px;margin:8px 0"></video>` : `<img src="${escapeHtml(m.url)}" alt="" style="width:100%;border-radius:12px;margin:8px 0" />`).join("");
+  return shell(`<h1 style="text-align:left">${escapeHtml(post.title)}</h1><p style="text-align:left"><span class="badge">${escapeHtml(post.platforms.map((x) => SOCIAL_PLATFORMS[x] || x).join(" · "))}</span> &nbsp; ${escapeHtml(socialWhenLabel(post))} (Ottawa time)</p>${media}<div class="f ro"><label>Caption</label><div class="v">${escapeHtml(post.caption)}${post.hashtags ? "\n\n" + escapeHtml(post.hashtags) : ""}</div></div>${post.captionFa ? `<div class="f ro"><label>Persian caption</label><div class="v" dir="rtl">${escapeHtml(post.captionFa)}</div></div>` : ""}${post.script && post.script.script ? `<div class="f ro"><label>Video script</label><div class="v">${escapeHtml(post.script.script)}</div></div>` : ""}${post.link ? `<p style="text-align:left;font-size:13px">Link: ${escapeHtml(socialAbs(post.link.replace("{platform}", "instagram")))}</p>` : ""}<div class="f"><label>Note to the executive (required for changes)</label><textarea id="note" style="width:100%;min-height:70px;border:1px solid #d2d2d7;border-radius:10px;padding:9px 11px"></textarea></div><div id="out" class="note" style="display:block;min-height:0"></div><div class="actions" id="acts"><button class="pill" id="ok" type="button">Approve, post on schedule</button><button class="pill ghost" id="ch" type="button">Request changes</button></div><p style="font-size:12.5px">Approving means it posts itself at the time above. Nothing else is sent.</p>`, true);
+}
+
+// SOCIAL-CAL:END module
 export default {
   async fetch(request, rawEnv, ctx) {
 // WORKERS-DEV:BEGIN redirect
@@ -68131,6 +69041,9 @@ export default {
       timed("tracker", () => runListingTrackerTick(env)),
       timed("video", () => runVideoStudioTick(env)),
       timed("publish", () => runVideoStudioPublishTick(env)),
+      // SOCIAL-CAL:BEGIN cron
+      timed("social", () => runSocialPublishTick(env)),
+      // SOCIAL-CAL:END cron
       timed("search", () => runSavedSearchTick(env)),
       timed("occasions", () => runOccasionDigestTick(env)),
     ]).then((parts) => console.log("[cron] " + parts.join(" ") + " total=" + (Date.now() - tickStart) + "ms")));

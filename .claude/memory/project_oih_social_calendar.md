@@ -1,0 +1,17 @@
+---
+name: project_oih_social_calendar
+description: "2026-12-08: OIH social media calendar tool LIVE at ottawaidealhomes.ca/social-media-calendar (executive password, HAIPA Social Studio, Narges email approvals, cron auto-publish IG/FB/YT/GBP, Meta boost plan auto-enabled after her approval); December plan revised from the executive's xlsx; live publish + first boost still unproven"
+metadata:
+  type: project
+---
+
+# OIH social media calendar (live 2026-12-08)
+
+- **What:** password page `ottawaidealhomes.ca/social-media-calendar` for the social media executive; admins (Narges, Roozbeh) open it signed in. Built from the executive's `Content_calendar_2026_December_revised.xlsx` (Downloads), revised into 24 posts Dec 8–31 with research notes, UTM links to OIH's own pages, 3 Ideal Buyer Program touches, 5 boosts (~$280–295) instead of ~20 at $15/day. Plan doc for her: `OIH/Marketing/Social-Calendar/2026-12-revised-plan.md`.
+- **Code:** `_checks/social_calendar/` (seed_2026_12.py, server_core/studio/publish/pages.js, app.css/js, login.js, approve.js) assembled by `_checks/patch_social_calendar.py` (markers SOCIAL-CAL, hunks module/widget/routes/cron/vs-link, --check/--remove). Client JS is emitted as JSON string constants to dodge the template-literal rule. D1 tables `social_posts`, `social_events`; ad plan + password in `app_state`; media in BLOG_KV `asset:social-*` served by `/media/`.
+- **Auth:** executive password hashed in app_state `social:password` (admin sets it on the page's Settings; rotation kills sessions); stateless HMAC cookie `social_session` (Path=/, 14 d); approval links = signed tokens (21 d, version-bound, edits withdraw). Login rate limit 8/h per IP.
+- **Flow:** executive builds (HAIPA Studio: Sonnet + Browser Rendering graphics, carousel, scripts, market snapshot from the admin Market Update, MLS, reviews, web search) → Send to Narges → email with Approve / Request changes → cron tick `runSocialPublishTick` (every 5 min with the other crons) publishes due approved posts: IG Graph (image/carousel/reel), FB Page token, YouTube resumable, GBP post; TikTok manual (download + Mark posted). Failures email Narges and show in History.
+- **Ads:** `/api/social/adplan` suggest/save/submit → Narges approves by email → `runSocialAdsTick` creates ACTIVE campaign/adset/creative/ad per published post (Housing category, Ottawa 25 km, 18+), once per post. Roozbeh explicitly asked for auto-enable after her approval (overrides the "ads created paused" default for this tool only).
+- **Verified:** offline in the browser pane with `_checks/preview/serve_social_calendar.cjs` (real router on SQLite; launch config `oih-social-calendar-preview`): login, drawer, media, submit, approve (+ stale link), ad plan + approval, publish failure path; smoke 430/0; live 200/401/410 checks. **Unproven:** a real IG/FB/YT/GBP publish and the first boost; FB Page token path.
+- **Why:** one place for the executive, Narges and the system; nothing posts without Narges; usage stays in OIH's own stack.
+- **How to apply:** changes go through the patch script on a copy (`_checks/build/worker.social.js`), smoke, then Roozbeh deploys. Keep the seed as the December record; after December the calendar in D1 is the source of truth, not the seed. Related: [[project_naiges_ai_replica]] (Video Studio shares the Meta/YouTube/GBP helpers), [[project_oih_ideal_buyer_program]], [[feedback_build_on_copy_not_root]].
