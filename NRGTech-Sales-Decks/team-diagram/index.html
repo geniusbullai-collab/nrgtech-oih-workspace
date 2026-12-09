@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NRG Agent for Teams Diagrams</title>
+<meta name="claude:search" content="Eight full-screen diagrams that present NRG Agent for real estate teams, one subject each: the big picture, the one-tap approval loop, a day with the assistant, inside the app, what is under the hood, the team lead's layer, how one lead moves across the team, and what is live today. Arrow keys or the dots move between screens; F goes full screen. Light NRGTech theme, scaled to any screen. Also called the NRG Agent presentation diagrams or system maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* NRGTech light kit. Layout: eight fixed 1920x1080 screens, one shown at a time, scaled to the window; each screen is one diagram with a title line. */
+  --bg:#f6f7f9; --card:#ffffff; --ink:#13131a; --ink2:#4b4f5c; --ink3:#7a7f8c; --line:#dfe3ea; --line2:#eceff4;
+  --teal:#4fa7b8; --teal-d:#1f7d90; --teal-l:#e6f4f7;
+  --indigo:#6b79d6; --indigo-d:#4a57c2; --indigo-l:#eceefb;
+  --amber:#c47f17; --amber-l:#fff3dc;
+  --display:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--display);overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:var(--bg)}
+h1,h2,h3{text-wrap:balance}
+.slide{position:absolute;inset:0;display:none}
+.slide.cur{display:block}
+.abs{position:absolute}
+
+/* chrome shared by every screen */
+.eyebrow{position:absolute;left:100px;top:58px;font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal-d)}
+.slide h1{position:absolute;left:100px;top:84px;font-size:44px;font-weight:700;letter-spacing:-.015em;line-height:1.1;max-width:1500px}
+.lede{position:absolute;left:100px;top:148px;font-size:19px;color:var(--ink2);max-width:1500px;line-height:1.35}
+.brand{position:absolute;right:100px;top:62px;display:flex;align-items:center;gap:12px}
+.brand svg{width:40px;height:40px}
+.brand b{font-weight:700;font-size:16px;letter-spacing:.02em;display:block;line-height:1.1}
+.brand small{display:block;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+footer{position:absolute;left:100px;right:100px;bottom:28px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--ink3)}
+footer .dots{display:flex;gap:8px}
+footer .dots button{width:12px;height:12px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}
+footer .dots button.cur{background:var(--ink);width:30px;border-radius:6px}
+footer .dots button:focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+footer button.fs{font:500 12px var(--display);padding:7px 12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;cursor:pointer;margin-left:14px}
+.chip{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;background:var(--teal-l);color:var(--teal-d);vertical-align:middle}
+.chip.roll{background:var(--amber-l);color:var(--amber)}
+.chip.coming{background:var(--line2);color:var(--ink3)}
+.chip.pro{background:var(--indigo-l);color:var(--indigo-d)}
+
+/* boxes */
+.box{position:absolute;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:18px 22px}
+.box h3{font-size:21px;font-weight:600;line-height:1.2;display:flex;align-items:center;gap:10px}
+.box p{font-size:16px;line-height:1.4;color:var(--ink2);margin-top:6px}
+.box p b{color:var(--ink);font-weight:600}
+.box.ico{display:flex;gap:16px;align-items:center}
+.box.ico .i{flex:0 0 52px;height:52px;border-radius:14px;background:var(--teal-l);display:grid;place-items:center}
+.box.ico .i svg{width:28px;height:28px;stroke:var(--teal-d);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.box.ico.out .i{background:var(--indigo-l)} .box.ico.out .i svg{stroke:var(--indigo-d)}
+.box.ico>div{min-width:0}
+.box.you{background:var(--indigo-d);border-color:var(--indigo-d);color:#fff}
+.box.you h3{color:#fff} .box.you p{color:#dfe2fb} .box.you p b{color:#fff}
+.box.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.box.dark h3{color:#fff} .box.dark p{color:#c9ccd6} .box.dark p b{color:#9fd6e0}
+.box.hub{border:2px solid var(--teal);background:linear-gradient(180deg,#eef7f9,#ffffff);text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.box.hub .mark{width:84px;height:84px}
+.box.hub h2{font-size:40px;font-weight:700;letter-spacing:-.01em}
+.box.hub .m{font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal-d)}
+.box.hub ul{list-style:none;font-size:17px;line-height:1.5;color:var(--ink2)}
+.box.hub .pill{margin-top:10px;background:var(--ink);color:#fff;border-radius:999px;padding:12px 22px;font-size:17px;font-weight:600}
+.lbl{position:absolute;font:500 13px var(--mono);color:var(--ink3);letter-spacing:.02em;white-space:nowrap}
+.lbl.t{color:var(--teal-d)} .lbl.k{color:var(--ink)} .lbl.g{color:var(--indigo-d)}
+.note{position:absolute;font-size:15px;color:var(--ink3);line-height:1.4}
+svg.wire{position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none;overflow:visible}
+svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
+.w-t{stroke:var(--teal-d)} .w-k{stroke:var(--ink)} .w-g{stroke:var(--indigo)} .w-d{stroke:#9aa0ad;stroke-dasharray:7 6} .w-a{stroke:var(--amber);stroke-dasharray:7 6}
+.ring{fill:none;stroke:var(--line);stroke-width:3}
+
+/* loop screen */
+.orb{position:absolute;width:250px;height:250px;border-radius:50%;background:var(--card);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:22px}
+.orb i{font:600 13px var(--mono);letter-spacing:.1em;color:var(--teal-d);margin-bottom:6px}
+.orb h3{font-size:22px;line-height:1.15}
+.orb p{font-size:14.5px;line-height:1.35;color:var(--ink2);margin-top:6px}
+.orb.you{background:var(--indigo-d);border-color:var(--indigo-d);color:#fff;width:290px;height:290px;box-shadow:0 18px 50px rgba(74,87,194,.25)}
+.orb.you i{color:#c9cdfa} .orb.you h3{color:#fff;font-size:26px} .orb.you p{color:#dfe2fb}
+
+/* timeline screen */
+.tl{position:absolute;left:100px;right:100px;top:598px;height:4px;background:var(--line)}
+.dot{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--teal);border:4px solid var(--bg);top:589px;transform:translateX(-50%)}
+.dot.k{background:var(--indigo-d)}
+.stem{position:absolute;width:2px;background:var(--line)}
+.mom{position:absolute;width:250px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
+.mom i{font:600 20px var(--mono);color:var(--teal-d);display:block;letter-spacing:.02em}
+.mom h3{font-size:18px;margin-top:4px;line-height:1.2}
+.mom p{font-size:15px;line-height:1.38;color:var(--ink2);margin-top:5px}
+.mom p b{color:var(--ink);font-weight:600}
+
+/* phone screen */
+.phone{position:absolute;left:300px;top:218px;width:400px;height:790px;border-radius:46px;background:#13131a;padding:12px;box-shadow:0 30px 60px rgba(19,19,26,.18)}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.scr .top{padding:26px 22px 10px;display:flex;justify-content:space-between;align-items:baseline}
+.scr .top b{font-size:22px} .scr .top span{font:500 11px var(--mono);color:var(--ink3)}
+.scr .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}
+.scr .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px}
+.scr .tile b{display:block;font-size:22px;letter-spacing:-.02em} .scr .tile span{font-size:10.5px;color:var(--ink3)}
+.scr .sec{padding:14px 16px 0;font-size:12px;font-weight:600;color:var(--ink2);display:flex;justify-content:space-between}
+.scr .sec span{background:var(--indigo-d);color:#fff;border-radius:999px;font-size:10px;padding:2px 7px}
+.scr .row{margin:8px 16px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:12px;display:flex;justify-content:space-between;align-items:center}
+.scr .row em{font-style:normal;color:var(--ink3)} .scr .row u{text-decoration:none;color:var(--indigo-d);font-weight:600}
+.scr .row.m{color:var(--ink2)}
+.scr .tabbar{margin-top:auto;border-top:1px solid var(--line);background:var(--card);display:grid;grid-template-columns:repeat(5,1fr);padding:10px 6px 18px}
+.scr .tab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--ink3);position:relative}
+.scr .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.scr .tab.on{color:var(--teal-d);font-weight:600}
+.scr .tab .n{position:absolute;top:-16px;right:12px;width:18px;height:18px;border-radius:50%;background:var(--indigo-d);color:#fff;font:600 11px var(--mono);display:grid;place-items:center}
+.call{position:absolute;left:880px;width:800px;height:118px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 22px 16px 86px}
+.call .n{position:absolute;left:22px;top:22px;width:44px;height:44px;border-radius:50%;background:var(--indigo-d);color:#fff;font:600 19px var(--mono);display:grid;place-items:center}
+.call h3{font-size:21px;line-height:1.2} .call p{font-size:16px;line-height:1.4;color:var(--ink2);margin-top:5px} .call p b{color:var(--ink);font-weight:600}
+
+/* columns screen */
+.colbox{position:absolute;top:236px;height:650px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:24px 26px}
+.colbox .h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.colbox .h .i{width:46px;height:46px;border-radius:12px;background:var(--teal-l);display:grid;place-items:center}
+.colbox .h .i svg{width:26px;height:26px;stroke:var(--teal-d);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.colbox .h h3{font-size:24px}
+.colbox .h small{display:block;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.colbox ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.colbox li{font-size:17px;line-height:1.35;color:var(--ink2);padding-left:18px;position:relative}
+.colbox li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.colbox li b{color:var(--ink);font-weight:600}
+.colbox.g .h .i{background:var(--indigo-l)} .colbox.g .h .i svg{stroke:var(--indigo-d)} .colbox.g li::before{background:var(--indigo)}
+.guard{position:absolute;left:100px;right:100px;top:916px;height:96px;background:var(--ink);border-radius:16px;display:grid;grid-template-columns:repeat(4,1fr);align-items:center;padding:0 10px}
+.guard div{color:#fff;font-size:15px;line-height:1.3;padding:0 18px;border-left:1px solid #33343f}
+.guard div:first-child{border-left:0}
+.guard b{display:block;color:#9fd6e0;font-weight:600;font-size:15px}
+
+/* team screen */
+.agent{position:absolute;width:210px;height:150px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:10px}
+.agent .av{width:46px;height:46px;border-radius:50%;background:var(--teal-l);color:var(--teal-d);font:600 15px var(--mono);display:grid;place-items:center}
+.agent h3{font-size:17px} .agent p{font-size:13px;color:var(--ink2);line-height:1.3}
+
+/* lead-flow screen */
+.fb{position:absolute;width:220px;height:124px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center}
+.fb i{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--teal-d);display:block;margin-bottom:3px}
+.fb h3{font-size:19px;line-height:1.15} .fb p{font-size:14px;line-height:1.3;color:var(--ink2);margin-top:4px}
+.fb.g{border-color:var(--indigo);background:var(--indigo-l)} .fb.g i{color:var(--indigo-d)}
+.fb.you{background:var(--indigo-d);border-color:var(--indigo-d);color:#fff} .fb.you h3{color:#fff} .fb.you p{color:#dfe2fb} .fb.you i{color:#c9cdfa}
+.fb.dark{background:var(--ink);border-color:var(--ink)} .fb.dark h3{color:#fff} .fb.dark p{color:#c9ccd6} .fb.dark i{color:#9fd6e0}
+.fb.rule{border-style:dashed;border-color:#9aa0ad;background:var(--bg)}
+
+/* status screen */
+.stat{position:absolute;top:236px;width:540px;height:650px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:26px 28px}
+.stat h3{font-size:24px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.stat ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.stat li{font-size:17px;line-height:1.35;color:var(--ink2);padding-left:20px;position:relative}
+.stat li::before{content:"";position:absolute;left:0;top:8px;width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.stat.roll li::before{background:var(--amber)} .stat.coming li::before{background:#c3c7d1}
+.stat li b{color:var(--ink);font-weight:600}
+.plan{position:absolute;left:100px;right:100px;top:916px;height:96px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:16px;color:var(--ink2)}
+.plan b{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="a-t" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f7d90"/></marker>
+    <marker id="a-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#13131a"/></marker>
+    <marker id="a-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b79d6"/></marker>
+    <marker id="a-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa0ad"/></marker>
+    <marker id="a-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c47f17"/></marker>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-5-6.3"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M21 21l-5.5-5.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM5 17l.9 2.1L8 20l-2.1.9L5 23l-.9-2.1L2 20l2.1-.9zM19 15l.7 1.6 1.6.7-1.6.7L19 19.6l-.7-1.6-1.6-.7 1.6-.7z"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 17h5a4 4 0 0 0 0-8h-4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 40 40"><g fill="none" stroke="#1f7d90" stroke-width="1.6"><path d="M8 12L20 22L31 9M20 22L9 31M20 22L32 30M8 12L31 9M9 31L32 30"/></g><circle cx="8" cy="12" r="3.2" fill="#4fa7b8"/><circle cx="31" cy="9" r="3.2" fill="#6b79d6"/><circle cx="20" cy="22" r="3.6" fill="#13131a"/><circle cx="9" cy="31" r="3.2" fill="#6b79d6"/><circle cx="32" cy="30" r="3.2" fill="#4fa7b8"/></symbol>
+  </defs>
+</svg>
+
+<div id="stage">
+
+<!-- ============ 1 · THE BIG PICTURE ============ -->
+<section class="slide" id="s1">
+  <div class="eyebrow">1 · The big picture</div>
+  <h1>One assistant in the middle of every agent's day</h1>
+  <p class="lede">NRG Agent reads what comes in, remembers every client, pulls live MLS® data and drafts the work. The agent reads, edits if needed, and taps Send.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="box ico" style="left:140px;top:236px;width:420px;height:96px"><div class="i"><svg><use href="#i-globe"/></svg></div><div><h3>Team website</h3><p>Chat concierge, Home Evaluation, forms</p></div></div>
+  <div class="box ico" style="left:140px;top:356px;width:420px;height:96px"><div class="i"><svg><use href="#i-mail"/></svg></div><div><h3>Portal lead emails</h3><p>REALTOR.ca, Zillow, Point2, Kijiji</p></div></div>
+  <div class="box ico" style="left:140px;top:476px;width:420px;height:96px"><div class="i"><svg><use href="#i-cal"/></svg></div><div><h3>Outlook inbox + calendar</h3><p>Each agent's own, read every 5 minutes</p></div></div>
+  <div class="box ico" style="left:140px;top:596px;width:420px;height:96px"><div class="i"><svg><use href="#i-chat"/></svg></div><div><h3>Texts and WhatsApp</h3><p>On the team's business number</p></div></div>
+  <div class="box ico" style="left:140px;top:716px;width:420px;height:96px"><div class="i"><svg><use href="#i-home"/></svg></div><div><h3>Live MLS® feed <span class="chip pro">Pro</span></h3><p>Search, sold comps, alerts</p></div></div>
+  <div class="box ico" style="left:140px;top:836px;width:420px;height:96px"><div class="i"><svg><use href="#i-people"/></svg></div><div><h3>Follow Up Boss</h3><p>Contacts, occasions, consent</p></div></div>
+
+  <div class="box hub" style="left:720px;top:236px;width:480px;height:696px">
+    <svg class="mark"><use href="#i-mark"/></svg>
+    <h2>NRG Agent</h2>
+    <div class="m">reads · remembers · drafts</div>
+    <ul><li>Knows every client, note and deadline</li><li>Pulls live listings and sold comparables</li><li>Writes in the agent's voice and the team brand</li><li>Follows the team's routing rules</li></ul>
+    <div class="pill">Nothing leaves without a tap</div>
+  </div>
+
+  <div class="box ico out" style="left:1360px;top:290px;width:420px;height:110px"><div class="i"><svg><use href="#i-mail"/></svg></div><div><h3>Replies and follow-ups</h3><p>Email from the agent's own Outlook</p></div></div>
+  <div class="box ico out" style="left:1360px;top:440px;width:420px;height:110px"><div class="i"><svg><use href="#i-chat"/></svg></div><div><h3>Texts and WhatsApp</h3><p>Consent checked before it leaves</p></div></div>
+  <div class="box ico out" style="left:1360px;top:590px;width:420px;height:110px"><div class="i"><svg><use href="#i-doc"/></svg></div><div><h3>CMAs, letters, checklists</h3><p>Branded PDF, Word or PowerPoint</p></div></div>
+  <div class="box ico out" style="left:1360px;top:740px;width:420px;height:110px"><div class="i"><svg><use href="#i-bell"/></svg></div><div><h3>Morning brief and alerts</h3><p>On every agent's phone, 07:30 and all day</p></div></div>
+
+  <svg class="wire" aria-hidden="true">
+    <line x1="560" y1="284" x2="718" y2="284" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="560" y1="404" x2="718" y2="404" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="560" y1="524" x2="718" y2="524" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="560" y1="644" x2="718" y2="644" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="560" y1="764" x2="718" y2="764" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="560" y1="884" x2="718" y2="884" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="1200" y1="345" x2="1358" y2="345" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="1200" y1="495" x2="1358" y2="495" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="1200" y1="645" x2="1358" y2="645" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="1200" y1="795" x2="1358" y2="795" class="w-g" marker-end="url(#a-g)"/>
+  </svg>
+  <div class="lbl t" style="left:586px;top:206px">reads, every 5 minutes</div>
+  <div class="lbl k" style="left:1204px;top:262px">the agent taps Send</div>
+  <div class="lbl g" style="left:1226px;top:772px">sent by itself</div>
+  <div class="note" style="left:720px;top:948px;width:480px;text-align:center">Live at app.nrgtech.ca · running Ottawa Ideal Homes' day since November 2026</div>
+</section>
+
+<!-- ============ 2 · THE LOOP ============ -->
+<section class="slide" id="s2">
+  <div class="eyebrow">2 · The operating principle</div>
+  <h1>Every message is a draft until the agent taps Send</h1>
+  <p class="lede">The same four steps run for a morning brief, a new lead, a client's text, a CMA or a seller update. The AI gathers and drafts; the agent decides; the system sends and logs.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <svg class="wire" aria-hidden="true">
+    <ellipse cx="960" cy="610" rx="420" ry="230" class="ring"/>
+    <line x1="1205" y1="438" x2="1255" y2="460" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="1292" y1="749" x2="1255" y2="770" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="715" y1="782" x2="665" y2="760" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="628" y1="471" x2="665" y2="450" class="w-k" marker-end="url(#a-k)"/>
+  </svg>
+  <div class="orb" style="left:835px;top:255px"><i>1 · TRIGGER</i><h3>Something happens</h3><p>07:30 arrives, a lead lands, a client texts, a showing is confirmed, a condition date nears</p></div>
+  <div class="orb" style="left:1255px;top:485px"><i>2 · GATHER + DRAFT</i><h3>The AI reads first</h3><p>Client record, inbox, calendar, live MLS® feed, team facts. Then a draft in the agent's voice</p></div>
+  <div class="orb you" style="left:815px;top:700px"><i>3 · ONE TAP</i><h3>The agent decides</h3><p>Read it. Edit by typing, or by asking. Then Send, Edit or Skip</p></div>
+  <div class="orb" style="left:415px;top:485px"><i>4 · SEND + LOG</i><h3>Out, and remembered</h3><p>Sent from the agent's Outlook or the team number. Client record, to-dos and the log updated</p></div>
+  <div class="note" style="left:760px;top:540px;width:400px;text-align:center;font-size:16px;color:var(--ink2)"><b style="color:var(--ink)">Autopilot is off by default.</b><br>The one exception, if the team lead switches it on: the first reply to a brand-new website lead between 21:00 and 08:00.</div>
+</section>
+
+<!-- ============ 3 · A DAY ============ -->
+<section class="slide" id="s3">
+  <div class="eyebrow">3 · A day with NRG Agent</div>
+  <h1>Each agent's day, hour by hour</h1>
+  <p class="lede">Everything on this screen is live today. Teal moments are the assistant working; indigo moments are the agent deciding.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="tl"></div>
+  <div class="dot" style="left:218px"></div><div class="stem" style="left:217px;top:330px;height:260px"></div>
+  <div class="mom" style="left:93px;top:290px"><i>07:30</i><h3>Morning brief</h3><p>Appointments, to-dos, clients waiting, drafts to approve, new listings for buyers, birthdays. Ends with <b>the one best first action</b>.</p></div>
+
+  <div class="dot k" style="left:478px"></div><div class="stem" style="left:477px;top:610px;height:40px"></div>
+  <div class="mom" style="left:353px;top:650px"><i>09:10</i><h3>A lead lands</h3><p>Filed with consent and the listing, routed to the right agent, first reply drafted. <b>One tap sends it.</b></p></div>
+
+  <div class="dot" style="left:738px"></div><div class="stem" style="left:737px;top:330px;height:260px"></div>
+  <div class="mom" style="left:613px;top:290px"><i>11:00</i><h3>Inbox and texts</h3><p>Outlook triaged every 5 minutes. A client texts the team number; "reply to Priya's text" drafts the answer.</p></div>
+
+  <div class="dot" style="left:998px"></div><div class="stem" style="left:997px;top:610px;height:40px"></div>
+  <div class="mom" style="left:873px;top:650px"><i>13:00</i><h3>Live comps in the chat</h3><p>"Sold on Maple Crescent in 90 days?" Live MLS® data with sold prices, between showings.</p></div>
+
+  <div class="dot k" style="left:1258px"></div><div class="stem" style="left:1257px;top:330px;height:260px"></div>
+  <div class="mom" style="left:1133px;top:290px"><i>14:00</i><h3>A CMA in a minute</h3><p>"CMA for 12 Sample Crescent." A branded PDF from sold and active comps. <b>Swap a comp by chat</b>; the agent sets the range.</p></div>
+
+  <div class="dot" style="left:1518px"></div><div class="stem" style="left:1517px;top:610px;height:40px"></div>
+  <div class="mom" style="left:1393px;top:650px"><i>16:30</i><h3>Tomorrow's route</h3><p>Showing order with drive times and a Maps link. Land transfer tax and mortgage estimates on request.</p></div>
+
+  <div class="dot" style="left:1778px"></div><div class="stem" style="left:1777px;top:330px;height:260px"></div>
+  <div class="mom" style="left:1570px;top:290px"><i>21:00</i><h3>Evening wrap</h3><p>What moved, what waits tomorrow. Nothing went out without a tap.</p></div>
+</section>
+
+<!-- ============ 4 · THE APP ============ -->
+<section class="slide" id="s4">
+  <div class="eyebrow">4 · Inside the app</div>
+  <h1>Five tabs. The whole day fits in a pocket</h1>
+  <p class="lede">Installs from the browser on iPhone, Android and laptop, no app store. Sign in with an email code, no password. Push notifications bring the brief, reminders and alerts.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="phone"><div class="scr">
+    <div class="top"><b>Today</b><span>WED 9 DEC</span></div>
+    <div class="tiles"><div class="tile"><b>3</b><span>Needs you</span></div><div class="tile"><b>4</b><span>Showings</span></div><div class="tile"><b>2</b><span>New leads</span></div></div>
+    <div class="sec">Needs you <span>3</span></div>
+    <div class="row">Reply to Priya's text <u>Open</u></div>
+    <div class="row">Draft for the Nguyens · 12 Sample Cres <u>Send</u></div>
+    <div class="row">Condition date Friday · 48 Elm <u>Open</u></div>
+    <div class="sec">Schedule</div>
+    <div class="row m">10:00 Showing · 22 Maple Cres <em>45 min</em></div>
+    <div class="row m">13:30 Listing appointment · Kanata <em>1 h</em></div>
+    <div class="sec">Stay in touch</div>
+    <div class="row m">The Hendersons · quiet 11 days <em>Draft</em></div>
+    <div class="tabbar">
+      <div class="tab on"><span class="n">1</span><svg><use href="#i-cal"/></svg>Today</div>
+      <div class="tab"><span class="n">2</span><svg><use href="#i-chat"/></svg>Chat</div>
+      <div class="tab"><span class="n">3</span><svg><use href="#i-people"/></svg>Clients</div>
+      <div class="tab"><span class="n">4</span><svg><use href="#i-doc"/></svg>Documents</div>
+      <div class="tab"><span class="n">5</span><svg><use href="#i-more"/></svg>More</div>
+    </div>
+  </div></div>
+
+  <div class="call" style="top:236px"><div class="n">1</div><h3>Today</h3><p><b>Needs you</b>, ranked · today's schedule with showings · pipeline · active buyers · closing soon · stay in touch · GCI against goal. A team lead gets a <b>Me / Team</b> switch.</p></div>
+  <div class="call" style="top:374px"><div class="n">2</div><h3>Chat</h3><p>Ask in plain English: comps, a CMA, a route, a letter, a client's history, "reply to Mark's email". <b>24 tools</b> run behind the box; answers come as cards with sources.</p></div>
+  <div class="call" style="top:512px"><div class="n">3</div><h3>Clients</h3><p>Everyone with consent status, notes, to-dos, occasions, texts and deals. <b>Mine / Team</b> view and a one-tap <b>hand-over</b> to a teammate.</p></div>
+  <div class="call" style="top:650px"><div class="n">4</div><h3>Documents</h3><p>CMAs, deal sheets, letters, checklists and guides as PDF, Word or PowerPoint in the team brand. Open in the app, attach to an email with a tap.</p></div>
+  <div class="call" style="top:788px"><div class="n">5</div><h3>More</h3><p><b>Team</b>: seats, lead routing, team knowledge, goals and GCI · connections · brand kit and signature · texting number · export.</p></div>
+  <div class="note" style="left:880px;top:926px;width:800px">Sample data on the phone. The Today tab is the same on a laptop, in two columns.</div>
+</section>
+
+<!-- ============ 5 · UNDER THE HOOD ============ -->
+<section class="slide" id="s5">
+  <div class="eyebrow">5 · Under the hood</div>
+  <h1>It reads before it writes, and it remembers</h1>
+  <p class="lede">Built on Anthropic's Claude and Cloudflare's edge, with one isolated account per team. Four parts, left to right.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="colbox" style="left:100px;width:390px"><div class="h"><div class="i"><svg><use href="#i-search"/></svg></div><div><small>reads</small><h3>Connections</h3></div></div>
+    <ul><li><b>Outlook</b> inbox and calendar (Microsoft Graph)</li><li><b>Texts and WhatsApp</b> on the team number (Twilio)</li><li><b>Live MLS® feed</b>: search, sold comps, alerts</li><li><b>Website and portal leads</b>, each with its listing</li><li><b>Follow Up Boss</b> and Mailchimp: contacts, occasions, consent</li><li><b>Google</b> calendar; Gmail sending <span class="chip roll">rolling out</span></li><li>Only the scopes it needs; each can be revoked</li></ul></div>
+
+  <div class="colbox g" style="left:560px;width:420px"><div class="h"><div class="i"><svg><use href="#i-brain"/></svg></div><div><small>thinks</small><h3>AI · Anthropic Claude</h3></div></div>
+    <ul><li><b>Claude Haiku 5.5</b> does the daily work in about a second: triage, briefs, replies</li><li><b>Claude Sonnet 5.5</b> writes documents and CMAs</li><li><b>24 tools</b>: it reads the inbox, clients, feed and calendar before anything is written</li><li>Grounded in Canadian real-estate rules: CREA and MLS®, RECO, TRESA, CASL, PIPEDA, FINTRAC, land transfer tax</li><li>The <b>team's facts</b> go into every agent's assistant</li><li>Client data never trains the models</li></ul></div>
+
+  <div class="colbox" style="left:1050px;width:390px"><div class="h"><div class="i"><svg><use href="#i-db"/></svg></div><div><small>remembers</small><h3>Team data</h3></div></div>
+    <ul><li>Clients with <b>consent status</b>, notes, memory, to-dos</li><li>Deals, commission and splits, documents</li><li>Approvals, <b>routing log</b>, audit log: who approved what, when</li><li>Goals and GCI, team facts, showings</li><li>Every record carries the agent who owns it: agents see theirs, the team lead sees the team's</li><li>Export or delete any time (PIPEDA)</li></ul></div>
+
+  <div class="colbox" style="left:1510px;width:310px"><div class="h"><div class="i"><svg><use href="#i-clock"/></svg></div><div><small>works</small><h3>Every 5 min</h3></div></div>
+    <ul><li>Syncs and triages every inbox</li><li>Files new leads, applies routing</li><li>Moves a lead nobody answered in 15 min</li><li><b>07:30</b> morning brief</li><li>Reminders and alerts as pushes</li><li><b>Monday</b> team brief</li><li><b>21:00</b> evening wrap</li></ul></div>
+
+  <svg class="wire" aria-hidden="true">
+    <line x1="492" y1="560" x2="558" y2="560" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="982" y1="560" x2="1048" y2="560" class="w-g" marker-end="url(#a-g)"/>
+    <line x1="1442" y1="560" x2="1508" y2="560" class="w-t" marker-end="url(#a-t)"/>
+  </svg>
+  <div class="guard"><div><b>Drafts, not sends</b>Every email, text and WhatsApp waits for a tap</div><div><b>CASL built in</b>Consent on every contact; texts without it are blocked</div><div><b>Logged and honest</b>Every send recorded with who approved it</div><div><b>Cost you can see</b>A meter in the app; hard cap US$2 per agent per day</div></div>
+</section>
+
+<!-- ============ 6 · THE TEAM LAYER ============ -->
+<section class="slide" id="s6">
+  <div class="eyebrow">6 · The team layer</div>
+  <h1>Every agent gets an assistant. The team lead gets the whole picture</h1>
+  <p class="lede">Each agent works in their own app, with their own inbox and signature. Their numbers and their needs roll up to one screen for the team lead.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="box dark" style="left:660px;top:236px;width:600px;height:196px"><h3>The team lead · Team Today</h3><p>This week, month or quarter: <b>speed to lead</b> · leads not handed over · new leads without a reply · closings in 30 days · <b>team GCI against goal</b> · everyone's schedule in one view.</p></div>
+
+  <div class="agent" style="left:450px;top:560px"><div class="av">A</div><h3>Agent</h3><p>own assistant, inbox, signature</p></div>
+  <div class="agent" style="left:720px;top:560px"><div class="av">B</div><h3>Agent</h3><p>own assistant, inbox, signature</p></div>
+  <div class="agent" style="left:990px;top:560px"><div class="av">C</div><h3>Agent</h3><p>own assistant, inbox, signature</p></div>
+  <div class="agent" style="left:1260px;top:560px"><div class="av">D</div><h3>Agent</h3><p>5 seats included, up to 15</p></div>
+
+  <div class="box" style="left:100px;top:236px;width:460px;height:196px"><h3>Lead routing</h3><p>Sellers to the team lead · a lead's <b>language</b> to the agent who speaks it · the rest <b>round robin</b> · no reply in <b>15 minutes</b>: next agent, team lead alerted.</p></div>
+  <div class="box" style="left:100px;top:560px;width:300px;height:150px"><h3>Team knowledge</h3><p>Office, lawyer, lender, clauses, sign-off: in <b>every</b> agent's drafts.</p></div>
+
+  <div class="box" style="left:1360px;top:236px;width:460px;height:196px"><h3>Needs the team lead</h3><p>Leads waiting: <b>Reassign</b> · deadlines in 48 h: <b>Nudge</b> · listings 30+ days without a price review: <b>Draft review</b> · hand-overs not opened yet.</p></div>
+  <div class="box" style="left:1520px;top:560px;width:300px;height:150px"><h3>Goals and GCI</h3><p>Team and per-agent goals, commission per deal, a <b>Monday team brief</b>.</p></div>
+
+  <div class="box" style="left:450px;top:800px;width:1020px;height:112px"><h3>Agent performance <span class="chip">Live</span></h3><p>Every agent ranked by GCI, then new leads: new leads · not contacted · speed to lead · showings · under contract · GCI vs goal. <b>Export CSV.</b> Only replies sent from NRG Agent count.</p></div>
+
+  <svg class="wire" aria-hidden="true">
+    <path d="M555 560C555 500 720 470 760 434" class="w-t" marker-end="url(#a-t)"/>
+    <path d="M825 560C825 510 880 470 890 434" class="w-t" marker-end="url(#a-t)"/>
+    <path d="M1095 560C1095 510 1040 470 1030 434" class="w-t" marker-end="url(#a-t)"/>
+    <path d="M1365 560C1365 500 1200 470 1160 434" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="480" y1="432" x2="480" y2="558" class="w-g" marker-end="url(#a-g)"/>
+    <path d="M400 660L448 660" class="w-d" marker-end="url(#a-d)"/>
+    <line x1="1260" y1="334" x2="1358" y2="334" class="w-k" marker-end="url(#a-k)"/>
+    <path d="M1520 635C1480 635 1300 520 1262 420" class="w-d" marker-end="url(#a-d)"/>
+    <line x1="960" y1="710" x2="960" y2="798" class="w-t" marker-end="url(#a-t)"/>
+  </svg>
+  <div class="lbl t" style="left:1000px;top:470px">their numbers and needs roll up</div>
+  <div class="lbl g" style="left:494px;top:486px">every lead to the right agent</div>
+  <div class="lbl k" style="left:1266px;top:308px">one tap each</div>
+  <div class="lbl" style="left:1395px;top:492px">counted toward goals</div>
+</section>
+
+<!-- ============ 7 · ONE LEAD ACROSS THE TEAM ============ -->
+<section class="slide" id="s7">
+  <div class="eyebrow">7 · One lead, start to finish</div>
+  <h1>How a lead moves across the team</h1>
+  <p class="lede">A buyer asks about a listing at 21:40. Here is what happens before anyone wakes up, and what the team lead sees if it stalls.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="fb" style="left:100px;top:498px"><i>21:40</i><h3>Lead arrives</h3><p>website, portal email, text or WhatsApp</p></div>
+  <div class="fb" style="left:380px;top:498px"><i>+ seconds</i><h3>Filed</h3><p>client + CASL consent + the listing + a to-do</p></div>
+  <div class="fb rule" style="left:660px;top:498px"><i>+ seconds</i><h3>Routing rules</h3><p>top to bottom, first match wins</p></div>
+
+  <div class="fb" style="left:960px;top:280px"><i>Seller?</i><h3>The team lead</h3><p>listing leads stay with you</p></div>
+  <div class="fb" style="left:960px;top:498px"><i>Farsi, French, Arabic?</i><h3>The agent who speaks it</h3><p>language read from the message</p></div>
+  <div class="fb" style="left:960px;top:716px"><i>Otherwise</i><h3>Round robin</h3><p>to the agents who have signed in</p></div>
+
+  <div class="fb g" style="left:1260px;top:498px"><i>+ 1 minute · AI</i><h3>Reply drafted</h3><p>in that agent's voice, with the team facts, no prices. A push on their phone</p></div>
+  <div class="fb you" style="left:1560px;top:498px"><i>07:30 · the agent</i><h3>One tap: Send</h3><p>or edit by asking first</p></div>
+  <div class="fb dark" style="left:1560px;top:280px"><i>then</i><h3>Handled</h3><p>logged; stays in Today and the brief until done</p></div>
+  <div class="fb" style="left:1260px;top:736px;width:520px;height:110px"><i>No reply in 15 minutes?</i><h3>Moves to the next agent, team lead alerted</h3><p>the drafted reply moves with it; every move in the routing log. Reassign by hand from Team Today any time</p></div>
+
+  <svg class="wire" aria-hidden="true">
+    <line x1="320" y1="560" x2="378" y2="560" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="600" y1="560" x2="658" y2="560" class="w-t" marker-end="url(#a-t)"/>
+    <path d="M880 540C920 540 920 342 958 342" class="w-t" marker-end="url(#a-t)"/>
+    <line x1="880" y1="560" x2="958" y2="560" class="w-t" marker-end="url(#a-t)"/>
+    <path d="M880 580C920 580 920 778 958 778" class="w-t" marker-end="url(#a-t)"/>
+    <path d="M1180 342C1220 342 1220 545 1258 545" class="w-g" marker-end="url(#a-g)"/>
+    <line x1="1180" y1="560" x2="1258" y2="560" class="w-g" marker-end="url(#a-g)"/>
+    <path d="M1180 778C1220 778 1220 575 1258 575" class="w-g" marker-end="url(#a-g)"/>
+    <line x1="1480" y1="560" x2="1558" y2="560" class="w-k" marker-end="url(#a-k)"/>
+    <line x1="1670" y1="498" x2="1670" y2="406" class="w-k" marker-end="url(#a-k)"/>
+    <path d="M1700 622L1700 734" class="w-d" marker-end="url(#a-d)"/>
+    <path d="M1258 790C1200 790 1200 630 1340 622" class="w-d" marker-end="url(#a-d)"/>
+  </svg>
+  <div class="lbl k" style="left:1690px;top:440px">sent</div>
+  <div class="lbl" style="left:1712px;top:668px">no reply</div>
+  <div class="lbl" style="left:1150px;top:650px">next agent's draft</div>
+  <div class="note" style="left:100px;top:716px;width:520px">Routing Off keeps every lead with the team lead. After-hours autopilot, if on, sends the first reply to a brand-new website lead by itself between 21:00 and 08:00.</div>
+</section>
+
+<!-- ============ 8 · WHAT IS LIVE ============ -->
+<section class="slide" id="s8">
+  <div class="eyebrow">8 · Where it stands · 9 December 2026</div>
+  <h1>Use it tomorrow. Watch it grow every week</h1>
+  <p class="lede">What we call live is in daily use; what is rolling out is deployed and being validated with the first team; what is coming is tagged Coming everywhere, including here.</p>
+  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+
+  <div class="stat" style="left:100px"><h3><span class="chip">Live</span> In daily use</h3><ul>
+    <li>Morning brief, evening wrap, reminders, push</li><li>Lead capture with the listing, drafted first reply, portal leads, after-hours autopilot</li><li>Outlook triage, calendars, texting number, WhatsApp inbound</li><li>Live MLS® search, sold counts, CMAs with revise-by-chat, listing alerts (Pro)</li><li>Clients with CASL consent, occasions, hand-over; FUB and Mailchimp sync</li><li>Deal record, documents, brand kit, signature, library search</li><li><b>Team:</b> seats, Team Today, lead routing, team knowledge, goals and GCI, agent performance, Monday brief, CSV export</li><li><b>Brokerage:</b> teams inside one account, Office Today, review queue, audit log</li></ul></div>
+
+  <div class="stat roll" style="left:690px"><h3><span class="chip roll">Rolling out</span> Deployed, validating</h3><ul>
+    <li>ShowingTime feedback note after each showing and the Monday seller report (shadow mode on the first team's listings)</li><li>WhatsApp replies with approved templates</li><li>Gmail sending (built; Google verification in progress)</li><li>Clients list clean-up: subscribers kept apart</li></ul></div>
+
+  <div class="stat coming" style="left:1280px"><h3><span class="chip coming">Coming</span> Planned, not built</h3><ul>
+    <li>Forms: the team's own PDFs filled from the deal, then e-signature via DocuSign or SkySlope</li><li>Deals pipeline with condition reminders and a sold checklist</li><li>Follow-up sequences, greetings drafted ahead, newsletters by chat</li><li>Buyer showing kit and listing presentations (Canva)</li><li>Social posting (Meta review)</li><li>Multi-office for brokerages (Enterprise)</li><li>Voice: push-to-talk</li></ul></div>
+
+  <div class="plan"><span><b>Team plan $258/mo</b> · NRG Agent Pro for 5 agents, one MLS® feed included, +$24.99 per extra seat up to 15 · 14-day trial</span><span><b>Brokerage $648/mo</b> · 15 agents, +$19.99 per seat up to 50</span><span>CAD plus tax · no setup fee · cancel monthly</span></div>
+</section>
+
+<footer>
+  <span id="fl">NRGTech · NRG Agent for Teams</span>
+  <span class="dots" id="dots"></span>
+  <span><span id="hint">← → to move · 1–8 jump · F full screen</span><button class="fs" type="button" id="fsbtn">Full screen</button></span>
+</footer>
+</div>
+
+<script>
+(function(){
+  var W=1920,H=1080,stage=document.getElementById('stage');
+  var slides=Array.prototype.slice.call(document.querySelectorAll('.slide')),n=slides.length,cur=0;
+  var dots=document.getElementById('dots');
+  slides.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Screen '+(i+1));b.addEventListener('click',function(){go(i);});dots.appendChild(b);});
+  function fit(){var sc=Math.min(innerWidth/W,innerHeight/H);stage.style.transform='translate('+((innerWidth-W*sc)/2)+'px,'+((innerHeight-H*sc)/2)+'px) scale('+sc+')';}
+  function go(i,quiet){
+    cur=(i+n)%n;
+    slides.forEach(function(s,j){s.classList.toggle('cur',j===cur);});
+    Array.prototype.forEach.call(dots.children,function(b,j){b.classList.toggle('cur',j===cur);});
+    if(!quiet){try{history.replaceState(null,'','#s'+(cur+1));}catch(e){}}
+  }
+  function fromHash(){var m=/^#s(\d)$/.exec(location.hash);go(m?(+m[1]-1):0,true);}
+  function goFull(){var el=document.documentElement;try{if(document.fullscreenElement){document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(function(){});}}catch(err){}}
+  document.getElementById('fsbtn').addEventListener('click',goFull);
+  document.addEventListener('keydown',function(ev){
+    var k=ev.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '){go(cur+1);ev.preventDefault();}
+    else if(k==='ArrowLeft'||k==='PageUp'){go(cur-1);ev.preventDefault();}
+    else if(k==='Home'){go(0);} else if(k==='End'){go(n-1);}
+    else if(k>='1'&&k<='8'){go(+k-1);}
+    else if(k==='f'||k==='F'){goFull();}
+  });
+  addEventListener('resize',fit);addEventListener('hashchange',fromHash);
+  fit();fromHash();
+})();
+</script>
+</body>
+</html>

@@ -124,6 +124,20 @@
         "8796"
       ],
       "port": 8796
+    },
+    {
+      "name": "team-diagram",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8797",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/team-diagram"
+      ],
+      "port": 8797
     }
   ]
 }

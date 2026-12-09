@@ -36,3 +36,18 @@ Brokerage $648 (+$19.99/seat to 50), packages solo 19.99/158/178/328/578, team 4
 brokerage 99/498/948/1,748/2,648; yearly = 10x the service price + 12 x the MLS feed.
 No time-saved or ROI figures are quoted anywhere (none measured yet); the Team deck's "two-agent team" example is
 Andrade Home Team (about CA$98–105/mo of tools replaced), unnamed on the slide.
+
+## Team diagrams (built 2026-12-09)
+
+`team-diagram/index.html` is a set of eight full-screen diagrams for presenting NRG Agent for Teams in a meeting,
+one subject per screen: 1 the big picture (sources → NRG Agent → what leaves with a tap), 2 the one-tap approval loop,
+3 a day hour by hour, 4 inside the app (phone with the five tabs), 5 under the hood (connections, Claude AI, team data,
+the 5-minute worker, guardrails), 6 the team layer (team lead over the agents: routing, knowledge, Needs the team lead,
+goals and GCI, agent performance), 7 how one lead moves across the team (routing branches, 15-minute hand-off),
+8 live / rolling out / coming plus the Team and Brokerage plan lines.
+
+Published as a plain page artifact: https://claude.ai/artifact/4jr75ho1kTp4Eu7cwojixL (private until shared).
+Each screen is a fixed 1920×1080 stage scaled to the window; ← → or the dots move between screens, keys 1–8 jump,
+F (or the button) goes full screen. Preview locally with the `team-diagram` entry in `.claude/launch.json` (port 8797).
+Facts and statuses follow `_team/reports/2026-11-24-nrg-agent-feature-facts.md` with its 2026-12-03/04 updates
+(Team and Brokerage plans live and on sale); no time-saved or ROI figures.
