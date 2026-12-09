@@ -48,3 +48,7 @@ nrg-ai/src/worker.p4-build.js
 nrg-ai/src/worker.teamsub-build.js
 nrg-ai/src/worker.p5-build.js
 nrg-ai/src/worker.broksub-build.js
+
+# 2026-12-09 team demo video: recorder tooling and frame dumps are regenerable
+NRGTech-Sales-Decks/team-demo-video/_tools/
+NRGTech-Sales-Decks/team-demo-video/_frames/

@@ -152,6 +152,20 @@
         "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/team-diagrams-deck"
       ],
       "port": 8798
+    },
+    {
+      "name": "team-demo-video",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8799",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/team-demo-video"
+      ],
+      "port": 8799
     }
   ]
 }

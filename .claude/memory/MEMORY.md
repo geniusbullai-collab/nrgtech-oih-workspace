@@ -56,6 +56,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 ## NRG Agent
 - [Secure My Offer + Brokerbot partnership](project_partnership_securemyoffer_brokerbot.md) — 2026-12-07 inbound pitch via Narges; SMO = pursue as referral in the deal record, Brokerbot = data feed only; reply draft pending
 
+- [NRG Agent Team demo video](project_nrg_agent_team_demo_video.md) — 2026-12-09: captioned 3:19 mock-up video (sample team Riverside Realty Group) as a time-driven HTML page in NRGTech-Sales-Decks/team-demo-video/, recorded to MP4 by build_video.sh (mp4 gitignored, rebuild ~10 min); French first-reply language unverified
 - [NRG Agent sales decks](project_nrg_agent_sales_decks.md) — 2026-12-03: Solo / Teams / Brokerages meeting decks as Claude Slides artifacts; generator in NRGTech-Sales-Decks/; Live / Rolling out / Coming labels
 - [NRG Agent Today + Team program](project_nrg_agent_today_team_program.md) — 2026-12-03 plan CONFIRMED (5 recs accepted); P1 Today v2 LIVE 18:34Z; P2 LIVE 18:59Z; P3 LIVE 19:15Z; P4 LIVE 19:37Z; Team plan on sale since 20:53Z; PROGRAM CLOSED 2026-12-04: all 5 phases live, Team + Brokerage back on sale (13:46Z); open = phone checks, Narges guide, Enterprise multi-office later
 - [NRG Agent accuracy B1–B6](project_nrg_agent_accuracy_fixes.md) — LIVE 2026-11-25: CMA comps, sold counts, docs bridge, safe attach; awaits Narges re-try
