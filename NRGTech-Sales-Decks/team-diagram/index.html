@@ -30,10 +30,9 @@ h1,h2,h3{text-wrap:balance}
 .eyebrow{position:absolute;left:100px;top:58px;font:500 14px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal-d)}
 .slide h1{position:absolute;left:100px;top:84px;font-size:44px;font-weight:700;letter-spacing:-.015em;line-height:1.1;max-width:1500px}
 .lede{position:absolute;left:100px;top:148px;font-size:19px;color:var(--ink2);max-width:1500px;line-height:1.35}
-.brand{position:absolute;right:100px;top:62px;display:flex;align-items:center;gap:12px}
-.brand svg{width:40px;height:40px}
-.brand b{font-weight:700;font-size:16px;letter-spacing:.02em;display:block;line-height:1.1}
-.brand small{display:block;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.brand{position:absolute;right:100px;top:56px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.brand img{height:46px;width:auto;display:block}
+.brand small{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
 footer{position:absolute;left:100px;right:100px;bottom:28px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--ink3)}
 footer .dots{display:flex;gap:8px}
 footer .dots button{width:12px;height:12px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}
@@ -121,8 +120,8 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
 .colbox .h .i svg{width:26px;height:26px;stroke:var(--teal-d);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .colbox .h h3{font-size:24px}
 .colbox .h small{display:block;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
-.colbox ul{list-style:none;display:flex;flex-direction:column;gap:10px}
-.colbox li{font-size:17px;line-height:1.35;color:var(--ink2);padding-left:18px;position:relative}
+.colbox ul{list-style:none;display:flex;flex-direction:column;gap:14px}
+.colbox li{font-size:19px;line-height:1.35;color:var(--ink2);padding-left:18px;position:relative}
 .colbox li::before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:50%;background:var(--teal)}
 .colbox li b{color:var(--ink);font-weight:600}
 .colbox.g .h .i{background:var(--indigo-l)} .colbox.g .h .i svg{stroke:var(--indigo-d)} .colbox.g li::before{background:var(--indigo)}
@@ -148,8 +147,8 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
 /* status screen */
 .stat{position:absolute;top:236px;width:540px;height:650px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:26px 28px}
 .stat h3{font-size:24px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.stat ul{list-style:none;display:flex;flex-direction:column;gap:11px}
-.stat li{font-size:17px;line-height:1.35;color:var(--ink2);padding-left:20px;position:relative}
+.stat ul{list-style:none;display:flex;flex-direction:column;gap:14px}
+.stat li{font-size:19px;line-height:1.35;color:var(--ink2);padding-left:20px;position:relative}
 .stat li::before{content:"";position:absolute;left:0;top:8px;width:9px;height:9px;border-radius:50%;background:var(--teal)}
 .stat.roll li::before{background:var(--amber)} .stat.coming li::before{background:#c3c7d1}
 .stat li b{color:var(--ink);font-weight:600}
@@ -183,7 +182,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 17h5a4 4 0 0 0 0-8h-4"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></symbol>
-    <symbol id="i-mark" viewBox="0 0 40 40"><g fill="none" stroke="#1f7d90" stroke-width="1.6"><path d="M8 12L20 22L31 9M20 22L9 31M20 22L32 30M8 12L31 9M9 31L32 30"/></g><circle cx="8" cy="12" r="3.2" fill="#4fa7b8"/><circle cx="31" cy="9" r="3.2" fill="#6b79d6"/><circle cx="20" cy="22" r="3.6" fill="#13131a"/><circle cx="9" cy="31" r="3.2" fill="#6b79d6"/><circle cx="32" cy="30" r="3.2" fill="#4fa7b8"/></symbol>
+    <symbol id="i-mark" viewBox="0 0 64 64"><line x1="18" y1="16" x2="48" y2="22" stroke="#7c8ce0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4fa7b8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4fa7b8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4fa7b8"/><circle cx="48" cy="22" r="6.5" fill="#7c8ce0"/><circle cx="28" cy="50" r="6" fill="#4fa7b8"/></symbol>
   </defs>
 </svg>
 
@@ -194,7 +193,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">1 · The big picture</div>
   <h1>One assistant in the middle of every agent's day</h1>
   <p class="lede">NRG Agent reads what comes in, remembers every client, pulls live MLS® data and drafts the work. The agent reads, edits if needed, and taps Send.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="box ico" style="left:140px;top:236px;width:420px;height:96px"><div class="i"><svg><use href="#i-globe"/></svg></div><div><h3>Team website</h3><p>Chat concierge, Home Evaluation, forms</p></div></div>
   <div class="box ico" style="left:140px;top:356px;width:420px;height:96px"><div class="i"><svg><use href="#i-mail"/></svg></div><div><h3>Portal lead emails</h3><p>REALTOR.ca, Zillow, Point2, Kijiji</p></div></div>
@@ -238,8 +237,8 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
 <section class="slide" id="s2">
   <div class="eyebrow">2 · The operating principle</div>
   <h1>Every message is a draft until the agent taps Send</h1>
-  <p class="lede">The same four steps run for a morning brief, a new lead, a client's text, a CMA or a seller update. The AI gathers and drafts; the agent decides; the system sends and logs.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <p class="lede">The same four steps run for a morning brief, a new lead, a client's text, a CMA or a seller update.</p>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <svg class="wire" aria-hidden="true">
     <ellipse cx="960" cy="610" rx="420" ry="230" class="ring"/>
@@ -248,7 +247,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
     <line x1="715" y1="782" x2="665" y2="760" class="w-k" marker-end="url(#a-k)"/>
     <line x1="628" y1="471" x2="665" y2="450" class="w-k" marker-end="url(#a-k)"/>
   </svg>
-  <div class="orb" style="left:835px;top:255px"><i>1 · TRIGGER</i><h3>Something happens</h3><p>07:30 arrives, a lead lands, a client texts, a showing is confirmed, a condition date nears</p></div>
+  <div class="orb" style="left:835px;top:255px"><i>1 · TRIGGER</i><h3>Something happens</h3><p>07:30 arrives, a lead lands, a client texts, a condition date nears</p></div>
   <div class="orb" style="left:1255px;top:485px"><i>2 · GATHER + DRAFT</i><h3>The AI reads first</h3><p>Client record, inbox, calendar, live MLS® feed, team facts. Then a draft in the agent's voice</p></div>
   <div class="orb you" style="left:815px;top:700px"><i>3 · ONE TAP</i><h3>The agent decides</h3><p>Read it. Edit by typing, or by asking. Then Send, Edit or Skip</p></div>
   <div class="orb" style="left:415px;top:485px"><i>4 · SEND + LOG</i><h3>Out, and remembered</h3><p>Sent from the agent's Outlook or the team number. Client record, to-dos and the log updated</p></div>
@@ -260,7 +259,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">3 · A day with NRG Agent</div>
   <h1>Each agent's day, hour by hour</h1>
   <p class="lede">Everything on this screen is live today. Teal moments are the assistant working; indigo moments are the agent deciding.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="tl"></div>
   <div class="dot" style="left:218px"></div><div class="stem" style="left:217px;top:330px;height:260px"></div>
@@ -290,7 +289,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">4 · Inside the app</div>
   <h1>Five tabs. The whole day fits in a pocket</h1>
   <p class="lede">Installs from the browser on iPhone, Android and laptop, no app store. Sign in with an email code, no password. Push notifications bring the brief, reminders and alerts.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="phone"><div class="scr">
     <div class="top"><b>Today</b><span>WED 9 DEC</span></div>
@@ -326,7 +325,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">5 · Under the hood</div>
   <h1>It reads before it writes, and it remembers</h1>
   <p class="lede">Built on Anthropic's Claude and Cloudflare's edge, with one isolated account per team. Four parts, left to right.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="colbox" style="left:100px;width:390px"><div class="h"><div class="i"><svg><use href="#i-search"/></svg></div><div><small>reads</small><h3>Connections</h3></div></div>
     <ul><li><b>Outlook</b> inbox and calendar (Microsoft Graph)</li><li><b>Texts and WhatsApp</b> on the team number (Twilio)</li><li><b>Live MLS® feed</b>: search, sold comps, alerts</li><li><b>Website and portal leads</b>, each with its listing</li><li><b>Follow Up Boss</b> and Mailchimp: contacts, occasions, consent</li><li><b>Google</b> calendar; Gmail sending <span class="chip roll">rolling out</span></li><li>Only the scopes it needs; each can be revoked</li></ul></div>
@@ -353,7 +352,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">6 · The team layer</div>
   <h1>Every agent gets an assistant. The team lead gets the whole picture</h1>
   <p class="lede">Each agent works in their own app, with their own inbox and signature. Their numbers and their needs roll up to one screen for the team lead.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="box dark" style="left:660px;top:236px;width:600px;height:196px"><h3>The team lead · Team Today</h3><p>This week, month or quarter: <b>speed to lead</b> · leads not handed over · new leads without a reply · closings in 30 days · <b>team GCI against goal</b> · everyone's schedule in one view.</p></div>
 
@@ -392,7 +391,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">7 · One lead, start to finish</div>
   <h1>How a lead moves across the team</h1>
   <p class="lede">A buyer asks about a listing at 21:40. Here is what happens before anyone wakes up, and what the team lead sees if it stalls.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="fb" style="left:100px;top:498px"><i>21:40</i><h3>Lead arrives</h3><p>website, portal email, text or WhatsApp</p></div>
   <div class="fb" style="left:380px;top:498px"><i>+ seconds</i><h3>Filed</h3><p>client + CASL consent + the listing + a to-do</p></div>
@@ -432,7 +431,7 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="eyebrow">8 · Where it stands · 9 December 2026</div>
   <h1>Use it tomorrow. Watch it grow every week</h1>
   <p class="lede">What we call live is in daily use; what is rolling out is deployed and being validated with the first team; what is coming is tagged Coming everywhere, including here.</p>
-  <div class="brand"><svg><use href="#i-mark"/></svg><div><b>NRGTech</b><small>NRG Agent</small></div></div>
+  <div class="brand"><img src="nrgtech-lockup.png" alt="NRGTech"><small>NRG Agent</small></div>
 
   <div class="stat" style="left:100px"><h3><span class="chip">Live</span> In daily use</h3><ul>
     <li>Morning brief, evening wrap, reminders, push</li><li>Lead capture with the listing, drafted first reply, portal leads, after-hours autopilot</li><li>Outlook triage, calendars, texting number, WhatsApp inbound</li><li>Live MLS® search, sold counts, CMAs with revise-by-chat, listing alerts (Pro)</li><li>Clients with CASL consent, occasions, hand-over; FUB and Mailchimp sync</li><li>Deal record, documents, brand kit, signature, library search</li><li><b>Team:</b> seats, Team Today, lead routing, team knowledge, goals and GCI, agent performance, Monday brief, CSV export</li><li><b>Brokerage:</b> teams inside one account, Office Today, review queue, audit log</li></ul></div>
@@ -443,11 +442,11 @@ svg.wire path,svg.wire line{fill:none;stroke-width:2.5}
   <div class="stat coming" style="left:1280px"><h3><span class="chip coming">Coming</span> Planned, not built</h3><ul>
     <li>Forms: the team's own PDFs filled from the deal, then e-signature via DocuSign or SkySlope</li><li>Deals pipeline with condition reminders and a sold checklist</li><li>Follow-up sequences, greetings drafted ahead, newsletters by chat</li><li>Buyer showing kit and listing presentations (Canva)</li><li>Social posting (Meta review)</li><li>Multi-office for brokerages (Enterprise)</li><li>Voice: push-to-talk</li></ul></div>
 
-  <div class="plan"><span><b>Team plan $258/mo</b> · NRG Agent Pro for 5 agents, one MLS® feed included, +$24.99 per extra seat up to 15 · 14-day trial</span><span><b>Brokerage $648/mo</b> · 15 agents, +$19.99 per seat up to 50</span><span>CAD plus tax · no setup fee · cancel monthly</span></div>
+  <div class="plan"><span><b>Team plan $258/mo</b> · Pro for 5 agents, one MLS® feed, +$24.99 per seat to 15</span><span><b>Brokerage $648/mo</b> · 15 agents, +$19.99 per seat to 50</span><span><b>14-day trial</b> · CAD plus tax · no setup fee · cancel monthly</span></div>
 </section>
 
 <footer>
-  <span id="fl">NRGTech · NRG Agent for Teams</span>
+  <span id="fl" style="display:flex;align-items:center;gap:8px"><svg width="22" height="22" aria-hidden="true"><use href="#i-mark"/></svg>NRGTech · NRG Agent for Teams</span>
   <span class="dots" id="dots"></span>
   <span><span id="hint">← → to move · 1–8 jump · F full screen</span><button class="fs" type="button" id="fsbtn">Full screen</button></span>
 </footer>

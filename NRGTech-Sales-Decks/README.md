@@ -47,6 +47,16 @@ goals and GCI, agent performance), 7 how one lead moves across the team (routing
 8 live / rolling out / coming plus the Team and Brokerage plan lines.
 
 Published as a plain page artifact: https://claude.ai/artifact/4jr75ho1kTp4Eu7cwojixL (private until shared).
+The brand corner and the hub use the real NRGTech mark (the 3-node mesh from `MESH_ICON_SVG`) and the lockup PNG
+copied beside the page (`nrgtech-lockup.png`); the first build used an invented 5-node mark, which Roozbeh rejected.
+
+**Slideshow version:** `team-diagrams-deck/` holds the same eight screens as a Slides-type artifact (Present mode,
+export to PowerPoint/PDF): https://claude.ai/artifact/XtF7oosFouN5rjsvYbNkSD. `build.py` writes `project/deck.json`,
+`project/deck.css` and `project/slides/*.html` from one source; the lockup and the phone screenshot are uploaded
+assets (`/_blob/…` ids inside build.py). The Slides format forbids text under 24 px, so the layouts are simplified
+versions of the page's (fewer bullets, one line per box), not pixel copies. Preview locally with `preview.html`
+(launch entry `team-diagrams-deck`, port 8798; `_preview_assets/` stand in for the blobs; `window.__over()` lists
+anything outside the 1920×1080 canvas).
 Each screen is a fixed 1920×1080 stage scaled to the window; ← → or the dots move between screens, keys 1–8 jump,
 F (or the button) goes full screen. Preview locally with the `team-diagram` entry in `.claude/launch.json` (port 8797).
 Facts and statuses follow `_team/reports/2026-11-24-nrg-agent-feature-facts.md` with its 2026-12-03/04 updates
