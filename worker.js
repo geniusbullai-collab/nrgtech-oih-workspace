@@ -67753,6 +67753,7 @@ async function syncMailboxToInquiries(env, { reason = "cron", maxMessages = 200,
     if (maintain && isCron) await appStateSet(env, MAIL_SYNC_MAINT_KEY, String(Date.now()));
     // CRON-CPU:END maint-stamp
     let processed = 0;
+    const deferredLogs = []; // MAIL-SYNC-ORDER: activity rows wait until both folders are read, then go in message-time order
     for (const folder of MSGRAPH_FOLDERS) {
       const deltaKey = `msgraph:delta:${folder.id}`;
       let next = null;
@@ -67797,11 +67798,11 @@ async function syncMailboxToInquiries(env, { reason = "cron", maxMessages = 200,
               const dup = await env.OIH_DB.prepare("SELECT id FROM inquiry_activity WHERE email = ? AND type = 'draft_sent' AND created_at > ? AND instr(detail, ?) > 0 LIMIT 1")
                 .bind(counterpart.email, receivedAt - 30 * 60 * 1000, subject).first();
               if (!dup) {
-                await logInquiryActivity(env, { email: counterpart.email, type: "draft_sent", detail: `Email sent from Outlook (${mailbox}) to ${counterpart.email}\n\nSubject: ${subject}\n\n${bodyText}`, actor: null });
+                deferredLogs.push({ at: receivedAt, entry: { email: counterpart.email, type: "draft_sent", detail: `Email sent from Outlook (${mailbox}) to ${counterpart.email}\n\nSubject: ${subject}\n\n${bodyText}`, actor: null } }); // MAIL-SYNC-ORDER
                 logged = 1;
               }
             } else {
-              await logInquiryActivity(env, { email: counterpart.email, type: "inbound_reply", detail: `Email received from ${counterpart.name ? `${counterpart.name} <${counterpart.email}>` : counterpart.email} (Outlook inbox)\n\nSubject: ${subject}\n\n${bodyText}`, actor: null, refId: m.id });
+              deferredLogs.push({ at: receivedAt, entry: { email: counterpart.email, type: "inbound_reply", detail: `Email received from ${counterpart.name ? `${counterpart.name} <${counterpart.email}>` : counterpart.email} (Outlook inbox)\n\nSubject: ${subject}\n\n${bodyText}`, actor: null, refId: m.id } }); // MAIL-SYNC-ORDER
               logged = 1;
             }
             status.matched++;
@@ -67822,6 +67823,12 @@ async function syncMailboxToInquiries(env, { reason = "cron", maxMessages = 200,
       if (complete && deltaLink) await appStateSet(env, deltaKey, deltaLink);
       if (!complete) status.truncated = true;
     }
+    // MAIL-SYNC-ORDER:BEGIN flush
+    // Oldest first across both folders: a reply that came in AFTER our email is logged after it, so the status
+    // ends on Client Replied, not Replied (2026-12-09, inquiry 184).
+    deferredLogs.sort((a, b) => a.at - b.at);
+    for (const d of deferredLogs) await logInquiryActivity(env, d.entry);
+    // MAIL-SYNC-ORDER:END flush
     status.ok = true;
   } catch (err) {
     status.error = String(err).slice(0, 400);

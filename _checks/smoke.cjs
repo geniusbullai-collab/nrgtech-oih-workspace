@@ -1607,6 +1607,36 @@ function inlineScriptsParse(html, label) {
     });
   }
 
+  // MAIL-SYNC-ORDER:BEGIN smoke-check
+  await check('Mailbox sync order (2026-12-09): activity is filed oldest first across Inbox + Sent Items (our email, then the client reply that came after it)', async () => {
+    const state = new Map(); const writes = [];
+    const stmt = (sql, args) => ({
+      bind: (...a) => stmt(sql, a),
+      first: async () => { if (/FROM app_state/.test(sql)) { const r = state.get(args[0]); return r ? { value: r, expires_at: null } : null; } return null; },
+      all: async () => ({ results: [] }),
+      run: async () => { if (/^INSERT INTO inquiry_activity/.test(sql)) writes.push({ type: args[2], email: args[1] }); if (/^INSERT INTO app_state/.test(sql)) state.set(args[0], args[1]); return { meta: {} }; },
+    });
+    const db = { prepare: (sql) => stmt(sql, []), batch: async () => [] };
+    const T0 = Date.now() - 10 * 60 * 1000, iso = (ms) => new Date(ms).toISOString(), client = 'client.test@example.com', box = 'narges@ottawaidealhomes.ca';
+    const msg = (id, from, to, at, subject) => ({ id, subject, from: { emailAddress: { address: from, name: from } }, toRecipients: [{ emailAddress: { address: to } }], receivedDateTime: iso(at), sentDateTime: iso(at), body: { contentType: 'text', content: 'hello' }, internetMessageId: '<' + id + '@x>', conversationId: 'c1', isDraft: false });
+    const realFetch = ctx.fetch;
+    ctx.fetch = async (u) => {
+      const url = String(u && u.url || u);
+      if (url.includes('followupboss.com/v1/events')) return new Response(JSON.stringify({ events: [{ id: 1, personId: 7, source: 'Zillow', person: { name: 'Client Test', emails: [{ value: client }] } }] }));
+      if (url.includes('mailFolders/inbox')) return new Response(JSON.stringify({ value: [msg('in1', client, box, T0 + 2 * 60 * 1000, 'Re: Showing request')], '@odata.deltaLink': 'https://graph.microsoft.com/v1.0/delta?t=i' })); // the client's reply, 2 min AFTER our email, read FIRST
+      if (url.includes('mailFolders/sentitems')) return new Response(JSON.stringify({ value: [msg('out1', box, client, T0, 'Re: Showing request')], '@odata.deltaLink': 'https://graph.microsoft.com/v1.0/delta?t=s' })); // our email (sent by NRG Agent from the mailbox), read SECOND
+      return new Response('{}');
+    };
+    try {
+      const env = { OIH_DB: db, FUB_API_KEY: 'k', MS_GRAPH_TENANT_ID: 't', MS_GRAPH_CLIENT_ID: 'c', MS_GRAPH_CLIENT_SECRET: 's', MS_GRAPH_MAILBOX: box, BLOG_KV: { get: async (k) => (k === 'msgraph:token' ? 'tok' : null), put: async () => {}, delete: async () => {} } };
+      const s = await T.syncMailboxToInquiries(env, { reason: 'manual:test' });
+      assert(s.ok, 'sync must succeed: ' + JSON.stringify(s));
+      assert.equal(s.matched, 2, 'both messages match the known contact');
+      const kinds = writes.filter((w) => w.type === 'draft_sent' || w.type === 'inbound_reply').map((w) => w.type);
+      assert.deepEqual(kinds, ['draft_sent', 'inbound_reply'], 'our email (older) must be filed before the client reply (newer), whatever folder was read first: ' + JSON.stringify(kinds));
+    } finally { ctx.fetch = realFetch; }
+  });
+  // MAIL-SYNC-ORDER:END smoke-check
   // CRON-CPU:BEGIN smoke-check
   await check('Cron CPU (2026-11-24): FUB contacts cached 30 min, repair/rematch hourly on cron, per-job log line', async () => {
     const state = new Map(); const sqls = [];

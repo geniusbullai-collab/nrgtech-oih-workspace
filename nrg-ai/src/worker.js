@@ -5253,7 +5253,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-07T15:38:14Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-09T17:54:54Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -8392,6 +8392,7 @@ async function agEnsureTables(env) {
   for (const col of [["for_side", "TEXT"], ["dob", "TEXT"]]) if (pcols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_deal_parties ADD COLUMN " + col[0] + " " + col[1]).run();
   const acols = (((await env.DB.prepare("PRAGMA table_info(ag_approvals)").all()).results) || []).map(function(c) { return c.name; });
   if (acols.indexOf("form_row_id") < 0) await env.DB.prepare("ALTER TABLE ag_approvals ADD COLUMN form_row_id INTEGER").run(); /* Phase 2B: the ag_forms row an esign approval sends (2026-11-20, unused until then) */
+  if (acols.indexOf("mail_id") < 0) await env.DB.prepare("ALTER TABLE ag_approvals ADD COLUMN mail_id TEXT").run(); /* 2026-12-09: the inbox email (ag_mail.id) a drafted reply answers; Send goes out as a threaded Outlook reply */
   const dcols = (((await env.DB.prepare("PRAGMA table_info(ag_documents)").all()).results) || []).map(function(c) { return c.name; });
   if (dcols.indexOf("opened_at") < 0) await env.DB.prepare("ALTER TABLE ag_documents ADD COLUMN opened_at TEXT").run(); /* first time the agent opened the file (2026-11-20) */
   for (const col of [["version", "INTEGER"], ["parent_id", "INTEGER"], ["root_id", "INTEGER"]]) if (dcols.indexOf(col[0]) < 0) await env.DB.prepare("ALTER TABLE ag_documents ADD COLUMN " + col[0] + " " + col[1]).run(); /* CMA versions (cma_revise, 2026-11-29) */
@@ -9540,6 +9541,8 @@ async function agLeadReplied(request, env) {
   let drafts = 0, tasks = 0;
   for (let i = 0; i < clients.length; i++) {
     const c = clients[i];
+    /* 2026-12-09: the site's mailbox sync also files the Sent Items copy of an email NRG Agent itself sent and reports it as "replied from the admin"; that one is ours, nothing to mark */
+    if (subject) { const own = await env.DB.prepare("SELECT id FROM ag_approvals WHERE user_id = ? AND client_id = ? AND kind = 'email' AND status = 'sent' AND lower(trim(COALESCE(subject, ''))) = ? AND sent_at > ?").bind(c.user_id, c.id, subject.trim().toLowerCase(), new Date(Date.now() - 6 * 3600 * 1000).toISOString()).first(); if (own) { await agLog(env, c.user_id, "lead_replied_own_send", c.name + " · " + via + " · " + subject); continue; } }
     const td = await env.DB.prepare("UPDATE ag_tasks SET status = 'done', done_at = ? WHERE user_id = ? AND client_id = ? AND source = 'lead' AND status = 'open'").bind(now, c.user_id, c.id).run(); /* before the drafts: agApprovalHandled closes lead to-dos too, and this count must see them */
     tasks += (td.meta && td.meta.changes) || 0;
     const waiting = ((await env.DB.prepare("SELECT id FROM ag_approvals WHERE user_id = ? AND client_id = ? AND status = 'waiting' AND lead_source IS NOT NULL").bind(c.user_id, c.id).all()).results) || [];
@@ -9580,7 +9583,7 @@ async function agPortalLead(env, tenant, user, m) {
 }
 async function agApprovalList(env, user) {
   const rows = ((await env.DB.prepare("SELECT a.*, c.name AS client_name, c.lead_json AS client_lead FROM ag_approvals a LEFT JOIN ag_clients c ON c.id = a.client_id AND c.user_id = a.user_id WHERE a.user_id = ? AND a.status = 'waiting' ORDER BY a.created_at DESC LIMIT 20").bind(user.id).all()).results) || [];
-  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at, attach: (function() { try { return a.attach_json ? JSON.parse(a.attach_json) : []; } catch (e) { return []; } })(), ref_kind: a.ref_kind || null, ref_id: a.ref_id || null, send_after: a.send_after || null, lead: a.lead_source ? agLeadPublic(a.client_lead) : null }; }); /* lead (2026-12-07): the inquiry behind a drafted first reply, listing included */
+  return rows.map(function(a) { return { id: a.id, kind: a.kind, to: a.to_addr, subject: a.subject, body: a.body, context: a.context, client_id: a.client_id, client: a.client_name, source: a.lead_source, at: a.created_at, mail_id: a.mail_id || null, attach: (function() { try { return a.attach_json ? JSON.parse(a.attach_json) : []; } catch (e) { return []; } })(), ref_kind: a.ref_kind || null, ref_id: a.ref_id || null, send_after: a.send_after || null, lead: a.lead_source ? agLeadPublic(a.client_lead) : null }; }); /* lead (2026-12-07): the inquiry behind a drafted first reply, listing included */
 }
 /* 2026-12-07: the inquiry stored on the client (ag_clients.lead_json) as the app shows it */
 function agLeadPublic(raw) {
@@ -9599,6 +9602,7 @@ async function agApprovalHandled(env, user, id, how) {
     await env.DB.prepare("UPDATE ag_tasks SET status = 'done', done_at = ? WHERE user_id = ? AND client_id = ? AND source = 'lead' AND status = 'open'").bind(now, user.id, a.client_id).run();
     await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE id = ? AND user_id = ?").bind(now, now, a.client_id, user.id).run();
   }
+  if (a.mail_id) await env.DB.prepare("UPDATE ag_mail SET status = 'done', updated_at = ? WHERE id = ? AND user_id = ?").bind(now, a.mail_id, user.id).run(); /* the email it answered was dealt with elsewhere */
   await agLog(env, user.id, "approval_handled", a.kind + " to " + a.to_addr + " · " + agClip(how || "handled elsewhere", 120));
   if (a.ref_kind && typeof agShowApprovalDismissed === "function") { try { await agShowApprovalDismissed(env, a); } catch (e) { /* bookkeeping only */ } }
   return { ok: true, status: "handled" };
@@ -9615,7 +9619,7 @@ async function agApprovalSend(env, tenant, user, id, auto, opts) {
   if (a.kind === "email" && agPlaceholderEmail(a.to_addr)) { await release(); return { error: (a.to_addr || "That address") + " " + AG_PLACEHOLDER_NOTE }; }
   let r;
   try {
-    if (a.kind === "email") { let att; try { att = a.attach_json ? JSON.parse(a.attach_json) : undefined; } catch (e) { att = undefined; } r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body, attach: att, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null, auto: !!auto }); }
+    if (a.kind === "email") { let att; try { att = a.attach_json ? JSON.parse(a.attach_json) : undefined; } catch (e) { att = undefined; } r = await agMailSend(env, tenant, user, { to: a.to_addr, subject: a.subject || "Thanks for reaching out", body: a.body, attach: att, reply_to: a.mail_id || null, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null, auto: !!auto }); } /* reply_to (2026-12-09): a drafted reply to an inbox email goes out as an Outlook reply in the same thread */
     else if (a.kind === "whatsapp" && typeof agWaSend === "function") { let wx = {}; try { wx = a.attach_json ? JSON.parse(a.attach_json) : {}; } catch (e) { wx = {}; } r = await agWaSend(env, tenant, user, { to: a.to_addr, client_id: a.client_id, body: a.body, template: wx.template || null, vars: wx.vars || null }); } /* part 7: never falls through to SMS */
     else r = await agSmsSend(env, tenant, user, { to: a.to_addr, body: a.body, casl_class: a.ref_kind ? "showings" : a.lead_source ? "inquiry_reply" : null }); /* CASL class (b0_privacy.js) */
   } catch (e) {
@@ -10357,6 +10361,42 @@ async function agMailRetryTriage(env, user, clients) {
   }
   return fixed;
 }
+/* 2026-12-09 (Roozbeh's showing-request test): an email from someone already in the client list gets a drafted reply, the way a website lead gets a
+   drafted first reply. The draft is an ag_approvals row tied to the email by mail_id: Today shows it under Needs you with a Send tap, and Send goes
+   out as an Outlook reply in the same thread (agApprovalSend passes reply_to). Only for client matters the triage put at "now" or "today", once per
+   email, never sent on its own. Returns the approval id, or null. */
+async function agDraftMailReply(env, tenant, user, who, m, tri) {
+  const dup = await env.DB.prepare("SELECT id FROM ag_approvals WHERE user_id = ? AND mail_id = ?").bind(user.id, m.id).first();
+  if (dup) return null;
+  const client = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ? AND user_id = ?").bind(who.id, user.id).first();
+  if (!client || client.kind === "subscriber") return null;
+  const addr = String(m.from.emailAddress.address || "").toLowerCase();
+  let text = "";
+  try { const full = await agGraph(env, tenant, user, "/me/messages/" + encodeURIComponent(m.id) + "?$select=body"); text = String(full.body && full.body.content || "").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li)>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/[ \t]+/g, " ").trim(); } catch (e) { text = String(m.bodyPreview || ""); }
+  if (typeof agShowReplyPart === "function") { try { text = agShowReplyPart(text); } catch (e) { /* the whole text then */ } } /* the quoted history below their words is noise */
+  text = agClip(text.trim(), 4000);
+  if (!text) return null;
+  const last = await env.DB.prepare("SELECT subject, body, sent_at FROM ag_approvals WHERE user_id = ? AND kind = 'email' AND status = 'sent' AND lower(to_addr) = ? ORDER BY sent_at DESC LIMIT 1").bind(user.id, addr).first();
+  const lead = agLeadPublic(client.lead_json);
+  const brief = { client: { name: client.name, kind: client.kind, stage: client.stage }, their_email: { subject: agClip(m.subject, 200), text: text, received: m.receivedDateTime }, triage: { what: tri.what, next_step: tri.next_step },
+    inquiry: lead ? { at: lead.at, request: lead.request, listing: agLeadLine(lead.listing), message: lead.message } : null, our_last_email: last ? { subject: last.subject, body: agClip(last.body, 1500), sent_at: last.sent_at } : null };
+  let body = null;
+  try {
+    const res = await callClaudeModel(env, AG_LEAD_MODEL,
+      "You write a reply from " + (user.name || "a real estate agent") + (user.brokerage ? " (" + user.brokerage + ")" : "") + ", a Canadian real estate agent, to an email from a client or lead. Reply with JSON only: {\"body\": \"…\"}. The body is in the agent's own voice: warm, plain, no hype, no exclamation marks, Canadian spelling, 50 to 120 words, greeting with their first name, sign-off with the agent's first name. Answer exactly what they wrote. When they propose a day or a time, welcome it and say you will confirm the exact time shortly; never promise a slot, never invent availability, never say something is booked. Ask at most ONE short question that moves things forward. Never quote prices, valuations, rates or legal advice; never invent facts; never mention an assistant or AI. Use our_last_email and inquiry only for continuity (what this is about), never repeat them.",
+      [{ role: "user", content: JSON.stringify(brief) }], 600, { thinking: { type: "disabled" }, effort: "low" });
+    await agJobUsage(env, user.id, "mail_reply", res);
+    const j = /\{[\s\S]*\}/.exec(res.text || ""); body = j ? agClip(JSON.parse(j[0]).body, 2000) : null;
+  } catch (e) { await agLog(env, user.id, "mail_reply_error", agClip(String(e && e.message || e), 200)); return null; }
+  if (!body) return null;
+  const now = agNow(), subject = /^re:/i.test(m.subject || "") ? agClip(m.subject, 200) : "Re: " + (agClip(m.subject, 196) || "your email");
+  const r = await env.DB.prepare("INSERT INTO ag_approvals (user_id, kind, to_addr, subject, body, context, client_id, status, created_at, updated_at, mail_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(user.id, "email", addr, subject, body, agClip("Reply to their email \"" + (m.subject || "(no subject)") + "\"" + (tri.what ? " — " + tri.what : ""), 600), client.id, "waiting", now, now, m.id).run();
+  const approvalId = r.meta && r.meta.last_row_id ? r.meta.last_row_id : null;
+  try { await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(user.id, "assistant", client.name + " emailed about \"" + agClip(m.subject, 120) + "\": " + agClip(tri.what || text, 300) + "\nA reply is drafted on Today: open it to read, change or send it. It goes out in the same email thread.", "[]", now).run(); } catch (e) { /* the chat line is a convenience */ }
+  await agLog(env, user.id, "mail_reply_drafted", client.name + " · " + agClip(m.subject, 120));
+  return approvalId;
+}
 /* Pulls new inbox mail since the last sync (first time: the last 24 h), has Haiku triage it in one call, stores the result,
    makes a to-do for urgent client matters and pushes the ones that need the agent now. Returns counts. */
 async function agMailSync(env, tenant, user, local) {
@@ -10406,7 +10446,13 @@ async function agMailSync(env, tenant, user, local) {
           out.todos++;
         }
       }
-      if (matter && urgency === "now" && out.pushed < 3) out.pushed += await agPushUser(env, user.id, { title: "Email from " + tri.who, body: tri.what, url: "/?tab=today", tag: "mail-" + m.id.slice(-12), urgency: "high", ttl: 3600 });
+      /* 2026-12-09: a known client's email gets a drafted reply on Today (never sent on its own); the push then announces the draft, not the email */
+      let drafted = false;
+      if (matter && byEmail[addr] && (urgency === "now" || urgency === "today")) {
+        try { const did = await agDraftMailReply(env, tenant, user, byEmail[addr], m, tri); if (did) { drafted = true; out.drafts = (out.drafts || 0) + 1; if (out.pushed < 3) out.pushed += await agPushUser(env, user.id, { title: "Reply drafted for " + byEmail[addr].name, body: agClip(tri.what || m.subject, 120) + " · tap to read and send", url: "/?tab=today", tag: "mail-" + m.id.slice(-12), urgency: "high", ttl: 6 * 3600 }); } }
+        catch (e) { await agLog(env, user.id, "mail_draft_error", agClip(String(e && e.message || e), 200)); }
+      }
+      if (matter && urgency === "now" && !drafted && out.pushed < 3) out.pushed += await agPushUser(env, user.id, { title: "Email from " + tri.who, body: tri.what, url: "/?tab=today", tag: "mail-" + m.id.slice(-12), urgency: "high", ttl: 3600 });
     }
   }
   await agConnectionTouch(env, conn.id);
@@ -10414,7 +10460,7 @@ async function agMailSync(env, tenant, user, local) {
 }
 async function agMailList(env, user, status) {
   const rows = ((await env.DB.prepare("SELECT * FROM ag_mail WHERE user_id = ? AND status = ? ORDER BY CASE urgency WHEN 'now' THEN 0 WHEN 'today' THEN 1 WHEN 'this week' THEN 2 ELSE 3 END, received_at DESC LIMIT 30").bind(user.id, status || "new").all()).results) || [];
-  return rows.map(function(r) { let t = {}; try { t = r.triage_json ? JSON.parse(r.triage_json) : {}; } catch (e) { t = {}; } return { id: r.id, received_at: r.received_at, from_name: r.from_name, from_email: r.from_email, subject: r.subject, preview: r.preview, who: t.who, what: t.pending ? "Not read yet (the triage will retry): " + (t.what || r.subject) : t.what, next_step: t.next_step, urgency: r.urgency, status: r.status, link: r.web_link, pending: !!t.pending }; });
+  return rows.map(function(r) { let t = {}; try { t = r.triage_json ? JSON.parse(r.triage_json) : {}; } catch (e) { t = {}; } return { id: r.id, received_at: r.received_at, from_name: r.from_name, from_email: r.from_email, subject: r.subject, preview: r.preview, who: t.who, what: t.pending ? "Not read yet (the triage will retry): " + (t.what || r.subject) : t.what, next_step: t.next_step, urgency: r.urgency, client_matter: !!r.client_matter, status: r.status, link: r.web_link, pending: !!t.pending }; }); /* client_matter (2026-12-09): Today's Needs-you list filters on it; without it no email ever reached that list */
 }
 /* Sends an email from the agent's own mailbox: a reply to an inbox message, or a new message. Only ever called by the Send tap. */
 async function agMailSend(env, tenant, user, input) {
@@ -15073,8 +15119,9 @@ function agTodayNeeds(d, deals, local, nowMs) {
   (d.approvals || []).forEach(function(a) { const lead = a.lead && a.lead.listing ? a.lead : null, line = lead ? [lead.request, lead.listing.address ? lead.listing.address + (lead.listing.city ? ", " + lead.listing.city : "") : null, lead.listing.mls ? "MLS® " + lead.listing.mls : null].filter(Boolean).join(" · ") : ""; push({ tone: "red", word: "Now", title: (a.kind === "email" ? "Email drafted for " : "Text drafted for ") + (a.client || a.to || "a client"), sub: agClip(line || a.context || a.subject || "", 90) || "Waiting for your tap", btn: "Send", action: { kind: "approval", id: a.id, to: a.client || a.to, mkind: a.kind, client_id: a.client_id || null }, at: a.at }); });
   (d.texts || []).forEach(function(t) { push({ tone: "red", word: "Now", title: "Text from " + (t.client || t.from), sub: agClip(t.body, 90), btn: "Reply", action: { kind: "texts", id: t.id, client_id: t.client_id || null }, at: t.at }); });
   (d.whatsapp || []).forEach(function(w) { push({ tone: "red", word: "Now", title: "WhatsApp from " + (w.client || w.from), sub: agClip(w.body, 90), btn: "Reply", action: { kind: "whatsapp", id: w.id, client_id: w.client_id || null }, at: w.at }); });
+  const draftedMail = {}; (d.approvals || []).forEach(function(a) { if (a.mail_id) draftedMail[a.mail_id] = true; }); /* 2026-12-09: an email with a drafted reply waiting shows once, as the draft */
   (d.inbox || []).forEach(function(m) {
-    if (!m.client_matter || !(m.urgency === "now" || m.urgency === "today")) return;
+    if (!m.client_matter || !(m.urgency === "now" || m.urgency === "today") || draftedMail[m.id]) return;
     push({ tone: m.urgency === "now" ? "red" : "amber", sub_rank: 3, word: m.urgency === "now" ? "Now" : "Today", title: "Email from " + (m.who || m.from_name || m.from_email), sub: agClip(m.what || m.subject, 90), btn: "Reply", action: { kind: "mail", id: m.id }, at: m.received_at });
   });
   (d.assigned || []).forEach(function(a) { push({ tone: "amber", sub_rank: 1, word: "New", title: "Handed to you: " + a.name, sub: "From " + (a.from || "your team"), btn: "Open", action: { kind: "client", id: a.id }, at: a.assigned_at || null }); });
