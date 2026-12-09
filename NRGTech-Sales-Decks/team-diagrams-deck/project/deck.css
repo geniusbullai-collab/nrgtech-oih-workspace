@@ -82,6 +82,17 @@ p b, li b { color:var(--ink); font-weight:700; }
 .box.fb.you { background:var(--indigo); border-color:var(--indigo); } .box.fb.you h3 { color:#FFFFFF; } .box.fb.you p { color:#DFE2FB; } .box.fb.you .eb { color:#C9CDFA; }
 .box.fb.dark { background:var(--ink); border-color:var(--ink); } .box.fb.dark h3 { color:#FFFFFF; } .box.fb.dark .eb { color:#9FD6E0; }
 
+/* automations grid, tall boxes */
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.box.auto { gap:6px; padding:18px 24px; }
+.box.auto > p:first-child { display:flex; }
+.box.tall { padding:24px 28px; gap:12px; }
+.box.tall ul { margin:0; padding-left:28px; display:flex; flex-direction:column; gap:12px; }
+.box.tall li { font-size:24px; line-height:1.32; color:var(--body); }
+.box.tall.dark li { color:#C9CCD6; } .box.tall.dark li b { color:#9FD6E0; }
+.box.tall.g { border-color:var(--indigob); background:var(--indigo-soft); }
+.box.tall li .chip { margin-right:6px; }
+
 /* 8 · status */
 .stat3 { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:20px; align-items:stretch; }
 .stat { background:var(--card); border:2px solid var(--line); border-radius:20px; padding:24px 26px; display:flex; flex-direction:column; gap:12px; }

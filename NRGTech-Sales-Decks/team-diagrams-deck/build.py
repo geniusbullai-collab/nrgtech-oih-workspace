@@ -40,7 +40,7 @@ def chrome(eyebrow, title, lede=None):
     if lede: s += '<p class="lede">%s</p>\n' % lede
     return s
 def foot(n):
-    return '<div class="foot"><p>NRGTech · NRG Agent for Teams · %d / 8</p><p>Status 9 December 2026 · Live = in daily use at app.nrgtech.ca</p></div>\n' % n
+    return '<div class="foot"><p>NRGTech · NRG Agent for Teams · %d / 13</p><p>Status 9 December 2026 · Live = in daily use at app.nrgtech.ca</p></div>\n' % n
 def S(sid, body, cls="", notes=""):
     a = ("<aside>%s</aside>\n" % notes) if notes else ""
     return '<section id="%s" class="%s" data-transition="fade">\n%s%s</section>\n' % (sid, cls, body, a)
@@ -49,6 +49,10 @@ def pin(x, y, wdt, inner, cls="box", h=None):
     return '<div class="%s" style="position:absolute;left:%dpx;top:%dpx;width:%dpx;%s">%s</div>\n' % (cls, x, y, wdt, hh, inner)
 def lbl(x, y, text, color=GREY):
     return '<p class="lbl" style="position:absolute;left:%dpx;top:%dpx;color:%s">%s</p>\n' % (x, y, color, text)
+
+def fb(x, y, i, h, p=None, cls="box fb", wdt=300):
+    inner = '<p class="mono eb">%s</p><h3>%s</h3>' % (i, h) + ('<p>%s</p>' % p if p else '')
+    return pin(x, y, wdt, inner, cls=cls)
 
 slides = {}
 
@@ -80,7 +84,7 @@ wires = "".join(line(128 + i*431 + 372, 505, 128 + (i+1)*431 - 2, 505, INK) for 
 wires += poly([(1607, 640), (1607, 700), (313, 700), (313, 640)], TEAL)
 b += svg(wires, "Four steps left to right, then a loop back to the first")
 b += pin(760, 712, 400, '<p class="mono" style="text-align:center">…AND THE NEXT ONE</p>', cls="plain")
-b += pin(128, 790, 1664, '<p><b>Autopilot is off by default.</b> The one exception, if switched on: the first reply to a brand-new website lead between 21:00 and 08:00.</p>', cls="centre-note")
+b += pin(128, 780, 1664, '<p><b>Autopilot is off by default.</b> Live exception, if switched on: the first reply to a new website lead between 21:00 and 08:00.<br>Coming: a per-action ladder you set yourself: just does it · asks first · always asks · never.</p>', cls="centre-note")
 b += foot(2)
 slides["loop"] = S("loop", b, notes="This answers “will the AI embarrass me?”. Nothing reaches a client without a tap; the one autopilot exception is opt-in and narrow.")
 
@@ -107,8 +111,40 @@ b += svg(wires, "A timeline from 07:30 to 21:00 with seven moments") + boxes
 b += foot(3)
 slides["day"] = S("day", b)
 
+
+# ---------- A · automations ----------
+b = chrome("4 · Automations", "Work that runs by itself, around the clock", "A background worker runs every 5 minutes for every agent. Each card says whether it is live today, rolling out, or planned.")
+auto = [("live", "Inbox triage, every 5 minutes", "Reads each agent’s Outlook, files leads, flags what needs a reply"),
+        ("live", "Lead filed and routed in seconds", "Consent, the listing, the routing rule, then a first reply drafted"),
+        ("live", "15-minute hand-off", "No reply: next agent, team lead alerted, every move in the routing log"),
+        ("live", "07:30 brief · 21:00 wrap", "Plus timed reminders, listing alerts for buyers, the Monday team brief"),
+        ("live", "After-hours autopilot", "First reply to a new website lead 21:00–08:00, if the team switches it on"),
+        ("roll", "ShowingTime seller automations", "Feedback note, 48 h reminder, Monday seller report (slide 9)"),
+        ("coming", "Quiet-client nudges", "Drafted on the channel the client replies on, as soon as they go quiet"),
+        ("coming", "Nurture sequences", "New matches to buyers, market updates, greetings ahead, newsletters"),
+        ("coming", "Showing booking", "Propose times, confirm with the client, BrokerBay / ShowingTime requests")]
+CH = {"live": '<span class="chip">Live</span>', "roll": '<span class="chip roll">Rolling out</span>', "coming": '<span class="chip coming">Coming</span>'}
+b += '<div class="grid3" style="position:absolute;left:128px;top:300px;width:1664px">'
+b += "".join('<div class="box auto"><p>%s</p><h3>%s</h3><p>%s</p></div>' % (CH[k], h, p) for k, h, p in auto)
+b += '</div>\n' + foot(4)
+slides["automations"] = S("automations", b, notes="Five of the nine run today. ShowingTime is live in shadow mode. The three planned ones are in the proposal roadmap, not built.")
+
+# ---------- B · AI ----------
+b = chrome("5 · AI-powered", "25 tools behind one chat box", "Every answer starts with reading: the record, the inbox, the calendar, the MLS® feed and the team’s facts.")
+cols = [("READS AND UNDERSTANDS", "Before it writes", ["Triages every email and text, spots portal leads", "Reads the lead’s language and routes to the agent who speaks it", "Pulls facts from documents in the library", "Reads ShowingTime emails in place, never forwards them", "Live MLS® search and sold comparables"], False),
+        ("WRITES IN YOUR VOICE", "Drafts for one tap", ["Replies and follow-ups by email, text, WhatsApp", "CMAs from live comps, revised by chat", "Letters, checklists, deal sheets, PowerPoint", "A brand kit from a few answers, or your uploads", "Listing descriptions, captions, newsletters (coming)"], True),
+        ("DECIDES AND PLANS", "Judgement calls, logged", ["Applies the team’s routing rules", "The one best first action in each brief", "Showing routes with drive times", "Land transfer tax and mortgage estimates", "Compliance review queue from the deal record"], False)]
+b += '<div class="cols4" style="position:absolute;left:128px;top:318px;width:1664px;height:470px">'
+for i, (eb, h, items, g) in enumerate(cols):
+    b += '<div class="colbox%s"><p class="mono eb">%s</p><h3>%s</h3><ul>%s</ul></div>' % (" g" if g else "", eb, h, "".join("<li>%s</li>" % it for it in items))
+    if i < 2: b += '<x-shape kind="arrow-right" class="arr %s"></x-shape>' % ("g" if i == 1 else "t")
+b += '</div>\n'
+b += '<div class="guard" style="position:absolute;left:128px;top:808px;width:1664px"><div><h3>Claude Haiku 5.5</h3><p>The daily work, in a second</p></div><div><h3>Claude Sonnet 5.5</h3><p>Documents, CMAs, brand kits</p></div><div><h3>Learns from edits</h3><p>Coming: your edits shape the next draft</p></div><div><h3>Voice</h3><p>Coming later; dictation works today</p></div></div>\n'
+b += foot(5)
+slides["ai"] = S("ai", b, notes="Tool count from the live tool list (24 at the 24 November audit plus recent_leads on 7 December). Learning from edits and voice are planned, not built.")
+
 # ---------- 4 · the app ----------
-b = chrome("4 · Inside the app", "Five tabs. The whole day fits in a pocket", "Installs from the browser on iPhone, Android and laptop. Email-code sign-in, no password. Pushes all day.")
+b = chrome("6 · Inside the app", "Five tabs. The whole day fits in a pocket", "Installs from the browser on iPhone, Android and laptop. Email-code sign-in, no password. Pushes all day.")
 tabs = [("Today", "<b>Needs you</b> ranked, schedule, pipeline, buyers, closings, GCI vs goal. A team lead gets a <b>Me / Team</b> switch."),
         ("Chat", "Plain English: comps, a CMA, a route, a letter, “reply to Mark’s email”. <b>24 tools</b> run behind the box."),
         ("Clients", "Consent status, notes, to-dos, occasions, texts and deals. <b>Mine / Team</b> view and a one-tap <b>hand-over</b>."),
@@ -117,11 +153,11 @@ tabs = [("Today", "<b>Needs you</b> ranked, schedule, pipeline, buyers, closings
 b += '<div class="phone" style="position:absolute;left:128px;top:318px;width:245px"><img src="%s" alt="The Today tab of NRG Agent on a phone: tiles, Needs you, schedule" style="width:245px;height:530px;object-fit:contain"><p class="small">Today tab, sample data</p></div>\n' % PHONE
 b += '<div class="calls" style="position:absolute;left:430px;top:318px;width:1362px">'
 b += "".join('<div class="call"><div class="n"><p>%d</p></div><p><b>%s</b> · %s</p></div>' % (i+1, t, p) for i, (t, p) in enumerate(tabs))
-b += '</div>\n' + foot(4)
+b += '</div>\n' + foot(6)
 slides["app"] = S("app", b, notes="If you can, open app.nrgtech.ca on your own phone here and flip through the five tabs.")
 
 # ---------- 5 · under the hood ----------
-b = chrome("5 · Under the hood", "It reads before it writes, and it remembers", "Built on Anthropic’s Claude and Cloudflare’s edge. One isolated account per team; client data never trains the models.")
+b = chrome("7 · Under the hood", "It reads before it writes, and it remembers", "Built on Anthropic’s Claude and Cloudflare’s edge. One isolated account per team; client data never trains the models.")
 cols = [("READS", "Connections", ["<b>Outlook</b> inbox and calendar", "<b>Texts and WhatsApp</b> on the team number", "<b>Live MLS® feed</b>: search, comps, alerts", "<b>Website and portal leads</b>, Follow Up Boss"], False),
         ("THINKS", "Anthropic Claude", ["<b>Claude Haiku 5.5</b> for the daily work", "<b>Claude Sonnet 5.5</b> for documents and CMAs", "<b>24 tools</b> read before anything is written", "Canadian rules built in: CREA, RECO, CASL, PIPEDA"], True),
         ("REMEMBERS", "Team data", ["Clients with <b>consent status</b>, notes, to-dos", "Deals, commission and splits, documents", "<b>Routing log</b> and audit log: who approved what", "Agents see theirs; the team lead sees all"], False),
@@ -132,11 +168,49 @@ for i, (eb, h, items, g) in enumerate(cols):
     if i < 3: b += '<x-shape kind="arrow-right" class="arr %s"></x-shape>' % ("g" if i == 1 else "t")
 b += '</div>\n'
 b += '<div class="guard" style="position:absolute;left:128px;top:808px;width:1664px"><div><h3>Drafts, not sends</h3><p>Every send waits for a tap</p></div><div><h3>CASL built in</h3><p>Consent on every contact</p></div><div><h3>Logged and honest</h3><p>Who approved what, kept</p></div><div><h3>Cost you can see</h3><p>Cap US$2 per agent per day</p></div></div>\n'
-b += foot(5)
+b += foot(7)
 slides["hood"] = S("hood", b, notes="If asked which model: Haiku 5.5 by default, Sonnet 5.5 for documents. Each tool call is logged.")
 
+
+# ---------- C · branded communications ----------
+b = chrome("8 · Branded communications", "The team’s brand booklet, on everything that leaves", "Upload the booklet or let NRG Agent write one. From then on every email, text, document and draft carries it.")
+b += pin(128, 318, 800, '<h3>The brand kit is the booklet</h3><ul><li>Name, tagline, colours, fonts, logo and mark</li><li>The team’s <b>voice</b>: how it writes, what it never says</li><li><b>Uploaded</b> as files, or <b>generated</b> by NRG Agent from a few answers</li><li>Team facts: office, lawyer, lender, clauses, sign-off</li><li>Logos composed for profile, cover and the app icon</li></ul>', cls="box dark tall", h=352)
+b += pin(992, 318, 800, '<h3>Where it shows up</h3><ul><li><span class="chip">Live</span> Signature on every email, per agent</li><li><span class="chip">Live</span> CMAs, letters, checklists, decks in the brand</li><li><span class="chip">Live</span> Drafts in the team voice with the team facts</li><li><span class="chip">Live</span> The team’s own app icon on every phone</li><li><span class="chip coming">Coming</span> Canva templates filled with the listing</li><li><span class="chip coming">Coming</span> Social posts and newsletters in the brand</li></ul>', cls="box tall", h=352)
+b += svg(line(930, 518, 988, 518, TEAL) + "".join(line(660 + i*566, 816, 692 + i*566, 816, INDIGOB) for i in range(2)), "The booklet feeds every output; three steps to set it up")
+for i, (e, h, p) in enumerate([("STEP 1", "Upload, or answer a few questions", "Logo, colours, fonts, voice, team facts"), ("STEP 2 · AI", "NRG Agent writes the kit", "Claude Sonnet drafts it, logos composed"), ("STEP 3", "Every agent inherits it", "Review once in More › Brand; done")]):
+    b += fb(128 + i*566, 745, e, h, p, cls="box fb" + (" g" if i == 1 else ""), wdt=532)
+b += foot(8)
+slides["brand"] = S("brand", b, notes="Brand kit, signature, documents and app icon are live since 10 November 2026 and seeded for Ottawa Ideal Homes. Canva and social are planned.")
+
+# ---------- D · marketing automation ----------
+b = chrome("9 · Marketing automation", "The next module: already running for Ottawa Ideal Homes", "Calendar, AI studio, email approvals, auto-publishing. Built for Ottawa Ideal Homes in December; next, into NRG Agent.")
+b += pin(128, 318, 820, '<p class="mono eb">RUNNING TODAY AT OTTAWA IDEAL HOMES</p><h3>Marketing calendar + Social Studio</h3><ul><li>A month of posts planned with research notes and links</li><li>AI studio drafts each post and caption in the brand</li><li>The realtor approves from one email per post</li><li>Auto-publishes to Instagram, Facebook, YouTube, Google Business Profile</li><li>Paid boosts, each approved on its own with a budget</li><li>Google Business Profile reviews shown on the website</li></ul>', cls="box tall", h=422)
+b += pin(972, 318, 820, '<p class="mono eb" style="color:#4A57C2">COMING INTO NRG AGENT</p><h3>Connections and automations</h3><ul><li><span class="chip coming">Coming</span> Google Business Profile: posts, review replies</li><li><span class="chip coming">Coming</span> Instagram and Facebook posting, Canva templates</li><li><span class="chip">Live</span> Mailchimp consent sync · <span class="chip coming">Coming</span> newsletters, Klaviyo</li><li><span class="chip coming">Coming</span> The calendar and studio inside the app</li><li><span class="chip coming">Coming</span> Listing launch kit: description, captions, post</li><li><span class="chip coming">Coming</span> Replies to new Google reviews, drafted</li></ul>', cls="box tall g", h=422)
+b += '<div class="guard" style="position:absolute;left:128px;top:808px;width:1664px"><div><h3>Always asks first</h3><p>Anything published or sent in bulk</p></div><div><h3>CASL on every list</h3><p>Consent checked before a newsletter</p></div><div><h3>Ad and board rules</h3><p>Built into the drafts</p></div><div><h3>One brand kit</h3><p>Same booklet as slide 8</p></div></div>\n'
+b += foot(9)
+slides["marketing"] = S("marketing", b, notes="OIH’s calendar went live on 8 December 2026 at ottawaidealhomes.ca/social-media-calendar. In NRG Agent only the Mailchimp consent sync is live; everything else here is planned.")
+
+# ---------- E · ShowingTime ----------
+b = chrome("10 · Seller automations", "ShowingTime, from showing to seller report, by itself", "Live now in shadow mode on the first team’s listings. The goal is full automation, one approval step at a time.")
+st = [("SHOWINGTIME EMAIL", "Showing confirmed", "Read in place in the agent’s inbox; never forwarded"),
+      ("+ 2 HOURS · AI", "Feedback note", "A short personal note to the seller, skipped once feedback arrives"),
+      ("+ 48 HOURS", "Reminder", "One nudge if no feedback or reply came back"),
+      ("MONDAY 07:00", "Seller report", "The week’s showings, feedback, agent and brokerage, market context"),
+      ("ONE TAP", "Sent to the seller", "From the agent’s Outlook; every send logged")]
+for i, (e, h, p) in enumerate(st):
+    b += fb(128 + i*340, 330, e, h, p, cls="box fb" + (" you" if i == 4 else ""))
+b += svg("".join(line(428 + i*340, 440, 466 + i*340, 440, TEAL) for i in range(4)), "Five steps from the confirmation email to the sent report")
+lad = [("NOW · ROLLING OUT", "Shadow mode", "Drafts are made and checked; nothing goes to a seller yet"),
+       ("NEXT", "Live drafts", "The agent sees each note and report and taps Send"),
+       ("THEN", "Full automation", "Per seller, the agent switches a step to “send by itself”")]
+for i, (e, h, p) in enumerate(lad):
+    b += fb(128 + i*566, 650, e, h, p, cls="box fb" + (" g" if i == 2 else ""), wdt=532)
+b += svg("".join(line(660 + i*566, 740, 692 + i*566, 740, INDIGOB) for i in range(2)), "Three stages toward full automation")
+b += foot(10)
+slides["showings"] = S("showings", b, notes="Built 30 November 2026 in b0_showings.js; shadow mode until the first real ShowingTime email. English only in v1; the seller report names the showing agent and brokerage.")
+
 # ---------- 6 · the team layer ----------
-b = chrome("6 · The team layer", "Each agent gets an assistant. The lead sees it all", "Each agent works in their own app; 5 seats included, up to 15. Numbers and needs roll up to the team lead.")
+b = chrome("11 · The team layer", "Each agent gets an assistant. The lead sees it all", "Each agent works in their own app; 5 seats included, up to 15. Numbers and needs roll up to the team lead.")
 wires = ""
 for i in range(4):
     x = 715 + i*170
@@ -156,14 +230,11 @@ b += pin(128, 610, 420, '<h3>Team knowledge</h3><p>Office, lawyer, lender, claus
 b += pin(1372, 610, 420, '<h3>Goals and GCI</h3><p>Team and per-agent goals, commission per deal, a <b>Monday team brief</b>.</p>')
 b += pin(640, 790, 640, '<h3>Agent performance</h3><p>Ranked by GCI · speed to lead · showings · CSV</p>', cls="box soft")
 b += lbl(1250, 540, "numbers and needs roll up", TEAL)
-b += foot(6)
+b += foot(11)
 slides["team"] = S("team", b, notes="Nothing changes on a solo account until a second person signs in. Then Today gets the Me / Team switch.")
 
 # ---------- 7 · one lead ----------
-b = chrome("7 · One lead, start to finish", "How a lead moves across the team", "A buyer asks about a listing at 21:40. What happens before anyone wakes up, and what happens if it stalls.")
-def fb(x, y, i, h, p=None, cls="box fb", wdt=300):
-    inner = '<p class="mono eb">%s</p><h3>%s</h3>' % (i, h) + ('<p>%s</p>' % p if p else '')
-    return pin(x, y, wdt, inner, cls=cls)
+b = chrome("12 · One lead, start to finish", "How a lead moves across the team", "A buyer asks about a listing at 21:40. What happens before anyone wakes up, and what happens if it stalls.")
 wires = line(430, 570, 466, 570, TEAL)
 wires += curve(770, 550, 790, 550, 790, 400, 806, 400, TEAL) + line(770, 570, 806, 570, TEAL) + curve(770, 590, 790, 590, 790, 740, 806, 740, TEAL)
 wires += curve(1110, 400, 1130, 400, 1130, 556, 1146, 556, INDIGOB) + line(1110, 570, 1146, 570, INDIGOB) + curve(1110, 740, 1130, 740, 1130, 584, 1146, 584, INDIGOB)
@@ -181,29 +252,31 @@ b += fb(1148, 760, "NO REPLY IN 15 MINUTES?", "Next agent, team lead alerted", "
 b += lbl(1652, 450, "sent", INK)
 b += lbl(1714, 694, "no reply", GREY)
 b += pin(128, 760, 640, '<p class="small">Routing Off keeps every lead with the team lead. After-hours autopilot, if on, sends the first reply to a new website lead by itself between 21:00 and 08:00.</p>', cls="plain")
-b += foot(7)
+b += foot(12)
 slides["lead"] = S("lead", b)
 
 # ---------- 8 · where it stands ----------
-b = chrome("8 · Where it stands · 9 December 2026", "Use it tomorrow. Watch it grow every week")
-live = ["Morning brief, evening wrap, reminders, push", "Lead capture and the drafted first reply", "Outlook triage, calendars, texting, WhatsApp", "Live MLS® search, sold comps, CMAs, alerts", "Clients with CASL consent, FUB and Mailchimp", "Deals, documents, brand kit, signature", "<b>Team:</b> Team Today, routing, GCI, Monday brief", "<b>Brokerage:</b> Office Today, review queue, audit log"]
-roll = ["ShowingTime seller notes and Monday report (shadow mode)", "WhatsApp replies with approved templates", "Gmail sending (Google verification)", "Clients list clean-up"]
-coming = ["Forms filled from the deal, then e-signature", "Deals pipeline with condition reminders", "Follow-up sequences and newsletters", "Buyer showing kit, Canva presentations", "Social posting (Meta review)", "Multi-office for brokerages"]
+b = chrome("13 · Where it stands · 9 December 2026", "Use it tomorrow. Watch it grow every week")
+live = ["Brief, wrap, reminders, push, after-hours autopilot", "Leads filed, routed, first reply drafted", "Outlook triage, calendars, texting, WhatsApp in", "Live MLS® search, sold comps, CMAs, alerts", "Clients with CASL consent, FUB and Mailchimp", "Brand kit, signature, documents in the brand", "<b>Team:</b> Team Today, routing, GCI, Monday brief", "<b>Brokerage:</b> Office Today, review queue, audit log"]
+roll = ["ShowingTime seller automations (shadow mode)", "WhatsApp replies with approved templates", "Gmail sending (Google verification)", "Forms filled from the deal record"]
+coming = ["Marketing module: social, GBP, Canva", "Newsletters via Mailchimp or Klaviyo", "Quiet-client nudges and sequences", "Showing booking and the day’s route", "E-signature: DocuSign, SkySlope", "Deals pipeline with reminders", "Autopilot ladder, learns from edits", "Voice, French, multi-office"]
 def ul(items): return "<ul>" + "".join("<li>%s</li>" % i for i in items) + "</ul>"
 b += '<div class="stat3" style="position:absolute;left:128px;top:256px;width:1664px;height:490px"><div class="stat"><h3><span class="chip">Live</span> In daily use</h3>%s</div><div class="stat roll"><h3><span class="chip roll">Rolling out</span> Validating now</h3>%s</div><div class="stat coming"><h3><span class="chip coming">Coming</span> Planned, not built</h3>%s</div></div>\n' % (ul(live), ul(roll), ul(coming))
 b += '<div class="plan" style="position:absolute;left:128px;top:770px;width:1664px"><div><h3>Team plan $258/mo</h3><p>Pro for 5 agents, one MLS® feed included; +$24.99 per seat to 15</p></div><div><h3>Brokerage $648/mo</h3><p>15 agents; +$19.99 per seat to 50</p></div><div><h3>14-day trial</h3><p>CAD plus tax · no setup fee · cancel monthly</p></div></div>\n'
-b += foot(8)
+b += foot(13)
 slides["status"] = S("status", b, notes="Resist inventing hours saved; the 14-day trial is the measurement. Prices from offer_2027.json.")
 
-order = ["picture", "loop", "day", "app", "hood", "team", "lead", "status"]
+order = ["picture", "loop", "day", "automations", "ai", "app", "hood", "brand", "marketing", "showings", "team", "lead", "status"]
 for sid in order:
     w(os.path.join(P, "slides", sid + ".html"), slides[sid])
 
 deck = {"v": 5, "createdOnFiles": {"v": 1, "at": "2026-12-09T13:30:18Z"}, "lists": "css", "format": {"v": 1, "shared": ["project/deck.css"]},
         "title": "NRG Agent for Teams · Diagrams", "cover": "picture", "order": order,
         "sections": {"s1": {"description": "The big picture, the one-tap principle and a day with the assistant", "start": "picture"},
-                     "s2": {"description": "Inside the app and under the hood", "start": "app"},
-                     "s3": {"description": "The team layer, one lead across the team, and where it stands", "start": "team"}},
+                     "s2": {"description": "Automations and AI: what runs by itself and what the chat can do", "start": "automations"},
+                     "s3": {"description": "Inside the app and under the hood", "start": "app"},
+                     "s4": {"description": "Brand, marketing automation and ShowingTime seller automations", "start": "brand"},
+                     "s5": {"description": "The team layer, one lead across the team, and where it stands", "start": "team"}},
         "faces": {"inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"},
                   "jetbrains-mono": {"family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap"}},
         "designSystems": []}
@@ -293,6 +366,17 @@ p b, li b { color:var(--ink); font-weight:700; }
 .box.fb.g { border-color:var(--indigob); background:var(--indigo-soft); } .box.fb.g .eb { color:var(--indigo); }
 .box.fb.you { background:var(--indigo); border-color:var(--indigo); } .box.fb.you h3 { color:#FFFFFF; } .box.fb.you p { color:#DFE2FB; } .box.fb.you .eb { color:#C9CDFA; }
 .box.fb.dark { background:var(--ink); border-color:var(--ink); } .box.fb.dark h3 { color:#FFFFFF; } .box.fb.dark .eb { color:#9FD6E0; }
+
+/* automations grid, tall boxes */
+.grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+.box.auto { gap:6px; padding:18px 24px; }
+.box.auto > p:first-child { display:flex; }
+.box.tall { padding:24px 28px; gap:12px; }
+.box.tall ul { margin:0; padding-left:28px; display:flex; flex-direction:column; gap:12px; }
+.box.tall li { font-size:24px; line-height:1.32; color:var(--body); }
+.box.tall.dark li { color:#C9CCD6; } .box.tall.dark li b { color:#9FD6E0; }
+.box.tall.g { border-color:var(--indigob); background:var(--indigo-soft); }
+.box.tall li .chip { margin-right:6px; }
 
 /* 8 · status */
 .stat3 { display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:20px; align-items:stretch; }
