@@ -10,7 +10,7 @@
      head      headline; '|' switches the rest to teal, '/' forces a line break; head_size (default 74)
      sub       one supporting line under the headline
      pills     [(icon, text)] appearing one by one; pill_tail = a line after them
-     cards     [(icon, title, sub)] appearing one by one (card_gap seconds apart)
+     cards     [(icon, title, sub)] appearing one by one (card_gap seconds apart); cards_y = top of the first card
      flow      {"nodes": {id: (t, cx, cy, icon, title, sub, style)}, "edges": [(t, from, to, label)]}
                style = "white" | "teal" | "muted"; cx/cy = centre in px; edges draw in over 0.5 s
      kind      "endcard" with title, tagline, button, url, lines [..], legal
@@ -121,7 +121,7 @@ def render(base, sc, t, dur, tag):
             a = ease_out((t - sc.get("pill_start", 0.3) - len(sc["pills"]) * sc.get("pill_gap", 0.55)) / 0.5)
             tim = headline_img(sc["pill_tail"], F(700, 42), W - 2 * M, align="center"); paste(base, tim, M, py + 10 + (1 - a) * 20, a * gone)
     if sc.get("cards"):
-        cy = y + 40; tf, sf = F(700, 38), F(500, 28)
+        cy = max(y + 40, sc.get("cards_y", 0)); tf, sf = F(700, 38), F(500, 28)
         for i, (ic, title, sub) in enumerate(sc["cards"]):
             a = ease_out((t - sc.get("card_start", 0.4) - i * sc.get("card_gap", 0.9)) / 0.5); cim, m = card_img(ic, title, sub, W - 2 * M, tf, sf)
             paste(base, cim, M - m, cy - m + (1 - a) * 30, a * gone); cy += cim.height - 2 * m + 26
