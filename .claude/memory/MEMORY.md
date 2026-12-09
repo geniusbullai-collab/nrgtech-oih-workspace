@@ -68,6 +68,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [Team/Brokerage roadmap](project_nrg_agent_team_brokerage_roadmap.md) — 2026-11-25: Team + Brokerage = Book a demo until built; next program after Narges guide: finish Team, then Brokerage
 - [OIH on NRG Agent onboarding](project_oih_nrg_agent_onboarding.md) — 2026-11-05: OIH = tenant 1; ops/verification only in that chat; two owner tests pending; files in…
 
+- [NRG Agent client-email replies](project_nrg_agent_mail_reply_drafts.md) — 2026-12-09: Needs-you had dropped every email (client_matter missing), known clients' emails now get a drafted threaded reply (ag_approvals.mail_id), replied-bridge ignores our own sends; OIH sync files activity oldest-first (patch_mail_sync_order.py)
 - [NRG Agent lead listing + replied bridge + Today sheets](project_nrg_agent_lead_listing_bridge.md) — LIVE 2026-12-07: leads keep the listing + link everywhere, chat lead card + recent_leads tool, /api/leads/replied (OIH admin reply → draft handled; OIH patch pending Roozbeh's deploy), Today rows open a sheet (edit/dismiss/handled/snooze/delete); Sue Fisher repaired
 - [Narges personal NRG Agent intro email](project_nrg_agent_narges_personal_intro.md) — 2026-12-07: one-to-one plain-text email from her Royal LePage mailbox (not a campaign) drafted in NRGTech-Email-Campaign/nrg-agent-intro/narges-personal-intro.md; unsent
 
