@@ -274,7 +274,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH community pages chat 2026-12-10 (homepage tiles) |
 
 ## Log
 - 2026-12-10 OIH community pages chat: `_checks/patch_community_three_pages.py` on 943575e8-line root deployed by Roozbeh, live 9790a7566e1e7e49 MATCH, 41 bindings, smoke 434/0; verified live (3 new pages + hub + Ottawa Guide + / + /search 200, 0 broken inline scripts, sitemap lists the pages, admin API 401 signed out, new areas return only their MLS districts: Glebe 36 = 4401-4404, Riverside South 115 = 2602/2603/2605; browser: live listings load on the Riverside South page); lock freed.

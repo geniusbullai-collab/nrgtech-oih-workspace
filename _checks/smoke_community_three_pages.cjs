@@ -41,7 +41,9 @@ module.exports = async function communityThreePagesSmoke({ check, vm, assert, sr
     }
   });
 
-  await check('community pages: Ottawa Guide tiles all link to a page; Community Hub has 11 tiles; homepage keeps its 8', () => {
+  // _checks/patch_community_home_tiles.py (2026-12-10) puts the three tiles on the homepage too (11 tiles + their CSS).
+  const homeTiles = src.indexOf('COMMUNITY-HOME-TILES') !== -1;
+  await check('community pages: Ottawa Guide tiles all link to a page; Community Hub has 11 tiles; homepage ' + (homeTiles ? 'shows all 11 with their animation CSS' : 'keeps its 8'), () => {
     for (const m of T.OTTAWA_GUIDE_CONTENT.mosaic) {
       assert(m.detailUrl, 'Ottawa Guide tile without Learn More: ' + m.title);
       const slug = m.detailUrl.split('/').pop();
@@ -56,8 +58,15 @@ module.exports = async function communityThreePagesSmoke({ check, vm, assert, sr
     const guideHtml = T.renderResourceHubPage(chrome, 'ottawa-guide');
     for (const s of SLUGS) assert(guideHtml.includes('href="/resources/community-hub/' + s + '"'), 'Ottawa Guide link missing: ' + s);
     const home = T.renderHomePage(chrome);
-    for (const s of SLUGS) assert(!home.includes('href="/resources/community-hub/' + s + '"'), 'homepage picked up a hub-only tile: ' + s);
-    assert((home.match(/class="rh-tile-learn-more"/g) || []).length === 8, 'homepage tile count changed');
+    if (homeTiles) {
+      for (const s of SLUGS) assert(home.includes('href="/resources/community-hub/' + s + '"'), 'homepage tile missing: ' + s);
+      assert((home.match(/class="rh-tile-learn-more"/g) || []).length === 11, 'homepage tile count');
+      for (const c of ['.rh-anim-glebe-skater-a {', '.rh-anim-rsouth-plane {', '.rh-anim-stitts-bike {']) assert(home.includes(c), 'homepage CSS missing ' + c);
+    } else {
+      for (const s of SLUGS) assert(!home.includes('href="/resources/community-hub/' + s + '"'), 'homepage picked up a hub-only tile: ' + s);
+      assert((home.match(/class="rh-tile-learn-more"/g) || []).length === 8, 'homepage tile count changed');
+    }
+    inlineScriptsParse(home, 'home');
   });
 
   await check('community pages: new search areas use MLS districts; old keywords untouched; sitemap lists the pages', async () => {
