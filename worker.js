@@ -46211,6 +46211,69 @@ const HOMEPAGE_LANDMARK_JS = `<script>
 <\/script>`;
 
 const HOMEPAGE_MOSAIC_CSS = `
+  /* COMMUNITY-HOME-TILES:BEGIN css (copied from the Community Hub stylesheet, 2026-12-10) */
+  /* "The Glebe & Old Ottawa South" — canal under the Bank Street bridge, skaters gliding across. */
+  .rh-anim-glebe-wrap { width:140px; height:92px; }
+  .rh-anim-glebe-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-glebe-line { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-glebe-arch { fill:none; stroke:#f5f5f7; stroke-width:1.4; stroke-linecap:round; opacity:0.5; }
+  .rh-anim-glebe-house { fill:none; stroke:#f5f5f7; stroke-width:1.6; stroke-linejoin:round; opacity:0.7; }
+  .rh-anim-glebe-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-glebe-ice { fill:#4a90c4; opacity:0.18; }
+  .rh-anim-glebe-ice-line { fill:none; stroke:#f5f5f7; stroke-width:1; stroke-linecap:round; opacity:0.25; }
+  .rh-anim-glebe-skater path { fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .rh-anim-glebe-skater-a { animation:rhAnimGlebeGlide 7s ease-in-out infinite; }
+  .rh-anim-glebe-skater-b { animation:rhAnimGlebeGlide 7s ease-in-out infinite reverse; animation-delay:-3.5s; }
+  @keyframes rhAnimGlebeGlide {
+    0%   { transform:translate(18px, 74px); }
+    50%  { transform:translate(122px, 72px); }
+    100% { transform:translate(18px, 74px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-glebe-skater-a, .rh-anim-glebe-skater-b { animation:none !important; transform:translate(40px, 74px); }
+    .rh-anim-glebe-skater-b { transform:translate(100px, 72px); }
+  }
+
+  /* "Riverside South & Findlay Creek" — new homes going up, a plane climbing out of the airport. */
+  .rh-anim-rsouth-wrap { width:140px; height:92px; }
+  .rh-anim-rsouth-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-rsouth-ground { stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; opacity:0.7; }
+  .rh-anim-rsouth-house { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-rsouth-house-new { stroke-dasharray:4 3; opacity:0.6; }
+  .rh-anim-rsouth-door { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-rsouth-frame { fill:none; stroke:#f5f5f7; stroke-width:1.4; stroke-linecap:round; opacity:0.45; }
+  .rh-anim-rsouth-trail { fill:none; stroke-width:1.2; stroke-dasharray:3 4; opacity:0.45; }
+  .rh-anim-rsouth-plane { animation:rhAnimRsouthClimb 8s linear infinite; }
+  @keyframes rhAnimRsouthClimb {
+    0%   { transform:translate(-20px, 30px) rotate(-8deg); opacity:0; }
+    10%  { opacity:1; }
+    90%  { opacity:1; }
+    100% { transform:translate(140px, 6px) rotate(-8deg); opacity:0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-rsouth-plane { animation:none !important; transform:translate(60px, 16px) rotate(-8deg); }
+  }
+
+  /* "Stittsville" — Main Street storefronts beside the Trans Canada Trail, a cyclist rolling through. */
+  .rh-anim-stitts-wrap { width:140px; height:92px; }
+  .rh-anim-stitts-svg { width:100%; height:100%; overflow:visible; }
+  .rh-anim-stitts-shop { fill:none; stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; opacity:0.85; }
+  .rh-anim-stitts-awning { opacity:0.8; }
+  .rh-anim-stitts-window { fill:#f5f5f7; opacity:0.3; }
+  .rh-anim-stitts-tree { fill:none; stroke:#4a9b7a; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; opacity:0.8; }
+  .rh-anim-stitts-road { stroke:#f5f5f7; stroke-width:2; stroke-linecap:round; opacity:0.7; }
+  .rh-anim-stitts-trail { fill:none; stroke:#f5f5f7; stroke-width:1.2; stroke-dasharray:2 4; stroke-linecap:round; opacity:0.4; }
+  .rh-anim-stitts-bike circle { fill:none; stroke-width:1.6; }
+  .rh-anim-stitts-bike path { fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .rh-anim-stitts-bike { animation:rhAnimStittsRide 7s linear infinite; }
+  @keyframes rhAnimStittsRide {
+    0%   { transform:translate(-24px, 77px); }
+    100% { transform:translate(150px, 77px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rh-anim-stitts-bike { animation:none !important; transform:translate(56px, 77px); }
+  }
+  /* COMMUNITY-HOME-TILES:END css */
   /* Community mosaic grid, duplicated from renderResourceHubPage()'s Community Hub styling
      (worker.js, the .rh-mosaic/.rh-tile/.rh-anim-* rules) rather than shared/extracted — a
      deliberate safety choice: Community Hub's render function is large and delicate (64 mosaics,
@@ -46493,7 +46556,7 @@ function renderHomePage(chrome) {
   // HTML-generation code itself is a deliberate duplicate of renderResourceHubPage()'s own
   // sectionRenderers.mosaic closure (see the comment on HOMEPAGE_MOSAIC_CSS above for why). None
   // of the 8 community tiles use `photo` (only `graphic`), so that branch is omitted here.
-  const homepageMosaicHtml = COMMUNITY_HUB_CONTENT.mosaic.filter((m) => !m.hubOnly /* COMMUNITY-3PAGES */).map(
+  const homepageMosaicHtml = COMMUNITY_HUB_CONTENT.mosaic /* COMMUNITY-HOME-TILES: all 11 tiles, hubOnly ignored */.map(
     (m) => `<div class="rh-tile" tabindex="0" role="button" aria-pressed="false">
       <div class="rh-tile-inner">
         <div class="rh-tile-front${m.graphic ? " has-graphic" : ""}"${m.graphic ? ` style="background:radial-gradient(circle at 50% 38%, ${m.color}1a, transparent 62%), #111113"` : ""}>
