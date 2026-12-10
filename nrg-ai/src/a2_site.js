@@ -990,7 +990,7 @@ async function handleNrgAgentWaitlist(request, env, ctx) {
 }
 
 async function a2SitemapXml(env) {
-  const urls = ["/", "/nrg-agent", "/digital-foundation", "/pricing", "/teams-and-brokerages", "/case-studies", "/about", "/blog", "/contact", "/nrg-ai", "/privacy", "/terms"];
+  const urls = ["/", "/nrg-agent", "/digital-foundation", "/pricing", "/teams-and-brokerages", "/nrg-agent/team-demo", "/case-studies", "/about", "/blog", "/contact", "/nrg-ai", "/privacy", "/terms"];
   try {
     if (env.DB) {
       const rows = await env.DB.prepare("SELECT slug FROM blog_posts WHERE status = 'published' ORDER BY id DESC LIMIT 500").all();
@@ -1008,6 +1008,8 @@ async function routeA2Site(request, env, ctx, url) {
   if (path === "/api/nrg-agent/trial" && request.method === "POST") return handleNrgAgentTrial(request, env, ctx);
   /* Microsoft publisher-domain verification (Entra → Branding → Publisher domain → nrgtech.ca); the app id comes from the Worker secret, never from source. */
   if (path === "/.well-known/microsoft-identity-association.json") return new Response(JSON.stringify({ associatedApplications: [{ applicationId: String(env.MS_CLIENT_ID || "") }] }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
+  if (path === "/api/admin/demo-asset" && request.method === "POST") return handleA2DemoAssetUpload(request, env, url);
+  if (path === "/nrg-agent/team-demo/video.mp4" && (request.method === "GET" || request.method === "HEAD")) return handleA2TeamDemoVideo(request, env);
   const calendly = env.CALENDLY_EVENT_URL || "";
   const html = function(s, pv) {
     const h = { "content-type": "text/html; charset=UTF-8" };
@@ -1032,6 +1034,8 @@ async function routeA2Site(request, env, ctx, url) {
     if (sub === "/digital-foundation") return html(renderA2DigitalFoundationPage(true), true);
     if (sub === "/pricing") return html(renderA2PricingPage(true, url, calendly), true);
     if (sub === "/teams-and-brokerages") return html(renderA2TeamsPage(true, calendly), true);
+    if (sub === "/nrg-agent/team-demo") return html(renderA2TeamDemoPage(true, env, calendly), true);
+    if (sub === "/nrg-agent/team-demo/deck") return html(renderA2TeamDeckPage(url.searchParams.get("embed") === "1"), true);
     return null;
   }
   if (!A2_LIVE) return null;
@@ -1042,6 +1046,8 @@ async function routeA2Site(request, env, ctx, url) {
   if (path === "/digital-foundation") return html(renderA2DigitalFoundationPage(false));
   if (path === "/pricing") return html(renderA2PricingPage(false, url, calendly));
   if (path === "/teams-and-brokerages") return html(renderA2TeamsPage(false, calendly));
+  if (path === "/nrg-agent/team-demo") return html(renderA2TeamDemoPage(false, env, calendly));
+  if (path === "/nrg-agent/team-demo/deck") return html(renderA2TeamDeckPage(url.searchParams.get("embed") === "1"));
   const moved = { "/platform": "/nrg-agent", "/solutions": "/digital-foundation", "/packages": "/pricing?tab=packages", "/solutions/solo-agents": "/pricing", "/solutions/growing-teams": "/teams-and-brokerages", "/solutions/brokerages": "/teams-and-brokerages" }[path];
   if (moved) return Response.redirect(url.origin + moved, 301);
   return null;

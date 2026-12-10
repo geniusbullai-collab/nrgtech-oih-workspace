@@ -288,7 +288,8 @@ const FILES_DIR = path.join(os.tmpdir(), "nrg-agent-local-files"); fs.mkdirSync(
 const fkey = (k) => path.join(FILES_DIR, encodeURIComponent(k));
 const LOCAL_FILES = {
   put: async (key, body, opts) => { const b = body instanceof ArrayBuffer ? Buffer.from(body) : ArrayBuffer.isView(body) ? Buffer.from(body.buffer, body.byteOffset, body.byteLength) : Buffer.from(String(body)); fs.writeFileSync(fkey(key), b); fs.writeFileSync(fkey(key) + ".meta", JSON.stringify((opts && opts.httpMetadata) || {})); },
-  get: async (key) => { if (!fs.existsSync(fkey(key))) return null; const b = fs.readFileSync(fkey(key)); let meta = {}; try { meta = JSON.parse(fs.readFileSync(fkey(key) + ".meta", "utf8")); } catch (e) { meta = {}; } return { body: new Uint8Array(b), httpMetadata: meta, httpEtag: "\"" + b.length + "\"", arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; },
+  head: async (key) => { if (!fs.existsSync(fkey(key))) return null; const st = fs.statSync(fkey(key)); return { key, size: st.size, httpEtag: "\"" + st.size + "\"" }; }, /* 2026-12-10: the demo video route uses head + ranged get */
+  get: async (key, o) => { if (!fs.existsSync(fkey(key))) return null; let b = fs.readFileSync(fkey(key)); if (o && o.range) b = b.subarray(o.range.offset, o.range.offset + o.range.length); let meta = {}; try { meta = JSON.parse(fs.readFileSync(fkey(key) + ".meta", "utf8")); } catch (e) { meta = {}; } return { body: new Uint8Array(b), httpMetadata: meta, httpEtag: "\"" + b.length + "\"", arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }; },
   delete: async (key) => { try { fs.unlinkSync(fkey(key)); fs.unlinkSync(fkey(key) + ".meta"); } catch (e) { /* gone */ } },
   list: async (o) => ({ objects: fs.readdirSync(FILES_DIR).filter((f) => !f.endsWith(".meta")).map((f) => ({ key: decodeURIComponent(f) })).filter((x) => !o || !o.prefix || x.key.startsWith(o.prefix)), truncated: false })
 };

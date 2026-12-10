@@ -55,3 +55,6 @@ Each scene is a `scene(id, durationMs, captions, render)` block in `index.html`.
 render function gets the local time in ms and builds the DOM for that instant (helpers: `typed`, `fade`, `tapAt`,
 `pushCard`, `toast`, `sheet`, `phone`, `laptop`, `todayView`). Keep the honesty rule: nothing that is not live or
 plainly marked as planned.
+
+## On the website (2026-12-10)
+The video plays at https://nrgtech.ca/nrg-agent/team-demo (with chapters, the team diagrams deck and the Team plan); the deck alone is at https://nrgtech.ca/nrg-agent/team-demo/deck. The MP4 is streamed from the FILES bucket. After re-rendering, upload the new file with `zsh nrg-ai/scripts/upload_demo_assets.sh NRGTech-Sales-Decks/team-demo-video/NRG-Agent-Team-Demo.mp4 demo/nrg-agent-team-demo.mp4 video/mp4`; if the scene times change, update `A2_TEAM_DEMO_CHAPTERS` in `nrg-ai/src/a2_team_demo.js` and redeploy.

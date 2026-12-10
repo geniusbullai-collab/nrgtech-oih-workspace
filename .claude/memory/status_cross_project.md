@@ -273,7 +273,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by Team demo page chat 2026-12-10 |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
 | oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log

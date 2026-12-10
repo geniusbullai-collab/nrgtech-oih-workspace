@@ -6,6 +6,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W = os.path.join(ROOT, "src", "worker.js")
 src = open(W, encoding="utf-8").read()
 code = open(os.path.join(ROOT, "src", "a2_site.js"), encoding="utf-8").read()
+# 2026-12-10: the Team demo page (/nrg-agent/team-demo) and the generated diagrams deck (scripts/build_team_deck.py) ride in the same block.
+code += "\n" + open(os.path.join(ROOT, "src", "a2_team_deck.js"), encoding="utf-8").read().rstrip() + "\n"
+code += "\n" + open(os.path.join(ROOT, "src", "a2_team_demo.js"), encoding="utf-8").read().rstrip() + "\n"
 wm = base64.b64encode(open(os.path.join(ROOT, "src", "assets", "wordmark-teal-480.png"), "rb").read()).decode()
 START, END = "/* A2_SITE_START */", "/* A2_SITE_END */"
 block = START + "\n" + code.rstrip() + "\nconst A2_WORDMARK_TEAL_B64 = \"" + wm + "\";\n" + END + "\n"
