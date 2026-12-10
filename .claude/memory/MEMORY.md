@@ -54,7 +54,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [External sources](reference_external_sources.md) — pointers to the business plan doc, Canva brand kit, and WordPress site
 
 ## NRG Agent
-- [CMA comparable links](project_cma_comp_links.md) — 2026-12-10: agent site first, REALTOR.ca for ACTIVE comps only; OIH live already, NRG Agent CMA-MLS-LINK built + tested, awaits deploy go
+- [CMA comparable links](project_cma_comp_links.md) — 2026-12-10: agent site first, REALTOR.ca for ACTIVE comps only; OIH live already, NRG Agent CMA-MLS-LINK LIVE 2026-12-10
 - [Secure My Offer + Brokerbot partnership](project_partnership_securemyoffer_brokerbot.md) — 2026-12-07 inbound pitch via Narges; SMO = pursue as referral in the deal record, Brokerbot = data feed only; reply draft pending
 
 - [NRG Agent Team demo video](project_nrg_agent_team_demo_video.md) — 2026-12-09/10: captioned + narrated (Kokoro af_heart) 4:00 mock-up video (sample team Riverside Realty Group) as a time-driven HTML page in NRGTech-Sales-Decks/team-demo-video/, recorded to MP4 by build_video.sh (mp4 gitignored, rebuild ~10 min); French first-reply language unverified
