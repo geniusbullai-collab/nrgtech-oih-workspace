@@ -274,7 +274,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH community pages chat 2026-12-10 |
 
 ## Log
 - 2026-12-08 OIH social media calendar chat (2nd deploy, per-boost approval): `_checks/patch_social_calendar.py` re-applied on 38204f46, deployed by Roozbeh, live 33631d17b7e8abd6 MATCH, 41 bindings, smoke 430/0; verified live (pages 200, /social-media-calendar 401, bad approve link 410, social APIs 401 signed out, inline scripts parse). Lock freed.
