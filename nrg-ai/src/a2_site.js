@@ -761,7 +761,7 @@ function renderA2TeamsPage(pv, calendly) {
     </div>
   </div>
 </section>
-${a2Section("Plans", "Built for teams and offices.", "MLS® data is included in every price below.", '<div class="a2-grid a2-grid-3">' + a2TierCard(team, pv, { featured: true, calendly: calendly }) + a2TierCard(brk, pv, { calendly: calendly }) + a2EnterpriseCard(pv, calendly) + "</div>")}
+${a2Section("Plans", "Built for teams and offices.", "MLS® data is included in every price below.", '<div class="a2-grid a2-grid-3">' + a2TierCard(team, pv, { featured: true, calendly: calendly }) + a2TierCard(brk, pv, { calendly: calendly }) + a2EnterpriseCard(pv, calendly) + '</div><p class="a2-note">Watch the four-minute demos: <a href="' + a2Href("/nrg-agent/team-demo", pv) + '">a real estate team on NRG Agent</a> · <a href="' + a2Href("/nrg-agent/brokerage-demo", pv) + '">a brokerage on NRG Agent</a></p>')}
 ${a2Section("Team packages", "NRG Agent Team with the foundation under it.", "", pk("team"))}
 ${a2Section("Brokerage packages", "Every agent equipped, the broker in control.", "", pk("brokerage"))}
 ${a2Section("Onboarding", "We set it up with you.", "", '<div class="a2-steps a2-steps-4">' + onboarding + "</div>")}
@@ -990,7 +990,7 @@ async function handleNrgAgentWaitlist(request, env, ctx) {
 }
 
 async function a2SitemapXml(env) {
-  const urls = ["/", "/nrg-agent", "/digital-foundation", "/pricing", "/teams-and-brokerages", "/nrg-agent/solo-demo", "/nrg-agent/team-demo", "/case-studies", "/about", "/blog", "/contact", "/nrg-ai", "/privacy", "/terms"];
+  const urls = ["/", "/nrg-agent", "/digital-foundation", "/pricing", "/teams-and-brokerages", "/nrg-agent/solo-demo", "/nrg-agent/team-demo", "/nrg-agent/brokerage-demo", "/case-studies", "/about", "/blog", "/contact", "/nrg-ai", "/privacy", "/terms"];
   try {
     if (env.DB) {
       const rows = await env.DB.prepare("SELECT slug FROM blog_posts WHERE status = 'published' ORDER BY id DESC LIMIT 500").all();

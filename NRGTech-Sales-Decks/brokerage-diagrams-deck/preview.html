@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>deck preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="project/deck.css">
+<style>html,body{margin:0;background:#333;height:100%;overflow:hidden}#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden}
+section{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;overflow:visible}
+x-shape{display:block}x-shape[kind=arrow-right]{clip-path:polygon(0 28%,62% 28%,62% 0,100% 50%,62% 100%,62% 72%,0 72%)}
+aside{display:none}img{display:block}</style></head><body><div id="stage"></div>
+<script>
+(async()=>{const d=await (await fetch("project/deck.json")).json();const id=location.hash.slice(1)||d.order[0];
+const h=await (await fetch("project/slides/"+id+".html")).text();document.getElementById("stage").innerHTML=h.replace(/\/_blob\/893c538405cf0d528c47465f85f681e0/g,"_preview_assets/nrgtech-lockup.png").replace(/\/_blob\/6f35099f6d071b93a27884d6c7a1bbee/g,"_preview_assets/today-phone.jpg");
+const fit=()=>{const s=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById("stage").style.transform="translate(-50%,-50%) scale("+s+")"};fit();addEventListener("resize",fit);
+window.__over=()=>{const sec=document.querySelector("section");const r=sec.getBoundingClientRect();const bad=[];sec.querySelectorAll("*").forEach(e=>{const b=e.getBoundingClientRect();if(b.width&&(b.right>r.right+1||b.bottom>r.bottom+1||b.left<r.left-1||b.top<r.top-1))bad.push(e.tagName+"."+e.className+" "+Math.round(b.right-r.right)+"/"+Math.round(b.bottom-r.bottom))});return bad};
+})();
+</script></body></html>

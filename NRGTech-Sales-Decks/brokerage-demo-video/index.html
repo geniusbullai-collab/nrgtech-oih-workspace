@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NRG Agent · Brokerage · demo video (mock-up, sample data)</title>
+<meta name="viewport" content="width=1920">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f6f7f9; --surface:#fff; --ink:#13131a; --muted:#6b6e7a; --line:rgba(19,19,26,.10);
+  --teal:#1f7d90; --teal2:#4fa7b8; --teal-soft:rgba(79,167,184,.15); --indigo:#6b79d6; --indigo-soft:rgba(107,121,214,.13);
+  --red:#b4432f; --red-soft:rgba(196,80,60,.12); --amber:#a5670f; --amber-soft:rgba(214,150,40,.14); --green:#2f7d4f; --green-soft:rgba(47,125,79,.13);
+  --font:"Inter",-apple-system,"Segoe UI",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --team:#2d4f7c; --team-soft:rgba(45,79,124,.12);
+}
+* { box-sizing:border-box; }
+html,body { margin:0; background:#0d0f12; }
+body { font-family:var(--font); color:var(--ink); -webkit-font-smoothing:antialiased; }
+#stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--bg);
+  background-image:radial-gradient(900px 600px at 15% 110%, rgba(79,167,184,.14), transparent 60%), radial-gradient(900px 600px at 95% -10%, rgba(107,121,214,.14), transparent 60%); }
+#stage.dark { background:#0d0f12; color:#eef0f3; background-image:radial-gradient(1000px 700px at 20% 110%, rgba(79,167,184,.22), transparent 60%), radial-gradient(1000px 700px at 90% -10%, rgba(107,121,214,.25), transparent 60%); }
+
+/* chrome */
+#top { position:absolute; left:56px; right:56px; top:0; height:96px; display:flex; align-items:center; justify-content:space-between; z-index:5; }
+#top img { height:40px; }
+#top .tag { font-family:var(--mono); font-size:15px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; display:flex; align-items:center; gap:14px; }
+#top .tag b { color:var(--teal); font-weight:600; }
+#stage.dark #top .tag { color:#9196a0; }
+#stage.dark #top img { filter:invert(1) hue-rotate(180deg) brightness(1.1); }
+#cap { position:absolute; left:0; right:0; bottom:0; height:132px; background:#13131a; color:#fff; display:flex; align-items:center; padding:0 56px; gap:28px; z-index:6; }
+#cap .n { flex:none; width:64px; height:64px; border-radius:18px; background:linear-gradient(135deg,var(--teal2),var(--indigo)); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:30px; font-weight:600; }
+#cap .t { font-size:31px; line-height:1.3; font-weight:500; letter-spacing:-.005em; max-width:1700px; }
+#cap .t b { color:#8fd3df; font-weight:600; }
+#cap .prog { position:absolute; left:0; top:0; height:4px; background:linear-gradient(90deg,var(--teal2),var(--indigo)); }
+#area { position:absolute; left:0; right:0; top:96px; bottom:132px; }
+
+/* layout helpers */
+.row { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:70px; padding:0 70px; }
+.col { display:flex; flex-direction:column; gap:18px; }
+.fade { opacity:0; transform:translateY(14px); }
+.in { opacity:1; transform:none; }
+.hid { visibility:hidden; }
+
+/* phone */
+.phone { position:relative; width:390px; height:844px; border-radius:52px; background:#0b0c0f; padding:12px; box-shadow:0 40px 90px rgba(19,19,26,.28), 0 0 0 2px #2a2d33 inset; flex:none; }
+.phone .scr { position:relative; width:100%; height:100%; border-radius:42px; overflow:hidden; background:var(--bg); display:flex; flex-direction:column; }
+.phone .notch { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:110px; height:30px; border-radius:16px; background:#0b0c0f; z-index:4; }
+.phone .owner { position:absolute; left:50%; bottom:-54px; transform:translateX(-50%); white-space:nowrap; font-family:var(--mono); font-size:15px; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+.phone .status { height:50px; display:flex; align-items:flex-end; justify-content:space-between; padding:0 30px 2px; font-size:14px; font-weight:600; }
+.ahead { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 10px; }
+.ahead .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; letter-spacing:-.01em; }
+.ahead .brand svg { width:26px; height:26px; }
+.ahead .av { width:30px; height:30px; border-radius:50%; background:var(--team); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+.view { flex:1; overflow:hidden; padding:4px 14px 10px; position:relative; }
+.tabs { height:76px; border-top:1px solid var(--line); background:var(--surface); display:flex; justify-content:space-around; padding:8px 8px 18px; }
+.tab { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11.5px; font-weight:600; color:var(--muted); position:relative; }
+.tab svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; }
+.tab.on { color:var(--teal); }
+.tab .bd { position:absolute; right:-10px; top:-4px; min-width:16px; height:16px; border-radius:8px; background:var(--red); color:#fff; font-size:10px; line-height:16px; padding:0 4px; }
+
+/* app bits */
+.card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:12px 14px; box-shadow:0 1px 2px rgba(19,19,26,.04); }
+.h6 { font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:10px 2px 6px; display:flex; justify-content:space-between; }
+.h6 .link { color:var(--teal); letter-spacing:0; text-transform:none; font-family:var(--font); font-weight:600; font-size:12px; }
+.tiles { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.tile { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 12px; }
+.tile .k { font-size:11px; color:var(--muted); font-weight:600; }
+.tile .v { font-size:24px; font-weight:800; letter-spacing:-.02em; margin-top:2px; }
+.tile .v small { font-size:12px; color:var(--muted); font-weight:600; margin-left:4px; }
+.tile.warn .v { color:var(--red); }
+.need { display:flex; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+.need:first-of-type { border-top:0; }
+.need .ic { width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex:none; font-size:15px; }
+.need .ic.lead { background:var(--teal-soft); color:var(--teal); } .need .ic.todo { background:var(--amber-soft); color:var(--amber); } .need .ic.mail { background:var(--indigo-soft); color:var(--indigo); } .need .ic.sms { background:var(--green-soft); color:var(--green); }
+.need .tx { flex:1; min-width:0; } .need .tx b { display:block; font-size:14px; } .need .tx span { font-size:12px; color:var(--muted); display:block; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.need .when { font-family:var(--mono); font-size:11px; color:var(--muted); }
+.need.done .tx b { text-decoration:line-through; color:var(--muted); }
+.chip { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px; background:var(--teal-soft); color:var(--teal); }
+.chip.ind { background:var(--indigo-soft); color:var(--indigo); } .chip.amb { background:var(--amber-soft); color:var(--amber); } .chip.grn { background:var(--green-soft); color:var(--green); } .chip.red { background:var(--red-soft); color:var(--red); } .chip.team { background:var(--team-soft); color:var(--team); }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:12px; padding:10px 14px; font-weight:700; font-size:14px; background:var(--surface); border:1px solid var(--line); color:var(--ink); }
+.btn.pri { background:var(--teal); color:#fff; border-color:var(--teal); }
+.btn.sm { padding:7px 11px; font-size:12.5px; border-radius:10px; }
+.btn.ghost { background:transparent; }
+.btnrow { display:flex; gap:8px; flex-wrap:wrap; }
+.btn.press { transform:scale(.96); filter:brightness(.92); }
+
+/* sheet */
+.sheet { position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-radius:24px 24px 0 0; padding:10px 16px 18px; box-shadow:0 -20px 60px rgba(19,19,26,.25); z-index:3; transform:translateY(100%); transition:none; }
+.sheet .grab { width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 10px; }
+.sheet h4 { margin:0; font-size:17px; } .sheet .sub { font-size:12px; color:var(--muted); margin:2px 0 10px; }
+.draft { background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:10px 12px; font-size:13px; line-height:1.45; }
+.draft .subj { font-weight:700; margin-bottom:6px; }
+.draft .to { font-size:11.5px; color:var(--muted); margin-bottom:6px; }
+.draft .add { background:rgba(79,167,184,.22); border-radius:3px; }
+.draft .sig { color:var(--muted); margin-top:8px; border-top:1px dashed var(--line); padding-top:6px; font-size:12px; }
+.caret { display:inline-block; width:2px; height:14px; background:var(--teal); vertical-align:-2px; margin-left:1px; animation:none; }
+.scrim { position:absolute; inset:0; background:rgba(19,19,26,.25); z-index:2; }
+.toast { position:absolute; left:14px; right:14px; bottom:90px; background:#13131a; color:#fff; border-radius:14px; padding:12px 14px; font-size:13px; font-weight:600; z-index:5; display:flex; gap:10px; align-items:center; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+.toast .ok { width:22px; height:22px; border-radius:50%; background:var(--teal2); display:flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
+.push { position:absolute; left:12px; right:12px; top:60px; background:rgba(255,255,255,.92); backdrop-filter:blur(14px); border-radius:20px; padding:12px 14px; box-shadow:0 14px 40px rgba(19,19,26,.22); z-index:6; display:flex; gap:12px; align-items:flex-start; border:1px solid rgba(255,255,255,.6); }
+.push .ap { width:38px; height:38px; border-radius:10px; background:#fff; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; flex:none; }
+.push .ap svg { width:24px; height:24px; }
+.push .pt { flex:1; min-width:0; } .push .pt .a { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+.push .pt b { display:block; font-size:14px; margin-top:2px; } .push .pt span { display:block; font-size:13px; line-height:1.35; color:#2a2c33; }
+.tap { position:absolute; width:44px; height:44px; border-radius:50%; border:3px solid var(--teal); background:rgba(79,167,184,.35); transform:translate(-50%,-50%); pointer-events:none; z-index:9; }
+
+/* chat */
+.chat { display:flex; flex-direction:column; gap:10px; padding-top:6px; flex:1; min-height:0; justify-content:flex-end; overflow:hidden; }
+.bub { max-width:88%; border-radius:18px; padding:10px 13px; font-size:13.5px; line-height:1.45; }
+.bub.me { align-self:flex-end; background:var(--teal); color:#fff; border-bottom-right-radius:6px; }
+.bub.ai { align-self:flex-start; background:var(--surface); border:1px solid var(--line); border-bottom-left-radius:6px; }
+.steps { display:flex; flex-direction:column; gap:6px; }
+.step { display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--muted); font-weight:600; }
+.step .dot { width:16px; height:16px; border-radius:50%; border:2px solid var(--teal2); flex:none; display:flex; align-items:center; justify-content:center; font-size:10px; color:#fff; }
+.step.done .dot { background:var(--teal); border-color:var(--teal); } .step.run .dot { border-top-color:transparent; }
+.step.done { color:var(--ink); }
+.doccard { display:flex; gap:12px; align-items:center; background:var(--bg); border:1px solid var(--line); border-radius:14px; padding:10px; }
+.doccard .pdf { width:44px; height:56px; border-radius:6px; background:#fff; border:1px solid var(--line); position:relative; flex:none; overflow:hidden; }
+.doccard .pdf:before { content:""; position:absolute; left:0; right:0; top:0; height:14px; background:var(--team); }
+.doccard .pdf:after { content:"PDF"; position:absolute; left:0; right:0; bottom:6px; text-align:center; font-family:var(--mono); font-size:9px; color:var(--muted); }
+.doccard b { display:block; font-size:13.5px; } .doccard span { display:block; font-size:12px; color:var(--muted); }
+.composer { display:flex; gap:8px; align-items:center; border:1px solid var(--line); background:var(--surface); border-radius:22px; padding:8px 10px 8px 14px; font-size:13.5px; margin-top:auto; }
+.composer .ph { color:var(--muted); } .composer .go { margin-left:auto; width:30px; height:30px; border-radius:50%; background:var(--teal); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; flex:none; }
+
+/* external world panels */
+.panel { width:720px; background:var(--surface); border-radius:22px; border:1px solid var(--line); box-shadow:0 30px 70px rgba(19,19,26,.14); overflow:hidden; flex:none; }
+.panel .bar { height:46px; background:#eef0f3; display:flex; align-items:center; gap:10px; padding:0 16px; border-bottom:1px solid var(--line); }
+.panel .bar .dots i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; background:#d6d8de; }
+.panel .bar .url { margin-left:10px; flex:1; height:28px; border-radius:8px; background:#fff; border:1px solid var(--line); font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; align-items:center; padding:0 12px; }
+.panel .body { padding:26px 30px; }
+.lbl { font-family:var(--mono); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.field { margin-top:14px; } .field label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:5px; }
+.field .in { border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:15px; min-height:42px; background:#fff; }
+.field .in.ta { min-height:92px; line-height:1.45; }
+.cb { display:flex; gap:10px; align-items:center; font-size:13.5px; margin-top:14px; } .cb i { width:18px; height:18px; border-radius:5px; border:1.5px solid var(--muted); display:inline-flex; align-items:center; justify-content:center; font-size:12px; color:#fff; } .cb i.on { background:var(--team); border-color:var(--team); }
+.wbtn { display:inline-block; margin-top:18px; background:var(--team); color:#fff; border-radius:999px; padding:12px 24px; font-weight:700; font-size:15px; }
+.mail { display:flex; gap:14px; padding:14px 16px; border-bottom:1px solid var(--line); align-items:flex-start; }
+.mail .av { width:40px; height:40px; border-radius:50%; background:#dfe3ea; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#4a4f5c; flex:none; }
+.mail .mt { flex:1; min-width:0; } .mail .mt .l1 { display:flex; justify-content:space-between; font-size:14.5px; } .mail .mt .l1 b { font-weight:700; } .mail .mt .l1 span { color:var(--muted); font-size:12.5px; font-family:var(--mono); }
+.mail .mt .s { font-size:14px; font-weight:600; margin-top:2px; } .mail .mt .p { font-size:13px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mail.new { background:rgba(79,167,184,.08); }
+.mail .mt .tri { margin-top:6px; display:flex; gap:6px; }
+.arrow { width:120px; height:4px; background:linear-gradient(90deg,var(--teal2),var(--indigo)); border-radius:2px; position:relative; flex:none; }
+.arrow:after { content:""; position:absolute; right:-4px; top:-7px; border:9px solid transparent; border-left:14px solid var(--indigo); border-right:0; }
+.arrow .lb { position:absolute; left:50%; top:-34px; transform:translateX(-50%); white-space:nowrap; font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+
+/* laptop */
+.laptop { position:relative; flex:none; }
+.laptop .lid { width:1260px; height:790px; border-radius:22px; background:#0b0c0f; padding:16px 16px 30px; box-shadow:0 40px 90px rgba(19,19,26,.28), 0 0 0 2px #2a2d33 inset; }
+.laptop .lid .scr { width:100%; height:100%; border-radius:10px; background:var(--bg); overflow:hidden; position:relative; }
+.laptop .base { height:16px; width:1400px; margin-left:-70px; border-radius:0 0 22px 22px; background:linear-gradient(#2a2d33,#15171b); }
+.laptop .cam { position:absolute; left:50%; top:7px; width:6px; height:6px; border-radius:50%; background:#2a2d33; transform:translateX(-50%); }
+.deskbar { height:46px; background:#eef0f3; display:flex; align-items:center; gap:10px; padding:0 16px; border-bottom:1px solid var(--line); }
+.deskbar .dots i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; background:#d6d8de; }
+.deskbar .url { margin-left:10px; width:420px; height:28px; border-radius:8px; background:#fff; border:1px solid var(--line); font-family:var(--mono); font-size:13px; color:var(--muted); display:flex; align-items:center; padding:0 12px; }
+.dapp { display:flex; height:calc(100% - 46px); }
+.dside { width:200px; border-right:1px solid var(--line); background:var(--surface); padding:16px 12px; display:flex; flex-direction:column; gap:4px; }
+.dside .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; padding:4px 8px 16px; }
+.dside .brand svg { width:26px; height:26px; }
+.dside .it { display:flex; gap:10px; align-items:center; padding:9px 10px; border-radius:10px; font-size:14px; font-weight:600; color:var(--muted); }
+.dside .it.on { background:var(--teal-soft); color:var(--teal); }
+.dside .it svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.8; }
+.dmain { flex:1; padding:18px 22px; overflow:hidden; position:relative; }
+.dhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+.dhead h2 { margin:0; font-size:22px; letter-spacing:-.02em; } .dhead h2 small { font-weight:500; color:var(--muted); font-size:14px; margin-left:10px; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px; background:var(--surface); }
+.seg span { padding:6px 16px; border-radius:999px; font-size:13px; font-weight:700; color:var(--muted); }
+.seg span.on { background:var(--ink); color:#fff; }
+.dgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+.dcols { display:grid; grid-template-columns:1.05fr 1.1fr .95fr; gap:14px; margin-top:12px; align-items:start; } .dcols > div { min-width:0; }
+.rank { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line); font-size:13px; }
+.rank:first-child { border-top:0; }
+.rank .pos { font-family:var(--mono); color:var(--muted); width:16px; }
+.rank .av { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; flex:none; }
+.rank .nm { flex:1; min-width:0; } .rank .nm b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .rank .nm span { font-size:11.5px; color:var(--muted); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rank .gci { text-align:right; } .rank .gci b { display:block; font-family:var(--mono); } .rank .gci span { font-size:11px; color:var(--muted); }
+.bar2 { height:6px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:4px; } .bar2 i { display:block; height:100%; background:var(--teal); }
+.sched { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:13px; align-items:center; }
+.sched:first-child { border-top:0; }
+.sched .tm { font-family:var(--mono); color:var(--muted); width:46px; font-size:12px; } .sched .av { width:24px; height:24px; border-radius:50%; font-size:10px; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; flex:none; }
+.pop { position:absolute; background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 20px 50px rgba(19,19,26,.22); padding:8px; z-index:5; width:230px; }
+.pop .ph { font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.06em; padding:6px 10px 4px; }
+.pop .op { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; font-size:13.5px; font-weight:600; }
+.pop .op.on { background:var(--teal-soft); color:var(--teal); }
+.pop .op .av { width:24px; height:24px; border-radius:50%; font-size:10px; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; }
+.log { font-family:var(--mono); font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:6px; }
+.log div { display:flex; gap:10px; min-width:0; } .log div > span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .log .t { color:var(--teal); flex:none; } .log .hl { color:var(--ink); }
+.rule { display:flex; gap:10px; align-items:center; padding:10px 0; border-top:1px solid var(--line); font-size:14px; }
+.rule:first-child { border-top:0; }
+.rule .n { font-family:var(--mono); color:var(--muted); width:20px; font-size:12px; } .rule .if { flex:1; } .rule .arr { color:var(--muted); } .rule .to { font-weight:700; }
+.sel { background:var(--teal-soft); border-radius:10px; margin:0 -8px; padding-left:8px; padding-right:8px; }
+
+/* title & closing */
+.title { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:18px; }
+.title h1 { margin:0; font-size:82px; letter-spacing:-.035em; font-weight:800; line-height:1; }
+.title h1 span { color:var(--teal2); }
+.title p { margin:0; font-size:28px; color:#9196a0; max-width:1100px; line-height:1.4; }
+.title .mono { font-family:var(--mono); font-size:16px; letter-spacing:.12em; text-transform:uppercase; color:#8fd3df; }
+.checks { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 40px; margin-top:20px; text-align:left; }
+.checks div { display:flex; gap:12px; align-items:center; font-size:22px; color:#eef0f3; }
+.checks i { width:28px; height:28px; border-radius:50%; background:var(--teal2); color:#0d0f12; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex:none; }
+.cma { width:720px; background:#fff; border-radius:8px; box-shadow:0 30px 70px rgba(19,19,26,.18); overflow:hidden; flex:none; display:flex; }
+.cma .pg { flex:1; min-height:560px; position:relative; padding:34px 36px; }
+.cma .pg.cover { background:linear-gradient(160deg,#2f6b4f,#1d4a35); color:#fff; }
+.cma .pg.cover .eb { font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; opacity:.8; }
+.cma .pg.cover h3 { margin:14px 0 6px; font-size:28px; line-height:1.15; letter-spacing:-.02em; } .cma .pg.cover p { margin:0; font-size:14px; opacity:.9; }
+.cma .pg.cover .foot { position:absolute; left:36px; bottom:30px; font-size:12px; opacity:.85; line-height:1.5; }
+.cma table { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:10px; }
+.cma th { text-align:left; font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding:6px 4px; border-bottom:1px solid var(--line); }
+.cma td { padding:6px 4px; border-bottom:1px solid var(--line); } .cma td.r { text-align:right; font-family:var(--mono); }
+.cma .rng { margin-top:14px; background:var(--team-soft); border-radius:10px; padding:10px 12px; } .cma .rng b { font-size:20px; display:block; letter-spacing:-.02em; } .cma .rng span { font-size:11px; color:var(--muted); }
+.monogram { width:40px; height:40px; border-radius:10px; background:#fff; color:var(--team); display:inline-flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; }
+.smsbubble { background:#e9e9eb; color:#111; border-radius:18px; padding:10px 14px; font-size:15px; line-height:1.4; max-width:85%; align-self:flex-start; }
+.imsg { display:flex; flex-direction:column; gap:8px; padding:16px; }
+.hud { position:absolute; right:56px; bottom:150px; font-family:var(--mono); font-size:13px; color:var(--muted); background:rgba(255,255,255,.7); padding:6px 10px; border-radius:8px; z-index:7; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top"><img src="nrgtech-lockup.png" alt="NRGTech"><div class="tag"><b>NRG Agent · Brokerage plan</b><span>demo · sample data · no real clients</span></div></div>
+  <div id="area"></div>
+  <div id="cap"><div class="prog"></div><div class="n">1</div><div class="t"></div></div>
+  <div class="hud" id="hud"></div>
+</div>
+<script>
+/* ---------------------------------------------------------------------------------------------
+   NRG Agent · Brokerage plan. Everything on screen is a function of time: window.__seek(ms) renders
+   one frame, so the recorder (record.mjs) can take exact frames at 30 fps. In a browser the page
+   plays itself (space = pause, left/right = 5 s, Home = restart, ?t=seconds to start there).
+   All people, addresses, prices and numbers are invented sample data.
+   --------------------------------------------------------------------------------------------- */
+var MARK = '<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="18" y1="16" x2="48" y2="22" stroke="#7C8CE0" stroke-width="2.5"/><line x1="48" y1="22" x2="28" y2="50" stroke="#4FA7B8" stroke-width="2.5"/><line x1="28" y1="50" x2="18" y2="16" stroke="#4FA7B8" stroke-width="2.5"/><circle cx="18" cy="16" r="6" fill="#4FA7B8"/><circle cx="48" cy="22" r="6.5" fill="#7C8CE0"/><circle cx="28" cy="50" r="6" fill="#4FA7B8"/></svg>';
+
+function h(tag, attrs, kids) {
+  var el = document.createElement(tag);
+  if (attrs) for (var k in attrs) { if (k === "html") el.innerHTML = attrs[k]; else if (k === "style") el.style.cssText = attrs[k]; else if (attrs[k] != null) el.setAttribute(k, attrs[k]); }
+  if (kids != null && !Array.isArray(kids)) kids = [kids];
+  (kids || []).forEach(function(c) { if (c == null || c === false) return; el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return el;
+}
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function ez(t, a, d) { var x = clamp((t - a) / (d || 400), 0, 1); return 1 - Math.pow(1 - x, 3); }
+function typed(s, t, a, cps) { var n = Math.floor(Math.max(0, t - a) / 1000 * (cps || 22)); return s.slice(0, n); }
+function typedDone(s, t, a, cps) { return (t - a) / 1000 * (cps || 22) >= s.length; }
+function fade(el, t, a, d) { var p = ez(t, a, d || 450); el.style.opacity = p; el.style.transform = "translateY(" + (14 * (1 - p)) + "px)"; return el; }
+function show(el, t, a) { if (t < a) el.style.visibility = "hidden"; return el; }
+function pressing(t, a) { return t >= a && t < a + 220; }
+function caret(t) { return Math.floor(t / 500) % 2 ? '<span class="caret"></span>' : '<span class="caret" style="opacity:0"></span>'; }
+function tapAt(t, a, x, y) { if (t < a || t > a + 600) return null; var p = (t - a) / 600; return h("div", { class:"tap", style:"left:" + x + "px;top:" + y + "px;opacity:" + (1 - p) + ";transform:translate(-50%,-50%) scale(" + (0.6 + p) + ")" }); }
+function money(n) { return "$" + n.toLocaleString("en-CA"); }
+
+/* ---- phone ---- */
+var TABS = [["Chat","M4 5h16v10H8l-4 4z"],["Today","M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"],["Clients","M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0"],["More","M5 12h.01M12 12h.01M19 12h.01"]];
+function phone(opts, inner, over) {
+  var scr = h("div", { class:"scr" }, [
+    h("div", { class:"notch" }),
+    h("div", { class:"status" }, [h("span", {}, opts.time || "8:02"), h("span", { style:"font-family:var(--mono);font-size:12px" }, "LTE ▮▮▮")]),
+    h("div", { class:"ahead" }, [h("div", { class:"brand", html:MARK + "<span>" + (opts.title || "NRG Agent") + "</span>" }), h("div", { class:"av", style:"background:" + opts.who.c }, opts.who.i)]),
+    h("div", { class:"view" }, inner),
+    h("div", { class:"tabs" }, TABS.map(function(tb) { return h("div", { class:"tab" + (tb[0] === (opts.tab || "Today") ? " on" : "") }, [h("svg", { viewBox:"0 0 24 24", html:'<path d="' + tb[1] + '"/>' }), tb[0], (opts.badge && tb[0] === "Today") ? h("span", { class:"bd" }, String(opts.badge)) : null]); }))
+  ].concat(over || []));
+  return h("div", { class:"phone" }, [scr, h("div", { class:"owner" }, (opts.who.n + " · " + (opts.who.role || "agent")).toUpperCase())]);
+}
+function pushCard(t, a, title, body, extra) {
+  if (t < a || t > a + (extra && extra.hold || 6500)) return null;
+  var el = h("div", { class:"push" }, [h("div", { class:"ap", html:MARK }), h("div", { class:"pt" }, [h("div", { class:"a" }, [h("span", {}, "NRG Agent"), h("span", {}, "now")]), h("b", {}, title), h("span", {}, body)])]);
+  var p = ez(t, a, 500); el.style.transform = "translateY(" + (-120 * (1 - p)) + "px)"; el.style.opacity = p;
+  var hold = (extra && extra.hold || 6500); if (t > a + hold - 500) el.style.opacity = (a + hold - t) / 500;
+  return el;
+}
+function toast(t, a, text, hold) { if (t < a || t > a + (hold || 4200)) return null; var el = h("div", { class:"toast" }, [h("span", { class:"ok" }, "✓"), h("span", {}, text)]); fade(el, t, a, 300); if (t > a + (hold || 4200) - 400) el.style.opacity = (a + (hold || 4200) - t) / 400; return el; }
+function sheet(t, a, kids) { var el = h("div", { class:"sheet" }, [h("div", { class:"grab" })].concat(kids)); var p = ez(t, a, 500); el.style.transform = "translateY(" + (100 * (1 - p)) + "%)"; return el; }
+function scrim(t, a) { var el = h("div", { class:"scrim" }); el.style.opacity = ez(t, a, 400); return el; }
+function need(ic, glyph, title, sub, when, cls) { return h("div", { class:"need " + (cls || "") }, [h("div", { class:"ic " + ic }, glyph), h("div", { class:"tx" }, [h("b", {}, title), h("span", {}, sub)]), h("span", { class:"when" }, when)]); }
+function tile(k, v, small, warn) { return h("div", { class:"tile" + (warn ? " warn" : "") }, [h("div", { class:"k" }, k), h("div", { class:"v", html:v + (small ? "<small>" + small + "</small>" : "") })]); }
+function btn(label, cls, pressed) { return h("span", { class:"btn " + (cls || "") + (pressed ? " press" : "") }, label); }
+
+/* ---- Today view for an agent phone ---- */
+function todayView(o) {
+  var kids = [];
+  kids.push(h("div", { class:"h6" }, [h("span", {}, (window.TODAY_DATE || "Tuesday, December 9") + " · " + o.who.n.split(" ")[0]), h("span", { class:"link" }, window.TODAY_LINK == null ? "Me · Team" : window.TODAY_LINK)]));
+  kids.push(h("div", { class:"tiles" }, [tile("New leads today", o.leads || 0), tile("Not contacted", o.notc || 0, null, (o.notc || 0) > 0), tile("Drafts waiting", o.drafts || 0), tile("Appointments", o.appts || 0)]));
+  kids.push(h("div", { class:"h6" }, [h("span", {}, "Needs you today"), h("span", { class:"link" }, (o.needs || []).length + " items")]));
+  kids.push(h("div", { class:"card", style:"padding:2px 14px" }, (o.needs && o.needs.length) ? o.needs : [h("div", { style:"padding:14px 0;color:var(--muted);font-size:13px" }, "Nothing waiting on you. Nice.")]));
+  if (o.todos) { kids.push(h("div", { class:"h6" }, [h("span", {}, "To-dos"), h("span", { class:"link" }, "All")])); kids.push(h("div", { class:"card", style:"padding:2px 14px" }, o.todos)); }
+  if (o.extra) kids = kids.concat(o.extra);
+  return kids;
+}
+
+/* ---- caption ---- */
+function caption(caps, t) { var c = null; caps.forEach(function(x) { if (t >= x.at) c = x; }); return c; }
+
+/* =============================================================================================
+   SCENES
+   ============================================================================================= */
+var SCENES = [];
+function scene(id, dur, caps, render, dark) { SCENES.push({ id:id, dur:dur, caps:caps, render:render, dark:!!dark }); }
+
+/* laptop renderer */
+var DSIDE = [["Chat","M4 5h16v10H8l-4 4z"],["Today","M4 5h16v15H4zM4 9h16M8 3v4M16 3v4"],["Clients","M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0"],["Team","M8 11a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6 3 3 0 000 6zM2 20a6 6 0 0112 0M12 20a6 6 0 0110 0"],["Documents","M6 3h8l4 4v14H6zM14 3v4h4"],["More","M5 12h.01M12 12h.01M19 12h.01"]];
+function laptop(t, o, main, who) {
+  var el = h("div", { class:"laptop" }, [
+    h("div", { class:"lid" }, [h("div", { class:"cam" }), h("div", { class:"scr" }, [
+      h("div", { class:"deskbar" }, [h("span", { class:"dots", html:"<i></i><i></i><i></i>" }), h("div", { class:"url" }, o.url || "app.nrgtech.ca")]),
+      h("div", { class:"dapp" }, [
+        h("div", { class:"dside" }, [h("div", { class:"brand", html:MARK + "<span>NRG Agent</span>" })].concat(DSIDE.map(function(it) { return h("div", { class:"it" + (it[0] === o.tab ? " on" : "") }, [h("svg", { viewBox:"0 0 24 24", html:'<path d="' + it[1] + '"/>' }), it[0]]); })).concat([
+          h("div", { style:"margin-top:auto;display:flex;gap:10px;align-items:center;padding:8px 10px;font-size:13px" }, [h("span", { class:"av", style:"width:30px;height:30px;border-radius:50%;background:" + who.c + ";color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700" }, who.i), h("div", {}, [h("b", { style:"display:block" }, who.n), h("span", { style:"color:var(--muted);font-size:11px" }, who.role || "agent")])])
+        ])),
+        h("div", { class:"dmain" }, main)
+      ])
+    ])]),
+    h("div", { class:"base" }),
+    h("div", { class:"owner", style:"position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);font-family:var(--mono);font-size:15px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;white-space:nowrap" }, (who.n + " · " + (who.role || "agent") + " · desktop").toUpperCase())
+  ]);
+  return el;
+}
+
+/* NRG Agent · Brokerage demo: scenes. Assembled into index.html by demo-video-kit/assemble.py.
+   All people, addresses, prices and numbers are invented sample data. Office Today, the review queue, the audit log and routing
+   to a team follow the live P5 console (nrg-ai/src/b0_today.js, 2026-12-04). */
+var OFFICE = { name:"Northgate Realty", legal:"Northgate Realty Inc., Brokerage", site:"northgaterealty.ca", sms:"+1 613 555 0199" };
+var TEAM = { name:OFFICE.name, site:OFFICE.site };
+var P = {
+  helen:{ n:"Helen Marsh", i:"HM", c:"#2d4f7c", role:"Broker of record" },
+  daniel:{ n:"Daniel Okafor", i:"DO", c:"#1f7d90", role:"Team lead · Team Kanata" },
+  jonas:{ n:"Jonas Weber", i:"JW", c:"#6b79d6", role:"agent · Team Kanata" },
+  priya:{ n:"Priya Raman", i:"PR", c:"#a5670f", role:"agent · Team Kanata" },
+  luc:{ n:"Luc Bergeron", i:"LB", c:"#2f6b4f", role:"Team lead · Team Orléans" },
+  amira:{ n:"Amira Hassan", i:"AH", c:"#8a4b2f", role:"Team lead · Team Westboro" }
+};
+var TEAMS = [["Team Kanata", P.daniel, 5], ["Team Orléans", P.luc, 4], ["Team Westboro", P.amira, 5]];
+window.TODAY_LINK = "Me · Team";
+window.TODAY_DATE = "Tuesday, December 9";
+function monogram(size) { return h("span", { class:"monogram", style:"background:var(--team);color:#fff" + (size ? ";width:" + size + "px;height:" + size + "px;font-size:" + Math.round(size * 0.54) + "px;border-radius:14px" : "") }, "N"); }
+function sig(p) { return p.n + " · REALTOR® · " + OFFICE.legal + " · 613 555 0150"; }
+
+/* 0 · title */
+scene("title", 13000, [{ at:0, n:"", text:"A morning at a brokerage on NRG Agent. <b>Every name, address and number here is sample data.</b>" }], function(t, A) {
+  var el = h("div", { class:"title" }, [
+    h("div", { html:MARK, style:"width:120px;height:120px" }),
+    h("div", { class:"mono" }, "NRGTECH · APP.NRGTECH.CA"),
+    h("h1", { html:"NRG Agent <span>· Brokerage</span>" }),
+    h("p", {}, "Every agent gets an assistant. Every team lead sees their team. The broker of record sees the office, the review queue and the audit log."),
+    h("p", { style:"font-size:20px;color:#8fd3df;font-family:var(--mono);letter-spacing:.06em" }, "ONE MORNING AT " + OFFICE.name.toUpperCase() + ", OTTAWA  ·  3 TEAMS · 14 AGENTS · 1 BROKER OF RECORD")
+  ]);
+  Array.prototype.forEach.call(el.children, function(c, i) { fade(c, t, 200 + i * 350, 700); });
+  A.appendChild(el);
+}, true);
+
+/* 1 · website lead */
+var SARAH_MSG = "Hi, we're looking for a 3-bedroom in Kanata or Stittsville under $750k, ideally with a yard. Could we see a few this weekend?";
+scene("lead", 20000, [
+  { at:0, n:1, text:"A buyer fills in the contact form on the brokerage website." },
+  { at:7800, n:1, text:"NRG Agent gets the lead the same second, <b>routes it to the right team and agent</b>, and lands on his phone with a client record, a to-do and a first reply, already drafted." }
+], function(t, A) {
+  var submitted = t >= 7000;
+  var brandRow = h("div", { style:"display:flex;align-items:center;gap:14px" }, [monogram(), h("div", {}, [h("div", { style:"font-weight:800;font-size:20px" }, OFFICE.name), h("div", { class:"lbl" }, "Ottawa · Kanata · Orléans · Westboro · 14 agents")])]);
+  var form = h("div", { class:"panel" }, [
+    h("div", { class:"bar" }, [h("span", { class:"dots", html:"<i></i><i></i><i></i>" }), h("div", { class:"url" }, OFFICE.site + "/contact")]),
+    h("div", { class:"body" }, submitted ? [
+      brandRow,
+      fade(h("div", { style:"margin-top:40px;text-align:center;padding:40px 20px" }, [h("div", { style:"font-size:48px" }, "✓"), h("div", { style:"font-size:26px;font-weight:800;margin-top:10px" }, "Thanks, Sarah."), h("div", { style:"font-size:16px;color:var(--muted);margin-top:8px" }, "One of our Kanata agents will be in touch today.")]), t, 7000, 500)
+    ] : [
+      brandRow,
+      h("div", { style:"font-size:24px;font-weight:800;margin-top:22px;letter-spacing:-.02em" }, "Tell us what you're looking for"),
+      h("div", { class:"field" }, [h("label", {}, "Name"), h("div", { class:"in", html:typed("Sarah Mitchell", t, 400, 20) + (t < 1300 ? caret(t) : "") })]),
+      h("div", { class:"field" }, [h("label", {}, "Email"), h("div", { class:"in", html:typed("sarah.m@example.com", t, 1400, 24) })]),
+      h("div", { class:"field" }, [h("label", {}, "Phone"), h("div", { class:"in", html:typed("613 555 0142", t, 2300, 22) })]),
+      h("div", { class:"field" }, [h("label", {}, "Message"), h("div", { class:"in ta", html:typed(SARAH_MSG, t, 2900, 40) + (t > 2900 && t < 6300 ? caret(t) : "") })]),
+      h("div", { class:"cb" }, [h("i", { class:t >= 6000 ? "on" : "" }, t >= 6000 ? "✓" : ""), "You may contact me by email and text"]),
+      h("span", { class:"wbtn" + (pressing(t, 6700) ? " press" : ""), style:"position:relative" }, ["Send", tapAt(t, 6700, 40, 24)])
+    ])
+  ]);
+  var arrow = h("div", { class:"arrow", style:"opacity:" + ez(t, 7200, 500) }, [h("span", { class:"lb" }, "rule 1 · Team Kanata")]);
+  var needs = [];
+  if (t >= 8200) needs.push(fade(need("lead", "★", "Sarah Mitchell · website lead", "3-bed, Kanata/Stittsville, under $750k · reply drafted", "8:02"), t, 8200, 400));
+  if (t >= 8200) needs.push(fade(need("todo", "☐", "Reply to Sarah Mitchell", "To-do · today", "today"), t, 8600, 400));
+  var ph = phone({ who:P.jonas, time:"8:02", badge:t >= 8200 ? 1 : null }, todayView({ who:P.jonas, leads:t >= 8200 ? 1 : 0, notc:t >= 8200 ? 1 : 0, drafts:t >= 8200 ? 1 : 0, appts:2, needs:needs }), [
+    pushCard(t, 7600, "Routed to you · Sarah Mitchell", "Website lead, Kanata / Stittsville → Team Kanata, round robin. Client saved, to-do added, first reply drafted for your tap.", { hold:7000 })
+  ]);
+  A.appendChild(h("div", { class:"row" }, [form, arrow, ph]));
+});
+
+/* 2 · routing by team */
+scene("routing", 23000, [
+  { at:0, n:2, text:"The broker's <b>office routing rules send each lead to a team</b>: by area, by source, by language. Inside the team, round robin or the team's own rules." },
+  { at:10600, n:2, text:"Sarah went to Team Kanata, then to Jonas. <b>The routing log keeps every step</b>; no reply in 15 minutes and the lead moves to the next agent, team lead told." }
+], function(t, A) {
+  var rules = [
+    ["Website leads · Kanata, Stittsville", "Team Kanata · round robin"],
+    ["Website and portal leads · Orléans, French", "Team Orléans · round robin"],
+    ["Everything else", "Team Westboro · round robin"],
+    ["Seller inquiries", "The team lead of that team"],
+    ["No reply after 15 minutes", "Next agent in the team, team lead told"]
+  ];
+  var lap = laptop(t, { url:"app.nrgtech.ca · Office", tab:"Team" }, [
+    h("div", { class:"dhead" }, [h("h2", { html:"Lead routing <small>" + OFFICE.name + " · office rules</small>" }), h("span", { class:"chip team" }, "Routing on · 3 teams · 14 agents")]),
+    h("div", { class:"card", style:"padding:4px 16px" }, rules.map(function(r, i) { return h("div", { class:"rule" + (i === 0 && t >= 5500 && t < 9000 ? " sel" : ""), style:"font-size:13.5px" }, [h("span", { class:"n" }, String(i + 1)), h("span", { class:"if" }, r[0]), h("span", { class:"arr" }, "→"), h("span", { class:"to" }, r[1])]); })),
+    h("div", { class:"h6", style:"margin-top:16px" }, [h("span", {}, "Routing log"), h("span", { class:"link" }, "Export CSV")]),
+    h("div", { class:"card log" }, [
+      t >= 6200 ? fade(h("div", { html:'<span class="t">08:02</span><span class="hl">Sarah Mitchell</span><span>website · Kanata → <span class="hl">Team Kanata</span> (rule 1) → <span class="hl">Jonas Weber</span> (round robin)</span>' }), t, 6200, 400) : null,
+      h("div", { html:'<span class="t">07:48</span><span class="hl">Omar Haddad</span><span>Realtor.ca · Orléans → <span class="hl">Team Orléans</span> (rule 2) → <span class="hl">Luc Bergeron</span></span>' }),
+      h("div", { html:'<span class="t">Yest.</span><span class="hl">Grace Lin</span><span>website · Centretown → <span class="hl">Team Westboro</span> (rule 3) → Amira; no reply 15 min → <span class="hl">Noah Clarke</span>, team lead told</span>' }),
+      h("div", { html:'<span class="t">Yest.</span><span class="hl">Marie Tremblay</span><span>seller inquiry · Orléans → <span class="hl">Luc Bergeron</span> (rule 4, team lead)</span>' })
+    ])
+  ], P.helen);
+  var ph = phone({ who:P.jonas, time:"8:02", badge:1 }, todayView({ who:P.jonas, leads:1, notc:1, drafts:1, appts:2, needs:[need("lead", "★", "Sarah Mitchell · website lead", "3-bed, Kanata/Stittsville, under $750k · reply drafted", "8:02"), need("todo", "☐", "Reply to Sarah Mitchell", "To-do · today", "today")] }), [
+    pushCard(t, 10000, "Routed to you · Sarah Mitchell", "Team Kanata, round robin. Reply within 15 minutes or it moves to Priya; Daniel is told.", { hold:6500 })
+  ]);
+  ph.style.transform = "scale(.82)"; ph.style.marginLeft = "-70px"; ph.style.marginRight = "-30px";
+  A.appendChild(h("div", { class:"row", style:"gap:30px" }, [lap, ph]));
+});
+
+/* 3 · approve and send */
+var DRAFT_SARAH = "Hi Sarah,\n\nThanks for reaching out to Northgate Realty. A 3-bedroom with a yard in Kanata or Stittsville under $750k is very doable right now, and this weekend works on my side.\n\nWould Saturday morning or Sunday afternoon suit you for a first look at a few homes? If you can share your must-haves and how soon you'd like to move, I'll line up the right ones.";
+var DRAFT_ADD = " Happy to send a shortlist tonight as well.";
+scene("approve", 25000, [
+  { at:0, n:3, text:"Jonas opens the <b>Needs you</b> row on his phone. The lead's details, the consent record and the drafted reply are already there." },
+  { at:8800, n:3, text:"He changes one line..." },
+  { at:12500, n:3, text:"...and taps <b>Send</b>. The email goes out from his own Outlook address, with the brokerage signature. <b>Nothing leaves without a tap.</b>" },
+  { at:20200, n:3, text:"A minute later it is in Sarah's inbox. The send is in the office audit log." }
+], function(t, A) {
+  var open = t >= 1800, editing = t >= 7000, sent = t >= 13000;
+  var addTxt = editing ? typed(DRAFT_ADD, t, 7800, 26) : "";
+  var bodyHtml = DRAFT_SARAH.replace(/\n/g, "<br>") + (addTxt ? '<span class="add">' + addTxt + '</span>' : "") + (editing && !typedDone(DRAFT_ADD, t, 7800, 26) ? caret(t) : "") + "<br><br>Best,<br>Jonas";
+  var overlays = [];
+  if (open && !sent) {
+    overlays.push(scrim(t, 1800));
+    overlays.push(sheet(t, 1800, [
+      h("h4", {}, "Sarah Mitchell"),
+      h("div", { class:"sub" }, "Website lead · 8:02 · Kanata / Stittsville · 3 bed · under $750k"),
+      h("div", { style:"display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap" }, [h("span", { class:"chip grn" }, "Consent · email + text"), h("span", { class:"chip" }, "Client saved"), h("span", { class:"chip amb" }, "To-do: reply today")]),
+      h("div", { class:"draft" }, [h("div", { class:"to" }, "To sarah.m@example.com · from jonas@" + OFFICE.site + " (Outlook)"), h("div", { class:"subj" }, "Your Kanata / Stittsville search"), h("div", { html:bodyHtml }), h("div", { class:"sig" }, sig(P.jonas))]),
+      h("div", { class:"btnrow", style:"margin-top:12px;position:relative" }, [btn("Send", "pri", pressing(t, 12600)), btn("Edit", "", pressing(t, 7000)), btn("Handled", "ghost"), btn("Snooze", "ghost"), btn("Dismiss", "ghost"), tapAt(t, 7000, 108, 20), tapAt(t, 12600, 36, 20)])
+    ]));
+  }
+  if (sent) overlays.push(toast(t, 13000, "Sent via Outlook · signature added · Sarah marked contacted · logged", 5000));
+  var needs = sent ? [fade(need("todo", "☑", "Reply to Sarah Mitchell", "Done just now", "8:04", "done"), t, 13000, 400)] : [need("lead", "★", "Sarah Mitchell · website lead", "3-bed, Kanata/Stittsville, under $750k · reply drafted", "8:02"), need("todo", "☐", "Reply to Sarah Mitchell", "To-do · today", "today")];
+  var ph = phone({ who:P.jonas, time:sent ? "8:04" : "8:03", badge:sent ? null : 1 }, todayView({ who:P.jonas, leads:1, notc:sent ? 0 : 1, drafts:sent ? 0 : 1, appts:2, needs:needs }), overlays.concat([tapAt(t, 1500, 190, 330)]));
+  var mailPhone = h("div", { class:"panel", style:"width:560px;opacity:" + ez(t, 14500, 600) }, [
+    h("div", { class:"bar" }, [h("span", { class:"dots", html:"<i></i><i></i><i></i>" }), h("div", { class:"url" }, "Sarah's inbox · mail")]),
+    h("div", { class:"body", style:"padding:22px 26px" }, [
+      h("div", { class:"lbl" }, "From Jonas Weber · " + OFFICE.name + " · 8:04"),
+      h("div", { style:"font-size:20px;font-weight:800;margin:8px 0 14px" }, "Your Kanata / Stittsville search"),
+      h("div", { style:"font-size:14.5px;line-height:1.5;color:#2a2c33", html:DRAFT_SARAH.replace(/\n/g, "<br>") + DRAFT_ADD + "<br><br>Best,<br>Jonas" }),
+      h("div", { style:"margin-top:16px;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:12px;align-items:center" }, [monogram(), h("div", { style:"font-size:12.5px;color:var(--muted);line-height:1.45" }, [h("b", { style:"color:var(--ink)" }, "Jonas Weber"), h("br"), "REALTOR® · " + OFFICE.legal, h("br"), "613 555 0150 · " + OFFICE.site])])
+    ])
+  ]);
+  mailPhone.style.transform = "translateY(" + (20 * (1 - ez(t, 14500, 600))) + "px)";
+  A.appendChild(h("div", { class:"row" }, [mailPhone, ph]));
+});
+
+/* 4 · the team lead's Team Today */
+scene("teamlead", 24000, [
+  { at:0, n:4, text:"Daniel is a <b>team lead inside the brokerage</b>. His Today has a Me / Team switch for his own team only." },
+  { at:7200, n:4, text:"Team Kanata on one screen: today's leads, who is not contacted, what needs the team lead, his agents <b>ranked by GCI against their goals</b>, the team's schedule. He nudges Priya on a condition due Thursday." }
+], function(t, A) {
+  var team = t >= 2600, nudged = t >= 15500;
+  var main;
+  if (!team) {
+    main = [h("div", { class:"dhead" }, [h("h2", { html:"Today <small>Tuesday, December 9</small>" }), h("div", { class:"seg", style:"position:relative" }, [h("span", { class:"on" }, "Me"), h("span", {}, "Team"), tapAt(t, 2200, 108, 16)])]),
+      h("div", { class:"dgrid", style:"grid-template-columns:repeat(4,1fr)" }, [tile("New leads today", 0), tile("Not contacted", 0), tile("Drafts waiting", 1), tile("Appointments", 2)]),
+      h("div", { class:"h6", style:"margin-top:16px" }, [h("span", {}, "Needs you today")]), h("div", { class:"card", style:"padding:2px 16px" }, [need("todo", "☐", "Team huddle agenda", "4:00 pm", "today"), need("mail", "✉", "Reply to Helen: Q1 goals", "From the email “Goals for 2027” (Helen Marsh)", "Fri")])];
+  } else {
+    var agents = [[P.priya, 186400, 240000, 9, "2 offers out"], [P.jonas, 162000, 220000, 11, "Sarah contacted 8:04"], [{ n:"Mei Chen", i:"MC", c:"#2f6b4f" }, 141200, 200000, 7, "listing photos 11:30"], [{ n:"Ravi Patel", i:"RP", c:"#b4432f" }, 98500, 180000, 6, "2 showings today"]];
+    var rankEl = h("div", { class:"card", style:"padding:4px 14px" }, agents.map(function(a, i) { var pace = Math.round(a[1] / (a[2] * 0.94) * 100); return h("div", { class:"rank" }, [h("span", { class:"pos" }, String(i + 1)), h("span", { class:"av", style:"background:" + a[0].c }, a[0].i), h("div", { class:"nm" }, [h("b", {}, a[0].n), h("span", {}, a[3] + " leads this month · " + a[4]), h("div", { class:"bar2" }, [h("i", { style:"width:" + Math.min(100, a[1] / a[2] * 100) + "%" })])]), h("div", { class:"gci" }, [h("b", {}, money(a[1])), h("span", {}, "of " + money(a[2]) + " · pace " + pace + "%")])]); }));
+    var sched = [["10:00", P.jonas, "Buyer consult · Kanata office · Mitchells"], ["11:30", P.priya, "Listing photos · 42 Maple Crescent · Nguyen"], ["2:00", { i:"MC", c:"#2f6b4f" }, "Showing · 14 Castlefrank Rd"], ["3:00", P.priya, "Call · Emma Walsh · inspection"], ["4:00", P.daniel, "Team huddle"]];
+    var needsLead = [
+      nudged ? fade(h("div", { class:"need" }, [h("div", { class:"ic todo" }, "→"), h("div", { class:"tx" }, [h("b", {}, "Nudged Priya · inspection condition · 1204-210 Lees"), h("span", {}, "By Daniel Okafor · 9:12 · Priya notified · logged")]), h("span", { class:"when" }, "9:12")]), t, 15500, 400)
+        : h("div", { class:"need" + (t >= 13000 ? " sel" : ""), style:"position:relative" }, [h("div", { class:"ic todo" }, "!"), h("div", { class:"tx" }, [h("b", {}, "Condition due in 48 h · 1204-210 Lees · Walsh"), h("span", {}, "Priya Raman · inspection condition · Thursday")]), h("span", { class:"when" }, "Thu"), t >= 13000 ? h("span", { class:"btn sm pri" + (pressing(t, 14800) ? " press" : ""), style:"margin-left:8px" }, "Nudge") : null, tapAt(t, 14800, 470, 26)]),
+      need("lead", "!", "Grace Lin · not contacted · handed to Noah", "Team Westboro, not yours · shown for the office", "9:56", ""),
+      need("todo", "☐", "Review: Nguyen listing · price review 30+ days", "Draft review", "today")
+    ];
+    main = [h("div", { class:"dhead" }, [h("h2", { html:"Today <small>Team Kanata · Tuesday, December 9</small>" }), h("div", { class:"seg" }, [h("span", {}, "Me"), h("span", { class:"on" }, "Team")])]),
+      h("div", { class:"dgrid" }, [tile("New leads today", 3), tile("Not contacted", 1, null, true), tile("Speed to lead", "6", "min median"), tile("Showings today", 4), tile("Team GCI 2026", "$588k", "of $840k · pace 70%")]),
+      h("div", { class:"dcols" }, [
+        h("div", {}, [h("div", { class:"h6" }, [h("span", {}, "Needs the team lead"), h("span", { class:"link" }, "Routing log")]), h("div", { class:"card", style:"padding:2px 14px" }, needsLead.slice(0, 1).concat([needsLead[2]])), h("div", { class:"h6", style:"margin-top:14px" }, [h("span", {}, "Monday team brief")]), h("div", { class:"card", style:"font-size:12.5px;line-height:1.5" }, "Last week: 11 new leads, 10 contacted within the hour, 2 offers, 1 firm. This week: 6 showings, 1 closing Friday (Haddad).")]),
+        h("div", {}, [h("div", { class:"h6" }, [h("span", {}, "Agents · ranked by GCI"), h("span", { class:"link" }, "Goals")]), rankEl]),
+        h("div", {}, [h("div", { class:"h6" }, [h("span", {}, "Team schedule"), h("span", { class:"link" }, "Calendar")]), h("div", { class:"card", style:"padding:4px 14px" }, sched.map(function(s) { return h("div", { class:"sched" }, [h("span", { class:"tm" }, s[0]), h("span", { class:"av", style:"background:" + s[1].c }, s[1].i), h("span", { style:"flex:1" }, s[2])]); }))])
+      ])];
+  }
+  var lap = laptop(t, { url:"app.nrgtech.ca/?tab=today", tab:"Today" }, main, P.daniel);
+  var ph = phone({ who:P.priya, time:"9:12", badge:3 }, todayView({ who:P.priya, leads:1, notc:0, drafts:1, appts:2, needs:[nudged ? fade(need("todo", "!", "Nudge from Daniel · inspection condition", "1204-210 Lees · Emma Walsh · due Thursday", "9:12"), t, 16300, 400) : null, need("lead", "★", "Grace Lin · website lead", "Condo, Centretown · reply drafted", "8:40"), need("todo", "☐", "Confirm photographer · 42 Maple Crescent 11:30", "Nguyen listing", "11:00")] }), [pushCard(t, 16000, "Nudge from Daniel Okafor", "Inspection condition on 1204-210 Lees is due Thursday. Emma Walsh is waiting on the inspector's time.", { hold:7000 })]);
+  ph.style.transform = "scale(.82)"; ph.style.marginLeft = "-70px"; ph.style.marginRight = "-30px";
+  A.appendChild(h("div", { class:"row", style:"gap:30px" }, [lap, ph]));
+});
+
+/* 5 · Office Today */
+scene("office", 34000, [
+  { at:0, n:5, text:"Helen, the broker of record, opens Today and switches to <b>Office</b>: every team, every agent." },
+  { at:6500, n:5, text:"One screen: the office's leads, what needs the broker, <b>teams at a glance</b> with GCI pace, agents active today, and the <b>compliance review queue</b> built from the deal record." },
+  { at:18400, n:5, text:"A firm deal with every record in place: she opens it and taps <b>Review</b>. Off the queue, into the audit log." },
+  { at:26000, n:5, text:"A deal missing its deposit record: one tap <b>nudges the agent</b>, and Priya's phone gets it." }
+], function(t, A) {
+  var office = t >= 2600, open = t >= 18500 && t < 22500, reviewed = t >= 22500, nudged = t >= 28500;
+  var main;
+  if (!office) {
+    main = [h("div", { class:"dhead" }, [h("h2", { html:"Today <small>Tuesday, December 9</small>" }), h("div", { class:"seg", style:"position:relative" }, [h("span", { class:"on" }, "Me"), h("span", {}, "Team"), h("span", {}, "Office"), tapAt(t, 2200, 168, 16)])]),
+      h("div", { class:"dgrid", style:"grid-template-columns:repeat(4,1fr)" }, [tile("New leads today", 0), tile("Not contacted", 0), tile("Drafts waiting", 0), tile("Appointments", 1)]),
+      h("div", { class:"h6", style:"margin-top:16px" }, [h("span", {}, "Needs you today")]), h("div", { class:"card", style:"padding:2px 16px" }, [need("mail", "✉", "RECO: brokerage renewal documents", "From the email “Renewal 2027” (RECO) · to-do added", "Dec 19"), need("todo", "☐", "Trust reconciliation · November", "4:00 pm", "today")])];
+  } else {
+    var teamsEl = h("div", { class:"card", style:"padding:4px 14px" }, [[TEAMS[0], 3, "3 of 3", 588000, 840000], [TEAMS[1], 4, "3 of 4", 452000, 700000], [TEAMS[2], 2, "1 of 2", 381000, 560000]].map(function(r, i) { var tm = r[0]; return h("div", { class:"rank" }, [h("span", { class:"pos" }, String(i + 1)), h("span", { class:"av", style:"background:" + tm[1].c }, tm[1].i), h("div", { class:"nm" }, [h("b", {}, tm[0] + " · " + tm[2] + " agents"), h("span", {}, r[1] + " leads today · " + r[2] + " contacted < 1 h · lead " + tm[1].n.split(" ")[0]), h("div", { class:"bar2" }, [h("i", { style:"width:" + Math.min(100, r[3] / r[4] * 100) + "%" })])]), h("div", { class:"gci" }, [h("b", {}, money(r[3])), h("span", {}, "of " + money(r[4]) + " · pace " + Math.round(r[3] / (r[4] * 0.94) * 100) + "%")])]); }));
+    var queue = [
+      reviewed ? fade(h("div", { class:"need" }, [h("div", { class:"ic sms" }, "✓"), h("div", { class:"tx" }, [h("b", {}, "9 Fable St · Reyes · firm · reviewed"), h("span", {}, "By Helen Marsh · 9:31 · deal_reviewed in the audit log")]), h("span", { class:"when" }, "9:31")]), t, 22500, 400)
+        : h("div", { class:"need" + (open ? " sel" : ""), style:"position:relative" }, [h("div", { class:"ic lead" }, "✓"), h("div", { class:"tx" }, [h("b", {}, "9 Fable St · Reyes · firm · ready to approve"), h("span", {}, "Team Kanata · Priya Raman · every record in place · closing Jan 15")]), h("span", { class:"when" }, "today"), tapAt(t, 17900, 420, 26)]),
+      nudged ? fade(h("div", { class:"need" }, [h("div", { class:"ic todo" }, "→"), h("div", { class:"tx" }, [h("b", {}, "42 Maple Cres · Nguyen · nudged Priya"), h("span", {}, "Missing Deposit, Lawyer · By Helen Marsh · 9:32 · Priya notified")]), h("span", { class:"when" }, "9:32")]), t, 28500, 400)
+        : h("div", { class:"need" + (t >= 26500 && !nudged ? " sel" : ""), style:"position:relative" }, [h("div", { class:"ic todo" }, "!"), h("div", { class:"tx" }, [h("b", {}, "42 Maple Cres · Nguyen · conditional · 2 missing records"), h("span", {}, "Missing Deposit, Lawyer · Team Kanata · Priya Raman")]), h("span", { class:"when" }, "Fri"), t >= 26500 ? h("span", { class:"btn sm pri" + (pressing(t, 27800) ? " press" : ""), style:"margin-left:8px" }, "Nudge") : null, tapAt(t, 27800, 470, 26)]),
+      h("div", { class:"need" }, [h("div", { class:"ic todo" }, "!"), h("div", { class:"tx" }, [h("b", {}, "1204-210 Lees · Walsh · conditional · 1 missing record"), h("span", {}, "Missing Irrevocable until · Team Kanata · Priya Raman · inspection Thu")]), h("span", { class:"when" }, "Thu")])
+    ];
+    var audit = [
+      reviewed ? fade(h("div", { html:'<span class="t">09:31</span><span>deal_reviewed · <span class="hl">Helen Marsh</span> · 9 Fable St (Reyes)</span>' }), t, 22500, 300) : null,
+      h("div", { html:'<span class="t">09:12</span><span>team_nudge · <span class="hl">Daniel Okafor</span> → Priya Raman · 1204-210 Lees</span>' }),
+      h("div", { html:'<span class="t">08:04</span><span>mail_sent · <span class="hl">Jonas Weber</span> → Sarah Mitchell · Outlook</span>' }),
+      h("div", { html:'<span class="t">08:02</span><span>lead_routed · Sarah Mitchell → Team Kanata → <span class="hl">Jonas Weber</span></span>' }),
+      h("div", { html:'<span class="t">07:48</span><span>lead_routed · Omar Haddad → Team Orléans → <span class="hl">Luc Bergeron</span></span>' })
+    ];
+    main = [h("div", { class:"dhead" }, [h("h2", { html:"Today <small>" + OFFICE.name + " · office · Tuesday, December 9</small>" }), h("div", { class:"seg" }, [h("span", {}, "Me"), h("span", {}, "Team"), h("span", { class:"on" }, "Office")])]),
+      h("div", { class:"dgrid", style:"grid-template-columns:repeat(6,1fr)" }, [tile("New leads today", 9), tile("Not contacted", 2, null, true), tile("Needs you", 4, "across the office"), tile("Review queue", reviewed ? 2 : 3, reviewed ? "2 missing" : "2 missing · 1 ready"), tile("Agents active today", "11", "/ 14"), tile("Office GCI 2026", "$1.42M", "of $2.1M · pace 72%")]),
+      h("div", { class:"dcols", style:"grid-template-columns:1.15fr 1fr .85fr" }, [
+        h("div", { style:"position:relative" }, [h("div", { class:"h6" }, [h("span", {}, "Compliance review queue · from the deal record"), h("span", { class:"link" }, "Deals")]), h("div", { class:"card", style:"padding:2px 14px;position:relative" }, queue.concat([open ? fade(h("div", { class:"pop", style:"right:10px;top:40px;width:300px" }, [h("div", { class:"ph" }, "Compliance review of 9 Fable St"), h("div", { style:"font-size:12.5px;line-height:1.5;padding:4px 10px;color:var(--muted)" }, [h("b", { style:"color:var(--ink)" }, "Tom & Ana Reyes · buyers · Priya Raman"), h("br"), "Firm Dec 5 · $815,000 · deposit $40,000 received Dec 6", h("br"), "Lawyer Hartley Law · completion Jan 15 · FINTRAC ID on file", h("br"), "Buyer representation agreement signed · 2 of 2 signatures"]), h("div", { class:"btnrow", style:"padding:6px 10px 4px;position:relative" }, [btn("Review", "pri sm", pressing(t, 21800)), btn("Open deal", "sm ghost"), tapAt(t, 21800, 36, 16)])]), t, 18500, 300) : null]))]),
+        h("div", {}, [h("div", { class:"h6" }, [h("span", {}, "Teams at a glance"), h("span", { class:"link" }, "Office report")]), teamsEl, h("div", { class:"h6", style:"margin-top:14px" }, [h("span", {}, "Agents active today · 11 of 14")]), h("div", { class:"card", style:"font-size:12.5px;line-height:1.5;color:var(--muted)" }, "3 not yet today: Noah Clarke (Westboro), Sam Oduya (Orléans), Lina Haddad (Orléans). 0 never signed in.")]),
+        h("div", {}, [h("div", { class:"h6" }, [h("span", {}, "Audit log · today"), h("span", { class:"link" }, "All")]), h("div", { class:"card log", style:"font-size:11.5px" }, audit)])
+      ])];
+  }
+  var overlays = [];
+  var lap = laptop(t, { url:"app.nrgtech.ca/?tab=today", tab:"Today" }, main, P.helen);
+  if (reviewed && t < 27000) { var tst = toast(t, 22500, "9 Fable St reviewed and off the queue · audit log updated", 4000); if (tst) { tst.style.position = "absolute"; tst.style.left = "340px"; tst.style.right = "auto"; tst.style.width = "520px"; tst.style.bottom = "120px"; lap.querySelector(".scr").appendChild(tst); } }
+  var ph = phone({ who:P.priya, time:"9:32", badge:nudged ? 4 : 3 }, todayView({ who:P.priya, leads:1, notc:0, drafts:1, appts:2, needs:[nudged ? fade(need("todo", "!", "Nudge from Helen · deposit record · 42 Maple Cres", "Nguyen deal · add the deposit receipt and the lawyer", "9:32"), t, 29500, 400) : null, need("todo", "!", "Nudge from Daniel · inspection condition", "1204-210 Lees · due Thursday", "9:12"), need("lead", "★", "Grace Lin · website lead", "Condo, Centretown · reply drafted", "8:40")] }), [pushCard(t, 29000, "Nudge from Helen Marsh", "42 Maple Crescent (Nguyen): the deal record is missing the deposit receipt and the lawyer. Please add them.", { hold:5000 })].concat(overlays));
+  ph.style.transform = "scale(.82)"; ph.style.marginLeft = "-70px"; ph.style.marginRight = "-30px";
+  A.appendChild(h("div", { class:"row", style:"gap:30px" }, [lap, ph]));
+});
+
+/* 6 · audit log */
+scene("audit", 18000, [
+  { at:0, n:6, text:"The <b>audit log</b> is the office's record: every send, hand-over, deal change, routing decision, export and sign-in, by whom and when." },
+  { at:9200, n:6, text:"Helen filters by team or agent and <b>exports the CSV</b> for the file." }
+], function(t, A) {
+  var groups = ["All", "Sends", "Hand-overs", "Deals", "Routing", "Exports", "Sign-ins"];
+  var selG = t >= 6000 ? "Deals" : "All";
+  var rows = [
+    ["09:31", "deal_reviewed", P.helen, "9 Fable St · Reyes · firm · reviewed", "Deals"],
+    ["09:32", "team_nudge", P.helen, "→ Priya Raman · 42 Maple Cres · deposit, lawyer", "Hand-overs"],
+    ["09:12", "team_nudge", P.daniel, "→ Priya Raman · 1204-210 Lees · inspection condition", "Hand-overs"],
+    ["08:51", "deal_updated", P.priya, "42 Maple Cres · Nguyen · status conditional → firm date set", "Deals"],
+    ["08:04", "mail_sent", P.jonas, "→ Sarah Mitchell · “Your Kanata / Stittsville search” · Outlook", "Sends"],
+    ["08:02", "lead_routed", { n:"rules", i:"⚙", c:"#9196a0" }, "Sarah Mitchell → Team Kanata → Jonas Weber (rule 1)", "Routing"],
+    ["07:48", "lead_routed", { n:"rules", i:"⚙", c:"#9196a0" }, "Omar Haddad → Team Orléans → Luc Bergeron (rule 2)", "Routing"],
+    ["07:40", "signed_in", P.luc, "iPhone · Ottawa", "Sign-ins"],
+    ["Yest.", "cma", P.priya, "CMA · 42 Maple Crescent · 9 pages · emailed", "Deals"],
+    ["Yest.", "team_export", P.daniel, "Team Kanata · month · CSV", "Exports"]
+  ];
+  var shown = rows.filter(function(r) { return selG === "All" || r[4] === selG; });
+  var lap = laptop(t, { url:"app.nrgtech.ca · Office · Audit log", tab:"Team" }, [
+    h("div", { class:"dhead" }, [h("h2", { html:"Audit log <small>" + OFFICE.name + " · 1,284 events this month</small>" }), h("div", { class:"btnrow", style:"position:relative" }, [h("span", { class:"btn sm" + (pressing(t, 11800) ? " press" : "") }, "Export CSV"), tapAt(t, 11800, 48, 16)])]),
+    h("div", { style:"display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;position:relative" }, groups.map(function(g) { return h("span", { class:"chip" + (g === selG ? "" : " ghost"), style:g === selG ? "" : "background:var(--surface);border:1px solid var(--line);color:var(--muted)" }, g); }).concat([h("span", { class:"chip ind" }, "Team: all"), h("span", { class:"chip ind" }, "Agent: all"), tapAt(t, 5700, 252, 12)])),
+    h("div", { class:"card", style:"padding:4px 14px" }, shown.map(function(r, i) { return fade(h("div", { class:"rank", style:"gap:12px" }, [h("span", { class:"pos", style:"width:46px" }, r[0]), h("span", { class:"av", style:"background:" + r[2].c }, r[2].i), h("div", { class:"nm" }, [h("b", {}, r[1]), h("span", {}, r[2].n + " · " + r[3])]), h("span", { class:"chip" + (r[4] === "Sends" ? " grn" : r[4] === "Deals" ? " ind" : r[4] === "Routing" ? "" : r[4] === "Exports" ? " amb" : " team") }, r[4])]), t, 400 + i * 120, 300); })),
+    t >= 12300 ? (function() { var tst = toast(t, 12300, "nrg-agent-audit-2026-12-09.csv · 1,284 rows · export logged", 4500); if (tst) { tst.style.position = "absolute"; tst.style.left = "340px"; tst.style.right = "auto"; tst.style.width = "520px"; tst.style.bottom = "30px"; } return tst; })() : null
+  ], P.helen);
+  A.appendChild(h("div", { class:"row" }, [lap]));
+});
+
+/* 7 · CMA in the office brand */
+var CMA_ASK = "Make a CMA for 42 Maple Crescent, Barrhaven, for Linh and Tuan Nguyen";
+var CMA_MAIL = "Email it to them with a short note";
+var COMPS = [["38 Maple Cres", "3 bd · 2.5 ba", "$829,000", "Nov 21", "18"], ["12 Larkin Dr", "3 bd · 3 ba", "$845,000", "Nov 6", "12"], ["71 Beatrice Dr", "3 bd · 2.5 ba", "$799,900", "Oct 28", "31"], ["105 Stoneway Dr", "4 bd · 3 ba", "$862,500", "Oct 14", "22"], ["9 Fable St", "3 bd · 2.5 ba", "$815,000", "Sep 30", "26"]];
+scene("cma", 32000, [
+  { at:0, n:7, text:"Any agent in the office asks for a <b>CMA in plain English</b>. No forms, no exports." },
+  { at:5600, n:7, text:"NRG Agent pulls the <b>sold comparables from the brokerage's MLS® feed</b>, one feed for the whole office, and builds the report in the office brand." },
+  { at:16500, n:7, text:"The nine-page PDF is ready in the app and in Documents. She asks for the covering email..." },
+  { at:24500, n:7, text:"...reads the draft and taps <b>Send</b>. The CMA goes to the Nguyens as an attachment, and the send is logged." }
+], function(t, A) {
+  var chat = [];
+  if (t < 3400) chat.push(h("div", { class:"bub ai" }, "Morning Priya. Two appointments today and the Nguyens' listing photos at 11:30. What do you need?"));
+  if (t >= 3400) chat.push(h("div", { class:"bub me" }, CMA_ASK));
+  var steps = [["Found 42 Maple Crescent, Barrhaven · 3 bed · 2.5 bath · detached", 4200], ["Sold comparables · Barrhaven · 6 months · 3–4 bed detached", 6200], ["7 sold · 4 active · median sold $824,500 · 21 days on market", 8800], ["Building the report in the Northgate brand", 11000]];
+  if (t >= 3800) chat.push(h("div", { class:"bub ai", style:"min-width:82%" }, [h("div", { class:"steps" }, steps.map(function(s) { var done = t >= s[1] + 1800, run = t >= s[1] && !done; if (t < s[1]) return null; return fade(h("div", { class:"step" + (done ? " done" : run ? " run" : "") }, [h("span", { class:"dot" }, done ? "✓" : ""), s[0]]), t, s[1], 300); }))]));
+  if (t >= 13500) chat.push(fade(h("div", { class:"bub ai", style:"min-width:88%" }, [
+    h("div", { class:"doccard" }, [h("div", { class:"pdf" }), h("div", {}, [h("b", {}, "CMA · 42 Maple Crescent"), h("span", {}, "9 pages · PDF · 7 sold, 4 active comps"), h("span", { style:"color:var(--ink);font-weight:700;margin-top:3px" }, "Suggested range $812,000 – $838,000")])]),
+    h("div", { style:"font-size:13px;margin-top:8px;color:var(--muted)" }, "Saved to Documents. Want it as Word or PowerPoint, or emailed to Linh and Tuan?")
+  ]), t, 13500, 400));
+  if (t >= 19600) chat.push(h("div", { class:"bub me" }, CMA_MAIL));
+  if (t >= 20600) chat.push(fade(h("div", { class:"bub ai", style:"min-width:90%" }, [
+    h("div", { class:"draft" }, [h("div", { class:"to" }, "To Linh & Tuan Nguyen · from priya@" + OFFICE.site), h("div", { class:"subj" }, "Your market analysis · 42 Maple Crescent"), h("div", { html:"Hi Linh and Tuan,<br><br>As promised, here is the market analysis for your home. Based on seven recent sales nearby, I'd suggest a list price between $812,000 and $838,000. Let's go over it at the photo shoot on Tuesday.<br><br>Talk soon,<br>Priya" }), h("div", { style:"margin-top:8px" }, [h("span", { class:"chip ind" }, "📎 CMA-42-Maple-Crescent.pdf · 1.8 MB")])]),
+    h("div", { class:"btnrow", style:"margin-top:10px;position:relative" }, [btn("Send", "pri sm", pressing(t, 25500)), btn("Edit", "sm"), btn("Dismiss", "sm ghost"), tapAt(t, 25500, 36, 16)])
+  ]), t, 20600, 400));
+  var composerTxt = t < 3400 ? typed(CMA_ASK, t, 300, 30) : (t >= 16800 && t < 19600 ? typed(CMA_MAIL, t, 16800, 26) : "");
+  var inner = h("div", { style:"display:flex;flex-direction:column;height:100%" }, [h("div", { class:"chat" }, chat), h("div", { class:"composer" }, [composerTxt ? h("span", { html:composerTxt + caret(t) }) : h("span", { class:"ph" }, "Ask NRG Agent…"), h("span", { class:"go" }, "↑")])]);
+  var overlays = [];
+  if (t >= 26000) overlays.push(toast(t, 26000, "Sent to Linh & Tuan Nguyen · 1 attachment · via Outlook · logged", 4000));
+  var ph = phone({ who:P.priya, time:"9:40", tab:"Chat" }, [inner], overlays);
+  var cma = h("div", { class:"cma", style:"opacity:" + ez(t, 12000, 700) }, [
+    h("div", { class:"pg cover" }, [h("span", { class:"monogram" }, "N"), h("div", { class:"eb", style:"margin-top:18px" }, "Comparative market analysis"), h("h3", {}, "42 Maple Crescent, Barrhaven"), h("p", {}, "Prepared for Linh & Tuan Nguyen"), h("p", { style:"margin-top:6px" }, "December 9, 2026"), h("div", { class:"foot" }, ["Priya Raman · REALTOR®", h("br"), OFFICE.legal, h("br"), "Data: the brokerage MLS® feed · sold and active listings, last 6 months"])]),
+    h("div", { class:"pg" }, [h("div", { class:"lbl" }, "Sold comparables · 6 months"), h("table", {}, [h("tr", {}, ["Address", "Beds/baths", "Sold", "Date", "DOM"].map(function(x) { return h("th", {}, x); }))].concat(COMPS.map(function(c) { return h("tr", {}, [h("td", {}, c[0]), h("td", {}, c[1]), h("td", { class:"r" }, c[2]), h("td", {}, c[3]), h("td", { class:"r" }, c[4])]); }))), h("div", { class:"rng" }, [h("span", {}, "Suggested list range"), h("b", {}, "$812,000 – $838,000"), h("span", {}, "Median sold $824,500 · 21 days on market · 2 of 5 comps sold over asking")])])
+  ]);
+  cma.style.transform = "translateY(" + (20 * (1 - ez(t, 12000, 700))) + "px)";
+  A.appendChild(h("div", { class:"row" }, [cma, ph]));
+});
+
+/* 8 · office report + team briefs */
+scene("report", 20000, [
+  { at:0, n:8, text:"Monday 7:30: each team lead gets the <b>team brief</b> for their own team..." },
+  { at:8600, n:8, text:"...and Helen gets the <b>office report</b>: every team side by side, speed to lead, leads not handed over, closings in 30 days, office GCI against goal." }
+], function(t, A) {
+  var brief = h("div", { class:"bub ai", style:"min-width:92%" }, [h("div", { style:"font-weight:700;margin-bottom:6px" }, "Monday team brief · Team Kanata"), h("div", { html:"<b>Last week:</b> 11 new leads, 10 contacted within the hour, 2 offers, 1 firm ($815k, Reyes).<br><b>This week:</b> 6 showings booked, 1 closing Friday (Haddad).<br><b>Watch:</b> Grace Lin's hand-over not opened; 42 Maple Cres missing its deposit record.<br><b>Pace:</b> team GCI $588k of $840k, 70%. Priya ahead of goal; Ravi has two offers out.<br><br><b>Best first action:</b> clear the review queue items for your team before the huddle." })]);
+  var inner = h("div", { style:"display:flex;flex-direction:column;height:100%" }, [h("div", { class:"chat" }, [h("div", { class:"lbl", style:"text-align:center;margin:6px 0" }, "Monday 7:30 am · team brief"), fade(brief, t, 1200, 500)]), h("div", { class:"composer" }, [h("span", { class:"ph" }, "Ask NRG Agent…"), h("span", { class:"go" }, "↑")])]);
+  var ph = phone({ who:P.daniel, time:"7:30", tab:"Chat" }, [inner], [pushCard(t, 300, "Your Monday team brief · Team Kanata", "11 leads, 10 contacted within the hour, 2 offers, 1 firm. Best first action: clear the review queue before the huddle.", { hold:5500 })]);
+  var rowsT = [["Team Kanata", "11", "10", "6 min", "0", "2", "1", "70%"], ["Team Orléans", "9", "7", "14 min", "1", "1", "1", "67%"], ["Team Westboro", "6", "4", "22 min", "1", "1", "0", "71%"]];
+  var panel = h("div", { class:"panel", style:"width:760px;opacity:" + ez(t, 7600, 600) }, [
+    h("div", { class:"bar" }, [h("span", { class:"dots", html:"<i></i><i></i><i></i>" }), h("div", { class:"url" }, "Outlook · helen@" + OFFICE.site)]),
+    h("div", { class:"body", style:"padding:22px 28px" }, [
+      h("div", { class:"lbl" }, "From NRG Agent · Monday, December 7 · 7:30"),
+      h("div", { style:"font-size:22px;font-weight:800;margin:8px 0 12px;letter-spacing:-.02em" }, "Monday office report · " + OFFICE.name),
+      h("div", { style:"display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px" }, [tile("New leads", 26, "last wk"), tile("Contacted < 1 h", "21", "of 26"), tile("Closings · 30 d", 5, "$3.9M"), tile("Office GCI", "72%", "of $2.1M")]),
+      h("table", { style:"width:100%;border-collapse:collapse;font-size:12.5px" }, [h("tr", {}, ["Team", "Leads", "< 1 h", "Speed", "Not handed", "Offers", "Firm", "GCI pace"].map(function(x) { return h("th", { style:"text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 4px;border-bottom:1px solid var(--line)" }, x); }))].concat(rowsT.map(function(r) { return h("tr", {}, r.map(function(c, j) { return h("td", { style:"padding:6px 4px;border-bottom:1px solid var(--line)" + (j ? ";font-family:var(--mono)" : ";font-weight:700") }, c); })); }))),
+      h("div", { style:"font-size:13.5px;line-height:1.6;margin-top:12px", html:"<b>Watch:</b> Team Westboro's speed to lead slipped to 22 minutes (two leads moved on after 15 min). Two deals in the review queue are missing records. Trust reconciliation due Friday." }),
+      h("div", { style:"margin-top:12px;display:flex;gap:8px" }, [h("span", { class:"chip team" }, "Export CSV"), h("span", { class:"chip" }, "Open Office Today")])
+    ])
+  ]);
+  panel.style.transform = "translateY(" + (20 * (1 - ez(t, 7600, 600))) + "px)";
+  A.appendChild(h("div", { class:"row" }, [panel, ph]));
+});
+
+/* 9 · office facts + brand */
+var FACT_Q = "Where does the deposit go, and by when?";
+scene("facts", 20000, [
+  { at:0, n:9, text:"<b>Office facts and the brand kit</b> reach every team and every agent: the brokerage, the trust account instructions, the lawyer, the clause bank, the signature. A team adds its own on top." },
+  { at:12000, n:9, text:"Ask in chat and the answer comes from the office's own facts, not from the internet." }
+], function(t, A) {
+  var facts = [["Brokerage", OFFICE.legal + " · 1200 Richmond Rd, Ottawa"], ["Deposit", "Within 24 hours of acceptance, to " + OFFICE.legal + " in trust; receipt to the deal record"], ["Lawyer", "Hartley Law · Nadia Hartley · 613 555 0170"], ["Financing condition", "5 business days, buyer's sole discretion, Schedule A clause 1"], ["Inspection condition", "5 business days, buyer's sole discretion"], ["Sign-off", "“Best,” first name, " + OFFICE.name], ["Team Kanata adds", "Lender: Kavita Rao · Meridian Mortgages · 613 555 0161"]];
+  var panel = h("div", { class:"panel" }, [
+    h("div", { class:"bar" }, [h("span", { class:"dots", html:"<i></i><i></i><i></i>" }), h("div", { class:"url" }, "app.nrgtech.ca · Office · facts and brand")]),
+    h("div", { class:"body", style:"padding:22px 28px" }, [
+      h("div", { class:"lbl" }, "Office facts · in every agent's assistant, every team"),
+      h("div", { class:"card", style:"margin-top:10px;padding:4px 14px" }, facts.map(function(f, i) { return h("div", { class:"rule" + (f[0] === "Deposit" && t >= 12300 ? " sel" : ""), style:"font-size:13.5px;opacity:" + ez(t, 300 + i * 180, 300) }, [h("span", { style:"width:150px;color:var(--muted);font-weight:600;flex:none" }, f[0]), h("span", { style:"flex:1" }, f[1])]); })),
+      h("div", { class:"lbl", style:"margin-top:18px" }, "Brand kit · " + OFFICE.name + " · every team, every signature"),
+      h("div", { style:"display:flex;gap:14px;align-items:center;margin-top:10px;opacity:" + ez(t, 1800, 500) }, [monogram(56), h("div", { style:"display:flex;gap:6px" }, ["#2d4f7c", "#e7dcc5", "#13131a", "#f6f7f9"].map(function(c) { return h("span", { style:"width:34px;height:34px;border-radius:10px;background:" + c + ";border:1px solid var(--line)" }); })), h("div", { style:"font-size:13px;color:var(--muted);line-height:1.45;margin-left:6px" }, [h("b", { style:"color:var(--ink)" }, "Voice: clear, plain, no jargon."), h("br"), "Inter · navy · sand · signature, profile, cover and app icon from the logo"])])
+    ])
+  ]);
+  var chat = [];
+  if (t >= 10900) chat.push(h("div", { class:"bub me" }, FACT_Q));
+  if (t >= 10300) chat.push(fade(h("div", { class:"bub ai" }, [h("div", { html:"The deposit goes to <b>" + OFFICE.legal + ", in trust, within 24 hours of acceptance</b>. Add the receipt to the deal record; that clears the review queue item for 42 Maple Crescent." }), h("div", { style:"margin-top:8px" }, [h("span", { class:"chip team" }, "From office facts · " + OFFICE.name)])]), t, 12300, 400));
+  if (t >= 15400) chat.push(h("div", { class:"bub me" }, "Add the receipt from today's email to the Nguyen deal"));
+  if (t >= 14700) chat.push(fade(h("div", { class:"bub ai" }, "Attached the deposit receipt (Hartley Law, 9:50) to 42 Maple Crescent. Deposit recorded; 1 record still missing: Lawyer."), t, 16700, 400));
+  var composerTxt = t < 10900 ? typed(FACT_Q, t, 7400, 28) : (t >= 13700 && t < 15400 ? typed("Add the receipt from today's email to the Nguyen deal", t, 13700, 36) : "");
+  var inner = h("div", { style:"display:flex;flex-direction:column;height:100%" }, [h("div", { class:"chat" }, chat), h("div", { class:"composer" }, [composerTxt ? h("span", { html:composerTxt + caret(t) }) : h("span", { class:"ph" }, "Ask NRG Agent…"), h("span", { class:"go" }, "↑")])]);
+  var ph = phone({ who:P.priya, time:"9:52", tab:"Chat" }, [inner]);
+  A.appendChild(h("div", { class:"row" }, [panel, ph]));
+});
+
+/* 10 · closing */
+scene("close", 22000, [{ at:0, n:"", text:"Brokerage plan <b>$648 a month</b> for 15 agents, $19.99 per extra seat up to 50 · 14-day free trial, no card · <b>nrgtech.ca/nrg-agent</b>" }], function(t, A) {
+  var items = ["Website and portal leads in, replies drafted", "Office routing by team, then the team's rules", "One tap to send: Outlook, text, signature", "Team leads see their team; the broker sees the office", "Compliance review queue from the deal record", "Audit log: every send, hand-over, deal, export", "CMA from one office feed, in the office brand", "Office facts and brand on every team", "Monday team briefs and the office report"];
+  var el = h("div", { class:"title", style:"gap:14px" }, [
+    h("div", { html:MARK, style:"width:96px;height:96px" }),
+    h("h1", { html:"NRG Agent <span>· Brokerage</span>", style:"font-size:64px" }),
+    h("p", { style:"font-size:26px" }, "Nothing leaves without a tap. Every agent equipped, every team lead informed, the broker in control."),
+    h("div", { class:"checks" }, items.map(function(x, i) { return fade(h("div", {}, [h("i", {}, "✓"), x]), t, 1200 + i * 220, 400); })),
+    fade(h("div", { class:"mono", style:"margin-top:26px;font-size:20px" }, "START YOUR 14-DAY FREE TRIAL · NRGTECH.CA/NRG-AGENT"), t, 4200, 600),
+    fade(h("p", { style:"font-size:16px;color:#6b6e7a" }, "All names, addresses, prices and numbers in this video are sample data. Made by NRGTech, Ottawa."), t, 5000, 600)
+  ]);
+  Array.prototype.forEach.call(el.children, function(c, i) { if (i < 3) fade(c, t, 100 + i * 300, 600); });
+  A.appendChild(el);
+}, true);
+
+/* =============================================================================================
+   PLAYER
+   ============================================================================================= */
+var TOTAL = SCENES.reduce(function(s, x) { return s + x.dur; }, 0);
+var stage = document.getElementById("stage"), area = document.getElementById("area"), capN = document.querySelector("#cap .n"), capT = document.querySelector("#cap .t"), prog = document.querySelector("#cap .prog"), hud = document.getElementById("hud");
+function seek(ms) {
+  ms = clamp(ms, 0, TOTAL - 1);
+  var acc = 0, sc = SCENES[SCENES.length - 1], local = 0;
+  for (var i = 0; i < SCENES.length; i++) { if (ms < acc + SCENES[i].dur) { sc = SCENES[i]; local = ms - acc; break; } acc += SCENES[i].dur; }
+  stage.classList.toggle("dark", sc.dark);
+  area.innerHTML = "";
+  sc.render(local, area);
+  var c = caption(sc.caps, local);
+  if (c) { capN.textContent = c.n === "" ? "▶" : String(c.n); capN.style.visibility = "visible"; capT.innerHTML = c.text; var age = local - c.at; capT.style.opacity = clamp(age / 350, 0, 1); capT.style.transform = "translateY(" + (6 * (1 - clamp(age / 350, 0, 1))) + "px)"; }
+  prog.style.width = (ms / TOTAL * 100) + "%";
+  /* scene fade in/out */
+  var edge = Math.min(ez(local, 0, 350), local > sc.dur - 350 ? (sc.dur - local) / 350 : 1);
+  area.style.opacity = clamp(edge, 0, 1);
+  hud.textContent = (ms / 1000).toFixed(1) + "s · " + sc.id;
+  hud.style.display = window.__recording ? "none" : "block";
+}
+window.__seek = seek; window.__total = TOTAL;
+/* self play */
+var playing = true, t0 = performance.now(), base = 0, q = new URLSearchParams(location.search);
+if (q.get("t")) base = parseFloat(q.get("t")) * 1000;
+if (q.get("frame") != null) { window.__recording = true; playing = false; seek(parseFloat(q.get("frame"))); }
+function loop() { if (playing) { var ms = base + (performance.now() - t0); if (ms >= TOTAL) { ms = TOTAL - 1; playing = false; } seek(ms); } requestAnimationFrame(loop); }
+if (!window.__recording) requestAnimationFrame(loop);
+document.addEventListener("keydown", function(e) {
+  var now = base + (performance.now() - t0);
+  if (e.code === "Space") { e.preventDefault(); if (playing) { base = now; playing = false; } else { t0 = performance.now(); playing = true; } }
+  if (e.code === "ArrowRight") { base = clamp(now + 5000, 0, TOTAL - 1); t0 = performance.now(); if (!playing) seek(base); }
+  if (e.code === "ArrowLeft") { base = clamp(now - 5000, 0, TOTAL - 1); t0 = performance.now(); if (!playing) seek(base); }
+  if (e.code === "Home") { base = 0; t0 = performance.now(); playing = true; }
+});
+</script>
+</body>
+</html>

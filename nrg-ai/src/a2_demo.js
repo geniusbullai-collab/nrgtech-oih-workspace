@@ -96,6 +96,51 @@ const A2_DEMOS = {
       ["Your brand and your facts", "Upload the kit or answer a few questions. Add your lawyer, lender and standard clauses once."]
     ],
     finalTitle: "See NRG Agent with your own listings.", finalText: "Start the free trial today, or book a 30-minute walkthrough on your MLS® feed.", finalCta: ["/pricing?seg=solo", "Start the free trial"]
+  },
+  brokerage: {
+    seg: "brokerage", slug: "brokerage-demo", tier: "brokerage", pricingSeg: "brokerage",
+    videoKey: "demo/nrg-agent-brokerage-demo.mp4", download: "NRG-Agent-Brokerage-Demo.mp4", poster: "nrg-agent-brokerage-demo-poster.jpg", og: "nrg-agent-brokerage-demo-og.jpg",
+    deck: A2_DECK_BROKERAGE,
+    title: "NRG Agent for Brokerages · Demo · NRGTech",
+    description: "A four-minute narrated walkthrough of NRG Agent Brokerage with a sample Ottawa brokerage, plus the diagrams deck: leads routed to teams, one-tap approval, the team lead's Today, the broker's Office Today with the compliance review queue, the audit log, CMAs in the office brand and the Monday office report.",
+    eyebrow: "NRG Agent for Brokerages · Demo",
+    h1: 'Watch a brokerage <span class="a2-accent">run on NRG Agent</span>.',
+    lede: "A four-minute narrated walkthrough: a lead is routed to the right team and agent, answered with one tap, the team lead sees their team, the broker of record sees the office, the compliance review queue and the audit log, a CMA comes out of the chat in the office brand, and Monday brings the office report. Below it, the diagrams we use when we show NRG Agent to brokers.",
+    primary: ["demo", "Book a demo"], secondary: ["/pricing?seg=brokerage", "See brokerage pricing"],
+    caption: "NRG Agent Brokerage · one morning at a sample Ottawa brokerage · 4:11, narrated",
+    note: "<b>Sample brokerage, real product.</b> Northgate Realty, its three teams and every agent and client in the video are invented. The screens, actions and features are NRG Agent Brokerage as it runs today.",
+    chapters: [
+      [13, "A lead from the brokerage website", "Sarah fills in the form. Office rules send it to Team Kanata, round robin picks Jonas: client saved, to-do added, first reply drafted."],
+      [33, "Routing by team", "Office rules by area, source and language, then the team's rules. The routing log keeps every step; no reply in 15 minutes and the lead moves on."],
+      [56, "Draft, approve, send", "Jonas edits one line and taps Send. The email leaves from his Outlook with the brokerage signature, and the send is in the audit log."],
+      [81, "The team lead's Team Today", "Daniel sees his team only: leads, not contacted, needs the team lead, agents ranked by GCI, the schedule. One tap nudges Priya."],
+      [105, "The broker's Office Today", "Every team and agent, teams at a glance, agents active today, the compliance review queue from the deal record: Review, or nudge the agent."],
+      [139, "The audit log", "Every send, hand-over, deal change, routing decision, export and sign-in, by whom and when. Filter by team or agent, export the CSV."],
+      [157, "A CMA in the office brand", "Any agent asks in plain English. Sold comps from the one office feed, a nine-page PDF, emailed as an attachment."],
+      [189, "Team briefs and the office report", "Monday 7:30: each team lead's brief, and the broker's office report with every team side by side."],
+      [209, "Office facts and brand", "Brokerage, trust instructions, lawyer, clauses and signature in every agent's drafts. Ask in chat and the deal record follows."],
+      [229, "The Brokerage plan", "Nine checks, the price, a 14-day free trial."]
+    ],
+    tilesTitle: "Six things a brokerage gets on day one.", tilesLede: "Every one of them is live in NRG Agent Brokerage today.",
+    tiles: [
+      ["Every agent equipped", "Each agent gets their own assistant, inbox triage, drafts in their voice and the office signature. 15 seats included, up to 50."],
+      ["Leads routed to teams", "Office rules by area, source and language send each lead to a team; round robin or the team's own rules pick the agent, with a 15-minute hand-off."],
+      ["Team leads see their team", "Team Today for each lead: leads, speed to lead, needs the team lead, agents ranked by GCI against goals, the Monday team brief."],
+      ["The broker sees the office", "Office Today: teams at a glance, agents active today, needs across the office, nudges to any agent with one tap, the Monday office report."],
+      ["Compliance from the deal record", "Conditional, firm and closed deals are checked for missing records. The broker reviews with one tap or nudges the agent; every step is logged."],
+      ["The audit log", "Sends, hand-overs, deal changes, routing, exports and sign-ins, by whom and when. Filter by team or agent, export the CSV. Owner only."]
+    ],
+    deckTitle: "The diagrams we show brokers.",
+    deckLede: "Thirteen slides, one subject each: the big picture, the one-tap approval loop, a day at the brokerage, what runs by itself, the office layer, compliance from the deal record, and how a lead moves across the office. Use the arrows, the dots or your keyboard.",
+    planTitle: "The Brokerage plan.", planLede: "NRG Agent Pro for 15 agents on one account with teams, team leads, Office Today, the compliance review queue and the audit log. One MLS® feed for the office is included. Extra agents $19.99 a month each, up to 50.",
+    nextBadge: "How a brokerage starts", nextTitle: "From this page to every agent's phone.", nextSub: "Book a walkthrough, or start the trial today and invite your agents. No card, no setup fee.",
+    next: [
+      ["Start the 14-day trial", "The broker of record signs in with an email code and becomes the account owner. The app installs from the browser on every phone."],
+      ["Invite the agents, make the teams", "Invite from More › Team; name the team leads. Each agent connects their own Outlook and calendar."],
+      ["The office feed and the office facts", "Sign your board's VOW or IDX form and we connect one feed for the office. Add the brokerage, trust instructions, lawyer and clauses once."],
+      ["Routing rules and the brand", "Send leads to teams by area, source or language. Upload the brand kit or answer a few questions; it lands on every agent's signature."]
+    ],
+    finalTitle: "See NRG Agent with your own office.", finalText: "Book a 30-minute walkthrough with your teams' real workflow, or start the free trial today.", finalCta: ["demo", "Book a demo"]
   }
 };
 

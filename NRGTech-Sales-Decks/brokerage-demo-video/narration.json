@@ -1,0 +1,136 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "cues": [
+    {
+      "scene": "title",
+      "at": 300,
+      "text": "This is NRG Agent for brokerages, NRGTech's AI assistant for every agent in the office. Here is one morning at a sample brokerage, with sample teams and clients."
+    },
+    {
+      "scene": "lead",
+      "at": 200,
+      "text": "A buyer fills in the contact form on the brokerage website."
+    },
+    {
+      "scene": "lead",
+      "at": 7800,
+      "text": "NRG Agent receives the lead the same second, routes it to the right team and agent, and lands on his phone with a client record, a to-do and a first reply, already drafted."
+    },
+    {
+      "scene": "routing",
+      "at": 200,
+      "text": "The broker's office routing rules send each lead to a team: by area, by source, by language. Inside the team, round robin, or the team's own rules."
+    },
+    {
+      "scene": "routing",
+      "at": 10600,
+      "text": "Sarah went to Team Kanata, then to Jonas, and the routing log keeps every step. If nobody replies within fifteen minutes, the lead moves to the next agent, and the team lead is told."
+    },
+    {
+      "scene": "approve",
+      "at": 200,
+      "text": "Jonas opens the Needs-you row. The lead's details, the consent record and the drafted reply are all there."
+    },
+    {
+      "scene": "approve",
+      "at": 8800,
+      "text": "He changes one line."
+    },
+    {
+      "scene": "approve",
+      "at": 12500,
+      "text": "And taps Send. The email goes out from his own Outlook address, with the brokerage signature. Nothing leaves without a tap."
+    },
+    {
+      "scene": "approve",
+      "at": 20200,
+      "text": "Here it is in Sarah's inbox. The send is in the office audit log."
+    },
+    {
+      "scene": "teamlead",
+      "at": 200,
+      "text": "Daniel is a team lead inside the brokerage. His Today has a Me and Team switch, for his own team only."
+    },
+    {
+      "scene": "teamlead",
+      "at": 7200,
+      "text": "Team Kanata on one screen: today's leads, who is not contacted, what needs the team lead, his agents ranked by G C I against their goals, and the team's schedule. He nudges Priya on a condition due Thursday, and her phone gets it."
+    },
+    {
+      "scene": "office",
+      "at": 200,
+      "text": "Helen, the broker of record, opens Today and switches to Office: every team, every agent."
+    },
+    {
+      "scene": "office",
+      "at": 6500,
+      "text": "One screen for the office: today's leads, what needs the broker, teams at a glance with G C I pace, agents active today, and the compliance review queue from the deal record."
+    },
+    {
+      "scene": "office",
+      "at": 18400,
+      "text": "A firm deal with every record in place: she opens it and taps Review. Off the queue, into the audit log."
+    },
+    {
+      "scene": "office",
+      "at": 26000,
+      "text": "A deal missing its deposit record: one tap nudges the agent, and Priya's phone gets it."
+    },
+    {
+      "scene": "audit",
+      "at": 200,
+      "text": "The audit log is the office's record: every send, hand-over, deal change, routing decision, export and sign-in, by whom and when."
+    },
+    {
+      "scene": "audit",
+      "at": 9200,
+      "text": "Helen filters by team or agent, and exports the C S V for the file."
+    },
+    {
+      "scene": "cma",
+      "at": 200,
+      "text": "Any agent asks for a C M A in plain English. No forms, no exports."
+    },
+    {
+      "scene": "cma",
+      "at": 5600,
+      "text": "NRG Agent pulls the sold comparables from the brokerage's MLS feed, one feed for the whole office, and builds the report in the office brand."
+    },
+    {
+      "scene": "cma",
+      "at": 16500,
+      "text": "The nine-page PDF is ready in the app and in Documents. She asks for the covering email."
+    },
+    {
+      "scene": "cma",
+      "at": 24500,
+      "text": "She reads the draft and taps Send. The C M A goes to the Nguyens as an attachment, and the send is logged."
+    },
+    {
+      "scene": "report",
+      "at": 200,
+      "text": "Monday, seven thirty: each team lead gets the team brief for their own team."
+    },
+    {
+      "scene": "report",
+      "at": 8600,
+      "text": "And Helen gets the office report: every team side by side, speed to lead, leads not handed over, closings in thirty days, and office G C I against goal."
+    },
+    {
+      "scene": "facts",
+      "at": 200,
+      "text": "Office facts and the brand kit reach every team and every agent: the brokerage, the trust account instructions, the lawyer, the clause bank, the signature. A team adds its own on top."
+    },
+    {
+      "scene": "facts",
+      "at": 12000,
+      "text": "Ask in chat, and the answer comes from the office's own facts, not the internet. The deal record follows."
+    },
+    {
+      "scene": "close",
+      "at": 300,
+      "text": "Every agent equipped, every team lead informed, the broker in control. The Brokerage plan is six hundred and forty-eight dollars a month for fifteen agents, nineteen ninety-nine per extra seat up to fifty, with a fourteen-day free trial and no card. Start at N R G tech dot C A, slash N R G agent."
+    }
+  ]
+}
