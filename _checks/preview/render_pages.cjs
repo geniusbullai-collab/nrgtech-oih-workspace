@@ -13,6 +13,8 @@ const PAGES = { notfound: ['renderNotFoundPage'], kitchen: ['renderResourceDetai
   buyers: ['renderBuyersPage', { utm: { source: 'bus', medium: 'offline', campaign: 'ideal-buyer-program' } }], 'buyers-terms': ['renderBuyersTermsPage'], 'buyer-guide': ['renderBuyerGuidePage'], 'hub-moving': ['renderResourceDetailPage', 'buyers-guide', 'moving-checklist'],
   // /buyers as served once the GOOGLE_ADS_CONVERSION_IBP secret exists (placeholder ids; the real tag 404s harmlessly here)
   'buyers-ads': ['renderBuyersPage', { utm: { source: 'google', medium: 'cpc', campaign: 'ideal-buyer-program' }, gads: { id: 'AW-123456789', guide: 'guideLbl', book: 'bookLbl' } }] };
+// Community Hub pages (2026-12-10)
+Object.assign(PAGES, { 'community-glebe': ['renderCommunityDetailPage', 'glebe'], 'community-riverside-south': ['renderCommunityDetailPage', 'riverside-south'], 'community-stittsville': ['renderCommunityDetailPage', 'stittsville'], 'community-kanata': ['renderCommunityDetailPage', 'kanata'], 'hub-community': ['renderResourceHubPage', 'community-hub'] });
 const EXPOSE = ['getSharedChrome', ...Object.values(PAGES).map((p) => p[0])];
 const wpHome = '<html><head></head><body><footer class="wp-block-template-part"><div class="wp-block-group alignwide is-content-justification-center is-layout-flex"></div><p class="has-text-align-center has-small-font-size wp-block-paragraph">Powered by NRGTECH</p></footer></body></html>';
 const ctx = { console, URL, URLSearchParams, TextEncoder, TextDecoder, Response, Request, Headers,
