@@ -1,0 +1,146 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "cues": [
+    {
+      "scene": "title",
+      "at": 300,
+      "text": "This is NRG Agent for teams, NRGTech's AI assistant for real estate teams. Here is one morning at a sample team, with sample clients and numbers."
+    },
+    {
+      "scene": "lead",
+      "at": 200,
+      "text": "A buyer fills in the contact form on the team's website."
+    },
+    {
+      "scene": "lead",
+      "at": 7800,
+      "text": "NRG Agent receives the lead the same second. It saves the client, adds a to-do, and drafts the first reply, which lands on the agent's phone, ready for his tap."
+    },
+    {
+      "scene": "routing",
+      "at": 200,
+      "text": "The team's routing rules decide who gets each lead: by source, by language, round robin, or a named agent."
+    },
+    {
+      "scene": "routing",
+      "at": 7600,
+      "text": "Sarah goes to Daniel by round robin, and the routing log keeps the record. If nobody replies within fifteen minutes, the lead moves on to the next agent, and the team lead is told."
+    },
+    {
+      "scene": "approve",
+      "at": 200,
+      "text": "Daniel opens the Needs-you row on his phone. The lead's details, the consent record and the drafted reply are all there."
+    },
+    {
+      "scene": "approve",
+      "at": 8200,
+      "text": "He changes one line."
+    },
+    {
+      "scene": "approve",
+      "at": 12500,
+      "text": "And taps Send. The email goes out from his own Outlook address, with his signature. Nothing leaves without a tap."
+    },
+    {
+      "scene": "approve",
+      "at": 19600,
+      "text": "Here it is in Sarah's inbox, a minute later."
+    },
+    {
+      "scene": "portal",
+      "at": 200,
+      "text": "A Realtor dot C A inquiry lands in the team inbox. NRG Agent reads Outlook every five minutes and recognises the portal lead."
+    },
+    {
+      "scene": "portal",
+      "at": 9400,
+      "text": "The message is in French, so rule three routes it to Luc, with a reply drafted in French, ready for his tap."
+    },
+    {
+      "scene": "cma",
+      "at": 200,
+      "text": "Priya asks for a C M A in plain English. No forms, no exports."
+    },
+    {
+      "scene": "cma",
+      "at": 5300,
+      "text": "NRG Agent finds the home, pulls the sold comparables from the team's own MLS feed, prices it, and builds the report in the team's brand."
+    },
+    {
+      "scene": "cma",
+      "at": 16500,
+      "text": "The nine-page PDF is ready in the app and in Documents. She asks for the covering email."
+    },
+    {
+      "scene": "cma",
+      "at": 24500,
+      "text": "She reads the draft and taps Send. The C M A goes to the Nguyens as an attachment."
+    },
+    {
+      "scene": "todos",
+      "at": 200,
+      "text": "The to-do list fills itself from leads, chat and the inbox. A lawyer's email just became a to-do."
+    },
+    {
+      "scene": "todos",
+      "at": 7200,
+      "text": "Priya opens one. Done, snooze, edit, delete, or let NRG Agent act on it."
+    },
+    {
+      "scene": "todos",
+      "at": 13400,
+      "text": "She asks for a text. It's drafted, with the consent check already done."
+    },
+    {
+      "scene": "todos",
+      "at": 18500,
+      "text": "One tap, and it's sent from the team's texting number. The to-do is checked off."
+    },
+    {
+      "scene": "team",
+      "at": 200,
+      "text": "Maya, the team lead, opens Today on her laptop and switches from Me to Team."
+    },
+    {
+      "scene": "team",
+      "at": 5500,
+      "text": "One screen for the whole team: today's leads, who is not contacted yet, what needs the team lead, the agents ranked by G C I against their yearly goals, and everyone's schedule."
+    },
+    {
+      "scene": "team",
+      "at": 17300,
+      "text": "One lead sat fifteen minutes with no reply, so the rules handed it on and told Maya. She reassigns it to Luc in two clicks."
+    },
+    {
+      "scene": "team",
+      "at": 26000,
+      "text": "Luc's phone picks it up at once, and every move is in the routing log."
+    },
+    {
+      "scene": "facts",
+      "at": 200,
+      "text": "Shared team facts and the brand kit live inside every member's assistant: the same lawyer, lender, clauses and voice across the team."
+    },
+    {
+      "scene": "facts",
+      "at": 9100,
+      "text": "Ask in chat, and the answer comes from the team's own facts, not the internet. The note and the to-do follow."
+    },
+    {
+      "scene": "briefs",
+      "at": 200,
+      "text": "Every morning at seven thirty, each agent gets a morning brief: appointments, to-dos, new leads, drafts waiting, and the best first action."
+    },
+    {
+      "scene": "briefs",
+      "at": 9100,
+      "text": "On Mondays, the team lead gets the team brief: last week's numbers, this week's showings and closings, and anything stuck."
+    },
+    {
+      "scene": "close",
+      "at": 300,
+      "text": "Leads in, replies drafted, one tap to send, and the team lead sees everything. The Team plan is two hundred and fifty-eight dollars a month, with a fourteen-day free trial and no card. Start at N R G tech dot C A, slash N R G agent."
+    }
+  ]
+}
