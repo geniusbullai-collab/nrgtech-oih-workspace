@@ -166,6 +166,62 @@
         "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/team-demo-video"
       ],
       "port": 8799
+    },
+    {
+      "name": "solo-diagrams-deck",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8796",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/solo-diagrams-deck"
+      ],
+      "port": 8796
+    },
+    {
+      "name": "brokerage-diagrams-deck",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8795",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/brokerage-diagrams-deck"
+      ],
+      "port": 8795
+    },
+    {
+      "name": "solo-demo-video",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8794",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/solo-demo-video"
+      ],
+      "port": 8794
+    },
+    {
+      "name": "brokerage-demo-video",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8793",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/brokerage-demo-video"
+      ],
+      "port": 8793
     }
   ]
 }

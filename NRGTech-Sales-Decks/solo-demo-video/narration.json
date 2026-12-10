@@ -1,0 +1,141 @@
+{
+  "voice": "af_heart",
+  "speed": 1.0,
+  "cues": [
+    {
+      "scene": "title",
+      "at": 300,
+      "text": "This is NRG Agent Pro, NRGTech's AI assistant for real estate agents. Here is one day with a sample agent, with sample clients and numbers."
+    },
+    {
+      "scene": "lead",
+      "at": 200,
+      "text": "A buyer fills in the contact form on Nadia's website."
+    },
+    {
+      "scene": "lead",
+      "at": 7800,
+      "text": "NRG Agent receives the lead the same second. It saves the client, adds a to-do, and drafts the first reply, which lands on her phone, ready for her tap."
+    },
+    {
+      "scene": "approve",
+      "at": 200,
+      "text": "Nadia opens the Needs-you row on her phone. The lead's details, the consent record and the drafted reply are all there."
+    },
+    {
+      "scene": "approve",
+      "at": 8200,
+      "text": "She changes one line."
+    },
+    {
+      "scene": "approve",
+      "at": 12500,
+      "text": "And taps Send. The email goes out from her own Outlook address, with her signature. Nothing leaves without a tap."
+    },
+    {
+      "scene": "approve",
+      "at": 19600,
+      "text": "Here it is in Sarah's inbox, a minute later."
+    },
+    {
+      "scene": "inbox",
+      "at": 200,
+      "text": "A Realtor dot C A inquiry lands in Nadia's Outlook. NRG Agent reads the inbox every five minutes, spots the portal lead, and files the rest."
+    },
+    {
+      "scene": "inbox",
+      "at": 10800,
+      "text": "The reply is drafted and waiting for her tap. Consent is implied by the inquiry, and the record says so."
+    },
+    {
+      "scene": "comps",
+      "at": 200,
+      "text": "Between showings, Nadia asks the chat a market question. The answer comes from her own live MLS feed, sold prices included."
+    },
+    {
+      "scene": "comps",
+      "at": 9600,
+      "text": "Four sales and the actives, in seconds. No portal, no spreadsheet, no one to call."
+    },
+    {
+      "scene": "cma",
+      "at": 200,
+      "text": "Nadia asks for a C M A in plain English. No forms, no exports."
+    },
+    {
+      "scene": "cma",
+      "at": 5300,
+      "text": "NRG Agent finds the home, pulls the sold comparables from her MLS feed, prices it, and builds the report in her brand."
+    },
+    {
+      "scene": "cma",
+      "at": 16500,
+      "text": "The nine-page PDF is ready in the app and in Documents. She asks for the covering email."
+    },
+    {
+      "scene": "cma",
+      "at": 24500,
+      "text": "She reads the draft and taps Send. The C M A goes to the Nguyens as an attachment."
+    },
+    {
+      "scene": "todos",
+      "at": 200,
+      "text": "The to-do list fills itself from leads, chat and the inbox. The lawyer's email is already a to-do."
+    },
+    {
+      "scene": "todos",
+      "at": 7200,
+      "text": "Nadia opens one. Done, snooze, edit, delete, or let NRG Agent act on it."
+    },
+    {
+      "scene": "todos",
+      "at": 13900,
+      "text": "She asks for a text. It's drafted, with the consent check already done."
+    },
+    {
+      "scene": "todos",
+      "at": 18500,
+      "text": "One tap, and it's sent from her texting number. The to-do is checked off."
+    },
+    {
+      "scene": "route",
+      "at": 200,
+      "text": "Plan tomorrow's showings. NRG Agent reads the calendar and orders the stops, with drive times and a Maps link."
+    },
+    {
+      "scene": "route",
+      "at": 9500,
+      "text": "This morning's check of the feed found two new listings for Sarah. One line, and the note to her is drafted with both, ready to send."
+    },
+    {
+      "scene": "facts",
+      "at": 200,
+      "text": "Her facts and her brand kit live inside the assistant: brokerage, lawyer, lender, standard clauses, sign-off and voice. Every draft uses them."
+    },
+    {
+      "scene": "facts",
+      "at": 10500,
+      "text": "Tell it something once, and it remembers."
+    },
+    {
+      "scene": "facts",
+      "at": 16000,
+      "text": "Ask, and the answer comes from her own facts, not from the internet."
+    },
+    {
+      "scene": "briefs",
+      "at": 200,
+      "text": "Every morning at seven thirty, the morning brief: appointments, to-dos, new leads, drafts waiting, new listings for her buyers, and the best first action."
+    },
+    {
+      "scene": "briefs",
+      "at": 10000,
+      "text": "At nine in the evening, the wrap: what moved today, what waits tomorrow. Nothing went out without a tap."
+    },
+    {
+      "scene": "close",
+      "at": 300,
+      "text": "Leads in, replies drafted, one tap to send, and your own MLS feed behind it all. NRG Agent Pro is one hundred and twenty-eight ninety-nine a month; Assist, without MLS data, is forty-nine ninety-nine. Fourteen-day free trial, no card. Start at N R G tech dot C A, slash N R G agent."
+    }
+  ]
+}

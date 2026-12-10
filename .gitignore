@@ -52,3 +52,9 @@ nrg-ai/src/worker.broksub-build.js
 # 2026-12-09 team demo video: recorder tooling and frame dumps are regenerable
 NRGTech-Sales-Decks/team-demo-video/_tools/
 NRGTech-Sales-Decks/team-demo-video/_frames/
+
+# demo-video folders: puppeteer symlink, voice cache, frames
+NRGTech-Sales-Decks/*/_tools
+NRGTech-Sales-Decks/*/_voice/
+NRGTech-Sales-Decks/*/_frames/
+NRGTech-Sales-Decks/*/narration.wav

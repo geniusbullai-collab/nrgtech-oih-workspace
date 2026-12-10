@@ -482,7 +482,7 @@ function renderA2HomePage(pv) {
 ${a2Section("A day with NRG Agent", "It works your day with you.", "From the morning brief to the last text of the night, NRG Agent does the busywork and leaves the decisions to you.", a2DayHtml())}
 ${a2Section("Integrations", "Connected to the tools you already use.", "One assistant across your website, CRM, MLS® data, inbox and phone.", a2IntegrationsHtml())}
 ${a2Section("Canadian by design", "Built for how real estate works here.", "", a2PillarsHtml())}
-${a2Section("Plans", "Start with NRG Agent.", "Assist works without MLS® data. Pro adds live listings and valuations through your own feed, plus sold data where your board's feed provides it.", '<div class="a2-grid a2-grid-2 a2-narrow">' + tierCards + '</div><p class="a2-note"><a href="' + a2Href("/teams-and-brokerages", pv) + '">Team and brokerage plans</a> · <a href="' + a2Href("/pricing", pv) + '">Full pricing</a></p>')}
+${a2Section("Plans", "Start with NRG Agent.", "Assist works without MLS® data. Pro adds live listings and valuations through your own feed, plus sold data where your board's feed provides it.", '<div class="a2-grid a2-grid-2 a2-narrow">' + tierCards + '</div><p class="a2-note"><a href="' + a2Href("/nrg-agent/solo-demo", pv) + '">Watch the four-minute demo</a> · <a href="' + a2Href("/teams-and-brokerages", pv) + '">Team and brokerage plans</a> · <a href="' + a2Href("/pricing", pv) + '">Full pricing</a></p>')}
 ${a2Section("Digital Foundation", "Real Estate's Digital Foundation.", "Eleven solutions, run by our team, that NRG Agent plugs into. Take one, or let us run all of it.", a2DfGridHtml(pv))}
 ${a2Section("Packages", "NRG Agent and your foundation, one monthly price.", "Solo agent prices shown. Team and brokerage packages are on the pricing page.", '<div class="a2-grid a2-grid-5">' + pkgCards + "</div>")}
 ${quotes ? a2Section("Proof", "Agents who already run on NRGTech.", "", '<div class="a2-grid a2-grid-2">' + quotes + '</div><p class="a2-note"><a href="/case-studies">Read the case studies</a></p>') : ""}
@@ -990,7 +990,7 @@ async function handleNrgAgentWaitlist(request, env, ctx) {
 }
 
 async function a2SitemapXml(env) {
-  const urls = ["/", "/nrg-agent", "/digital-foundation", "/pricing", "/teams-and-brokerages", "/nrg-agent/team-demo", "/case-studies", "/about", "/blog", "/contact", "/nrg-ai", "/privacy", "/terms"];
+  const urls = ["/", "/nrg-agent", "/digital-foundation", "/pricing", "/teams-and-brokerages", "/nrg-agent/solo-demo", "/nrg-agent/team-demo", "/case-studies", "/about", "/blog", "/contact", "/nrg-ai", "/privacy", "/terms"];
   try {
     if (env.DB) {
       const rows = await env.DB.prepare("SELECT slug FROM blog_posts WHERE status = 'published' ORDER BY id DESC LIMIT 500").all();
@@ -1009,7 +1009,8 @@ async function routeA2Site(request, env, ctx, url) {
   /* Microsoft publisher-domain verification (Entra → Branding → Publisher domain → nrgtech.ca); the app id comes from the Worker secret, never from source. */
   if (path === "/.well-known/microsoft-identity-association.json") return new Response(JSON.stringify({ associatedApplications: [{ applicationId: String(env.MS_CLIENT_ID || "") }] }), { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600" } });
   if (path === "/api/admin/demo-asset" && request.method === "POST") return handleA2DemoAssetUpload(request, env, url);
-  if (path === "/nrg-agent/team-demo/video.mp4" && (request.method === "GET" || request.method === "HEAD")) return handleA2TeamDemoVideo(request, env);
+  const demoRoute = a2DemoRoute(path.indexOf("/preview/") === 0 ? path.slice("/preview".length) : path);
+  if (demoRoute && demoRoute.part === "/video.mp4" && (request.method === "GET" || request.method === "HEAD")) return handleA2DemoVideo(demoRoute.demo, request, env);
   const calendly = env.CALENDLY_EVENT_URL || "";
   const html = function(s, pv) {
     const h = { "content-type": "text/html; charset=UTF-8" };
@@ -1034,8 +1035,8 @@ async function routeA2Site(request, env, ctx, url) {
     if (sub === "/digital-foundation") return html(renderA2DigitalFoundationPage(true), true);
     if (sub === "/pricing") return html(renderA2PricingPage(true, url, calendly), true);
     if (sub === "/teams-and-brokerages") return html(renderA2TeamsPage(true, calendly), true);
-    if (sub === "/nrg-agent/team-demo") return html(renderA2TeamDemoPage(true, env, calendly), true);
-    if (sub === "/nrg-agent/team-demo/deck") return html(renderA2TeamDeckPage(url.searchParams.get("embed") === "1"), true);
+    if (demoRoute && demoRoute.part === "") return html(renderA2DemoPage(demoRoute.demo, true, env, calendly), true);
+    if (demoRoute && demoRoute.part === "/deck") return html(renderA2DeckPage(demoRoute.demo, url.searchParams.get("embed") === "1"), true);
     return null;
   }
   if (!A2_LIVE) return null;
@@ -1046,8 +1047,8 @@ async function routeA2Site(request, env, ctx, url) {
   if (path === "/digital-foundation") return html(renderA2DigitalFoundationPage(false));
   if (path === "/pricing") return html(renderA2PricingPage(false, url, calendly));
   if (path === "/teams-and-brokerages") return html(renderA2TeamsPage(false, calendly));
-  if (path === "/nrg-agent/team-demo") return html(renderA2TeamDemoPage(false, env, calendly));
-  if (path === "/nrg-agent/team-demo/deck") return html(renderA2TeamDeckPage(url.searchParams.get("embed") === "1"));
+  if (demoRoute && demoRoute.part === "") return html(renderA2DemoPage(demoRoute.demo, false, env, calendly));
+  if (demoRoute && demoRoute.part === "/deck") return html(renderA2DeckPage(demoRoute.demo, url.searchParams.get("embed") === "1"));
   const moved = { "/platform": "/nrg-agent", "/solutions": "/digital-foundation", "/packages": "/pricing?tab=packages", "/solutions/solo-agents": "/pricing", "/solutions/growing-teams": "/teams-and-brokerages", "/solutions/brokerages": "/teams-and-brokerages" }[path];
   if (moved) return Response.redirect(url.origin + moved, 301);
   return null;
