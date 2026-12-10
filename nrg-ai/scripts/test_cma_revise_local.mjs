@@ -10,7 +10,7 @@
 import fs from "fs"; import os from "os"; import path from "path"; import crypto from "crypto"; import { execFileSync, spawnSync } from "child_process";
 import { DatabaseSync } from "node:sqlite"; import { pathToFileURL, fileURLToPath } from "url";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, ".."), SRC = path.join(ROOT, "src");
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, ".."), SRC = process.env.CMA_SRC_DIR || path.join(ROOT, "src"); /* CMA_SRC_DIR: test a patched copy (2026-12-10) */
 const SCRATCH = "/private/tmp/claude-501/-Users-roozbeh-NRGTech-Website-Code-Claude/8be6abe4-22de-47d1-a808-26c599cfbdd2/scratchpad";
 const BUILD = process.env.CMA_BUILD_DIR || (fs.existsSync(SCRATCH) ? path.join(SCRATCH, "cma-revise-build") : path.join(os.tmpdir(), "nrg-cma-revise-build"));
 fs.mkdirSync(BUILD, { recursive: true });
@@ -30,7 +30,10 @@ const MUTANTS = {
   old_version_overwritten: ["const doc = await agDocRow(env, user, stored.id);", "await env.DB.prepare(\"DELETE FROM ag_documents WHERE id = ?\").bind(row.id).run(); const doc = await agDocRow(env, user, stored.id);"],
   not_idempotent: ["if (same) { const d1 = await agDocRow(env, user, same.row.id);", "if (false) { const d1 = await agDocRow(env, user, same.row.id);"],
   figures_stale: ["const fig = agCmaFigures(sel.comps, sel.actives, sel.enough_for_range), stats = fig.stats;\n  if (!fig.inWin.length)", "const fig = agCmaFigures(prev ? prev.sel.comps : sel.comps, sel.actives, sel.enough_for_range), stats = fig.stats;\n  if (!fig.inWin.length)"],
-  link_uses_listing_id: ["(sel.comps || []).concat(sel.actives || []).forEach(function(l) { l.url = agCmaLink(tpl, l.mlsId, l.mls); });", "(sel.comps || []).concat(sel.actives || []).forEach(function(l) { l.url = tpl ? tpl.split(\"{mlsId}\").join(String(l.mls)) : null; });"],
+  link_uses_listing_id: ["(sel.comps || []).forEach(function(l) { l.url = agCmaLink(tpl, l.mlsId, l.mls); l.url_src = l.url ? \"site\" : null; });", "(sel.comps || []).forEach(function(l) { l.url = tpl ? tpl.split(\"{mlsId}\").join(String(l.mls)) : null; l.url_src = l.url ? \"site\" : null; });"],
+  sold_to_realtor: ["l.url_src = l.url ? \"site\" : null; });", "l.url = l.url || agCmaMlsSiteLink(l.mls); l.url_src = l.url ? \"site\" : null; });"],
+  docx_links_dropped: ["link: (function(lk) { return Array.isArray(lk) && lk[0] === ci", "link: (function(lk) { return false && Array.isArray(lk) && lk[0] === ci"],
+  pptx_links_dropped: ["s += tableXml(left, y, width, b.columns, rows, rows.length > 6 || b.columns.length > 5 ? 1000 : 1200, rels, b.links)", "s += tableXml(left, y, width, b.columns, rows, rows.length > 6 || b.columns.length > 5 ? 1000 : 1200, rels, [])"],
   link_guessed: ["return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + \"/search?mlsId={mlsId}\" : null;", "return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + \"/search?mlsId={mlsId}\" : \"https://ottawaidealhomes.ca/search?mlsId={mlsId}\";"],
   pdf_links_dropped: ["if (linked) annots.push(", "if (false) annots.push("],
   price_ask_allowed: ["if (agCmaHasPrice(text)) { errors.push(AG_CMA_PRICE_ASK); return; }", ""],
@@ -203,12 +206,26 @@ ok(t1.ok && card1 && card1.doc.kind === "cma" && card1.stats.n >= 6, "cma_report
 ok(card1 && Array.isArray(card1.comparables) && card1.comparables.length === t1.comparables && card1.comparables.every((c) => c.url === "https://homes.example.ca/search?mlsId=" + c.mls_id && /^\d+$/.test(c.mls_id) && /^X\d+$/.test(c.mls)), "links: every comparable in the card has url = the tenant site + the NUMERIC mlsId (MLS® number kept separately)", card1 && card1.comparables);
 ok(card1 && card1.subject_url === "https://homes.example.ca/search?mlsId=770001", "links: the subject's link uses its numeric mlsId (hook H3 carries comparables + subject_url)", card1 && card1.subject_url);
 const P1 = pdf(v1);
-ok(P1.ok && P1.uris.length === card1.comparables.length + 1 && P1.uris.every((u) => /^https:\/\/homes\.example\.ca\/search\?mlsId=77\d{4}$/.test(u)) && !P1.uris.some((u) => /X\d/.test(u)), "links: the PDF has one link annotation per comparable + the subject, all numeric-id site links (pypdf)", P1.uris);
+ok(P1.ok && P1.uris.length === card1.comparables.length + 1 + stateOf(v1).sel.actives.length && stateOf(v1).sel.actives.length > 0 && P1.uris.every((u) => /^https:\/\/homes\.example\.ca\/search\?mlsId=77\d{4}$/.test(u)) && !P1.uris.some((u) => /X\d/.test(u)), "links: the PDF has one link annotation per sold comparable + the subject + each active listing (CMA-MLS-LINK), all numeric-id site links (pypdf)", P1.uris);
 ok(P1.ok && /MLS® X1000002/.test(P1.text) && /MLS® X1000001/.test(P1.text) && /14 Elm Street/.test(P1.text), "PDF shows the MLS® number (listingId) under each address", P1.text.slice(0, 300));
 ok(sameFigures(t1.comparables ? card1.stats : {}, recompute(v1)), "v1 figures equal an independent recomputation from its stored comparables", { stats: card1.stats, rc: recompute(v1) });
 ok(stateOf(v1) && stateOf(v1).v === 1 && stateOf(v1).sel.comps.length === card1.comparables.length, "v1 stores its comparable set for revisions (spec._cma)");
 { const nb = []; const tn = await B.agRunTool(env, N.u, "cma_report", { address: "12 Elm Street, Ottawa" }, nb); const cn = nb[0];
-  ok(tn.ok && cn.comparables.every((c) => c.url === null) && !cn.subject_url && pdf(cn.doc.id).uris.length === 0, "links: a tenant with no website gets no link at all (card and PDF)", cn && cn.comparables && cn.comparables[0]);
+  const PN = pdf(cn.doc.id), actN = stateOf(cn.doc.id).sel.actives, soldNos = stateOf(cn.doc.id).sel.comps.map((l) => l.mls);
+  ok(tn.ok && cn.comparables.every((c) => c.url === null) && !cn.subject_url, "links: a tenant with no website gets no site link for the sold comparables or the subject (card)", cn && cn.comparables && cn.comparables[0]);
+  ok(actN.length > 0 && PN.uris.length === actN.filter((l) => l.mls).length && PN.uris.every((u) => /^https:\/\/www\.realtor\.ca\/map#ReferenceNumber=X\d+&view=list$/.test(u)) && !PN.uris.some((u) => soldNos.some((n) => u.indexOf("=" + n + "&") >= 0)), "CMA-MLS-LINK: no website → each ACTIVE listing opens on REALTOR.ca by its MLS® number; sold comparables get no REALTOR.ca link (sold homes leave REALTOR.ca)", { uris: PN.uris, actives: actN.map((l) => l.mls) });
+  ok(/open on REALTOR\.ca by MLS® number; sold homes leave REALTOR\.ca/.test(PN.text) && !/agent's website/.test(PN.text.split("Method and notes")[1] || ""), "CMA-MLS-LINK: the method note says where the links open (no website wording)", (PN.text.split("Method and notes")[1] || "").slice(0, 600));
+  ok(/Addresses open each listing on the agent's website\./.test(P1.text), "CMA-MLS-LINK: the method note says the addresses open on the agent's website", (P1.text.split("Method and notes")[1] || "").slice(0, 400));
+  /* Word and PowerPoint: real hyperlinks (relationship TargetMode External) on the tables, opened with python-docx / python-pptx and zipfile */
+  const ox = (docId, ext) => { const buf = fileOf(docId); if (!buf) return { ok: false }; const f = path.join(TMP, "d" + docId + "." + ext); fs.writeFileSync(f, buf);
+    let v; try { v = JSON.parse(execFileSync("python3", [path.join(HERE, "validate_doc.py"), f], { encoding: "utf8" })); } catch (e) { v = { ok: false, error: String(e.stdout || e.message).slice(0, 200) }; }
+    v.links = JSON.parse(execFileSync("python3", ["-c", "import sys,json,zipfile,re\nz=zipfile.ZipFile(sys.argv[1]); out=[]\nfor n in z.namelist():\n  if n.endswith('.rels'):\n    x=z.read(n).decode()\n    for m in re.finditer(r'<Relationship [^>]*/>', x):\n      r=m.group(0)\n      if '/hyperlink\"' in r and 'TargetMode=\"External\"' in r: out.append(re.search(r'Target=\"([^\"]*)\"', r).group(1).replace('&amp;','&'))\nprint(json.dumps(out))", f], { encoding: "utf8" })); return v; };
+  for (const fmt of ["docx", "pptx"]) {
+    const rs = await B.agCmaCreate(env, L.t, L.u, { address: "12 Elm Street, Ottawa", format: fmt }); const V = rs.ok ? ox(rs.doc.id, fmt) : { ok: false, links: [] }; const stL = rs.ok ? stateOf(rs.doc.id) : null;
+    const want = stL ? stL.sel.comps.length + stL.sel.actives.length + 1 : -1;
+    ok(rs.ok && V.ok && V.links.length === want && V.links.every((u) => /^https:\/\/lib-site\.example\.ca\/search\?mlsId=77\d{4}$/.test(u)), "CMA-MLS-LINK: the " + fmt + " CMA opens cleanly and carries a real hyperlink per linked address (every sold comparable, active listing and the subject)", { ok: rs.ok, err: rs.error || V.error, n: V.links && V.links.length, want, first: V.links && V.links[0] });
+    const rn = await B.agCmaCreate(env, N.t, N.u, { address: "12 Elm Street, Ottawa", format: fmt }); const VN = rn.ok ? ox(rn.doc.id, fmt) : { ok: false, links: [] };
+    ok(rn.ok && VN.ok && VN.links.length > 0 && VN.links.every((u) => /^https:\/\/www\.realtor\.ca\/map#ReferenceNumber=X\d+&view=list$/.test(u)), "CMA-MLS-LINK: the " + fmt + " CMA of a tenant with no website links its active listings to REALTOR.ca (XML-escaped & reads back)", VN.links); }
   const lb = []; await B.agRunTool(env, L.u, "cma_report", { address: "12 Elm Street, Ottawa" }, lb);
   ok(lb[0] && lb[0].comparables.every((c) => c.url === "https://lib-site.example.ca/search?mlsId=" + c.mls_id), "links: no feed template but an NRGTech library bridge → that site's origin + /search?mlsId=", lb[0] && lb[0].comparables[0]);
   const wb = []; await B.agRunTool(env, W.u, "cma_report", { address: "12 Elm Street, Ottawa" }, wb);
