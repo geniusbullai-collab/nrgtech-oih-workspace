@@ -1,6 +1,6 @@
 ---
 name: project_oih_community_pages_three
-description: OIH 2026-12-10: Glebe & Old Ottawa South, Riverside South & Findlay Creek, Stittsville community pages + Ottawa Guide Learn More links + 3 Community Hub tiles + 2 MLS-district search areas; built on a copy, awaiting Roozbeh's go and deploy
+description: OIH 2026-12-10: Glebe & Old Ottawa South, Riverside South & Findlay Creek, Stittsville community pages + Ottawa Guide Learn More links + 3 Community Hub tiles + 2 MLS-district search areas; LIVE 9790a756 2026-12-10
 metadata:
   type: project
 ---
@@ -16,6 +16,6 @@ metadata:
 
 **Verified:** smoke 434/434 on the patched copy (431/431 + SKIP on root); in the browser pane: the three pages render, hero animations, maps with category chips and pins in place, listings select preset to the area, no page-script errors; hub shows 11 tiles each with Learn More; all 8 Ottawa Guide tiles link; homepage still 8.
 
-**State:** NOT live. Root worker.js untouched. To ship: apply the patch to root (lock per status_cross_project), smoke, Roozbeh runs `_checks/deploy.sh`, then verify the 3 URLs return 200, inline scripts parse, the sitemap lists them, and live listings come back for the two new areas.
+**State:** LIVE 9790a7566e1e7e49 (2026-12-10, Roozbeh ran deploy.sh, MATCH True). Verified live: 3 pages + hub + Ottawa Guide + / + /search 200 with 0 broken inline scripts; sitemap lists the pages; admin API 401 signed out; "Glebe & Old Ottawa South" returns 36 listings (4401-4404 only), "Riverside South & Findlay Creek" 115 (2602/2603/2605 only); live listings load on the Riverside South page in the browser. Open: homepage tiles (Roozbeh's call).
 
 Related: [[project_oih_ottawa_guide]], [[project_resource_hub_detail_pages]], [[project_near_search_areas]], [[feedback_build_on_copy_not_root]].
