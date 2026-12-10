@@ -13,6 +13,8 @@ Content: sample team Riverside Realty Group, Ottawa (Maya Thompson team lead; Da
 
 Voice-over (2026-12-10, Roozbeh: "add voice over ... a voice explaining what is happening in every step"): `narration.json` holds 28 lines, one per caption; `make_voice.py` speaks them with Kokoro af_heart (the NRGTech ad voice, via `NRGTech-Google-Ads/video/kokoro_tts.py` and its venv), checks each line fits its slot against the scene durations parsed from `index.html`, writes `narration.wav` and muxes `NRG-Agent-Team-Demo.mp4` (loudnorm -16 LUFS) from the silent render. Speech runs ~3 words/s, so scenes were lengthened from 3:19 to 4:00 and a few visual events shifted to make room; `build_video.sh` now does render + voice. A changed line only needs `python3 make_voice.py --mux` (one minute), not a re-render.
 
+Drive (2026-12-10): the connector refuses uploads over ~7 MB, so a 720p copy (5 MB, crf 27, 64k mono) went to My Drive: https://drive.google.com/file/d/1lvU-e-BkeZi_RdiUeVTpGS8Oe1qd9-P4/view ; the full 1080p file (15 MB) stays local for Roozbeh to upload himself.
+
 **Why:** a video of the real app would need real tenant data on screen; a scripted mock with sample data shows the full team flow safely and can be re-rendered after any UI change.
 
 **How to apply:** for demo videos, build the page as a pure function of time and record frames with headless Chrome rather than screen-recording; keep the "sample data" tag on screen; use the real 3-node mark and lockup; show only live features (fact sheet) and mark anything else planned. Related: [[project_nrg_agent_team_diagrams]], [[project_nrg_agent_sales_decks]], [[project_nrg_agent_today_team_program]].
