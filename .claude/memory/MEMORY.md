@@ -54,6 +54,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [External sources](reference_external_sources.md) — pointers to the business plan doc, Canva brand kit, and WordPress site
 
 ## NRG Agent
+- [NRG Agent CMA quality](project_nrg_agent_cma_quality.md) — 2026-12-14: Brookbend $390k–$705k = geocoding API off + unlocated/unknown-type fallback to newest Nepean sales; plan A–E awaits approval
 - [CMA comparable links](project_cma_comp_links.md) — 2026-12-10: agent site first, REALTOR.ca for ACTIVE comps only; OIH live already, NRG Agent CMA-MLS-LINK LIVE 2026-12-10
 - [Secure My Offer + Brokerbot partnership](project_partnership_securemyoffer_brokerbot.md) — 2026-12-07 inbound pitch via Narges; SMO = pursue as referral in the deal record, Brokerbot = data feed only; reply draft pending
 
