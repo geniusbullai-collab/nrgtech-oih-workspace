@@ -5969,7 +5969,7 @@ async function routeA5Admin(request, env, session, path) {
 }
 /* A5_ADMIN_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-14T17:08:52Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-14T17:19:41Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -9876,7 +9876,8 @@ async function agAdminTestFeed(request, env, tenantId) {
       const conn = await agFeedConn(env, tenant);
       if (!conn) return agJson({ ok: false, error: "No feed." }, 400);
       if (url.searchParams.get("lookup")) { const r = await agFeedLookup(conn, agClip(url.searchParams.get("lookup"), 120)); return agJson({ ok: true, ms: Date.now() - started, calls: r.calls, key: r.key || null, found: r.row ? agListingSimple(r.row, conn.meta || {}) : null, matches: (r.rows || []).map(function(p) { return agListingSimple(p, conn.meta || {}); }), same_street: (r.street || []).map(function(p) { return agListingSimple(p, conn.meta || {}); }) }); }
-      const sel = await agCmaSelect(env, conn, { address: agClip(url.searchParams.get("cma"), 200), area: params.area, type: url.searchParams.get("type") || null, beds: params.min_beds || Number(url.searchParams.get("beds")) || null, baths: Number(url.searchParams.get("baths")) || null, sqft: Number(url.searchParams.get("sqft")) || null, months: Number(url.searchParams.get("months")) || null });
+      const sel = await agCmaSelect(env, conn, { address: agClip(url.searchParams.get("cma"), 200), area: params.area, type: url.searchParams.get("type") || null, beds: params.min_beds || Number(url.searchParams.get("beds")) || null, baths: Number(url.searchParams.get("baths")) || null, sqft: Number(url.searchParams.get("sqft")) || null, months: Number(url.searchParams.get("months")) || null, storeys: agClip(url.searchParams.get("storeys"), 20) || null, lot: agClip(url.searchParams.get("lot"), 40) || null, condition: agClip(url.searchParams.get("condition"), 30) || null /* CMA-PROBE */ });
+      if (!sel.error) { const fig = agCmaFigures(sel.comps, sel.actives, sel.enough_for_range, sel.subject); sel.figures = { ranged: fig.ranged, range_low: fig.lo, range_high: fig.hi, no_range: fig.no_range, adjusted: fig.adjusted, median: fig.stats.median, adj_median: fig.stats.adj_median, n: fig.stats.n }; } /* CMA-PROBE */
       return agJson(Object.assign({ ok: !sel.error, ms: Date.now() - started }, sel));
     } catch (e) { return agJson({ ok: false, error: agClip(String(e && e.message || e), 300) }, 502); }
   }

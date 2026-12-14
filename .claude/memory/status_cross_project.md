@@ -273,10 +273,11 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by CMA probe chat 2026-12-14 |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH featured brokerage listings chat 2026-12-14 (show more) |
 
 ## Log
+- 2026-12-14 CMA probe chat: nrgtech-site, `nrg-ai/scripts/patch_cma_probe.py` (CMA-PROBE, 1 hunk b0_agent_app.js) applied, B0 rebuilt, deploy_worker.sh journey 50/51 then 51/51 on its re-run (team sweep step), DEPLOY OK. Lock freed.
 - 2026-12-14 OIH featured brokerage listings chat (6th deploy): `_checks/patch_listings_page_nav.py` (LISTINGS-NAV, on DAILY-MARKET) on 13bdedfc deployed by Roozbeh, live **ca5a1f9ed585c53b** MATCH, 41 bindings, smoke 438/0; verified live in the browser (no Narges section/link while she has no listing, one h1 "Ottawa Homes for Sale", no Featured eyebrow, 3 pills 44 px, New Listings pill lands on its section, 0 overflow); /, /search, /faq, /admin, 251 Tofino 200; admin API 401. Lock freed.
 - 2026-12-14 OIH featured brokerage listings chat (5th deploy): `_checks/patch_daily_market_listings.py` (DAILY-MARKET, on FEATURED-BROKERAGE + CARD-NO-ROOMS) on eadcf087 deployed by Roozbeh, live **13bdedfc8a6dfd7f** MATCH, 41 bindings, smoke 437/0; verified live in the browser (order Narges / Featured / New Listings 9 / Price Decrease 8 / past / CTA, bands soft-white-soft, 0 rentals, every card has "Listed by", 8 "Was $", 0 overflow); /, /search, /faq, /admin, 251 Tofino 200; admin API 401. Lock freed.
 - 2026-12-14 CMA adjustments chat: nrgtech-site, `nrg-ai/scripts/patch_cma_adjust.py` (CMA-ADJUST, 24 hunks b0_docs.js + 2 b0_agent_app.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; module_drift matched before. Lock freed.
