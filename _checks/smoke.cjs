@@ -111,6 +111,26 @@ function inlineScriptsParse(html, label) {
       if (!name.startsWith('admin')) assert.equal((html.match(/rel="canonical"/g) || []).length <= 1, true, 'more than one canonical');
     });
   }
+  // FEATURED-BROKERAGE (2026-12-14): skipped on a worker.js without the patch.
+  if (src.includes('FEATURED-BROKERAGE')) await check('featured brokerage listings: office filter in the feed URL, other brokerages dropped, section renders under hers', async () => {
+    let url = '';
+    const raw = (id, office, photo) => ({ mlsId: id, listingId: 'X' + id, listPrice: 700000, address: { full: id + ' Test St', city: 'Kanata' }, property: { bedrooms: 3, bathsFull: 2, type: 'RES' }, mls: { status: 'Active' }, office: { name: office }, photos: photo ? ['https://cdn.example.com/' + id + '.jpg'] : [] });
+    const saved = { fetch: ctx.fetch, caches: ctx.caches };
+    ctx.fetch = async (u) => { url = String(u); return new Response(JSON.stringify([raw(1, 'ROYAL LEPAGE TEAM REALTY', false), raw(2, 'ROYAL LEPAGE INTEGRITY REALTY', true), raw(3, 'Royal LePage Team Realty', true)])); };
+    ctx.caches = { default: { match: async () => undefined, put: async () => {} } };
+    try {
+      const list = await vm.runInContext('fetchBrokerageFeatured', ctx)({ SIMPLYRETS_API_KEY: 'k', SIMPLYRETS_API_SECRET: 's' });
+      assert(/[?&]brokers=506800/.test(url) && /type=RES&type=CND/.test(url) && /counties=Ottawa/.test(url), 'feed URL: ' + url);
+      assert.deepEqual(list.map((l) => l.mlsId), [3, 1], 'other brokerage kept or photo-first order wrong');
+    } finally { ctx.fetch = saved.fetch; ctx.caches = saved.caches; }
+    const facts = T.listingFacts(null, { mlsId: 3, id: 'X3', address: '3 Test St', city: 'Kanata', price: 700000, status: 'Active', officeName: 'Royal LePage Team Realty', photo: 'https://cdn.example.com/3.jpg' });
+    const empty = T.renderListingsPage(chrome, { active: [], past: [], featured: [{ meta: null, facts }] });
+    inlineScriptsParse(empty, 'listings featured');
+    for (const k of ['Featured Ottawa Listings', 'id="featured"', 'href="#featured"', 'href="/search?mlsId=3"', 'Listed by Royal LePage Team Realty, Brokerage']) assert(empty.includes(k), 'missing ' + k);
+    const mine = T.renderListingsPage(chrome, { active: T.staticFeaturedListings(), past: [], featured: [{ meta: null, facts }] });
+    assert(mine.indexOf('/listings/251-tofino-private-kanata') < mine.indexOf('Featured Ottawa Listings'), 'her own listing must come first');
+    assert(!T.renderListingsPage(chrome, { active: [], past: [] }).includes('Featured Ottawa Listings'), 'no feed rows must mean no section');
+  });
   await check('sold listings: hand-added card links to its own page, page shows photos + link + facts', () => {
     const facts = T.agentSoldRowToFacts(SOLD_ROW);
     assert.equal(facts.photos.length, 2); assert.equal(facts.photo, facts.photos[0]); assert.equal(facts.listPrice, 949000); assert.equal(facts.priceLabel, '$940,000');
