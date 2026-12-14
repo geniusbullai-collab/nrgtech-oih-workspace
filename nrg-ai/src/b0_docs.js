@@ -739,18 +739,42 @@ function agCmaPick(subject, rows, opts) {
   return out;
 }
 /* Google Geocoding for a subject the feed doesn't have; street-level answers only (a city-wide point would be worse than none). */
+/* CMA-QUALITY A (2026-12-14): Google first, then OpenStreetMap (house-number answers only), never a silent failure: every refusal is
+   returned in errors[] and logged by the caller (Brookbend: Google said REQUEST_DENIED for weeks and nobody saw it). */
 async function agGeocode(env, address, preset) {
-  if (!env.GOOGLE_MAPS_API_KEY) return null;
+  const errors = [], b = preset && preset.bounds;
+  const inside = function(lat, lng) { return !(b && (lat > b.north || lat < b.south || lng > b.east || lng < b.west)); };
+  if (env.GOOGLE_MAPS_API_KEY) {
+    try {
+      const r = await fetch("https://maps.googleapis.com/maps/api/geocode/json?region=ca&components=country:CA&address=" + encodeURIComponent(address) + "&key=" + encodeURIComponent(env.GOOGLE_MAPS_API_KEY), { signal: AbortSignal.timeout(6000) });
+      const d = r.ok ? await r.json() : null, g = d && d.status === "OK" && d.results && d.results[0];
+      if (!r.ok) errors.push("google HTTP " + r.status);
+      else if (d && d.status !== "OK" && d.status !== "ZERO_RESULTS") errors.push("google " + d.status + (d.error_message ? ": " + agClip(d.error_message, 120) : ""));
+      if (g && g.geometry && g.geometry.location && g.geometry.location_type !== "APPROXIMATE" && inside(g.geometry.location.lat, g.geometry.location.lng)) return { lat: g.geometry.location.lat, lng: g.geometry.location.lng, label: g.formatted_address || address, source: "google", errors: errors };
+    } catch (e) { errors.push("google " + agClip(String(e && e.message || e), 80)); }
+  } else errors.push("google: no key");
   try {
-    const r = await fetch("https://maps.googleapis.com/maps/api/geocode/json?region=ca&components=country:CA&address=" + encodeURIComponent(address) + "&key=" + encodeURIComponent(env.GOOGLE_MAPS_API_KEY), { signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return null;
-    const d = await r.json(), g = d && d.status === "OK" && d.results && d.results[0];
-    if (!g || !g.geometry || !g.geometry.location || g.geometry.location_type === "APPROXIMATE") return null;
-    const lat = g.geometry.location.lat, lng = g.geometry.location.lng, b = preset && preset.bounds;
-    if (b && (lat > b.north || lat < b.south || lng > b.east || lng < b.west)) return null;
-    return { lat: lat, lng: lng, label: g.formatted_address || address };
-  } catch (e) { return null; }
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=3&countrycodes=ca&q=" + encodeURIComponent(address), { headers: { "User-Agent": "NRG Agent CMA (nrgtech.ca)" }, signal: AbortSignal.timeout(6000) });
+    if (!r.ok) errors.push("osm HTTP " + r.status);
+    const list = r.ok ? await r.json() : [];
+    const hit = (Array.isArray(list) ? list : []).filter(function(x) { return x && x.address && x.address.house_number && inside(Number(x.lat), Number(x.lon)); })[0];
+    if (hit) return { lat: Number(hit.lat), lng: Number(hit.lon), label: hit.display_name || address, source: "osm", errors: errors };
+  } catch (e) { errors.push("osm " + agClip(String(e && e.message || e), 80)); }
+  return { lat: null, lng: null, errors: errors };
 }
+/* CMA-QUALITY A: the street's own feed listings (any status, leases included) give its position when the house itself has no record. */
+function agCmaStreetPoint(rows, street) {
+  const pts = (rows || []).filter(function(p) { return street && agCmaRowSameStreet(p, street) && p.geo && Number(p.geo.lat) && Number(p.geo.lng); });
+  if (!pts.length) return null;
+  const lat = pts.reduce(function(a, p) { return a + Number(p.geo.lat); }, 0) / pts.length, lng = pts.reduce(function(a, p) { return a + Number(p.geo.lng); }, 0) / pts.length;
+  return { lat: lat, lng: lng, n: pts.length, district: (pts[0].mls || {}).area || null, district_code: agCmaDistrictCode(pts[0]) };
+}
+/* CMA-QUALITY B: the type of a home the feed doesn't have, from its street's own sales when at least two agree and none disagree. */
+function agCmaStreetGroup(rows, street) {
+  const g = {}; (rows || []).forEach(function(p) { if (street && agCmaRowSameStreet(p, street) && !agFeedIsLease(p)) { const k = agCmaGroup(p); if (k !== "land") g[k] = (g[k] || 0) + 1; } });
+  const keys = Object.keys(g); return keys.length === 1 && g[keys[0]] >= 2 ? keys[0] : null;
+}
+const AG_CMA_SPREAD_MAX = 1.4; /* CMA-QUALITY C: P75/P25 above this = the comparables disagree too much for a suggested range */
 /* The comparable selection, shared by cma_report and the staff probe (Admin → Customers feed test ?cma=). Reads the feed, writes nothing. */
 async function agCmaSelect(env, conn, input) {
   const address = agClip(input.address, 200); if (!address) return { error: "Which property? Give the address." };
@@ -764,12 +788,20 @@ async function agCmaSelect(env, conn, input) {
   const subject = found ? Object.assign({}, found) : { mls: null, lat: null, lng: null, district: null, district_code: null, street: want.street, group: null, beds: null, baths: null, sqft: null, from_lease: false };
   subject.number = want.number;
   if (found) locatedBy = "MLS® record " + found.mls + (found.from_lease ? " (a past lease; compared as a " + (AG_CMA_GROUP_LABEL[found.group] || found.group) + ")" : "");
-  else { const gc = await agGeocode(env, address + (/ottawa|ontario|\bon\b/i.test(address) ? "" : ", Ottawa, ON"), preset); if (gc) { subject.lat = gc.lat; subject.lng = gc.lng; locatedBy = "its address on the map (" + gc.label + "); not found in the MLS® feed"; } }
+  let geoErrors = []; /* CMA-QUALITY A */
+  if (!found) { const gc = await agGeocode(env, address + (/ottawa|ontario|\bon\b/i.test(address) ? "" : ", Ottawa, ON"), preset); geoErrors = gc.errors || [];
+    if (gc.lat != null) { subject.lat = gc.lat; subject.lng = gc.lng; locatedBy = "its address on the map (" + gc.label + (gc.source === "osm" ? ", OpenStreetMap" : "") + "); not found in the MLS® feed"; }
+    else { const sp = agCmaStreetPoint(lookupRows, want.street); if (sp) { subject.lat = sp.lat; subject.lng = sp.lng; subject.district = sp.district; subject.district_code = sp.district_code; locatedBy = "the position of " + sp.n + " listing" + (sp.n === 1 ? "" : "s") + " on its street in the MLS® feed (the house itself has no record)"; } } }
   /* the agent's own figures override the record */
   if (Number(input.beds)) subject.beds = Number(input.beds);
   if (Number(input.baths)) subject.baths = Number(input.baths);
   if (Number(input.sqft)) subject.sqft = Number(input.sqft);
   const typeGroup = agCmaGroupFromType(input.type); if (typeGroup) subject.group = typeGroup;
+  /* CMA-QUALITY B: never a CMA across property types, never one without the home's position */
+  const facts = { type: typeGroup ? "agent" : found ? "feed" : null, beds: Number(input.beds) ? "agent" : found && subject.beds != null ? "feed" : null, baths: Number(input.baths) ? "agent" : found && subject.baths != null ? "feed" : null };
+  if (!subject.group) { const sg = agCmaStreetGroup(lookupRows, want.street); if (sg) { subject.group = sg; facts.type = "street"; } }
+  if (subject.lat == null) return { error: "I couldn't place " + address + " on the map or find it in the MLS® feed, so I can't pick comparables near it. Check the address, or give me a nearby street that has had sales, and I'll build it from there.", subject_found: false, geocode_errors: geoErrors, calls: calls };
+  if (!subject.group) return { error: address + " isn't in the MLS® feed, so I don't know what kind of home it is. Is it detached, semi-detached, a townhouse or a condo apartment, and how many bedrooms and bathrooms? I'll compare it only with that kind of home.", subject_found: false, need: ["type", "beds", "baths"], geocode_errors: geoErrors, calls: calls };
   const passes = agCmaPasses(subject.group);
   /* the preset area that holds the home (by its district), else the agent's hint with punctuation stripped ("Ottawa," never becomes free text) */
   const hint = String(input.area || "").replace(/[,.;:()\/]+/g, " ").replace(/\s+/g, " ").trim();
@@ -797,7 +829,7 @@ async function agCmaSelect(env, conn, input) {
   let pick = agCmaPick(subject, rows, pickOpts);
   if (pick.reach >= 3 && area && !radius) { rows = rows.concat(await fetchSold(area.box, areaTest)); pick = agCmaPick(subject, rows, pickOpts); }
   if (!pick.comps.length) return { error: "No sold " + (AG_CMA_GROUP_LABEL[subject.group] || "") + " homes were reported in the last " + pick.months + " months near " + address + ". Try another property type, or tell me the neighbourhood.", subject_found: !!found, calls: calls + budget.spent };
-  if (!subject.district) { const count = {}; pick.comps.forEach(function(c) { const a = (c.p.mls || {}).area; if (a) count[a] = (count[a] || 0) + 1; }); subject.district = Object.keys(count).sort(function(a, b) { return (count[b] - count[a]) || a.localeCompare(b); })[0] || null; if (pick.reach < 3) pick.reach_label = pick.reach_label; }
+  if (!subject.district) { const count = {}; pick.comps.forEach(function(c) { const a = (c.p.mls || {}).area; if (a && c.km != null && c.km <= 1) count[a] = (count[a] || 0) + 1; }); /* CMA-QUALITY D: only comparables within 1 km name the district */ subject.district = Object.keys(count).sort(function(a, b) { return (count[b] - count[a]) || a.localeCompare(b); })[0] || null; if (pick.reach < 3) pick.reach_label = pick.reach_label; }
   const comps = pick.comps.map(function(c) { const l = agListingSimple(c.p, meta); l.km = c.km; l.same_street = c.same_street; l.in_window = c.in_window; l.ring = c.ring; return l; });
   /* active competition inside the same reach, nearest first */
   let actives = [], activesOk = false;
@@ -811,6 +843,7 @@ async function agCmaSelect(env, conn, input) {
   } catch (e) { actives = []; activesOk = false; }
   return { subject: { address: address, mls: subject.mls, mls_id: subject.mls_id || null, district: subject.district, district_name: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), lat: subject.lat, lng: subject.lng, group: subject.group, group_label: AG_CMA_GROUP_LABEL[subject.group] || "home", beds: subject.beds, baths: subject.baths, sqft: subject.sqft, located_by: locatedBy || "the " + (area ? area.label : "") + " area (the address was not found in the MLS® feed or on the map)", from_lease: !!subject.from_lease },
     selection: { district: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), reach_label: pick.reach_label, months: pick.months, same_street: pick.same_street, subject_found: !!found },
+    facts: facts, geocode_errors: geoErrors.length ? geoErrors : undefined, /* CMA-QUALITY A+E */
     months: pick.months, radius_km: radius, beds_tolerance: pick.beds_tolerance, eligible: pick.eligible, enough_for_range: pick.enough_for_range, out_of_window: comps.filter(function(l) { return !l.in_window; }).length, reach: pick.reach, truncated: truncated, sold_sort: soldSort, comps: comps, actives: actives, actives_ok: activesOk, calls: calls + budget.spent };
 }
 const AG_CMA_NARRATIVE = "You write the narrative of a comparative market analysis (CMA) for a Canadian real estate agent to give a seller or buyer. Reply with ONE JSON object only: {\"summary\": one paragraph on what the comparables say about this market segment, \"comparables\": one paragraph on how the sold homes compare to the subject (beds, size, condition unknowns, days on market), \"pricing\": one paragraph that explains the suggested list price range and what would push toward the top or bottom, \"next_steps\": [3 to 5 short items]}. The input's selection says where the comparables come from: name the neighbourhood (selection.district) and how far they reach (selection.reach_label) in the comparables paragraph, mention sales on the subject's own street when selection.same_street is above zero, and never name any other neighbourhood or city. Plain, warm, specific, no hype, no exclamation marks, Canadian spelling, CAD. Use only the numbers given; never invent sales, prices or facts about the subject. It is an opinion of value, not an appraisal.";
@@ -834,6 +867,12 @@ function agCmaLink(tpl, mlsId, mls) { return tpl && mlsId != null && /^\d+$/.tes
    comparable without a site page keeps its MLS® number as text rather than a dead link. */
 const AG_CMA_MLS_SITE = "https://www.realtor.ca/map#ReferenceNumber={mls}&view=list";
 function agCmaMlsSiteLink(mls) { const n = String(mls || "").trim().toUpperCase(); return /^[A-Z]{1,3}\d{4,12}$/.test(n) ? AG_CMA_MLS_SITE.split("{mls}").join(n) : null; }
+function agCmaFactsNote(sel) { /* CMA-QUALITY E */
+  const f = sel.facts || null; if (!f || sel.selection && sel.selection.subject_found) return "";
+  const said = [], unknown = [], from = { agent: "the agent", street: "its street's sales" };
+  ["type", "beds", "baths"].forEach(function(k) { const lab = k === "beds" ? "bedrooms" : k === "baths" ? "bathrooms" : "type"; if (f[k] && from[f[k]]) said.push(lab + " (" + from[f[k]] + ")"); else if (!f[k]) unknown.push(lab); });
+  return " The home has no MLS® record" + (said.length ? "; " + said.join(", ") + " came from outside the feed" : "") + (unknown.length ? "; " + unknown.join(" and ") + " unknown, so comparables were not matched on " + (unknown.length > 1 ? "them" : "it") : "") + ". Size, condition, renovations and lot are not in the feed and are not reflected in the figures.";
+}
 function agCmaLinkNote(sel) {
   const all = (sel.comps || []).concat(sel.actives || []), site = all.some(function(l) { return l.url_src === "site"; }) || !!(sel.subject && sel.subject.url), mls = (sel.actives || []).some(function(l) { return l.url_src === "mls"; });
   if (site && mls) return " Addresses open each listing on the agent's website; active listings that aren't on it open on REALTOR.ca by MLS® number.";
@@ -852,12 +891,14 @@ function agCmaKmText(km) { return String(Math.round(Number(km) * 10) / 10); }
 function agCmaFigures(comps, actives, enough) {
   const inWin = comps.filter(function(l) { return l.in_window; });
   const soldPrices = inWin.map(function(l) { return l.sold_price || l.price; }).filter(Boolean);
-  const ranged = !!enough && soldPrices.length >= AG_CMA_RULES.MIN_FOR_RANGE;
+  const spread = soldPrices.length >= 4 ? agPct(soldPrices, 0.75) / Math.max(1, agPct(soldPrices, 0.25)) : null; /* CMA-QUALITY C */
+  const ranged = !!enough && soldPrices.length >= AG_CMA_RULES.MIN_FOR_RANGE && !(spread && spread > AG_CMA_SPREAD_MAX);
+  const noRange = ranged ? null : soldPrices.length >= AG_CMA_RULES.MIN_FOR_RANGE && spread && spread > AG_CMA_SPREAD_MAX ? "spread" : "few";
   const med = agMedian(soldPrices), lo = ranged ? agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.25) : med * 0.95, 5000) : null, hi = ranged ? agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.75) : med * 1.05, 5000) : null;
   const doms = inWin.map(function(l) { return l.dom; }).filter(function(x) { return x != null; });
   const ratios = inWin.filter(function(l) { return l.sold_price && l.price; }).map(function(l) { return l.sold_price / l.price; });
   const stats = { n: inWin.length, shown: comps.length, median: soldPrices.length ? agRound(med, 1000) : null, low: soldPrices.length ? Math.min.apply(null, soldPrices) : null, high: soldPrices.length ? Math.max.apply(null, soldPrices) : null, avg_dom: doms.length ? Math.round(doms.reduce(function(a, b) { return a + b; }, 0) / doms.length) : null, ratio: ratios.length ? Math.round(1000 * ratios.reduce(function(a, b) { return a + b; }, 0) / ratios.length) / 10 : null, range_low: lo, range_high: hi, actives: actives.length, active_median: actives.length ? agRound(agMedian(actives.map(function(l) { return l.price; }).filter(Boolean)), 1000) : null, exact_sold_prices: soldPrices.length === inWin.length && inWin.every(function(l) { return l.sold_price; }) };
-  return { inWin: inWin, soldPrices: soldPrices, ranged: ranged, lo: lo, hi: hi, stats: stats };
+  return { inWin: inWin, soldPrices: soldPrices, ranged: ranged, lo: lo, hi: hi, stats: stats, no_range: noRange, spread: spread }; /* CMA-QUALITY C */
 }
 function agCmaNarrativeInput(subject, sel, stats, user) {
   return { subject: subject, selection: sel.selection, stats: stats, months: sel.months, sold: sel.comps.map(function(l) { return { address: l.address, km: l.km, same_street: l.same_street || undefined, in_window: l.in_window === false ? false : undefined, sold: l.sold_price || null, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom, sold_on: l.sold_date, type: l.type }; }), active: sel.actives.map(function(l) { return { address: l.address, km: l.km, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom }; }), agent: { name: user.name || "", brokerage: user.brokerage || "" } };
@@ -889,7 +930,7 @@ function agCmaSpec(o) {
   const photos = inWin.filter(function(l) { return l.photo; }).slice(0, 4).map(function(l) { return { type: "image", url: l.photo, caption: l.address + (l.sold_price ? " · sold " + money(l.sold_price) : " · listed " + money(l.price)) + (l.sold_date ? " on " + l.sold_date : "") }; });
   const rangeText = ranged ? money(lo) + " – " + money(hi) : "not enough sales";
   const agentRange = rev && rev.price_range ? money(rev.price_range.low) + " – " + money(rev.price_range.high) : null, agentLabel = "Agent's opinion of price (not computed)";
-  const methodNote = "Comparables: " + homes + " " + place + ", sold in the last " + months + " months, closest first, then closest in bedrooms and bathrooms, newest first; sales on the same street in the last 24 months are always listed" + (sel.out_of_window ? " (older ones are shown for reference and left out of the figures)" : "") + "." + truncNote + agCmaLinkNote(sel) /* CMA-MLS-LINK */;
+  const methodNote = "Comparables: " + homes + " " + place + ", sold in the last " + months + " months, closest first, then closest in bedrooms and bathrooms, newest first; sales on the same street in the last 24 months are always listed" + (sel.out_of_window ? " (older ones are shown for reference and left out of the figures)" : "") + "." + truncNote + agCmaLinkNote(sel) /* CMA-MLS-LINK */ + agCmaFactsNote(sel) /* CMA-QUALITY E */;
   const revNote = o.history && o.history.length ? "Revisions by " + (user.name || "the agent") + ": " + o.history.map(function(h) { return "version " + h.v + ", " + h.changes; }).join("; ") + ". Every figure is recomputed from the comparables listed." : null;
   const summary = txt.summary && txt.summary.text ? txt.summary.text : nar && nar.summary ? nar.summary : agCmaPlainSummary(sel, fig);
   const subjNotes = af.notes != null ? af.notes : o.notes; /* QA R1: the agent's notes appear only here, verbatim; no model ever sees them */
@@ -897,7 +938,7 @@ function agCmaSpec(o) {
   const priceKpis = (ranged ? [{ label: "Suggested range", value: rangeText }, { label: "Median sold", value: money(stats.median) }] : []).concat(agentRange ? [{ label: agentLabel, value: agentRange }] : []);
   const spec = { title: "Comparative Market Analysis", subtitle: address + (o.version > 1 ? " · version " + o.version : ""), client: o.client, date: facts.date, cover: true, sections: [
     { heading: "At a glance", blocks: [{ type: "kpis", items: glance },
-      { type: "p", text: summary }].concat(ranged ? [] : [{ type: "note", text: "Fewer than " + AG_CMA_RULES.MIN_FOR_RANGE + " comparable sales qualified in the last " + months + " months, so this analysis gives no price range; the sales below are for reference." }]) },
+      { type: "p", text: summary }].concat(ranged ? [] : [{ type: "note", text: fig.no_range === "spread" ? "The comparable sales are too far apart in price (the upper quarter sold " + Math.round((fig.spread - 1) * 100) + "% above the lower quarter) for a reliable suggested range; the sales below are for reference, and the agent's own pricing should weigh the home's size, condition and lot." /* CMA-QUALITY C */ : "Fewer than " + AG_CMA_RULES.MIN_FOR_RANGE + " comparable sales qualified in the last " + months + " months, so this analysis gives no price range; the sales below are for reference." }]) },
     { heading: "Subject property", blocks: [{ type: "table", columns: ["Detail", "Value"], rows: [["Address", address + (subj.mls ? "\nMLS® " + subj.mls : "")]].concat(subj.district ? [["MLS® district", agCmaDistrictName(subj.district)]] : [], [["Type", subj.group_label]], subj.beds ? [["Bedrooms" + (af.beds != null ? tag : ""), String(subj.beds)]] : [], subj.baths ? [["Bathrooms" + (af.baths != null ? tag : ""), String(subj.baths)]] : [], subj.sqft ? [["Approx. size" + (af.sqft != null ? tag : ""), Number(subj.sqft).toLocaleString("en-CA") + " sq ft"]] : [], [["Located by", subj.located_by]]), links: [subj.url ? [1, subj.url] : null] }].concat(subjNotes ? [{ type: "h", text: "Agent's notes" }, { type: "p", text: subjNotes }] : []) },
     { heading: "Sold comparables (last " + months + " months)", blocks: (o.version > 1 ? [{ type: "note", text: "Comparables as of " + (o.dataLabel || facts.date) + "." }] : []).concat([{ type: "table", columns: ["Address", "Sold", "List", "Beds", "Baths", "DOM", "Sold on", "Km"], rows: soldRows, links: soldLinks }]).concat([{ type: "bar", title: "Sold prices", rows: inWin.map(function(l) { return { label: l.address, value: l.sold_price || l.price }; }), money: true },
       { type: "p", text: nar && nar.comparables ? nar.comparables : "These are " + homes + " " + place + ", same-street sales first, then the closest in bedrooms and bathrooms and the newest. Condition, finishes and lot are not visible in the feed and should be weighed in person." }]).concat(photos) },
@@ -926,6 +967,7 @@ async function agCmaCreate(env, tenant, user, input) {
   const client = input.client_name ? await agFindClient(env, user.id, input.client_name) : null;
   let sel;
   try { sel = await agCmaSelect(env, feed, input); } catch (e) { await agLog(env, user.id, "cma_error", "select: " + agClip(String(e && e.message || e), 200)); return { error: "The MLS® feed didn't answer while I was picking comparables. Try again in a minute." }; }
+  if (sel.geocode_errors && sel.geocode_errors.length) await agLog(env, user.id, "cma_error", "geocode " + agClip(address, 80) + ": " + agClip(sel.geocode_errors.join("; "), 240)); /* CMA-QUALITY A */
   if (sel.error) return { error: sel.error };
   agCmaApplyLinks(sel, await agCmaSiteTemplate(env, tenant, feed));
   const comps = sel.comps, actives = sel.actives, subj = sel.subject, selection = sel.selection;

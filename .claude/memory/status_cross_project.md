@@ -273,10 +273,11 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by CMA quality chat 2026-12-14 |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
 | oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
+- 2026-12-14 CMA quality chat: nrgtech-site, `nrg-ai/scripts/patch_cma_quality.py` (CMA-QUALITY, 11 hunks in b0_docs.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; live probe of 16 Brookbend: asks the type without one; as detached, located by OpenStreetMap, 6 detached comps within 0.6 km. Lock freed.
 - 2026-12-10 CMA comparable links chat: nrgtech-site, `nrg-ai/scripts/patch_cma_mls_links.py` (CMA-MLS-LINK) applied to src/b0_docs.js, B0 rebuilt. First deploy_worker.sh auto-rolled back (journey 50/51 twice: "Connection reset by peer" on two different unrelated steps, team page then client portal; CMA step passed); rollback clean. Second run journey 51/51, DEPLOY OK, live build 2026-12-10T16:55:21Z; module_drift all modules match live. Lock freed.
 - 2026-12-10 OIH community pages chat (2nd deploy, homepage tiles): `_checks/patch_community_home_tiles.py` (stacked on COMMUNITY-3PAGES) deployed by Roozbeh, live ceace1425696a053 MATCH, 41 bindings, smoke 434/0; verified live (homepage links the 3 new pages and carries their tile CSS, all pages 200, 0 broken inline scripts, sitemap, admin 401); lock freed.
 - 2026-12-10 OIH community pages chat: `_checks/patch_community_three_pages.py` on 943575e8-line root deployed by Roozbeh, live 9790a7566e1e7e49 MATCH, 41 bindings, smoke 434/0; verified live (3 new pages + hub + Ottawa Guide + / + /search 200, 0 broken inline scripts, sitemap lists the pages, admin API 401 signed out, new areas return only their MLS districts: Glebe 36 = 4401-4404, Riverside South 115 = 2602/2603/2605; browser: live listings load on the Riverside South page); lock freed.

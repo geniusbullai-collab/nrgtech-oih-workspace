@@ -1,6 +1,6 @@
 ---
 name: project_nrg_agent_cma_quality
-description: 2026-12-14 diagnosis of NRG Agent CMA doc 102 (16 Brookbend Cres, $390k–$705k): Google Geocoding API not enabled (map fallback never worked), unlocated + unknown-type subject falls back to the 10 newest sales across all of Nepean; plan A–E awaiting Roozbeh's approval
+description: 2026-12-14 diagnosis of NRG Agent CMA doc 102 (16 Brookbend Cres, $390k–$705k): Google Geocoding API not enabled (map fallback never worked), unlocated + unknown-type subject falls back to the 10 newest sales across all of Nepean; plan A–E LIVE 2026-12-14
 metadata:
   type: project
 ---
@@ -21,3 +21,9 @@ Doc 102 (tenant 1, 2026-12-12): range $390k–$705k; Roozbeh expects $1m–$1.15
 **Plan proposed (needs approval before build):** A locate reliably (Roozbeh enables Geocoding API; log + alert on geocode errors; fallback geocoder; same-street feed coordinates); B no range when unlocated or type unknown, ask the agent instead; C spread guard on the range; D district from the location only; E ask beds/baths/size when the subject isn't in the feed. Probe script: scratchpad `probe.py` pattern = `scripts/feed_probe.py` admin route `?cma=` / `?lookup=`.
 
 Related: [[project_nrg_agent_accuracy_fixes]], [[project_cma_comp_links]], [[project_nrg_agent_documents]].
+
+**LIVE 2026-12-14** (Roozbeh's go): `nrg-ai/scripts/patch_cma_quality.py` (CMA-QUALITY, 11 hunks, --check/--remove), harness `scripts/test_cma_revise_local.mjs` 131/131 (new mocks: Google geocode REQUEST_DENIED/ok, Nominatim), mutants 36/36, deploy_worker.sh 51/51. Live probe: no type → asks; type=detached → OSM places it in 7003 Lakeview Park, 6 detached comps ≤0.6 km, $592k–$849k.
+
+**Google key, 2026-12-14:** after Roozbeh enabled the Geocoding API the local key answered "This API key is not authorized to use this service" = the key's API-restrictions list lacks Geocoding. OIH's /api/address-autocomplete answers from Nominatim live (Places refused on OIH's key too; Oct evaluations still had Google-format addresses).
+
+**OIH Brookbend 2026-12-14 (inquiry 187, valuation 89):** not an engine failure: withheld because the signed-in account needed the VOW 90-day password refresh (rationale stored); engine never ran. Earlier OIH runs (inquiries 116/117/148/149): $810k–$850k. Owner says bought ~$1.1–1.15m about 3 years ago + major renos; neither engine sees size/lot/condition from the feed (NRG Agent has no adjustments; OIH has an adjustment grid).

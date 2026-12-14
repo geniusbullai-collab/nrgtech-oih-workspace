@@ -36,6 +36,11 @@ const MUTANTS = {
   pptx_links_dropped: ["s += tableXml(left, y, width, b.columns, rows, rows.length > 6 || b.columns.length > 5 ? 1000 : 1200, rels, b.links)", "s += tableXml(left, y, width, b.columns, rows, rows.length > 6 || b.columns.length > 5 ? 1000 : 1200, rels, [])"],
   link_guessed: ["return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + \"/search?mlsId={mlsId}\" : null;", "return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + \"/search?mlsId={mlsId}\" : \"https://ottawaidealhomes.ca/search?mlsId={mlsId}\";"],
   pdf_links_dropped: ["if (linked) annots.push(", "if (false) annots.push("],
+  area_guess_back: ["if (subject.lat == null) return { error: \"I couldn't place \"", "if (false) return { error: \"I couldn't place \""],
+  type_mixing_back: ["if (!subject.group) return { error: address + \" isn't in the MLS® feed", "if (false) return { error: address + \" isn't in the MLS® feed"],
+  spread_guard_off: ["!(spread && spread > AG_CMA_SPREAD_MAX)", "true"],
+  geocode_silent: ["if (sel.geocode_errors && sel.geocode_errors.length) await agLog(", "if (false) await agLog("],
+  osm_street_only: ["return x && x.address && x.address.house_number && inside(", "return x && x.address && inside("],
   price_ask_allowed: ["if (agCmaHasPrice(text)) { errors.push(AG_CMA_PRICE_ASK); return; }", ""],
   agent_words_as_facts: ["const bad = agCmaTextProblems(text, JSON.stringify({ current: payload.current, figures: payload.figures }), words);", "const bad = agCmaTextProblems(text, JSON.stringify(payload), words);"],
   add_type_unchecked: ["if (want ? grp !== want : grp === \"land\") {", "if (false) {"],
@@ -85,7 +90,7 @@ ok(true, "hooks H1-H9 apply: every find text occurs exactly once (b0_agent_app.j
   const jf = path.join(BUILD, "journey_hooked.py"); fs.writeFileSync(jf, journeyHooked); let pe = null; try { execFileSync("python3", ["-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", jf], { stdio: "pipe" }); } catch (x) { pe = String(x.stderr || x.message).slice(0, 300); }
   ok(!pe, "hooked journey_test.py parses", pe);
   ok(clientHooked.indexOf("`") === clientHooked.indexOf("`") && !/\\u[0-9a-f]{4}/i.test(hookPairs(6).map((p) => p[1]).join("")), "client hook text has no \\u escapes"); }
-const EXPORTS = ["agDocConvert", "agCmaTextProblems", "AG_CMA_PRICE_ASK", "agEnsureTables", "agConnectionSave", "agTenantFor", "agRunTool", "AG_TOOLS", "agSha256", "agCmaCreate", "agCmaRevise", "agDocsBridge", "agDocsApi", "agDocList", "agCmaChangesClean", "agCmaForeignNumbers", "agCmaSiteTemplate"];
+const EXPORTS = ["agCmaFigures", "agDocConvert", "agCmaTextProblems", "AG_CMA_PRICE_ASK", "agEnsureTables", "agConnectionSave", "agTenantFor", "agRunTool", "AG_TOOLS", "agSha256", "agCmaCreate", "agCmaRevise", "agDocsBridge", "agDocsApi", "agDocList", "agCmaChangesClean", "agCmaForeignNumbers", "agCmaSiteTemplate"];
 const MODS = [["b0_deals.js", read("b0_deals.js")], ["b0_agent_app.js", appHooked], ["b0_brand.js", read("b0_brand.js")], ["b0_docs.js", docsSrc], ["b0_library.js", read("b0_library.js")], ["b0_team.js", read("b0_team.js")]];
 const BUILD_FILE = path.join(BUILD, "build.mjs");
 fs.writeFileSync(BUILD_FILE, ["/* temporary cma_revise harness build " + new Date().toISOString() + " (never deployed) */", callClaude, appState].concat(MODS.map((m) => "/* ---- " + m[0] + " ---- */\n" + m[1])).concat(["export { " + EXPORTS.join(", ") + " };"]).join("\n\n"));
@@ -122,7 +127,7 @@ const ROWS = [
 ];
 
 /* ---------- 3. network mock ---------- */
-const MODE = { narrative: "good", rewrite: "good" }, NET = { feed: 0, narrative: 0, rewrite: 0, blocked: [], lastNarrative: null };
+const MODE = { narrative: "good", rewrite: "good", google: "denied", osm: "ok" }, NET = { feed: 0, narrative: 0, rewrite: 0, blocked: [], lastNarrative: null };
 const jsonRes = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json" } });
 const claude = (text) => jsonRes({ content: [{ type: "text", text }], stop_reason: "end_turn", usage: { input_tokens: 1800, output_tokens: 200 } });
 globalThis.fetch = async (input, init) => {
@@ -152,6 +157,14 @@ globalThis.fetch = async (input, init) => {
     }
     return claude("{}");
   }
+  /* CMA-QUALITY: geocoders. Google answers REQUEST_DENIED unless MODE.google = "ok"; OSM places "50 Unlisted Road" 200 m north of the subject */
+  if (url.indexOf("https://maps.googleapis.com/maps/api/geocode/json?") === 0) { NET.google = (NET.google || 0) + 1;
+    if (MODE.google === "ok" && /Unlisted Road/.test(decodeURIComponent(url))) return jsonRes({ status: "OK", results: [{ formatted_address: "50 Unlisted Road, Ottawa, ON", geometry: { location: { lat: S.lat + 0.2 * kmLat, lng: S.lng }, location_type: "ROOFTOP" } }] });
+    return jsonRes(MODE.google === "ok" ? { status: "ZERO_RESULTS", results: [] } : { status: "REQUEST_DENIED", error_message: "This API key is not authorized to use this service or API.", results: [] }); }
+  if (url.indexOf("https://nominatim.openstreetmap.org/search?") === 0) { NET.osm = (NET.osm || 0) + 1; const ua = init && init.headers && init.headers["User-Agent"]; NET.osmUa = ua;
+    if (MODE.osm === "ok" && /Unlisted Road/.test(decodeURIComponent(url))) return jsonRes([{ lat: String(S.lat + 0.2 * kmLat), lon: String(S.lng), display_name: "50, Unlisted Road, Kanata, Ottawa", address: { house_number: "50", road: "Unlisted Road" } }, { lat: "45.5", lon: "-75.5", display_name: "Unlisted Road (street only)", address: { road: "Unlisted Road" } }]);
+    if (MODE.osm === "ok" && /Ghost Lane/.test(decodeURIComponent(url))) return jsonRes([{ lat: "45.5", lon: "-75.5", display_name: "Ghost Lane (street only)", address: { road: "Ghost Lane" } }]);
+    return jsonRes([]); }
   NET.blocked.push(url); throw new Error("network blocked in the harness: " + url);
 };
 
@@ -160,7 +173,7 @@ const sqlite = new DatabaseSync(":memory:");
 const plain = (o) => o ? Object.assign({}, o) : null;
 const stmt = (sql, args) => ({ bind: (...a) => stmt(sql, a), first: async () => plain(sqlite.prepare(sql).get(...(args || []))) || null, all: async () => ({ results: sqlite.prepare(sql).all(...(args || [])).map(plain) }), run: async () => { const r = sqlite.prepare(sql).run(...(args || [])); return { meta: { last_row_id: Number(r.lastInsertRowid), changes: r.changes } }; } });
 const BLOBS = new Map();
-const env = { DB: { prepare: (sql) => stmt(sql, []) }, FILES: { put: async (k, v) => { if (MODE.putDelay) await new Promise((r) => setTimeout(r, MODE.putDelay)); BLOBS.set(k, Buffer.from(v)); }, get: async (k) => BLOBS.has(k) ? { body: new Uint8Array(BLOBS.get(k)), arrayBuffer: async () => new Uint8Array(BLOBS.get(k)).buffer } : null, delete: async (k) => { BLOBS.delete(k); }, list: async () => ({ objects: [] }) }, ANTHROPIC_API_KEY: "harness-mock-key", AG_TOKEN_KEY: crypto.randomBytes(32).toString("hex") };
+const env = { DB: { prepare: (sql) => stmt(sql, []) }, FILES: { put: async (k, v) => { if (MODE.putDelay) await new Promise((r) => setTimeout(r, MODE.putDelay)); BLOBS.set(k, Buffer.from(v)); }, get: async (k) => BLOBS.has(k) ? { body: new Uint8Array(BLOBS.get(k)), arrayBuffer: async () => new Uint8Array(BLOBS.get(k)).buffer } : null, delete: async (k) => { BLOBS.delete(k); }, list: async () => ({ objects: [] }) }, ANTHROPIC_API_KEY: "harness-mock-key", GOOGLE_MAPS_API_KEY: "harness-maps-key", AG_TOKEN_KEY: crypto.randomBytes(32).toString("hex") };
 const q = (sql, ...a) => sqlite.prepare(sql).all(...a).map(plain), q1 = (sql, ...a) => plain(sqlite.prepare(sql).get(...a));
 
 const B = await import(pathToFileURL(BUILD_FILE).href + "?t=" + Date.now());
@@ -230,6 +243,35 @@ ok(stateOf(v1) && stateOf(v1).v === 1 && stateOf(v1).sel.comps.length === card1.
   ok(lb[0] && lb[0].comparables.every((c) => c.url === "https://lib-site.example.ca/search?mlsId=" + c.mls_id), "links: no feed template but an NRGTech library bridge → that site's origin + /search?mlsId=", lb[0] && lb[0].comparables[0]);
   const wb = []; await B.agRunTool(env, W.u, "cma_report", { address: "12 Elm Street, Ottawa" }, wb);
   ok(wb[0] && wb[0].comparables.every((c) => c.url === null), "links: a library bridge at another path is not guessed into a link", wb[0] && wb[0].comparables[0]); }
+
+/* ---------- CMA-QUALITY (2026-12-14, Brookbend): locate, never mix types, never guess across the area, spread guard ---------- */
+{ const Q = await mkUser("cma-quality@nrgtech.ca", "Quality Check"); await feed(Q.t);
+  const evs = () => q("SELECT detail FROM ag_events WHERE user_id = ? AND type = 'cma_error' ORDER BY id", Q.u.id).map((r) => r.detail);
+  MODE.google = "denied"; MODE.osm = "ok";
+  let r = await B.agCmaCreate(env, Q.t, Q.u, { address: "77 Ghost Lane, Ottawa", area: "Kanata" });
+  ok(!r.ok && /couldn't place 77 Ghost Lane/.test(r.error || "") && docCount(Q.u.id) === 0, "CMA-QUALITY B: a home that is neither in the feed nor on the map gets NO report (no area-wide guess), the agent is asked for a nearby street; a street-only OSM answer is not a position", r);
+  ok(evs().some((d) => /geocode 77 Ghost Lane/.test(d) && /google REQUEST_DENIED/.test(d)), "CMA-QUALITY A: Google's refusal is logged as cma_error (never silent again)", evs());
+  r = await B.agCmaCreate(env, Q.t, Q.u, { address: "50 Unlisted Road, Ottawa" });
+  ok(!r.ok && /isn't in the MLS® feed/.test(r.error || "") && /detached, semi-detached, a townhouse or a condo apartment/.test(r.error || "") && docCount(Q.u.id) === 0, "CMA-QUALITY B: not in the feed and no type → the agent is asked the type (and beds/baths) before anything is built", r);
+  r = await B.agCmaCreate(env, Q.t, Q.u, { address: "50 Unlisted Road, Ottawa", type: "detached", beds: 3 });
+  const sq = r.ok ? stateOf(r.doc.id) : null, P = r.ok ? pdf(r.doc.id) : { text: "" };
+  ok(r.ok && sq && /OpenStreetMap/.test(sq.sel.subject.located_by) && sq.sel.comps.every((l) => l.km != null && l.km <= 4) && NET.osmUa && /NRG Agent/.test(NET.osmUa), "CMA-QUALITY A: Google refused → OpenStreetMap places the home (house-number answer, own User-Agent); every comparable has a distance", sq && { lb: sq.sel.subject.located_by, km: sq.sel.comps.map((l) => l.km) });
+  ok(sq && sq.sel.comps.length >= 6 && sq.sel.comps.every((l) => !/Row Lane|Condo Court/.test(l.address)), "CMA-QUALITY B: a detached home is compared only with detached sales (the nearby townhouse and condo are left out)", sq && sq.sel.comps.map((l) => l.address));
+  ok(sq && sq.sel.subject.district === "9004 - Kanata - Bridlewood" && /The home has no MLS® record; type \(the agent\), bedrooms \(the agent\) came from outside the feed; bathrooms unknown/.test(P.text) && /not reflected in the figures/.test(P.text), "CMA-QUALITY D+E: district from comparables within 1 km; the method note says which facts came from the agent and which were unknown", { d: sq && sq.sel.subject.district, note: (P.text.split("Method and notes")[1] || "").slice(0, 700) });
+  MODE.google = "ok";
+  r = await B.agCmaCreate(env, Q.t, Q.u, { address: "50 Unlisted Road, Ottawa", type: "detached" });
+  ok(r.ok && /its address on the map \(50 Unlisted Road, Ottawa, ON\)/.test(stateOf(r.doc.id).sel.subject.located_by), "CMA-QUALITY A: with Google working, Google places the home first", r.ok && stateOf(r.doc.id).sel.subject.located_by);
+  MODE.google = "denied"; MODE.osm = "none";
+  r = await B.agCmaCreate(env, Q.t, Q.u, { address: "99 Elm Street, Ottawa" });
+  const se = r.ok ? stateOf(r.doc.id) : null;
+  ok(r.ok && se && /listings? on its street in the MLS® feed/.test(se.sel.subject.located_by) && se.sel.subject.group === "detached" && se.sel.facts.type === "street", "CMA-QUALITY A+B: no geocoder → the street's own feed listings place the home, and their agreeing sales give its type", r.ok ? { lb: se.sel.subject.located_by, g: se.sel.subject.group, f: se.sel.facts } : r);
+  MODE.osm = "ok";
+  /* C: the spread guard, on the figures function itself */
+  const mk = (p) => ({ in_window: true, sold_price: p, price: p, dom: 10 });
+  const wide = B.agCmaFigures([348000, 315000, 365000, 470000, 500000, 607900, 652000, 724900, 736000, 990000].map(mk), [], true);
+  const tight = B.agCmaFigures([592000, 700000, 700000, 795000, 815000, 836000, 840000, 970000].map(mk), [], true);
+  ok(!wide.ranged && wide.no_range === "spread" && wide.lo === null && tight.ranged && tight.lo === 700000 && tight.hi === 835000, "CMA-QUALITY C: Brookbend's mixed set (P75/P25 ≈ 1.9) gets no suggested range; the real Crystal Beach detached set (≈ 1.2) gets $700,000–$835,000", { wide: [wide.ranged, wide.no_range, wide.spread], tight: [tight.ranged, tight.lo, tight.hi, tight.spread] });
+}
 
 /* ---------- 6. each operation ---------- */
 const n0 = docCount(A.u.id);
