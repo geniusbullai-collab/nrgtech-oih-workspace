@@ -142,6 +142,48 @@ function inlineScriptsParse(html, label) {
     assert(!T.renderListingsPage(chrome, { active: [], past: [] }).includes('Featured Ottawa Listings'), 'no feed rows must mean no section');
     assert(/featured = got\.filter[\s\S]{0,400}!x\.facts\.isLease/.test(src), 'rentals must be dropped from the featured list (for sale only)');
   });
+  // DAILY-MARKET (2026-12-14): skipped on a worker.js without the patch.
+  if (src.includes('DAILY-MARKET')) await check('daily market: New Listings = entered today (Ottawa date), Price Decrease = price change updated today below original; rentals out; sections in order with alternating bands', async () => {
+    const urls = [];
+    const raw = (id, o) => ({ mlsId: id, listingId: 'X' + id, listPrice: o.price, originalListPrice: o.orig, modified: o.mod, address: { full: id + ' Test St', city: 'Kanata' }, property: { bedrooms: 3, bathsFull: 2, type: o.type || 'RES' }, mls: { status: 'Active', statusText: o.st, originalEntryTimestamp: o.ent }, office: { name: 'ROYAL LEPAGE TEAM REALTY' }, photos: ['https://cdn.example.com/' + id + '.jpg'] });
+    const rows = [
+      raw(1, { st: 'New', ent: '2026-12-14T15:00:00Z', mod: '2026-12-14T16:00:00Z', price: 700000, orig: 700000 }),
+      raw(2, { st: 'Price Change', ent: '2026-10-01T15:00:00Z', mod: '2026-12-14T15:30:00Z', price: 500000, orig: 550000 }),
+      raw(3, { st: 'Price Change', ent: '2026-10-01T15:00:00Z', mod: '2026-12-14T15:00:00Z', price: 600000, orig: 550000 }),
+      raw(6, { st: 'New', ent: '2026-12-14T14:00:00Z', mod: '2026-12-14T14:30:00Z', price: 2500, orig: 2500, type: 'RNT' }),
+      raw(5, { st: 'New', ent: '2026-12-14T03:00:00Z', mod: '2026-12-14T06:00:00Z', price: 650000, orig: 650000 }),
+      raw(4, { st: 'Price Change', ent: '2026-10-01T15:00:00Z', mod: '2026-12-13T20:00:00Z', price: 400000, orig: 450000 }),
+    ];
+    const saved = { fetch: ctx.fetch, caches: ctx.caches };
+    ctx.fetch = async (u) => { urls.push(String(u)); return new Response(JSON.stringify(rows)); };
+    ctx.caches = { default: { match: async () => undefined, put: async () => {} } };
+    let d;
+    try { d = await vm.runInContext('fetchDailyMarket', ctx)({ SIMPLYRETS_API_KEY: 'k', SIMPLYRETS_API_SECRET: 's' }, new Date('2026-12-14T17:00:00Z')); }
+    finally { ctx.fetch = saved.fetch; ctx.caches = saved.caches; }
+    assert.equal(urls.length, 1, 'one feed call for a short page');
+    assert(/sort=-modified/.test(urls[0]) && /type=RES&type=CND/.test(urls[0]) && /counties=Ottawa/.test(urls[0]) && /status=Active/.test(urls[0]) && !/brokers=/.test(urls[0]), 'feed URL: ' + urls[0]);
+    assert.equal(d.day, '2026-12-14');
+    assert.deepEqual(d.fresh.map((l) => l.mlsId), [1], 'new today wrong (Dec 13 22:00 Ottawa is not today; rentals out)');
+    assert.deepEqual(d.drops.map((l) => l.mlsId), [2], 'price decrease wrong (increase and yesterday out)');
+    const tidy = vm.runInContext('tidyOfficeName', ctx);
+    assert.equal(tidy('ROYAL LEPAGE TEAM REALTY'), 'Royal LePage Team Realty'); assert.equal(tidy('RE/MAX HALLMARK REALTY GROUP'), 'RE/MAX Hallmark Realty Group'); assert.equal(tidy('EXP REALTY'), 'EXP Realty'); assert.equal(tidy('Mixed Case Inc.'), 'Mixed Case Inc.');
+    const f = (l) => ({ meta: null, facts: T.listingFacts(null, { mlsId: l, id: 'X' + l, address: l + ' Test St', city: 'Kanata', price: 500000, originalListPrice: 550000, statusText: 'Price Change', status: 'Active', officeName: 'RE/MAX HALLMARK REALTY GROUP', photo: 'https://cdn.example.com/a.jpg', beds: 3, baths: 2 }) });
+    const featured = [{ meta: null, facts: T.listingFacts(null, { mlsId: 9, id: 'X9', address: '9 Test St', city: 'Kanata', price: 700000, status: 'Active', photo: 'https://cdn.example.com/9.jpg' }) }];
+    const html = T.renderListingsPage(chrome, { active: [], past: [{ meta: null, facts: T.agentSoldRowToFacts(SOLD_ROW) }], featured, daily: { day: '2026-12-14', newCount: 30, dropCount: 1, fresh: [f(11)], drops: [f(12)] } });
+    inlineScriptsParse(html, 'listings daily');
+    const at = (k) => html.indexOf(k);
+    assert(at('id="featured"') > 0 && at('id="featured"') < at('id="new-today"') && at('id="new-today"') < at('id="price-decrease"') && at('id="price-decrease"') < at('Past listings'), 'section order');
+    const bands = [...html.matchAll(/<section class="nl-section( soft)?"(?: id="([a-z-]+)")?/g)].map((m) => (m[2] || '-') + (m[1] ? ':soft' : ':white'));
+    assert(bands.includes('featured:soft') && bands.includes('new-today:white') && bands.includes('price-decrease:soft'), 'bands ' + bands.join(' '));
+    const drop = html.slice(at('id="price-decrease"'), at('Past listings'));
+    for (const k of ['Price Decrease', 'Was $550,000', '$50,000 less</b> (9.1%)', 'Listed by RE/MAX Hallmark Realty Group, Brokerage']) assert(drop.includes(k), 'drop section missing ' + k);
+    const fresh = html.slice(at('id="new-today"'), at('id="price-decrease"'));
+    assert(fresh.includes('New Listings') && fresh.includes('30 so far') && fresh.includes('Showing 1 of 30 today') && !fresh.includes('Was $'), 'new section');
+    const empty = T.renderListingsPage(chrome, { active: [], past: [], featured: [], daily: { day: '2026-12-14', newCount: 0, dropCount: 0, fresh: [], drops: [] } });
+    assert(empty.includes('No new Ottawa listings yet today') && empty.includes('No price decreases on Ottawa listings yet today'), 'empty-day notes');
+    const down = T.renderListingsPage(chrome, { active: [], past: [], featured: [], daily: null });
+    assert(!down.includes('id="new-today"') && !down.includes('id="price-decrease"'), 'feed failure must hide both sections');
+  });
   // CARD-NO-ROOMS (2026-12-14): skipped on a worker.js without the patch.
   if (src.includes('CARD-NO-ROOMS')) await check('listing cards: land (0 bed, 0 bath) shows no bed/bath line; a studio keeps "0 bed 1 bath"; a house unchanged', () => {
     const card = (beds, baths) => T.listingCardHtml({ meta: null, facts: T.listingFacts(null, { mlsId: 7, id: 'X7', address: '7 Test St', city: 'Kanata', price: 500000, status: 'Active', beds, baths, subTypeText: 'Vacant Land' }) });
