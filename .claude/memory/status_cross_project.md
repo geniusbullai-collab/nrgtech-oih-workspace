@@ -273,8 +273,8 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by CMA adjustments chat 2026-12-14 |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH featured brokerage listings chat 2026-12-14 |
 
 ## Log
 - 2026-12-14 CMA quality chat: nrgtech-site, `nrg-ai/scripts/patch_cma_quality.py` (CMA-QUALITY, 11 hunks in b0_docs.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; live probe of 16 Brookbend: asks the type without one; as detached, located by OpenStreetMap, 6 detached comps within 0.6 km. Lock freed.
