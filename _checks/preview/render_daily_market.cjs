@@ -4,8 +4,9 @@
 // Run: node _checks/preview/render_daily_market.cjs  ->  _checks/preview/listings-daily1214.html
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.resolve(__dirname, '..', '..');
-const src = fs.readFileSync(path.join(ROOT, '_checks/build/worker.daily.js'), 'utf8');
-const EXPOSE = ['getSharedChrome', 'listingFacts', 'renderListingsPage', 'ottawaDayKey', 'looksLikeImageUrl'];
+// Optional: node render_daily_market.cjs <worker copy> <output name> [withHers]  (LISTINGS-NAV preview, 2026-12-14)
+const src = fs.readFileSync(path.join(ROOT, process.argv[2] || '_checks/build/worker.daily.js'), 'utf8');
+const EXPOSE = ['getSharedChrome', 'listingFacts', 'renderListingsPage', 'ottawaDayKey', 'looksLikeImageUrl', 'staticFeaturedListings'];
 const ctx = { console, URL, URLSearchParams, TextEncoder, TextDecoder, Response, Request, Headers,
   fetch: async (u, o) => { try { return await fetch(u, o); } catch (e) { return new Response('<html></html>'); } },
   crypto: require('crypto').webcrypto, btoa: (s) => Buffer.from(s, 'binary').toString('base64'), atob: (s) => Buffer.from(s, 'base64').toString('binary'),
@@ -24,9 +25,9 @@ const T = ctx.__T;
   const team = rows.filter((l) => /royal\s*le\s*page\s+team\s+realty/i.test(l.officeName || ''));
   const fresh = rows.filter((l) => dayOf(l.enteredAt) === today);
   const drops = rows.filter((l) => l.statusText === 'Price Change' && dayOf(l.modified) === today && l.originalListPrice && l.price < l.originalListPrice);
-  const html = T.renderListingsPage(chrome, { active: [], past: [], featured: shape(photoFirst(team)), featuredInfo: { source: 'office-name', officeIds: [] },
+  const html = T.renderListingsPage(chrome, { active: process.argv[4] ? T.staticFeaturedListings() : [], past: [], featured: shape(photoFirst(team)), featuredInfo: { source: 'office-name', officeIds: [] },
     daily: { day: today, newCount: fresh.length, dropCount: drops.length, fresh: shape(photoFirst(fresh)), drops: shape(photoFirst(drops)) } })
     .replace(/href="\//g, 'href="https://ottawaidealhomes.ca/').replace(/src="\//g, 'src="https://ottawaidealhomes.ca/');
-  fs.writeFileSync(path.join(__dirname, 'listings-daily1214.html'), html);
+  fs.writeFileSync(path.join(__dirname, process.argv[3] || 'listings-daily1214.html'), html);
   console.log('today', today, '| new', fresh.length, '| drops', drops.length, '| featured', team.length);
 })();

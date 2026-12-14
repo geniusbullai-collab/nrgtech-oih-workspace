@@ -142,6 +142,23 @@ function inlineScriptsParse(html, label) {
     assert(!T.renderListingsPage(chrome, { active: [], past: [] }).includes('Featured Ottawa Listings'), 'no feed rows must mean no section');
     assert(/featured = got\.filter[\s\S]{0,400}!x\.facts\.isLease/.test(src), 'rentals must be dropped from the featured list (for sale only)');
   });
+  // LISTINGS-NAV (2026-12-14): skipped on a worker.js without the patch.
+  if (src.includes('LISTINGS-NAV')) await check('listings nav: no listing of hers = no Narges section and no Narges link; jump links only for sections on the page; Featured has no eyebrow', () => {
+    const one = (id) => ({ meta: null, facts: T.listingFacts(null, { mlsId: id, id: 'X' + id, address: id + ' Test St', city: 'Kanata', price: 600000, status: 'Active', photo: 'https://cdn.example.com/' + id + '.jpg' }) });
+    const daily = { day: '2026-12-14', newCount: 1, dropCount: 0, fresh: [one(2)], drops: [] };
+    const nav = (html) => { const m = /<nav class="nl-jump"[^>]*>([\s\S]*?)<\/nav>/.exec(html); return m ? [...m[1].matchAll(/<a href="#([a-z-]+)">([^<]+)<\/a>/g)].map((x) => x[1] + '=' + x[2]) : []; };
+    const none = T.renderListingsPage(chrome, { active: [], past: [], featured: [one(1)], daily });
+    inlineScriptsParse(none, 'listings nav (none of hers)');
+    assert(!none.includes('Homes listed by Narges') && !none.includes('id="narges-listings"') && !none.includes("doesn't have an active listing"), 'her empty section still shows');
+    assert.equal((none.match(/<h1[ >]/g) || []).length, 1, 'one h1'); assert(none.includes('Ottawa Homes for Sale'), 'intro h1');
+    assert.deepEqual(nav(none), ['featured=Featured Listings', 'new-today=New Listings', 'price-decrease=Price Decrease'], 'links: ' + nav(none));
+    assert(!/From Royal LePage Team Realty<\/p><h2 class="nl-h2">Featured/.test(none) && none.includes('<div class="nl-wrap"><h2 class="nl-h2">Featured Ottawa Listings</h2>'), 'featured eyebrow still there');
+    const mine = T.renderListingsPage(chrome, { active: T.staticFeaturedListings(), past: [], featured: [one(1)], daily });
+    assert(mine.includes('id="narges-listings"') && mine.includes('Homes listed by Narges'), 'her section missing');
+    assert.deepEqual(nav(mine), ["narges-listings=Narges's Listings", 'featured=Featured Listings', 'new-today=New Listings', 'price-decrease=Price Decrease'], 'links with hers: ' + nav(mine));
+    const down = T.renderListingsPage(chrome, { active: [], past: [], featured: [], daily: null });
+    assert.deepEqual(nav(down), [], 'no sections = no links'); assert(down.includes('Ottawa Homes for Sale'), 'intro must still render');
+  });
   // DAILY-MARKET (2026-12-14): skipped on a worker.js without the patch.
   if (src.includes('DAILY-MARKET')) await check('daily market: New Listings = entered today (Ottawa date), Price Decrease = price change updated today below original; rentals out; sections in order with alternating bands', async () => {
     const urls = [];
