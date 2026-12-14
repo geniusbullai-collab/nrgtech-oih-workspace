@@ -32599,7 +32599,7 @@ function listingCardHtml(item) {
       <div class="nl-price">${escapeHtml(facts.priceLabel)}</div>
       <div class="nl-addr">${escapeHtml(facts.address)}</div>
       <div class="nl-meta">${escapeHtml(place)}${facts.id ? ` &middot; MLS&reg; ${escapeHtml(facts.id)}` : ""}</div>
-      <div class="nl-facts">${facts.beds != null ? `<span><b>${facts.beds}</b> bed</span>` : ""}${facts.baths != null ? `<span><b>${facts.baths}</b> bath</span>` : ""}${facts.typeLabel ? `<span>${escapeHtml(facts.typeLabel)}</span>` : ""}${facts.parkingSpaces ? `<span><b>${facts.parkingSpaces}</b> parking</span>` : ""}</div>
+      <div class="nl-facts">${/* CARD-NO-ROOMS */ facts.beds != null && (facts.beds || facts.baths) ? `<span><b>${facts.beds}</b> bed</span>` : ""}${facts.baths != null && (facts.beds || facts.baths) ? `<span><b>${facts.baths}</b> bath</span>` : ""}${facts.typeLabel ? `<span>${escapeHtml(facts.typeLabel)}</span>` : ""}${facts.parkingSpaces ? `<span><b>${facts.parkingSpaces}</b> parking</span>` : ""}</div>
     </div>
   </a>`;
 }

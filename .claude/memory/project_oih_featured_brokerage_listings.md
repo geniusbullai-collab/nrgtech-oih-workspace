@@ -15,6 +15,6 @@ Roozbeh 2026-12-14: Narges has no active listing, so /listings showed only an em
 
 Checks: smoke 435/0 (guarded check: id path one call, name fallback two calls with limit=500, Integrity dropped, office ids reported, lease filter present, section under hers, no rows = no section). Live: 12 for-sale cards, 0 rentals, 12 photos, 0 overflow in the browser; other pages 200, admin API 401.
 
-Open nit: a vacant-land card shows "0 bed 0 bath" (the shared card prints zeros); not changed.
+Follow-up LIVE eadcf0873a433298 (same day): `_checks/patch_listing_card_no_rooms.py` (CARD-NO-ROOMS) — the /listings card (listingCardHtml, shared by her, featured and sold cards) shows bed/bath only when one of them is above zero, so land shows just "Vacant Land"; a 0-bed 1-bath studio keeps both. Smoke 436/0 (guarded check). Stack order: remove CARD-NO-ROOMS before FEATURED-BROKERAGE if either ever has to come out (they touch different lines, but keep the order).
 
 Related: [[project_narges_listings]], [[project_mls_number_display]], [[feedback_build_on_copy_not_root]].

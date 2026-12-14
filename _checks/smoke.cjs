@@ -142,6 +142,14 @@ function inlineScriptsParse(html, label) {
     assert(!T.renderListingsPage(chrome, { active: [], past: [] }).includes('Featured Ottawa Listings'), 'no feed rows must mean no section');
     assert(/featured = got\.filter[\s\S]{0,400}!x\.facts\.isLease/.test(src), 'rentals must be dropped from the featured list (for sale only)');
   });
+  // CARD-NO-ROOMS (2026-12-14): skipped on a worker.js without the patch.
+  if (src.includes('CARD-NO-ROOMS')) await check('listing cards: land (0 bed, 0 bath) shows no bed/bath line; a studio keeps "0 bed 1 bath"; a house unchanged', () => {
+    const card = (beds, baths) => T.listingCardHtml({ meta: null, facts: T.listingFacts(null, { mlsId: 7, id: 'X7', address: '7 Test St', city: 'Kanata', price: 500000, status: 'Active', beds, baths, subTypeText: 'Vacant Land' }) });
+    const land = card(0, 0); assert(!/ bed<\/span>/.test(land) && !/ bath<\/span>/.test(land) && land.includes('Vacant Land'), 'land still shows rooms');
+    assert(card(0, 1).includes('<b>0</b> bed') && card(0, 1).includes('<b>1</b> bath'), 'studio lost its rooms');
+    assert(card(3, 2).includes('<b>3</b> bed') && card(3, 2).includes('<b>2</b> bath'), 'house lost its rooms');
+    assert(!/ bed<\/span>/.test(card(null, null)), 'missing rooms');
+  });
   await check('sold listings: hand-added card links to its own page, page shows photos + link + facts', () => {
     const facts = T.agentSoldRowToFacts(SOLD_ROW);
     assert.equal(facts.photos.length, 2); assert.equal(facts.photo, facts.photos[0]); assert.equal(facts.listPrice, 949000); assert.equal(facts.priceLabel, '$940,000');
