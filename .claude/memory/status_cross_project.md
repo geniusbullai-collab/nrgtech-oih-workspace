@@ -273,8 +273,8 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by CMA probe chat 2026-12-14 |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH featured brokerage listings chat 2026-12-14 (daily market) |
 
 ## Log
 - 2026-12-14 CMA adjustments chat: nrgtech-site, `nrg-ai/scripts/patch_cma_adjust.py` (CMA-ADJUST, 24 hunks b0_docs.js + 2 b0_agent_app.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; module_drift matched before. Lock freed.
