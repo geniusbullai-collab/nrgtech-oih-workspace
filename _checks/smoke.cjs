@@ -142,6 +142,24 @@ function inlineScriptsParse(html, label) {
     assert(!T.renderListingsPage(chrome, { active: [], past: [] }).includes('Featured Ottawa Listings'), 'no feed rows must mean no section');
     assert(/featured = got\.filter[\s\S]{0,400}!x\.facts\.isLease/.test(src), 'rentals must be dropped from the featured list (for sale only)');
   });
+  // SHOW-MORE (2026-12-14): skipped on a worker.js without the patch.
+  if (src.includes('SHOW-MORE:BEGIN')) await check('listings show more: every section shows 6 cards, the rest under one Show More (n); 6 or fewer = no Show More; Past listings has no eyebrow', () => {
+    const one = (id, extra) => ({ meta: null, facts: T.listingFacts(null, Object.assign({ mlsId: id, id: 'X' + id, address: id + ' Test St', city: 'Kanata', price: 600000, status: 'Active', photo: 'https://cdn.example.com/' + id + '.jpg' }, extra || {})) });
+    const many = (from, n, extra) => Array.from({ length: n }, (_, i) => one(from + i, extra));
+    const daily = { day: '2026-12-14', newCount: 9, dropCount: 3, fresh: many(100, 9), drops: many(200, 3) };
+    const past = many(300, 8, { status: 'Closed' });
+    const html = T.renderListingsPage(chrome, { active: many(1, 7), past, featured: many(50, 12), daily });
+    inlineScriptsParse(html, 'listings show more');
+    const sec = (id) => { const i = html.indexOf('id="' + id + '"'); assert(i > 0, 'section ' + id); const j = html.indexOf('</section>', i); return html.slice(i, j); };
+    const count = (h) => (h.match(/class="nl-card[" ]/g) || []).length;
+    for (const [id, total] of [['narges-listings', 7], ['featured', 12], ['new-today', 9], ['price-decrease', 3]]) {
+      const h = sec(id); const k = h.indexOf('<details class="nl-more">');
+      if (total > 6) { assert(k > 0, id + ' needs Show More'); assert.equal(count(h.slice(0, k)), 6, id + ' first view'); assert.equal(count(h.slice(k)), total - 6, id + ' hidden'); assert(h.includes('Show More (' + (total - 6) + ')'), id + ' label'); assert.equal((h.match(/nl-more"/g) || []).length, 1, id + ' one pill'); }
+      else assert(k < 0 && count(h) === total, id + ' must not have Show More');
+    }
+    assert(html.includes('<h2 class="nl-h2">Past listings</h2>') && !/Recently (sold|leased)<\/p><h2 class="nl-h2">Past listings/.test(html), 'past eyebrow still there');
+    assert(html.includes('Show More (2)'), 'past listings 8 -> Show More (2)');
+  });
   // LISTINGS-NAV (2026-12-14): skipped on a worker.js without the patch.
   if (src.includes('LISTINGS-NAV')) await check('listings nav: no listing of hers = no Narges section and no Narges link; jump links only for sections on the page; Featured has no eyebrow', () => {
     const one = (id) => ({ meta: null, facts: T.listingFacts(null, { mlsId: id, id: 'X' + id, address: id + ' Test St', city: 'Kanata', price: 600000, status: 'Active', photo: 'https://cdn.example.com/' + id + '.jpg' }) });
