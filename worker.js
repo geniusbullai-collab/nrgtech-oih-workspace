@@ -32180,6 +32180,66 @@ function featuredCardHtml(item) {
   return listingCardHtml(item).replace(/<\/div>\s*<\/a>\s*$/, `<div class="nl-meta" style="margin-top:10px;font-size:12.5px">Listed by ${escapeHtml(FEATURED_BROKER_NAME)}, Brokerage</div>\n    </div>\n  </a>`);
 }
 // FEATURED-BROKERAGE:END fetch
+// DAILY-MARKET:BEGIN fetch
+// "New Listings" and "Price Decrease" on /listings (2026-12-14): all active Ottawa homes for sale,
+// any brokerage, read once by last change (newest first) and split by what happened today.
+const DAILY_MARKET_LIMIT = 12;
+async function fetchDailyMarket(env, now) {
+  if (!env.SIMPLYRETS_API_KEY) return null;
+  const today = ottawaDayKey(now || new Date());
+  const dayOf = (iso) => { const t = iso ? Date.parse(iso) : NaN; return Number.isFinite(t) ? ottawaDayKey(new Date(t)) : ""; };
+  return edgeCachedJson(`${SITE_URL}/__cache/daily-market-v1-${today}`, LISTING_CACHE_TTL, async () => {
+    try {
+      const rows = [];
+      for (let page = 0; page < 3; page++) {
+        const qs = new URLSearchParams({ status: "Active", counties: "Ottawa", sort: "-modified", limit: "500", offset: String(page * 500) });
+        ["RES", "CND"].forEach((t) => qs.append("type", t));
+        const res = await fetch(`https://api.simplyrets.com/properties?${qs}`, { headers: { Authorization: simplyRetsAuth(env) } });
+        const arr = res.ok ? await res.json() : null;
+        if (!Array.isArray(arr)) { if (page) break; return null; }
+        rows.push(...arr.map(simplifyListing));
+        const last = arr[arr.length - 1];
+        if (arr.length < 500 || !last || dayOf(last.modified) < today) break;
+      }
+      const sale = rows.filter((l) => l && l.mlsId && l.listingType !== "RNT");
+      const fresh = sale.filter((l) => dayOf(l.enteredAt) === today);
+      const drops = sale.filter((l) => l.statusText === "Price Change" && dayOf(l.modified) === today && l.originalListPrice && l.price && l.price < l.originalListPrice);
+      const firstPhoto = (list) => list.filter((l) => looksLikeImageUrl(l.photo)).concat(list.filter((l) => !looksLikeImageUrl(l.photo)));
+      return { day: today, newCount: fresh.length, dropCount: drops.length, fresh: firstPhoto(fresh).slice(0, 24), drops: firstPhoto(drops).slice(0, 24) };
+    } catch (err) { return null; }
+  });
+}
+// "ROYAL LEPAGE TEAM REALTY" -> "Royal LePage Team Realty"; "RE/MAX HALLMARK REALTY GROUP" -> "RE/MAX Hallmark Realty Group".
+function tidyOfficeName(name) {
+  const s = String(name || "").trim();
+  if (!s || s !== s.toUpperCase()) return s;
+  return s.split(/\s+/).map((w) => {
+    if (/\//.test(w) || /^[A-Z]{1,3}$/.test(w)) return w;
+    if (w === "LEPAGE") return "LePage";
+    return w.charAt(0) + w.slice(1).toLowerCase();
+  }).join(" ");
+}
+function dailyCardHtml(item, withDrop) {
+  const f = item.facts;
+  const lines = [];
+  if (withDrop && f.originalListPrice && f.price && f.originalListPrice > f.price) {
+    const off = f.originalListPrice - f.price;
+    lines.push(`<div class="nl-meta" style="margin-top:8px"><span style="text-decoration:line-through">Was ${escapeHtml(fmtCad(f.originalListPrice))}</span> &middot; <b style="color:#1d1d1f">${escapeHtml(fmtCad(off))} less</b> (${Math.round((off / f.originalListPrice) * 1000) / 10}%)</div>`);
+  }
+  if (f.officeName) lines.push(`<div class="nl-meta" style="margin-top:10px;font-size:12.5px">Listed by ${escapeHtml(tidyOfficeName(f.officeName))}, Brokerage</div>`);
+  if (!lines.length) return listingCardHtml(item);
+  return listingCardHtml(item).replace(/<\/div>\s*<\/a>\s*$/, `${lines.join("")}\n    </div>\n  </a>`);
+}
+// One band colour per section, alternating soft / white down the page after the white top section.
+function dailyBands(sections) {
+  let soft = true;
+  return sections.filter(Boolean).map((html) => {
+    const out = html.replace(/^<section class="nl-section( soft)?"/, `<section class="nl-section${soft ? " soft" : ""}"`);
+    soft = !soft;
+    return out;
+  }).join("\n");
+}
+// DAILY-MARKET:END fetch
 // Everything /listings shows: curated listings first (with live facts), then any other active
 // listing the feed attributes to Narges (shown with its MLS photo and a link into /search).
 // Sold and leased listings Narges adds herself (2026-10-29): sales the feed does not attribute to
@@ -32337,7 +32397,16 @@ async function loadListingsIndex(env) {
     featured = got.filter((l) => !mine.has(String(l.mlsId)) && !MY_LISTINGS.some((m) => m.mlsId === l.mlsId))
       .map((l) => ({ meta: null, facts: listingFacts(null, l) })).filter((x) => x.facts.isActive && !x.facts.isLease /* for sale only: the feed files rentals under RES/CND too */).slice(0, FEATURED_BROKER_LIMIT);
   } catch (err) { featured = []; }
-  return { active, past, featured, featuredInfo };
+  /* DAILY-MARKET index */ let daily = null;
+  try {
+    const d = await fetchDailyMarket(env);
+    if (d) {
+      const mineIds = new Set(active.map((a) => String(a.facts.mlsId || "")));
+      const shape = (list) => list.filter((l) => !mineIds.has(String(l.mlsId))).map((l) => ({ meta: null, facts: listingFacts(null, l) })).filter((x) => x.facts.isActive && !x.facts.isLease).slice(0, DAILY_MARKET_LIMIT);
+      daily = { day: d.day, newCount: d.newCount, dropCount: d.dropCount, fresh: shape(d.fresh), drops: shape(d.drops) };
+    }
+  } catch (err) { daily = null; }
+  return { active, past, featured, featuredInfo, daily };
 }
 
 // Admin: her sold list (feed + her own additions), add one by MLS# or by hand, remove one of hers.
@@ -32713,6 +32782,14 @@ function renderListingsPage(chrome, data) {
     ? `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="#featured" style="color:#1d1d1f;font-weight:600">browse featured Ottawa listings</a> from her brokerage below.</div>`
     : `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="/search" style="color:#1d1d1f;font-weight:600">search every Ottawa listing</a> or set up an alert from the search page.</div>`;
   const featuredHtml = featured.length ? `<section class="nl-section soft" id="featured" data-source="${escapeHtml(fInfo.source || "")}" data-office-ids="${escapeHtml((fInfo.officeIds || []).join(" "))}"><div class="nl-wrap"><p class="nl-eyebrow">From ${escapeHtml(FEATURED_BROKER_NAME)}</p><h2 class="nl-h2">Featured Ottawa Listings</h2><p class="nl-sub">Homes for sale across Ottawa from Royal LePage Team Realty, Narges's brokerage &mdash; updated automatically from the MLS&reg;. Ask Narges about any of them, or book a showing.</p><div class="nl-grid" style="margin-top:28px">${featured.map(featuredCardHtml).join("\n")}</div><p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
+  const daily = (data && data.daily) || null; /* DAILY-MARKET render */
+  const dailySection = (id, eyebrow, title, count, items, withDrop, sub, emptyText) => daily ? `<section class="nl-section" id="${id}"><div class="nl-wrap"><p class="nl-eyebrow">${eyebrow}</p><h2 class="nl-h2">${title}</h2><p class="nl-sub">${sub}${count > items.length && items.length ? ` Showing ${items.length} of ${count} today.` : ""}</p>${items.length ? `<div class="nl-grid" style="margin-top:28px">${items.map((it) => dailyCardHtml(it, withDrop)).join("\n")}</div>` : `<div class="nl-empty" style="margin-top:28px">${emptyText}</div>`}<p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
+  const newHtml = daily ? dailySection("new-today", "Across the Ottawa MLS&reg;", "New Listings", daily.newCount, daily.fresh, false,
+    `Homes for sale that came on the market in Ottawa today${daily.newCount ? ` &mdash; ${daily.newCount} so far` : ""}, from every brokerage. Updated automatically through the day.`,
+    "No new Ottawa listings yet today. New ones show up here as soon as they hit the MLS&reg; &mdash; check back later today.") : "";
+  const dropHtml = daily ? dailySection("price-decrease", "Across the Ottawa MLS&reg;", "Price Decrease", daily.dropCount, daily.drops, true,
+    `Ottawa homes for sale whose latest MLS&reg; update today is a price change, now below their original list price${daily.dropCount ? ` &mdash; ${daily.dropCount} so far` : ""}. Updated automatically through the day.`,
+    "No price decreases on Ottawa listings yet today &mdash; check back later today.") : "";
   const pastHtml = past.length ? `<section class="nl-section${featured.length ? "" : " soft"}"><div class="nl-wrap"><p class="nl-eyebrow">Recently ${past.some((p) => p.facts.isLease) ? "leased" : "sold"}</p><h2 class="nl-h2">Past listings</h2><div class="nl-grid" style="margin-top:28px">${past.map(listingCardHtml).join("\n")}</div></div></section>` : "";
   const ogImage = active.length && active[0].meta ? `${SITE_URL}${listingPhotoUrl(active[0].meta, 1, false)}` : undefined;
   return `<!doctype html>
@@ -32735,8 +32812,7 @@ ${chrome.header}
     <div style="margin-top:36px">${activeHtml}</div>
   </div>
 </section>
-${featuredHtml}
-${pastHtml}
+${dailyBands([featuredHtml, newHtml, dropHtml, pastHtml]) /* DAILY-MARKET bands */}
 <section class="nl-section dark">
   <div class="nl-wrap" style="text-align:center">
     <p class="nl-eyebrow">Thinking of selling or leasing?</p>
