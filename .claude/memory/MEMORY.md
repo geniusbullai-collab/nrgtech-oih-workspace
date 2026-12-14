@@ -120,7 +120,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [Featured brokerage listings](project_oih_featured_brokerage_listings.md) — LIVE 2026-12-14 (359a0831): /listings "Featured Ottawa Listings" = Royal LePage Team Realty for-sale homes, matched by office NAME (506800 not in the feed)
 - [New Listings + Price Decrease](project_oih_daily_market_listings.md) — LIVE 2026-12-14 (13bdedfc): /listings sections 3+4 (today, all Ottawa MLS for sale); price-drop 'today' = last event + updated today (no price-change date in the feed)
 - [Listings page top + jump links](project_oih_listings_page_nav.md) — LIVE 2026-12-14 (ca5a1f9e): Narges section/link only with a listing, no Featured eyebrow, jump pills; patch new-text-substring gotcha
-- [Listings Show More](project_oih_listings_show_more.md) — 2026-12-14: 6 cards per /listings section, rest under Show More; Past eyebrow gone; SHOW-MORE built + previewed, awaiting OK
+- [Listings Show More](project_oih_listings_show_more.md) — LIVE 2026-12-14 (7a639e34): 6 cards per /listings section, rest under Show More; Past eyebrow gone
 - [Near search areas + autocomplete](project_near_search_areas.md) — 2026-10-19 BIG FIX: areas are MLS-district-defined with paged map boxes; `type=RES,CND` returns RES ONLY (Any Type…
 - [OIH admin login incident + reset](project_oih_admin_login_invisible_error.md) — 2026-11-03 RESOLVED: invisible error fixed, one-time hash-gated /admin/reset built + used, admin auth…
 - [OIH admin redesign](project_oih_admin_redesign.md) — 2026-11-30: phases B–J live (Today landing, buyers, closings, sidebar groups, one-tap filing), G counters to Rome; stacked scripts with remove-order guards

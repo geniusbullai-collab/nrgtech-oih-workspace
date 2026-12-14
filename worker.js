@@ -32240,6 +32240,16 @@ function dailyBands(sections) {
   }).join("\n");
 }
 // DAILY-MARKET:END fetch
+// SHOW-MORE:BEGIN helper (2026-12-14): first 6 cards, the rest under a native <details> "Show More".
+const LISTINGS_FIRST_VIEW = 6;
+function listingGridHtml(items, cardFn, style) {
+  const attr = style ? ` style="${style}"` : "";
+  const first = items.slice(0, LISTINGS_FIRST_VIEW), rest = items.slice(LISTINGS_FIRST_VIEW);
+  const grid = `<div class="nl-grid"${attr}>${first.map((it) => cardFn(it)).join("\n")}</div>`;
+  if (!rest.length) return grid;
+  return `${grid}<details class="nl-more"><summary><span class="nl-more-open">Show More (${rest.length})</span><span class="nl-more-close">Show Less</span></summary><div class="nl-grid" style="margin-top:24px">${rest.map((it) => cardFn(it)).join("\n")}</div></details>`;
+}
+// SHOW-MORE:END helper
 // Everything /listings shows: curated listings first (with live facts), then any other active
 // listing the feed attributes to Narges (shown with its MLS photo and a link into /search).
 // Sold and leased listings Narges adds herself (2026-10-29): sales the feed does not attribute to
@@ -32578,6 +32588,13 @@ const LISTINGS_CSS = `
   .nl-facts span b { font-weight:600; }
   .nl-empty { border:1px dashed #d2d2d7; border-radius:20px; padding:40px 24px; text-align:center; color:#6e6e73; font-size:16px; line-height:1.6; }
   .nl-section { padding:clamp(40px,6vw,72px) 0; }
+  /* SHOW-MORE: the pill under each section's first 6 cards */
+  .nl-more { margin-top:24px; }
+  .nl-more > summary { list-style:none; display:inline-flex; align-items:center; min-height:44px; padding:0 22px; border:1px solid #1d1d1f; border-radius:980px; font-size:15px; font-weight:500; color:#1d1d1f; background:#ffffff; cursor:pointer; user-select:none; }
+  .nl-more > summary::-webkit-details-marker { display:none; }
+  .nl-more > summary:hover, .nl-more > summary:focus-visible { background:#1d1d1f; color:#ffffff; }
+  .nl-more .nl-more-close, .nl-more[open] .nl-more-open { display:none; }
+  .nl-more[open] .nl-more-close { display:inline; }
   /* LISTINGS-NAV: jump links under the intro */
   html { scroll-behavior:smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
@@ -32784,20 +32801,20 @@ function renderListingsPage(chrome, data) {
   const featured = (data && data.featured) || []; /* FEATURED-BROKERAGE render */
   const fInfo = (data && data.featuredInfo) || {};
   const activeHtml = active.length
-    ? `<div class="nl-grid">${active.map(listingCardHtml).join("\n")}</div>`
+    ? `${listingGridHtml(active, listingCardHtml) /* SHOW-MORE */}`
     : featured.length
     ? `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="#featured" style="color:#1d1d1f;font-weight:600">browse featured Ottawa listings</a> from her brokerage below.</div>`
     : `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="/search" style="color:#1d1d1f;font-weight:600">search every Ottawa listing</a> or set up an alert from the search page.</div>`;
-  const featuredHtml = featured.length ? `<section class="nl-section soft" id="featured" data-source="${escapeHtml(fInfo.source || "")}" data-office-ids="${escapeHtml((fInfo.officeIds || []).join(" "))}"><div class="nl-wrap"><h2 class="nl-h2">Featured Ottawa Listings</h2><p class="nl-sub">Homes for sale across Ottawa from Royal LePage Team Realty, Narges's brokerage &mdash; updated automatically from the MLS&reg;. Ask Narges about any of them, or book a showing.</p><div class="nl-grid" style="margin-top:28px">${featured.map(featuredCardHtml).join("\n")}</div><p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
+  const featuredHtml = featured.length ? `<section class="nl-section soft" id="featured" data-source="${escapeHtml(fInfo.source || "")}" data-office-ids="${escapeHtml((fInfo.officeIds || []).join(" "))}"><div class="nl-wrap"><h2 class="nl-h2">Featured Ottawa Listings</h2><p class="nl-sub">Homes for sale across Ottawa from Royal LePage Team Realty, Narges's brokerage &mdash; updated automatically from the MLS&reg;. Ask Narges about any of them, or book a showing.</p>${listingGridHtml(featured, featuredCardHtml, "margin-top:28px") /* SHOW-MORE */}<p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
   const daily = (data && data.daily) || null; /* DAILY-MARKET render */
-  const dailySection = (id, eyebrow, title, count, items, withDrop, sub, emptyText) => daily ? `<section class="nl-section" id="${id}"><div class="nl-wrap"><p class="nl-eyebrow">${eyebrow}</p><h2 class="nl-h2">${title}</h2><p class="nl-sub">${sub}${count > items.length && items.length ? ` Showing ${items.length} of ${count} today.` : ""}</p>${items.length ? `<div class="nl-grid" style="margin-top:28px">${items.map((it) => dailyCardHtml(it, withDrop)).join("\n")}</div>` : `<div class="nl-empty" style="margin-top:28px">${emptyText}</div>`}<p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
+  const dailySection = (id, eyebrow, title, count, items, withDrop, sub, emptyText) => daily ? `<section class="nl-section" id="${id}"><div class="nl-wrap"><p class="nl-eyebrow">${eyebrow}</p><h2 class="nl-h2">${title}</h2><p class="nl-sub">${sub}${count > items.length && items.length ? ` Showing ${items.length} of ${count} today.` : ""}</p>${items.length ? `${listingGridHtml(items, (it) => dailyCardHtml(it, withDrop), "margin-top:28px") /* SHOW-MORE */}` : `<div class="nl-empty" style="margin-top:28px">${emptyText}</div>`}<p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
   const newHtml = daily ? dailySection("new-today", "Across the Ottawa MLS&reg;", "New Listings", daily.newCount, daily.fresh, false,
     `Homes for sale that came on the market in Ottawa today${daily.newCount ? ` &mdash; ${daily.newCount} so far` : ""}, from every brokerage. Updated automatically through the day.`,
     "No new Ottawa listings yet today. New ones show up here as soon as they hit the MLS&reg; &mdash; check back later today.") : "";
   const dropHtml = daily ? dailySection("price-decrease", "Across the Ottawa MLS&reg;", "Price Decrease", daily.dropCount, daily.drops, true,
     `Ottawa homes for sale whose latest MLS&reg; update today is a price change, now below their original list price${daily.dropCount ? ` &mdash; ${daily.dropCount} so far` : ""}. Updated automatically through the day.`,
     "No price decreases on Ottawa listings yet today &mdash; check back later today.") : "";
-  const pastHtml = past.length ? `<section class="nl-section${featured.length ? "" : " soft"}"><div class="nl-wrap"><p class="nl-eyebrow">Recently ${past.some((p) => p.facts.isLease) ? "leased" : "sold"}</p><h2 class="nl-h2">Past listings</h2><div class="nl-grid" style="margin-top:28px">${past.map(listingCardHtml).join("\n")}</div></div></section>` : "";
+  const pastHtml = past.length ? `<section class="nl-section${featured.length ? "" : " soft"}"><div class="nl-wrap"><h2 class="nl-h2">Past listings</h2>${listingGridHtml(past, listingCardHtml, "margin-top:28px") /* SHOW-MORE */}</div></section>` : "";
   const ogImage = active.length && active[0].meta ? `${SITE_URL}${listingPhotoUrl(active[0].meta, 1, false)}` : undefined;
   return `<!doctype html>
 <html lang="en">
