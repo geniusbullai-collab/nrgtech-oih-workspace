@@ -32578,6 +32578,13 @@ const LISTINGS_CSS = `
   .nl-facts span b { font-weight:600; }
   .nl-empty { border:1px dashed #d2d2d7; border-radius:20px; padding:40px 24px; text-align:center; color:#6e6e73; font-size:16px; line-height:1.6; }
   .nl-section { padding:clamp(40px,6vw,72px) 0; }
+  /* LISTINGS-NAV: jump links under the intro */
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  section[id] { scroll-margin-top:12px; }
+  .nl-jump { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .nl-jump a { display:inline-flex; align-items:center; min-height:44px; border:1px solid #d2d2d7; border-radius:980px; padding:0 18px; font-size:14px; font-weight:500; line-height:1.2; text-decoration:none; color:#1d1d1f; background:#ffffff; }
+  .nl-jump a:hover, .nl-jump a:focus-visible { border-color:#1d1d1f; }
   .nl-section.soft { background:#f5f5f7; }
   .nl-section.dark { background:#1d1d1f; color:#ffffff; }
   .nl-section.dark .nl-eyebrow { color:#a1a1a6; }
@@ -32781,7 +32788,7 @@ function renderListingsPage(chrome, data) {
     : featured.length
     ? `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="#featured" style="color:#1d1d1f;font-weight:600">browse featured Ottawa listings</a> from her brokerage below.</div>`
     : `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="/search" style="color:#1d1d1f;font-weight:600">search every Ottawa listing</a> or set up an alert from the search page.</div>`;
-  const featuredHtml = featured.length ? `<section class="nl-section soft" id="featured" data-source="${escapeHtml(fInfo.source || "")}" data-office-ids="${escapeHtml((fInfo.officeIds || []).join(" "))}"><div class="nl-wrap"><p class="nl-eyebrow">From ${escapeHtml(FEATURED_BROKER_NAME)}</p><h2 class="nl-h2">Featured Ottawa Listings</h2><p class="nl-sub">Homes for sale across Ottawa from Royal LePage Team Realty, Narges's brokerage &mdash; updated automatically from the MLS&reg;. Ask Narges about any of them, or book a showing.</p><div class="nl-grid" style="margin-top:28px">${featured.map(featuredCardHtml).join("\n")}</div><p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
+  const featuredHtml = featured.length ? `<section class="nl-section soft" id="featured" data-source="${escapeHtml(fInfo.source || "")}" data-office-ids="${escapeHtml((fInfo.officeIds || []).join(" "))}"><div class="nl-wrap"><h2 class="nl-h2">Featured Ottawa Listings</h2><p class="nl-sub">Homes for sale across Ottawa from Royal LePage Team Realty, Narges's brokerage &mdash; updated automatically from the MLS&reg;. Ask Narges about any of them, or book a showing.</p><div class="nl-grid" style="margin-top:28px">${featured.map(featuredCardHtml).join("\n")}</div><p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
   const daily = (data && data.daily) || null; /* DAILY-MARKET render */
   const dailySection = (id, eyebrow, title, count, items, withDrop, sub, emptyText) => daily ? `<section class="nl-section" id="${id}"><div class="nl-wrap"><p class="nl-eyebrow">${eyebrow}</p><h2 class="nl-h2">${title}</h2><p class="nl-sub">${sub}${count > items.length && items.length ? ` Showing ${items.length} of ${count} today.` : ""}</p>${items.length ? `<div class="nl-grid" style="margin-top:28px">${items.map((it) => dailyCardHtml(it, withDrop)).join("\n")}</div>` : `<div class="nl-empty" style="margin-top:28px">${emptyText}</div>`}<p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
   const newHtml = daily ? dailySection("new-today", "Across the Ottawa MLS&reg;", "New Listings", daily.newCount, daily.fresh, false,
@@ -32804,14 +32811,27 @@ ${chrome.headExtra}
 </head>
 <body>
 ${chrome.header}
-<section class="nl-section">
+${(() => { /* LISTINGS-NAV top */
+  const jumps = [[active.length ? "mine" : "", "narges-listings", "Narges's Listings"], [featuredHtml, "featured", "Featured Listings"], [newHtml, "new-today", "New Listings"], [dropHtml, "price-decrease", "Price Decrease"]].filter(([html]) => html);
+  const jumpHtml = jumps.length ? `<nav class="nl-jump" aria-label="Jump to a section">${jumps.map(([, id, label]) => `<a href="#${id}">${label}</a>`).join("")}</nav>` : "";
+  if (active.length) return `<section class="nl-section" id="narges-listings">
   <div class="nl-wrap">
     <p class="nl-eyebrow">Narges's listings</p>
     <h1 class="nl-h1">Homes listed by Narges</h1>
     <p class="nl-sub">Every home Narges is representing right now, with her own photos and video walkthroughs &mdash; and a direct line to her for a showing.</p>
+    ${jumpHtml}
     <div style="margin-top:36px">${activeHtml}</div>
   </div>
-</section>
+</section>`;
+  return `<section class="nl-section" style="padding-bottom:clamp(28px,4vw,44px)">
+  <div class="nl-wrap">
+    <p class="nl-eyebrow">Listings</p>
+    <h1 class="nl-h1">Ottawa Homes for Sale</h1>
+    <p class="nl-sub">Featured listings from Royal LePage Team Realty, plus every new listing and price decrease in Ottawa today &mdash; updated automatically from the MLS&reg;.</p>
+    ${jumpHtml}
+  </div>
+</section>`;
+})()}
 ${dailyBands([featuredHtml, newHtml, dropHtml, pastHtml]) /* DAILY-MARKET bands */}
 <section class="nl-section dark">
   <div class="nl-wrap" style="text-align:center">
