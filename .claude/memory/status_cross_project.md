@@ -274,9 +274,10 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by CMA adjustments chat 2026-12-14 |
-| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH featured brokerage listings chat 2026-12-14 |
+| oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
+- 2026-12-14 OIH featured brokerage listings chat: `_checks/patch_featured_brokerage_listings.py` (FEATURED-BROKERAGE) deployed by Roozbeh three times on ceace142: 1a6e9b67 (brokers=506800 found nothing, section hidden), 545c0e8d (office-name fallback, section live but 4 rentals), **359a08316e196fb8** (for sale only) MATCH, 41 bindings, smoke 435/0; verified live (12 Team Realty for-sale cards with photos + "Listed by" line, 0 overflow in the browser; /, /search, /faq, /admin, 251 Tofino 200; admin API 401). Lock freed.
 - 2026-12-14 CMA quality chat: nrgtech-site, `nrg-ai/scripts/patch_cma_quality.py` (CMA-QUALITY, 11 hunks in b0_docs.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; live probe of 16 Brookbend: asks the type without one; as detached, located by OpenStreetMap, 6 detached comps within 0.6 km. Lock freed.
 - 2026-12-10 CMA comparable links chat: nrgtech-site, `nrg-ai/scripts/patch_cma_mls_links.py` (CMA-MLS-LINK) applied to src/b0_docs.js, B0 rebuilt. First deploy_worker.sh auto-rolled back (journey 50/51 twice: "Connection reset by peer" on two different unrelated steps, team page then client portal; CMA step passed); rollback clean. Second run journey 51/51, DEPLOY OK, live build 2026-12-10T16:55:21Z; module_drift all modules match live. Lock freed.
 - 2026-12-10 OIH community pages chat (2nd deploy, homepage tiles): `_checks/patch_community_home_tiles.py` (stacked on COMMUNITY-3PAGES) deployed by Roozbeh, live ceace1425696a053 MATCH, 41 bindings, smoke 434/0; verified live (homepage links the 3 new pages and carries their tile CSS, all pages 200, 0 broken inline scripts, sitemap, admin 401); lock freed.

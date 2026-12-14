@@ -32137,6 +32137,49 @@ async function fetchAgentListings(env, status = "Active") {
   });
   return data || [];
 }
+// FEATURED-BROKERAGE:BEGIN fetch
+// "Featured Ottawa Listings" (2026-12-14): active Ottawa homes for sale listed by Narges's brokerage,
+// shown under her own listings on /listings. Office ids are the feed's listing-office (broker) ids;
+// add more ids here for other Royal LePage Team Realty offices. Statuses and types are REPEATED params
+// (a comma list is not a union to SimplyRETS). Edge-cached 10 minutes, never KV.
+const FEATURED_BROKER_IDS = ["506800"];
+const FEATURED_BROKER_NAME = "Royal LePage Team Realty";
+const FEATURED_BROKER_LIMIT = 12;
+// 2026-12-14 live: brokers=506800 gave no Team Realty rows (the feed's office ids are not the MLS
+// office number), so when the id query finds nothing the newest Ottawa listings are read and kept
+// by office NAME. The office ids those rows carry are shown on the section (data-office-ids) so the
+// right id can be put in FEATURED_BROKER_IDS later.
+const FEATURED_BROKER_RE = /royal\s*le\s*page\s+team\s+realty/i;
+async function fetchBrokerageFeatured(env) {
+  if (!env.SIMPLYRETS_API_KEY) return Object.assign([], { source: "none", officeIds: [] });
+  const ask = async (extra) => {
+    const qs = new URLSearchParams({ status: "Active", counties: "Ottawa", sort: "-listdate" });
+    for (const [k, v] of extra) qs.append(k, v);
+    ["RES", "CND"].forEach((t) => qs.append("type", t));
+    const res = await fetch(`https://api.simplyrets.com/properties?${qs}`, { headers: { Authorization: simplyRetsAuth(env) } });
+    if (!res.ok) return [];
+    const arr = await res.json();
+    return Array.isArray(arr) ? arr : [];
+  };
+  const keep = (raw) => raw.filter((p) => p && p.mlsId && (!(p.office && p.office.name) || FEATURED_BROKER_RE.test(p.office.name)));
+  const data = await edgeCachedJson(`${SITE_URL}/__cache/brokerage-featured-v2`, LISTING_CACHE_TTL, async () => {
+    try {
+      let source = "office-id", raw = [];
+      if (FEATURED_BROKER_IDS.length) raw = keep(await ask([["limit", "48"]].concat(FEATURED_BROKER_IDS.map((b) => ["brokers", b]))));
+      if (!raw.length) { source = "office-name"; raw = (await ask([["limit", "500"]])).filter((p) => p && p.mlsId && p.office && FEATURED_BROKER_RE.test(p.office.name || "")).slice(0, 48); }
+      const officeIds = Array.from(new Set(raw.map((p) => p.office && p.office.brokerid).filter(Boolean).map(String))).slice(0, 10);
+      return { source, officeIds, rows: raw.map(simplifyListing) };
+    } catch (err) { return null; }
+  });
+  const list = (data && data.rows) || [];
+  // Homes with a photo first, then newest first (the feed's own order).
+  const out = list.filter((l) => looksLikeImageUrl(l.photo)).concat(list.filter((l) => !looksLikeImageUrl(l.photo)));
+  return Object.assign(out, { source: (data && data.source) || "error", officeIds: (data && data.officeIds) || [] });
+}
+function featuredCardHtml(item) {
+  return listingCardHtml(item).replace(/<\/div>\s*<\/a>\s*$/, `<div class="nl-meta" style="margin-top:10px;font-size:12.5px">Listed by ${escapeHtml(FEATURED_BROKER_NAME)}, Brokerage</div>\n    </div>\n  </a>`);
+}
+// FEATURED-BROKERAGE:END fetch
 // Everything /listings shows: curated listings first (with live facts), then any other active
 // listing the feed attributes to Narges (shown with its MLS photo and a link into /search).
 // Sold and leased listings Narges adds herself (2026-10-29): sales the feed does not attribute to
@@ -32286,7 +32329,15 @@ async function loadListingsIndex(env) {
   try { feedClosed = await fetchAgentListings(env, "Closed"); } catch (err) { feedClosed = []; }
   feedClosed.map((l) => ({ meta: null, facts: listingFacts(null, { ...l, status: "Closed", price: l.closePrice || l.price }) })).forEach(take);
   (await loadAgentSoldRows(env)).map((r) => ({ meta: null, facts: agentSoldRowToFacts(r) })).forEach(take);
-  return { active, past };
+  /* FEATURED-BROKERAGE index */ let featured = [], featuredInfo = { source: "error", officeIds: [] };
+  try {
+    const mine = new Set(active.map((a) => String(a.facts.mlsId || a.facts.id || "")));
+    const got = await fetchBrokerageFeatured(env);
+    featuredInfo = { source: got.source, officeIds: got.officeIds };
+    featured = got.filter((l) => !mine.has(String(l.mlsId)) && !MY_LISTINGS.some((m) => m.mlsId === l.mlsId))
+      .map((l) => ({ meta: null, facts: listingFacts(null, l) })).filter((x) => x.facts.isActive && !x.facts.isLease /* for sale only: the feed files rentals under RES/CND too */).slice(0, FEATURED_BROKER_LIMIT);
+  } catch (err) { featured = []; }
+  return { active, past, featured, featuredInfo };
 }
 
 // Admin: her sold list (feed + her own additions), add one by MLS# or by hand, remove one of hers.
@@ -32654,10 +32705,15 @@ ${gallerySwap}
 }
 function renderListingsPage(chrome, data) {
   const active = (data && data.active) || [], past = (data && data.past) || [];
+  const featured = (data && data.featured) || []; /* FEATURED-BROKERAGE render */
+  const fInfo = (data && data.featuredInfo) || {};
   const activeHtml = active.length
     ? `<div class="nl-grid">${active.map(listingCardHtml).join("\n")}</div>`
+    : featured.length
+    ? `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="#featured" style="color:#1d1d1f;font-weight:600">browse featured Ottawa listings</a> from her brokerage below.</div>`
     : `<div class="nl-empty">Narges doesn't have an active listing on the market right now.<br>New ones are added here the day they go live &mdash; in the meantime, <a href="/search" style="color:#1d1d1f;font-weight:600">search every Ottawa listing</a> or set up an alert from the search page.</div>`;
-  const pastHtml = past.length ? `<section class="nl-section soft"><div class="nl-wrap"><p class="nl-eyebrow">Recently ${past.some((p) => p.facts.isLease) ? "leased" : "sold"}</p><h2 class="nl-h2">Past listings</h2><div class="nl-grid" style="margin-top:28px">${past.map(listingCardHtml).join("\n")}</div></div></section>` : "";
+  const featuredHtml = featured.length ? `<section class="nl-section soft" id="featured" data-source="${escapeHtml(fInfo.source || "")}" data-office-ids="${escapeHtml((fInfo.officeIds || []).join(" "))}"><div class="nl-wrap"><p class="nl-eyebrow">From ${escapeHtml(FEATURED_BROKER_NAME)}</p><h2 class="nl-h2">Featured Ottawa Listings</h2><p class="nl-sub">Homes for sale across Ottawa from Royal LePage Team Realty, Narges's brokerage &mdash; updated automatically from the MLS&reg;. Ask Narges about any of them, or book a showing.</p><div class="nl-grid" style="margin-top:28px">${featured.map(featuredCardHtml).join("\n")}</div><p style="margin:28px 0 0 0"><a class="nl-btn ghost" href="/search">Search every Ottawa listing</a></p></div></section>` : "";
+  const pastHtml = past.length ? `<section class="nl-section${featured.length ? "" : " soft"}"><div class="nl-wrap"><p class="nl-eyebrow">Recently ${past.some((p) => p.facts.isLease) ? "leased" : "sold"}</p><h2 class="nl-h2">Past listings</h2><div class="nl-grid" style="margin-top:28px">${past.map(listingCardHtml).join("\n")}</div></div></section>` : "";
   const ogImage = active.length && active[0].meta ? `${SITE_URL}${listingPhotoUrl(active[0].meta, 1, false)}` : undefined;
   return `<!doctype html>
 <html lang="en">
@@ -32679,6 +32735,7 @@ ${chrome.header}
     <div style="margin-top:36px">${activeHtml}</div>
   </div>
 </section>
+${featuredHtml}
 ${pastHtml}
 <section class="nl-section dark">
   <div class="nl-wrap" style="text-align:center">
