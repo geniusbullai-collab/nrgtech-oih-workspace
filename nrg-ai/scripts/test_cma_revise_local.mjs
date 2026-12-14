@@ -36,6 +36,13 @@ const MUTANTS = {
   pptx_links_dropped: ["s += tableXml(left, y, width, b.columns, rows, rows.length > 6 || b.columns.length > 5 ? 1000 : 1200, rels, b.links)", "s += tableXml(left, y, width, b.columns, rows, rows.length > 6 || b.columns.length > 5 ? 1000 : 1200, rels, [])"],
   link_guessed: ["return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + \"/search?mlsId={mlsId}\" : null;", "return m && m[2] === AG_CMA_BRIDGE_PATH ? m[1].toLowerCase() + \"/search?mlsId={mlsId}\" : \"https://ottawaidealhomes.ca/search?mlsId={mlsId}\";"],
   pdf_links_dropped: ["if (linked) annots.push(", "if (false) annots.push("],
+  adjust_off: ["if (!subject || !AG_CMA_ADJ.ON) return 0;", "if (true) return 0;"],
+  adjust_uncapped: ["cap = function(x) { return Math.max(-A.LINE_CAP, Math.min(A.LINE_CAP, x)); };", "cap = function(x) { return x; };"],
+  condition_sign: ["A.COND * (s.cond - (f.cond || 0))", "A.COND * ((f.cond || 0) - s.cond)"],
+  old_lot_text_trusted: ["String(p.modified || \"\") >= AG_CMA_ADJ.LOT_FEET_SINCE ?", "true ?"],
+  range_narrowed: ["AG_CMA_ADJ.KEEP_WIDTH && adjusted ?", "false ?"],
+  agent_lot_ignored: ["subject.lot = lotIn != null ? lotIn : found", "subject.lot = false ? lotIn : found"],
+  range_on_raw: ["const basis = inWin.map(function(l) { return l.adj_price || l.sold_price || l.price; })", "const basis = inWin.map(function(l) { return l.sold_price || l.price; })"],
   area_guess_back: ["if (subject.lat == null) return { error: \"I couldn't place \"", "if (false) return { error: \"I couldn't place \""],
   type_mixing_back: ["if (!subject.group) return { error: address + \" isn't in the MLS® feed", "if (false) return { error: address + \" isn't in the MLS® feed"],
   spread_guard_off: ["!(spread && spread > AG_CMA_SPREAD_MAX)", "true"],
@@ -90,7 +97,7 @@ ok(true, "hooks H1-H9 apply: every find text occurs exactly once (b0_agent_app.j
   const jf = path.join(BUILD, "journey_hooked.py"); fs.writeFileSync(jf, journeyHooked); let pe = null; try { execFileSync("python3", ["-c", "import ast,sys; ast.parse(open(sys.argv[1]).read())", jf], { stdio: "pipe" }); } catch (x) { pe = String(x.stderr || x.message).slice(0, 300); }
   ok(!pe, "hooked journey_test.py parses", pe);
   ok(clientHooked.indexOf("`") === clientHooked.indexOf("`") && !/\\u[0-9a-f]{4}/i.test(hookPairs(6).map((p) => p[1]).join("")), "client hook text has no \\u escapes"); }
-const EXPORTS = ["agCmaFigures", "agDocConvert", "agCmaTextProblems", "AG_CMA_PRICE_ASK", "agEnsureTables", "agConnectionSave", "agTenantFor", "agRunTool", "AG_TOOLS", "agSha256", "agCmaCreate", "agCmaRevise", "agDocsBridge", "agDocsApi", "agDocList", "agCmaChangesClean", "agCmaForeignNumbers", "agCmaSiteTemplate"];
+const EXPORTS = ["AG_CMA_ADJ", "agCmaFacts", "agCmaLotIn", "agCmaStoreysIn", "agCmaCondIn", "agCmaFigures", "agDocConvert", "agCmaTextProblems", "AG_CMA_PRICE_ASK", "agEnsureTables", "agConnectionSave", "agTenantFor", "agRunTool", "AG_TOOLS", "agSha256", "agCmaCreate", "agCmaRevise", "agDocsBridge", "agDocsApi", "agDocList", "agCmaChangesClean", "agCmaForeignNumbers", "agCmaSiteTemplate"];
 const MODS = [["b0_deals.js", read("b0_deals.js")], ["b0_agent_app.js", appHooked], ["b0_brand.js", read("b0_brand.js")], ["b0_docs.js", docsSrc], ["b0_library.js", read("b0_library.js")], ["b0_team.js", read("b0_team.js")]];
 const BUILD_FILE = path.join(BUILD, "build.mjs");
 fs.writeFileSync(BUILD_FILE, ["/* temporary cma_revise harness build " + new Date().toISOString() + " (never deployed) */", callClaude, appState].concat(MODS.map((m) => "/* ---- " + m[0] + " ---- */\n" + m[1])).concat(["export { " + EXPORTS.join(", ") + " };"]).join("\n\n"));
@@ -102,17 +109,17 @@ let seq = 0;
 const row = (o) => { seq++; const st = o.status || "Closed", sold = st === "Closed";
   return { mlsId: 770000 + seq, listingId: o.mls, listPrice: o.list, modified: dayIso(o.ago || 0), listDate: null, photos: [],
     address: { full: o.addr, streetNumberText: o.addr.split(" ")[0], streetName: o.addr.split(" ").slice(1).join(" "), city: "Kanata" },
-    property: { type: o.type || "RES", subType: o.sub || "SingleFamilyResidence", subTypeText: o.subText || "Detached", bedrooms: o.beds, bathsFull: o.baths || 2, bathsHalf: 0, area: null },
+    property: { type: o.type || "RES", subType: o.sub || "SingleFamilyResidence", subTypeText: o.subText || "Detached", bedrooms: o.beds, bathsFull: o.baths || 2, bathsHalf: 0, area: null, style: o.style || null, lotSizeArea: o.lotArea || null, lotSize: o.lotText || null }, remarks: o.remarks || null,
     mls: { status: st, statusText: o.statusText || (sold ? "Sold" : "New"), area: o.district || "9004 - Kanata - Bridlewood", daysOnMarket: sold ? (o.dom || 15) : 5, originalEntryTimestamp: dayIso((o.ago || 0) + 30) },
     geo: { lat: S.lat + (o.dn || 0) * kmLat, lng: S.lng, county: "Ottawa" }, sales: sold ? { closePrice: o.sold, closeDate: dayIso(o.ago || 0).slice(0, 10) } : null, leaseType: o.lease ? "Lease" : null }; };
 const ROWS = [
   row({ mls: "X1000001", addr: "12 Elm Street", status: "Closed", list: 640000, sold: 630000, ago: 1200, beds: 3, dn: 0 }), /* the subject's old sale: locates it, never a comp */
-  row({ mls: "X1000002", addr: "14 Elm Street", list: 735000, sold: 742000, ago: 40, beds: 3, dn: 0.05 }),
-  row({ mls: "X1000003", addr: "3 Birch Way", list: 700000, sold: 705000, ago: 20, beds: 3, dn: 0.3 }),
-  row({ mls: "X1000004", addr: "5 Cedar Court", list: 720000, sold: 712000, ago: 55, beds: 3, dn: -0.4 }),
-  row({ mls: "X1000005", addr: "7 Maple Drive", list: 760000, sold: 768000, ago: 75, beds: 4, dn: 0.6 }),
-  row({ mls: "X1000006", addr: "9 Oak Avenue", list: 690000, sold: 681000, ago: 100, beds: 3, dn: -0.7 }),
-  row({ mls: "X1000007", addr: "11 Pine Road", list: 745000, sold: 751000, ago: 130, beds: 3, dn: 0.8 }),
+  row({ mls: "X1000002", addr: "14 Elm Street", list: 735000, sold: 742000, ago: 40, beds: 3, dn: 0.05, style: "2-Storey", lotArea: 5500, remarks: "Fully renovated, move-in ready." }),
+  row({ mls: "X1000003", addr: "3 Birch Way", list: 700000, sold: 705000, ago: 20, beds: 3, dn: 0.3, style: "Bungalow", lotArea: 6000, remarks: "Bright bungalow close to parks." }),
+  row({ mls: "X1000004", addr: "5 Cedar Court", list: 720000, sold: 712000, ago: 55, beds: 3, dn: -0.4, style: "2-Storey", lotArea: 5000, remarks: "Handyman special, sold as is." }),
+  row({ mls: "X1000005", addr: "7 Maple Drive", list: 760000, sold: 768000, ago: 75, beds: 4, dn: 0.6, style: "2-Storey", lotArea: 7000 }),
+  row({ mls: "X1000006", addr: "9 Oak Avenue", list: 690000, sold: 681000, ago: 100, beds: 3, dn: -0.7, style: "2-Storey", lotArea: 800 }),
+  row({ mls: "X1000007", addr: "11 Pine Road", list: 745000, sold: 751000, ago: 130, beds: 3, dn: 0.8, style: "2-Storey", lotText: "50 X 100" }),
   row({ mls: "X1000008", addr: "13 Spruce Lane", list: 710000, sold: 699000, ago: 160, beds: 4, dn: -0.9 }),
   row({ mls: "X1000009", addr: "21 Willow Crescent", list: 799000, sold: 805000, ago: 30, beds: 3, dn: 1.6 }),
   row({ mls: "X1000010", addr: "23 Aspen Gate", list: 655000, sold: 662000, ago: 65, beds: 3, dn: -2.2 }),
@@ -202,8 +209,20 @@ const docCount = (uid) => q1("SELECT COUNT(*) AS c FROM ag_documents WHERE user_
 const median = (a) => { const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y), i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
 /* an independent recomputation of the CMA figures from the comparables stored with the version */
+/* CMA-ADJUST: an independent re-implementation of the grid (only the coefficients are read from the build) */
+const adjOf = (s, f, lotMed) => { const A = B.AG_CMA_ADJ, cap = (x) => Math.max(-A.LINE_CAP, Math.min(A.LINE_CAP, x)), r3 = (x) => Math.round(x * 1000) / 1000; if (!f) return 0; let sum = 0;
+  if (s.baths != null && f.baths != null) sum += r3(cap(A.BATH * (s.baths - f.baths)));
+  if (s.beds != null && f.beds != null) sum += r3(cap(A.BED * (s.beds - f.beds)));
+  if (A.STOREY && s.storeys != null && f.storeys != null) sum += r3(cap(A.STOREY * (s.storeys - f.storeys)));
+  if (A.COND && s.cond != null) sum += r3(cap(A.COND * (s.cond - (f.cond || 0))));
+  const lok = (v) => v != null && lotMed && v >= lotMed / A.LOT_SPREAD && v <= lotMed * A.LOT_SPREAD;
+  if (A.LOT && lok(s.lot) && lok(f.lot)) { const x = A.LOT * Math.log(s.lot / f.lot); if (Math.abs(x) >= 0.005) sum += r3(cap(x)); }
+  return Math.max(-A.TOTAL_CAP, Math.min(A.TOTAL_CAP, sum)); };
 const recompute = (docId) => { const st = stateOf(docId), inWin = st.sel.comps.filter((l) => l.in_window), prices = inWin.map((l) => l.sold_price || l.price), r5 = (x) => Math.round(x / 5000) * 5000, ranged = inWin.length >= 3;
-  const lo = ranged ? r5(prices.length >= 4 ? pct(prices, 0.25) : median(prices) * 0.95) : null, hi = ranged ? r5(prices.length >= 4 ? pct(prices, 0.75) : median(prices) * 1.05) : null;
+  const lots = inWin.map((l) => l.f && l.f.lot).filter(Boolean), lotMed = lots.length >= 3 ? median(lots) : null, s = st.sel.subject;
+  const basis = inWin.map((l) => { const a = adjOf(s, l.f, lotMed), b0 = l.sold_price || l.price; return a ? Math.round(b0 * (1 + a) / 1000) * 1000 : b0; });
+  const adjN = inWin.filter((l) => adjOf(s, l.f, lotMed)).length, halfW = basis.length >= 4 ? Math.max((pct(basis, 0.75) - pct(basis, 0.25)) / 2, B.AG_CMA_ADJ.KEEP_WIDTH && adjN ? (pct(prices, 0.75) - pct(prices, 0.25)) / 2 : 0) : median(basis) * 0.05, mid = basis.length >= 4 ? (pct(basis, 0.25) + pct(basis, 0.75)) / 2 : median(basis);
+  const lo = ranged ? r5(mid - halfW) : null, hi = ranged ? r5(mid + halfW) : null;
   const doms = inWin.map((l) => l.dom).filter((x) => x != null);
   return { n: inWin.length, median: Math.round(median(prices) / 1000) * 1000, low: Math.min(...prices), high: Math.max(...prices), range_low: lo, range_high: hi, avg_dom: Math.round(doms.reduce((a, b) => a + b, 0) / doms.length) }; };
 const sameFigures = (stats, rc) => ["n", "median", "low", "high", "range_low", "range_high", "avg_dom"].every((k) => stats[k] === rc[k]);
@@ -257,7 +276,7 @@ ok(stateOf(v1) && stateOf(v1).v === 1 && stateOf(v1).sel.comps.length === card1.
   const sq = r.ok ? stateOf(r.doc.id) : null, P = r.ok ? pdf(r.doc.id) : { text: "" };
   ok(r.ok && sq && /OpenStreetMap/.test(sq.sel.subject.located_by) && sq.sel.comps.every((l) => l.km != null && l.km <= 4) && NET.osmUa && /NRG Agent/.test(NET.osmUa), "CMA-QUALITY A: Google refused → OpenStreetMap places the home (house-number answer, own User-Agent); every comparable has a distance", sq && { lb: sq.sel.subject.located_by, km: sq.sel.comps.map((l) => l.km) });
   ok(sq && sq.sel.comps.length >= 6 && sq.sel.comps.every((l) => !/Row Lane|Condo Court/.test(l.address)), "CMA-QUALITY B: a detached home is compared only with detached sales (the nearby townhouse and condo are left out)", sq && sq.sel.comps.map((l) => l.address));
-  ok(sq && sq.sel.subject.district === "9004 - Kanata - Bridlewood" && /The home has no MLS® record; type \(the agent\), bedrooms \(the agent\) came from outside the feed; bathrooms unknown/.test(P.text) && /not reflected in the figures/.test(P.text), "CMA-QUALITY D+E: district from comparables within 1 km; the method note says which facts came from the agent and which were unknown", { d: sq && sq.sel.subject.district, note: (P.text.split("Method and notes")[1] || "").slice(0, 700) });
+  ok(sq && sq.sel.subject.district === "9004 - Kanata - Bridlewood" && /The home has no MLS® record; type \(the agent\), bedrooms \(the agent\) came from outside the feed; bathrooms, storeys, lot and condition unknown/.test(P.text) && /Interior size is not in the feed and is not reflected in the figures/.test(P.text), "CMA-QUALITY D+E: district from comparables within 1 km; the method note says which facts came from the agent and which were unknown", { d: sq && sq.sel.subject.district, note: (P.text.split("Method and notes")[1] || "").slice(0, 700) });
   MODE.google = "ok";
   r = await B.agCmaCreate(env, Q.t, Q.u, { address: "50 Unlisted Road, Ottawa", type: "detached" });
   ok(r.ok && /its address on the map \(50 Unlisted Road, Ottawa, ON\)/.test(stateOf(r.doc.id).sel.subject.located_by), "CMA-QUALITY A: with Google working, Google places the home first", r.ok && stateOf(r.doc.id).sel.subject.located_by);
@@ -271,6 +290,34 @@ ok(stateOf(v1) && stateOf(v1).v === 1 && stateOf(v1).sel.comps.length === card1.
   const wide = B.agCmaFigures([348000, 315000, 365000, 470000, 500000, 607900, 652000, 724900, 736000, 990000].map(mk), [], true);
   const tight = B.agCmaFigures([592000, 700000, 700000, 795000, 815000, 836000, 840000, 970000].map(mk), [], true);
   ok(!wide.ranged && wide.no_range === "spread" && wide.lo === null && tight.ranged && tight.lo === 700000 && tight.hi === 835000, "CMA-QUALITY C: Brookbend's mixed set (P75/P25 ≈ 1.9) gets no suggested range; the real Crystal Beach detached set (≈ 1.2) gets $700,000–$835,000", { wide: [wide.ranged, wide.no_range, wide.spread], tight: [tight.ranged, tight.lo, tight.hi, tight.spread] });
+}
+
+/* ---------- CMA-ADJUST (2026-12-14): facts, the agent's words, the capped grid, the range ---------- */
+{ ok(B.agCmaStoreysIn("2-storey") === 2 && B.agCmaStoreysIn("bungalow") === 1 && B.agCmaStoreysIn("1.5") === 1.5 && B.agCmaStoreysIn(3) === 3 && B.agCmaStoreysIn("side split") === 1.5, "CMA-ADJUST: storeys from the agent's words (2-storey, bungalow, 1.5, 3, split)", [B.agCmaStoreysIn("2-storey"), B.agCmaStoreysIn("bungalow"), B.agCmaStoreysIn("1.5"), B.agCmaStoreysIn("side split")]);
+  ok(B.agCmaLotIn("50 x 110 ft") === 5500 && B.agCmaLotIn("6,000 sq ft") === 6000 && B.agCmaLotIn("0.5 acre") === 21780 && B.agCmaLotIn("15 x 30 m") === 4844 && B.agCmaLotIn("40") === null, "CMA-ADJUST: lot from the agent's words (feet, sq ft, acres, metres; nonsense refused)", [B.agCmaLotIn("50 x 110 ft"), B.agCmaLotIn("0.5 acre"), B.agCmaLotIn("15 x 30 m"), B.agCmaLotIn("40")]);
+  ok(B.agCmaCondIn("fully renovated") === 1 && B.agCmaCondIn("needs work") === -1 && B.agCmaCondIn("original") === 0 && B.agCmaCondIn("") === null, "CMA-ADJUST: condition from the agent's words");
+  const fx = (o) => B.agCmaFacts({ property: Object.assign({ bedrooms: 3, bathsFull: 2 }, o.pr), remarks: o.rem || null, modified: o.mod || "2026-12-01T00:00:00Z" });
+  ok(fx({ pr: { lotSize: "50 X 100" }, mod: "2026-08-01T00:00:00Z" }).lot === null && fx({ pr: { lotSize: "50 X 100" } }).lot === 5000 && fx({ pr: { lotSizeArea: 800 } }).lot === null && fx({ pr: { style: "1 1/2 Storey" } }).storeys === 1.5 && fx({ rem: "Handyman special" }).cond === -1 && fx({ rem: "Renovated kitchen" }).cond === 1, "CMA-ADJUST: sale facts: bare lot text only after the feed's 2026-09-14 fix, implausible lots dropped, 1½ storey, condition from remarks");
+  const C = (p, f, w) => ({ sold_price: p, price: p, in_window: w !== false, f: f });
+  const raw = [C(700000, null), C(720000, null), C(740000, null), C(760000, null)], fr = B.agCmaFigures(raw, [], true, { beds: 4, baths: 3 });
+  ok(fr.adjusted === 0 && fr.lo === 715000 && fr.hi === 745000, "CMA-ADJUST: sales without facts (documents made before the adjustments) keep their unadjusted range", { a: fr.adjusted, lo: fr.lo, hi: fr.hi });
+  const big = B.agCmaFigures([C(500000, { beds: 1, baths: 1, storeys: null, lot: null, cond: 0 }), C(510000, { beds: 3, baths: 2, storeys: null, lot: null, cond: 0 }), C(520000, { beds: 3, baths: 2, storeys: null, lot: null, cond: 0 }), C(530000, { beds: 3, baths: 2, storeys: null, lot: null, cond: 0 })], [], true, { beds: 9, baths: 9, cond: 1 });
+  const l0 = big.inWin[0];
+  ok(l0.adj.every((a) => Math.abs(a.pct) <= B.AG_CMA_ADJ.LINE_CAP + 1e-9) && l0.adj_pct === B.AG_CMA_ADJ.TOTAL_CAP && l0.adj.some((a) => a.k === "condition" && a.pct > 0), "CMA-ADJUST: each line capped at 8%, a sale's total at 15%; a renovated home adjusts an average sale UP", l0.adj && { lines: l0.adj, total: l0.adj_pct });
+  const sp = [C(600000, { beds: 3, baths: 1, cond: 0 }), C(700000, { beds: 3, baths: 2, cond: 0 }), C(800000, { beds: 3, baths: 3, cond: 0 }), C(900000, { beds: 3, baths: 4, cond: 0 })], fw = B.agCmaFigures(sp, [], true, { beds: 3, baths: 2.5 });
+  ok(fw.adjusted === 4 && fw.hi - fw.lo >= 150000 - 10000, "CMA-ADJUST: the adjusted range is never narrower than the raw sales' middle half (backtest: narrower ranges caught fewer real sale prices)", { lo: fw.lo, hi: fw.hi });
+  const Q2 = await mkUser("cma-adjust@nrgtech.ca", "Adjust Check"); await feed(Q2.t); MODE.google = "denied"; MODE.osm = "ok";
+  const r = await B.agCmaCreate(env, Q2.t, Q2.u, { address: "50 Unlisted Road, Ottawa", type: "detached", beds: 3, baths: 2.5, storeys: "2-storey", lot: "60 x 110 ft", condition: "renovated" });
+  const st = r.ok ? stateOf(r.doc.id) : null, s = st && st.sel.subject, P = r.ok ? pdf(r.doc.id) : { text: "" }, by = (a) => st && st.sel.comps.filter((l) => l.address === a)[0];
+  ok(s && s.storeys === 2 && s.lot === 6600 && s.cond === 1 && st.sel.facts.storeys === "agent" && st.sel.facts.lot === "agent" && st.sel.facts.cond === "agent", "CMA-ADJUST: the agent's storeys, lot and condition are kept and labelled as the agent's", s && { st: s.storeys, lot: s.lot, c: s.cond, f: st.sel.facts });
+  const birch = by("3 Birch Way"), elm = by("14 Elm Street"), oak = by("9 Oak Avenue"), cedar = by("5 Cedar Court"), pine = by("11 Pine Road");
+  const k = (l, key) => l && l.adj ? (l.adj.filter((a) => a.k === key)[0] || {}).pct : undefined;
+  ok(birch && k(birch, "condition") === 0.05 && k(birch, "storeys") === -0.03 && k(birch, "baths") === 0.025 && k(birch, "lot") > 0 && elm && k(elm, "condition") === undefined && cedar && k(cedar, "condition") === 0.08 && oak && k(oak, "lot") === undefined && pine && k(pine, "lot") === undefined,
+    "CMA-ADJUST: per-sale lines: average bungalow vs renovated 2-storey (+5% condition, −3% storeys, +2.5% half bath, + lot); a renovated sale gets no condition line; a handyman sale gets the capped 8%; an implausible or pre-fix lot is never used", { birch: birch && birch.adj, elm: elm && elm.adj, cedar: cedar && cedar.adj, oak: oak && oak.adj, pine: pine && pine.adj });
+  ok(r.ok && sameFigures(r.stats, recompute(r.doc.id)) && r.stats.adjusted >= 4, "CMA-ADJUST: the range equals an independent recomputation of the adjusted prices", { s: r.stats, rc: r.ok && recompute(r.doc.id) });
+  ok(/Adjustments to each sale/.test(P.text) && /Storeys \(agent-provided\) 2/.test(P.text) && /Lot \(agent-provided\) 6,600 sq ft/.test(P.text) && /Condition \(agent-provided\) updated \/ renovated/.test(P.text) && /middle half of the adjusted sale prices/.test(P.text) && /Interior size isn't in the MLS® feed/.test(P.text), "CMA-ADJUST: the report shows the agent's facts, the adjustments table and the method", (P.text.split("Adjustments to each sale")[1] || P.text.slice(0, 400)).slice(0, 600));
+  const rv = await revise(Q2, r.doc.id, [{ op: "set_subject_facts", baths: 4 }]);
+  ok(rv.ok && sameFigures(rv.stats, recompute(rv.doc.id)) && rv.stats.range_low !== r.stats.range_low, "CMA-ADJUST: a revision with new bathrooms re-adjusts every sale and recomputes the range", { before: r.stats, after: rv.stats });
 }
 
 /* ---------- 6. each operation ---------- */

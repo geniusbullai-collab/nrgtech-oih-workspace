@@ -273,10 +273,11 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by CMA adjustments chat 2026-12-14 |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
 | oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
+- 2026-12-14 CMA adjustments chat: nrgtech-site, `nrg-ai/scripts/patch_cma_adjust.py` (CMA-ADJUST, 24 hunks b0_docs.js + 2 b0_agent_app.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; module_drift matched before. Lock freed.
 - 2026-12-14 OIH featured brokerage listings chat (4th deploy): `_checks/patch_listing_card_no_rooms.py` (CARD-NO-ROOMS) on 359a0831 deployed by Roozbeh, live **eadcf0873a433298** MATCH, 41 bindings, smoke 436/0; verified live in the browser (land card shows "Vacant Land" with no bed/bath, houses and condos unchanged; first browser load right after the deploy still showed the old page, a reload fixed it); /, /search, /faq, /admin, 251 Tofino 200; admin API 401. Lock freed.
 - 2026-12-14 OIH featured brokerage listings chat: `_checks/patch_featured_brokerage_listings.py` (FEATURED-BROKERAGE) deployed by Roozbeh three times on ceace142: 1a6e9b67 (brokers=506800 found nothing, section hidden), 545c0e8d (office-name fallback, section live but 4 rentals), **359a08316e196fb8** (for sale only) MATCH, 41 bindings, smoke 435/0; verified live (12 Team Realty for-sale cards with photos + "Listed by" line, 0 overflow in the browser; /, /search, /faq, /admin, 251 Tofino 200; admin API 401). Lock freed.
 - 2026-12-14 CMA quality chat: nrgtech-site, `nrg-ai/scripts/patch_cma_quality.py` (CMA-QUALITY, 11 hunks in b0_docs.js) applied, B0 rebuilt, deploy_worker.sh journey 51/51, DEPLOY OK; live probe of 16 Brookbend: asks the type without one; as detached, located by OpenStreetMap, 6 detached comps within 0.6 km. Lock freed.

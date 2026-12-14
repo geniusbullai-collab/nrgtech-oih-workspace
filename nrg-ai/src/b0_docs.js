@@ -685,7 +685,7 @@ function agCmaLocate(rows, address) {
   hits.sort(function(a, b) { return (agFeedIsLease(a) ? 1 : 0) - (agFeedIsLease(b) ? 1 : 0) || String(b.modified || "").localeCompare(String(a.modified || "")) || String(a.listingId).localeCompare(String(b.listingId)); });
   const p = hits[0];
   return { mls: p.listingId || null, mls_id: p.mlsId != null ? String(p.mlsId) : null, lat: Number(p.geo.lat), lng: Number(p.geo.lng), district: (p.mls || {}).area || null, district_code: agCmaDistrictCode(p), street: want.street,
-    group: agCmaGroup(p), beds: agCmaBeds(p), baths: agCmaBaths(p), sqft: Number((p.property || {}).area) || null, type_text: (p.property || {}).subTypeText || null, from_lease: agFeedIsLease(p), status: (p.mls || {}).status || null };
+    group: agCmaGroup(p), beds: agCmaBeds(p), baths: agCmaBaths(p), sqft: Number((p.property || {}).area) || null, type_text: (p.property || {}).subTypeText || null, from_lease: agFeedIsLease(p), status: (p.mls || {}).status || null, f: agCmaFacts(p) /* CMA-ADJUST */ };
 }
 /* Rank and pick (ai-model reference agCmaPick; a subject without a point is ranked inside its district / area only). */
 function agCmaPick(subject, rows, opts) {
@@ -711,11 +711,12 @@ function agCmaPick(subject, rows, opts) {
     const inDistrict = subject.district_code && agCmaDistrictCode(p) === subject.district_code;
     const ring = radius ? (km != null && km <= radius ? 0 : 9) : km != null && km <= R.RINGS_KM[0] ? 0 : km != null && km <= R.RINGS_KM[1] ? 1 : km != null && km <= R.RINGS_KM[2] ? 2 : inDistrict ? 3 : areaTest(p) ? 4 : sameStreet ? 4 : 9;
     if (ring === 9) return;
-    pool.push({ p: p, mls: String(p.listingId || ""), km: km == null ? null : Math.round(km * 100) / 100, ring: ring, same_street: sameStreet, sold: sold, price: price,
+    const f = agCmaFacts(p); /* CMA-ADJUST */
+    pool.push({ p: p, f: f, sd: subject.storeys != null && f.storeys != null ? Math.abs(f.storeys - subject.storeys) : 0, cd: subject.cond != null ? Math.abs((f.cond || 0) - subject.cond) : 0, mls: String(p.listingId || ""), km: km == null ? null : Math.round(km * 100) / 100, ring: ring, same_street: sameStreet, sold: sold, price: price,
       bd: subject.beds != null && agCmaBeds(p) != null ? Math.abs(agCmaBeds(p) - subject.beds) : 0, bt: subject.baths != null && agCmaBaths(p) != null ? Math.abs(agCmaBaths(p) - subject.baths) : 0 });
   });
   const monthsAgo = function(m) { const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - Math.round(m * 30.4)); return d.toISOString().slice(0, 10); };
-  const order = function(a, b) { return (b.same_street - a.same_street) || (a.ring - b.ring) || (a.bd - b.bd) || (a.bt - b.bt) || b.sold.localeCompare(a.sold) || ((a.km == null ? 0 : a.km) - (b.km == null ? 0 : b.km)) || a.mls.localeCompare(b.mls); };
+  const order = function(a, b) { return (b.same_street - a.same_street) || (a.ring - b.ring) || (a.bd - b.bd) || (a.sd - b.sd) || (a.bt - b.bt) || (a.cd - b.cd) /* CMA-ADJUST */ || b.sold.localeCompare(a.sold) || ((a.km == null ? 0 : a.km) - (b.km == null ? 0 : b.km)) || a.mls.localeCompare(b.mls); };
   const attempt = function(m, tol) {
     const since = monthsAgo(m), sinceStreet = monthsAgo(R.SAME_STREET_MONTHS);
     const elig = pool.filter(function(c) { return c.sold >= since && c.bd <= tol; });
@@ -730,7 +731,8 @@ function agCmaPick(subject, rows, opts) {
   };
   let out = null;
   const tries = [[mDefault, R.BEDS_TOLERANCE[0]], [mDefault, R.BEDS_TOLERANCE[1]]].concat(opts && opts.strict_months ? [] : [[mRetry, R.BEDS_TOLERANCE[1]]]); /* an agent-set window is never widened */
-  for (let i = 0; i < tries.length; i++) { out = attempt(tries[i][0], tries[i][1]); if (out.comps.filter(function(c) { return c.in_window; }).length >= R.MIN_COMPS) break; }
+  const good = function(o) { const w = o.comps.filter(function(c) { return c.in_window; }); return w.length >= R.MIN_COMPS && (subject.storeys == null || !AG_CMA_ADJ.MATCH_MIN || w.filter(function(c) { return c.sd <= 0.5; }).length >= AG_CMA_ADJ.MATCH_MIN); }; /* CMA-ADJUST */
+  for (let i = 0; i < tries.length; i++) { out = attempt(tries[i][0], tries[i][1]); if (good(out)) break; }
   const labels = ["within 1 km", "within 2 km", "within 4 km", "in " + agCmaDistrictName(subject.district), (opts && opts.areaLabel ? "across " + opts.areaLabel : "in the wider area")];
   out.reach_label = radius ? "within " + agCmaKmText(radius) + " km" : labels[out.reach];
   out.stats_comps = out.comps.filter(function(c) { return c.in_window; });
@@ -775,6 +777,73 @@ function agCmaStreetGroup(rows, street) {
   const keys = Object.keys(g); return keys.length === 1 && g[keys[0]] >= 2 ? keys[0] : null;
 }
 const AG_CMA_SPREAD_MAX = 1.4; /* CMA-QUALITY C: P75/P25 above this = the comparables disagree too much for a suggested range */
+/* CMA-ADJUST (2026-12-14, Roozbeh): facts per sale and a capped adjustment grid. Coefficients calibrated by scripts/backtest_cma_adjust.mjs
+   (OIH's stored Ottawa sales, each home priced from the sales before it). Interior size is not in the feed, so it is never adjusted for. */
+const AG_CMA_ADJ = { ON: true, BATH: 0.05, BED: 0.03, STOREY: -0.03, COND: 0.05, LOT: 0.1, LINE_CAP: 0.08, TOTAL_CAP: 0.15, MATCH_MIN: 4, KEEP_WIDTH: true, LOT_MIN: 1200, LOT_MAX: 435600, LOT_SPREAD: 4, LOT_FEET_SINCE: "2026-09-14" };
+function agCmaStoreys(style, stories) {
+  const n = Number(stories); if (n > 0 && n < 5) return n;
+  const s = String(style || "").toLowerCase(); if (!s) return null;
+  if (/bungaloft/.test(s)) return 1.5;
+  if (/bungalow|ranch|one storey|1-storey|1 storey/.test(s)) return 1;
+  if (/split/.test(s)) return 1.5;
+  let m = /(\d)\s*(1\/2|½|\.5)\s*-?\s*stor/.exec(s); if (m) return Number(m[1]) + 0.5;
+  m = /(\d)\s*-?\s*stor/.exec(s); if (m) return Number(m[1]);
+  return null;
+}
+function agCmaLotOk(v) { v = Number(v); return v >= AG_CMA_ADJ.LOT_MIN && v <= AG_CMA_ADJ.LOT_MAX ? Math.round(v) : null; }
+function agCmaLotSqft(p) {
+  const pr = p.property || {}, a = Number(pr.lotSizeArea), u = String(pr.lotSizeAreaUnits || pr.lotSizeUnits || "").toLowerCase();
+  if (a > 0) return agCmaLotOk(/acre/.test(u) ? a * 43560 : /hect/.test(u) ? a * 107639 : /met|m2|sq m/.test(u) ? a * 10.7639 : a);
+  const m = /^\s*(\d+(?:\.\d+)?)\s*[xX×]\s*(\d+(?:\.\d+)?)/.exec(String(pr.lotSize || ""));
+  /* bare "A X B" is feet only on records changed after SimplyRETS's 2026-09-14 fix; older ones mixed metres and feet, so they count as unknown */
+  return m && String(p.modified || "") >= AG_CMA_ADJ.LOT_FEET_SINCE ? agCmaLotOk(Number(m[1]) * Number(m[2])) : null;
+}
+function agCmaCond(text) {
+  const t = String(text || "").toLowerCase(); if (!t) return null;
+  if (/handyman|needs? (some |a little )?(work|tlc|updating|renovation|love)|fixer|\btlc\b|as is|as-is|contractor special|investor special|estate sale|power of sale/.test(t)) return -1;
+  if (/renovated|renovation|remodel|updated (kitchen|bath)|new kitchen|gutted|top to bottom|move-in ready|turn-?key/.test(t)) return 1;
+  return 0;
+}
+function agCmaFacts(p) { return { beds: agCmaBeds(p), baths: agCmaBaths(p), storeys: agCmaStoreys((p.property || {}).style, (p.property || {}).stories), lot: agCmaLotSqft(p), cond: agCmaCond(p.remarks) }; }
+/* the agent's words */
+function agCmaStoreysIn(v) { if (v == null || v === "") return null; const n = Number(v); if (n > 0 && n < 5) return n; const s = String(v).toLowerCase(); const m = /^(\d(?:\.5)?)\b/.exec(s); return m && !/stor/.test(s) ? Number(m[1]) : agCmaStoreys(s.replace(/storey?s?|story|stories/, "storey")); }
+function agCmaLotIn(v) {
+  if (v == null || v === "") return null; if (typeof v === "number") return v <= 20 ? agCmaLotOk(v * 43560) : agCmaLotOk(v);
+  const s = String(v).toLowerCase().replace(/,/g, ""), m = /(\d+(?:\.\d+)?)\s*(?:ft|feet|'|m|metres|meters)?\s*[x×by]+\s*(\d+(?:\.\d+)?)/.exec(s);
+  if (m) return agCmaLotOk(Number(m[1]) * Number(m[2]) * (/\d\s*(m|metres|meters)\b/.test(s) && !/ft|feet/.test(s) ? 10.7639 : 1));
+  const n = /(\d+(?:\.\d+)?)/.exec(s); if (!n) return null;
+  return agCmaLotOk(/acre/.test(s) ? Number(n[1]) * 43560 : /hect/.test(s) ? Number(n[1]) * 107639 : /m2|sq m|square met/.test(s) ? Number(n[1]) * 10.7639 : Number(n[1]));
+}
+function agCmaCondIn(v) { const s = String(v || "").toLowerCase(); if (!s) return null; if (/need|tlc|fixer|handyman|poor|as is/.test(s)) return -1; if (/renovat|updat|remodel|upgrad|new/.test(s)) return 1; if (/original|average|dated|good|fair/.test(s)) return 0; return null; }
+const AG_CMA_COND_LABEL = { "-1": "needs work", "0": "original / average", "1": "updated / renovated" };
+const AG_CMA_ADJ_LABEL = { baths: "bathrooms", beds: "bedrooms", storeys: "storeys", condition: "condition", lot: "lot" };
+function agCmaAdjustOne(s, f, lotMed) {
+  const A = AG_CMA_ADJ, lines = [], cap = function(x) { return Math.max(-A.LINE_CAP, Math.min(A.LINE_CAP, x)); };
+  if (!f) return { lines: lines, pct: 0 };
+  if (s.baths != null && f.baths != null && s.baths !== f.baths) lines.push({ k: "baths", pct: cap(A.BATH * (s.baths - f.baths)) });
+  if (s.beds != null && f.beds != null && s.beds !== f.beds) lines.push({ k: "beds", pct: cap(A.BED * (s.beds - f.beds)) });
+  if (A.STOREY && s.storeys != null && f.storeys != null && s.storeys !== f.storeys) lines.push({ k: "storeys", pct: cap(A.STOREY * (s.storeys - f.storeys)) });
+  if (A.COND && s.cond != null && s.cond !== (f.cond || 0)) lines.push({ k: "condition", pct: cap(A.COND * (s.cond - (f.cond || 0))) });
+  const lotOk = function(v) { return v != null && lotMed && v >= lotMed / A.LOT_SPREAD && v <= lotMed * A.LOT_SPREAD; };
+  if (A.LOT && lotOk(s.lot) && lotOk(f.lot)) { const x = A.LOT * Math.log(s.lot / f.lot); if (Math.abs(x) >= 0.005) lines.push({ k: "lot", pct: cap(x) }); }
+  lines.forEach(function(l) { l.pct = Math.round(l.pct * 1000) / 1000; });
+  const sum = lines.reduce(function(a, l) { return a + l.pct; }, 0);
+  return { lines: lines.filter(function(l) { return l.pct; }), pct: Math.round(Math.max(-A.TOTAL_CAP, Math.min(A.TOTAL_CAP, sum)) * 1000) / 1000 };
+}
+/* adjusts the in-window sales of a CMA in place (adj, adj_pct, adj_price); a comparable without facts (documents made before 2026-12-14) is left as sold */
+function agCmaApplyAdjust(comps, inWin, subject) {
+  (comps || []).forEach(function(l) { l.adj = null; l.adj_pct = null; l.adj_price = null; });
+  if (!subject || !AG_CMA_ADJ.ON) return 0;
+  const s = { beds: subject.beds != null ? Number(subject.beds) : null, baths: subject.baths != null ? Number(subject.baths) : null, storeys: subject.storeys != null ? Number(subject.storeys) : null, lot: subject.lot != null ? Number(subject.lot) : null, cond: subject.cond != null ? Number(subject.cond) : null };
+  const lots = inWin.map(function(l) { return l.f && l.f.lot; }).filter(Boolean), lotMed = lots.length >= 3 ? agMedian(lots) : null;
+  let n = 0;
+  inWin.forEach(function(l) { if (!l.f) return; const a = agCmaAdjustOne(s, l.f, lotMed), base = l.sold_price || l.price; if (!a.lines.length || !a.pct || !base) return; l.adj = a.lines; l.adj_pct = a.pct; l.adj_price = agRound(base * (1 + a.pct), 1000); n++; });
+  return n;
+}
+function agCmaPctText(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + (Math.round(Math.abs(x) * 1000) / 10).toFixed(1) + "%"; }
+function agCmaAdjMethod() { const A = AG_CMA_ADJ, parts = ["bathrooms (" + A.BATH * 100 + "% a bathroom)", "bedrooms (" + A.BED * 100 + "% a bedroom)"].concat(A.STOREY ? ["storeys (" + A.STOREY * 100 + "% a storey)"] : [], A.COND ? ["condition (" + A.COND * 100 + "% a step between needs work, average and updated)"] : [], A.LOT ? ["lot size (" + A.LOT * 100 + "% of the size ratio's logarithm, only when both lots are known and believable)"] : []);
+  return " Each sale was adjusted toward the home for differences in " + parts.join(", ") + "; each line is capped at " + A.LINE_CAP * 100 + "% and a sale's total at " + A.TOTAL_CAP * 100 + "%. Interior size isn't in the MLS® feed, so it is not adjusted for."; }
+
 /* The comparable selection, shared by cma_report and the staff probe (Admin → Customers feed test ?cma=). Reads the feed, writes nothing. */
 async function agCmaSelect(env, conn, input) {
   const address = agClip(input.address, 200); if (!address) return { error: "Which property? Give the address." };
@@ -797,11 +866,14 @@ async function agCmaSelect(env, conn, input) {
   if (Number(input.baths)) subject.baths = Number(input.baths);
   if (Number(input.sqft)) subject.sqft = Number(input.sqft);
   const typeGroup = agCmaGroupFromType(input.type); if (typeGroup) subject.group = typeGroup;
+  /* CMA-ADJUST: storeys, lot and condition, the agent's first; condition never from an old listing's remarks */
+  const styIn = agCmaStoreysIn(input.storeys != null ? input.storeys : input.style), lotIn = agCmaLotIn(input.lot_sqft != null ? input.lot_sqft : input.lot), condIn = agCmaCondIn(input.condition);
+  subject.storeys = styIn != null ? styIn : found && found.f ? found.f.storeys : null; subject.lot = lotIn != null ? lotIn : found && found.f ? found.f.lot : null; subject.cond = condIn;
   /* CMA-QUALITY B: never a CMA across property types, never one without the home's position */
-  const facts = { type: typeGroup ? "agent" : found ? "feed" : null, beds: Number(input.beds) ? "agent" : found && subject.beds != null ? "feed" : null, baths: Number(input.baths) ? "agent" : found && subject.baths != null ? "feed" : null };
+  const facts = { type: typeGroup ? "agent" : found ? "feed" : null, beds: Number(input.beds) ? "agent" : found && subject.beds != null ? "feed" : null, baths: Number(input.baths) ? "agent" : found && subject.baths != null ? "feed" : null, storeys: styIn != null ? "agent" : subject.storeys != null ? "feed" : null, lot: lotIn != null ? "agent" : subject.lot != null ? "feed" : null, cond: condIn != null ? "agent" : null }; /* CMA-ADJUST: storeys, lot, cond */
   if (!subject.group) { const sg = agCmaStreetGroup(lookupRows, want.street); if (sg) { subject.group = sg; facts.type = "street"; } }
   if (subject.lat == null) return { error: "I couldn't place " + address + " on the map or find it in the MLS® feed, so I can't pick comparables near it. Check the address, or give me a nearby street that has had sales, and I'll build it from there.", subject_found: false, geocode_errors: geoErrors, calls: calls };
-  if (!subject.group) return { error: address + " isn't in the MLS® feed, so I don't know what kind of home it is. Is it detached, semi-detached, a townhouse or a condo apartment, and how many bedrooms and bathrooms? I'll compare it only with that kind of home.", subject_found: false, need: ["type", "beds", "baths"], geocode_errors: geoErrors, calls: calls };
+  if (!subject.group) return { error: address + " isn't in the MLS® feed, so I don't know what kind of home it is. Is it detached, semi-detached, a townhouse or a condo apartment, and how many bedrooms and bathrooms? I'll compare it only with that kind of home. Its storeys, lot size and condition (original, updated or renovated) sharpen the comparison too.", subject_found: false, need: ["type", "beds", "baths", "storeys", "lot", "condition"] /* CMA-ADJUST */, geocode_errors: geoErrors, calls: calls };
   const passes = agCmaPasses(subject.group);
   /* the preset area that holds the home (by its district), else the agent's hint with punctuation stripped ("Ottawa," never becomes free text) */
   const hint = String(input.area || "").replace(/[,.;:()\/]+/g, " ").replace(/\s+/g, " ").trim();
@@ -830,7 +902,7 @@ async function agCmaSelect(env, conn, input) {
   if (pick.reach >= 3 && area && !radius) { rows = rows.concat(await fetchSold(area.box, areaTest)); pick = agCmaPick(subject, rows, pickOpts); }
   if (!pick.comps.length) return { error: "No sold " + (AG_CMA_GROUP_LABEL[subject.group] || "") + " homes were reported in the last " + pick.months + " months near " + address + ". Try another property type, or tell me the neighbourhood.", subject_found: !!found, calls: calls + budget.spent };
   if (!subject.district) { const count = {}; pick.comps.forEach(function(c) { const a = (c.p.mls || {}).area; if (a && c.km != null && c.km <= 1) count[a] = (count[a] || 0) + 1; }); /* CMA-QUALITY D: only comparables within 1 km name the district */ subject.district = Object.keys(count).sort(function(a, b) { return (count[b] - count[a]) || a.localeCompare(b); })[0] || null; if (pick.reach < 3) pick.reach_label = pick.reach_label; }
-  const comps = pick.comps.map(function(c) { const l = agListingSimple(c.p, meta); l.km = c.km; l.same_street = c.same_street; l.in_window = c.in_window; l.ring = c.ring; return l; });
+  const comps = pick.comps.map(function(c) { const l = agListingSimple(c.p, meta); l.km = c.km; l.same_street = c.same_street; l.in_window = c.in_window; l.ring = c.ring; l.f = c.f; /* CMA-ADJUST */ return l; });
   /* active competition inside the same reach, nearest first */
   let actives = [], activesOk = false;
   try {
@@ -841,7 +913,7 @@ async function agCmaSelect(env, conn, input) {
       .sort(function(a, b) { return ((a.km == null ? 99 : a.km) - (b.km == null ? 99 : b.km)) || String(a.mls || "").localeCompare(String(b.mls || "")); }).slice(0, 8);
     activesOk = true;
   } catch (e) { actives = []; activesOk = false; }
-  return { subject: { address: address, mls: subject.mls, mls_id: subject.mls_id || null, district: subject.district, district_name: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), lat: subject.lat, lng: subject.lng, group: subject.group, group_label: AG_CMA_GROUP_LABEL[subject.group] || "home", beds: subject.beds, baths: subject.baths, sqft: subject.sqft, located_by: locatedBy || "the " + (area ? area.label : "") + " area (the address was not found in the MLS® feed or on the map)", from_lease: !!subject.from_lease },
+  return { subject: { address: address, mls: subject.mls, mls_id: subject.mls_id || null, district: subject.district, district_name: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), lat: subject.lat, lng: subject.lng, group: subject.group, group_label: AG_CMA_GROUP_LABEL[subject.group] || "home", beds: subject.beds, baths: subject.baths, sqft: subject.sqft, storeys: subject.storeys, lot: subject.lot, cond: subject.cond /* CMA-ADJUST */, located_by: locatedBy || "the " + (area ? area.label : "") + " area (the address was not found in the MLS® feed or on the map)", from_lease: !!subject.from_lease },
     selection: { district: subject.district ? agCmaDistrictName(subject.district) : (area ? area.label : null), reach_label: pick.reach_label, months: pick.months, same_street: pick.same_street, subject_found: !!found },
     facts: facts, geocode_errors: geoErrors.length ? geoErrors : undefined, /* CMA-QUALITY A+E */
     months: pick.months, radius_km: radius, beds_tolerance: pick.beds_tolerance, eligible: pick.eligible, enough_for_range: pick.enough_for_range, out_of_window: comps.filter(function(l) { return !l.in_window; }).length, reach: pick.reach, truncated: truncated, sold_sort: soldSort, comps: comps, actives: actives, actives_ok: activesOk, calls: calls + budget.spent };
@@ -870,8 +942,9 @@ function agCmaMlsSiteLink(mls) { const n = String(mls || "").trim().toUpperCase(
 function agCmaFactsNote(sel) { /* CMA-QUALITY E */
   const f = sel.facts || null; if (!f || sel.selection && sel.selection.subject_found) return "";
   const said = [], unknown = [], from = { agent: "the agent", street: "its street's sales" };
-  ["type", "beds", "baths"].forEach(function(k) { const lab = k === "beds" ? "bedrooms" : k === "baths" ? "bathrooms" : "type"; if (f[k] && from[f[k]]) said.push(lab + " (" + from[f[k]] + ")"); else if (!f[k]) unknown.push(lab); });
-  return " The home has no MLS® record" + (said.length ? "; " + said.join(", ") + " came from outside the feed" : "") + (unknown.length ? "; " + unknown.join(" and ") + " unknown, so comparables were not matched on " + (unknown.length > 1 ? "them" : "it") : "") + ". Size, condition, renovations and lot are not in the feed and are not reflected in the figures.";
+  const labs = { type: "type", beds: "bedrooms", baths: "bathrooms", storeys: "storeys", lot: "lot", cond: "condition" }; /* CMA-ADJUST */
+  ["type", "beds", "baths", "storeys", "lot", "cond"].forEach(function(k) { const lab = labs[k]; if (f[k] && from[f[k]]) said.push(lab + " (" + from[f[k]] + ")"); else if (!f[k]) unknown.push(lab); });
+  return " The home has no MLS® record" + (said.length ? "; " + said.join(", ") + " came from outside the feed" : "") + (unknown.length ? "; " + unknown.slice(0, -1).join(", ") + (unknown.length > 1 ? " and " : "") + unknown[unknown.length - 1] + " unknown, so comparables were not matched or adjusted on " + (unknown.length > 1 ? "them" : "it") : "") + ". Interior size is not in the feed and is not reflected in the figures.";
 }
 function agCmaLinkNote(sel) {
   const all = (sel.comps || []).concat(sel.actives || []), site = all.some(function(l) { return l.url_src === "site"; }) || !!(sel.subject && sel.subject.url), mls = (sel.actives || []).some(function(l) { return l.url_src === "mls"; });
@@ -888,17 +961,21 @@ function agCmaApplyLinks(sel, tpl) {
 function agCmaCardComps(sel) { return (sel.comps || []).map(function(l) { return { address: l.address, mls: l.mls || null, mls_id: l.mlsId || null, sold_price: l.sold_price || null, sold_date: l.sold_date || null, km: l.km != null ? l.km : null, in_figures: l.in_window !== false, added: l.added ? true : undefined, url: l.url || null }; }); }
 function agCmaKmText(km) { return String(Math.round(Number(km) * 10) / 10); }
 /* Figures from a comparable set, the same arithmetic for a first CMA and every revision (cma_revise never lets the model write a number). */
-function agCmaFigures(comps, actives, enough) {
+function agCmaFigures(comps, actives, enough, subject) {
   const inWin = comps.filter(function(l) { return l.in_window; });
+  const adjusted = agCmaApplyAdjust(comps, inWin, subject); /* CMA-ADJUST: the range and the spread guard use the adjusted prices */
   const soldPrices = inWin.map(function(l) { return l.sold_price || l.price; }).filter(Boolean);
-  const spread = soldPrices.length >= 4 ? agPct(soldPrices, 0.75) / Math.max(1, agPct(soldPrices, 0.25)) : null; /* CMA-QUALITY C */
+  const basis = inWin.map(function(l) { return l.adj_price || l.sold_price || l.price; }).filter(Boolean);
+  const spread = basis.length >= 4 ? agPct(basis, 0.75) / Math.max(1, agPct(basis, 0.25)) : null; /* CMA-QUALITY C */
   const ranged = !!enough && soldPrices.length >= AG_CMA_RULES.MIN_FOR_RANGE && !(spread && spread > AG_CMA_SPREAD_MAX);
   const noRange = ranged ? null : soldPrices.length >= AG_CMA_RULES.MIN_FOR_RANGE && spread && spread > AG_CMA_SPREAD_MAX ? "spread" : "few";
-  const med = agMedian(soldPrices), lo = ranged ? agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.25) : med * 0.95, 5000) : null, hi = ranged ? agRound(soldPrices.length >= 4 ? agPct(soldPrices, 0.75) : med * 1.05, 5000) : null;
+  const med = agMedian(soldPrices), medB = agMedian(basis); /* CMA-ADJUST: centred on the adjusted prices, never narrower than the raw sales' middle half */
+  const halfW = basis.length >= 4 ? Math.max((agPct(basis, 0.75) - agPct(basis, 0.25)) / 2, AG_CMA_ADJ.KEEP_WIDTH && adjusted ? (agPct(soldPrices, 0.75) - agPct(soldPrices, 0.25)) / 2 : 0) : medB * 0.05, mid = basis.length >= 4 ? (agPct(basis, 0.25) + agPct(basis, 0.75)) / 2 : medB;
+  const lo = ranged ? agRound(mid - halfW, 5000) : null, hi = ranged ? agRound(mid + halfW, 5000) : null;
   const doms = inWin.map(function(l) { return l.dom; }).filter(function(x) { return x != null; });
   const ratios = inWin.filter(function(l) { return l.sold_price && l.price; }).map(function(l) { return l.sold_price / l.price; });
-  const stats = { n: inWin.length, shown: comps.length, median: soldPrices.length ? agRound(med, 1000) : null, low: soldPrices.length ? Math.min.apply(null, soldPrices) : null, high: soldPrices.length ? Math.max.apply(null, soldPrices) : null, avg_dom: doms.length ? Math.round(doms.reduce(function(a, b) { return a + b; }, 0) / doms.length) : null, ratio: ratios.length ? Math.round(1000 * ratios.reduce(function(a, b) { return a + b; }, 0) / ratios.length) / 10 : null, range_low: lo, range_high: hi, actives: actives.length, active_median: actives.length ? agRound(agMedian(actives.map(function(l) { return l.price; }).filter(Boolean)), 1000) : null, exact_sold_prices: soldPrices.length === inWin.length && inWin.every(function(l) { return l.sold_price; }) };
-  return { inWin: inWin, soldPrices: soldPrices, ranged: ranged, lo: lo, hi: hi, stats: stats, no_range: noRange, spread: spread }; /* CMA-QUALITY C */
+  const stats = { n: inWin.length, shown: comps.length, median: soldPrices.length ? agRound(med, 1000) : null, low: soldPrices.length ? Math.min.apply(null, soldPrices) : null, high: soldPrices.length ? Math.max.apply(null, soldPrices) : null, avg_dom: doms.length ? Math.round(doms.reduce(function(a, b) { return a + b; }, 0) / doms.length) : null, ratio: ratios.length ? Math.round(1000 * ratios.reduce(function(a, b) { return a + b; }, 0) / ratios.length) / 10 : null, range_low: lo, range_high: hi, actives: actives.length, active_median: actives.length ? agRound(agMedian(actives.map(function(l) { return l.price; }).filter(Boolean)), 1000) : null, exact_sold_prices: soldPrices.length === inWin.length && inWin.every(function(l) { return l.sold_price; }), adjusted: adjusted, adj_median: adjusted ? agRound(medB, 1000) : null /* CMA-ADJUST */ };
+  return { inWin: inWin, soldPrices: soldPrices, ranged: ranged, lo: lo, hi: hi, stats: stats, no_range: noRange, spread: spread, adjusted: adjusted /* CMA-ADJUST */ }; /* CMA-QUALITY C */
 }
 function agCmaNarrativeInput(subject, sel, stats, user) {
   return { subject: subject, selection: sel.selection, stats: stats, months: sel.months, sold: sel.comps.map(function(l) { return { address: l.address, km: l.km, same_street: l.same_street || undefined, in_window: l.in_window === false ? false : undefined, sold: l.sold_price || null, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom, sold_on: l.sold_date, type: l.type }; }), active: sel.actives.map(function(l) { return { address: l.address, km: l.km, list: l.price, beds: l.beds, baths: l.baths, dom: l.dom }; }), agent: { name: user.name || "", brokerage: user.brokerage || "" } };
@@ -925,7 +1002,9 @@ function agCmaSpec(o) {
   const money = agDocFmtMoney, w = agCmaWords(sel), homes = w.homes, place = w.place;
   const af = (rev && rev.facts) || {}, tag = " (agent-provided)", txt = (rev && rev.text) || {};
   const truncNote = sel.truncated ? " The area has more sales than one search reads, so the nearest " + comps.length + " " + place + " were used; a later run can differ." : "";
-  const soldRows = comps.map(function(l) { return [l.address + (l.same_street ? " (same street)" : "") + (l.added ? " (added by the agent)" : "") + (l.in_window === false ? " (older, not in figures)" : "") + (l.mls ? "\nMLS® " + l.mls : ""), l.sold_price ? money(l.sold_price) : "n/a", money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : "", l.sold_date || "", l.km != null ? l.km.toFixed(1) : ""]; });
+  const adjOn = !!fig.adjusted; /* CMA-ADJUST */
+  const soldRows = comps.map(function(l) { return [l.address + (l.same_street ? " (same street)" : "") + (l.added ? " (added by the agent)" : "") + (l.in_window === false ? " (older, not in figures)" : "") + (l.mls ? "\nMLS® " + l.mls : ""), l.sold_price ? money(l.sold_price) : "n/a"].concat(adjOn ? [l.in_window === false ? "" : money(l.adj_price || l.sold_price || l.price)] : [], [money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : "", l.sold_date || "", l.km != null ? l.km.toFixed(1) : ""]); });
+  const adjRows = adjOn ? inWin.filter(function(l) { return l.adj && l.adj.length; }).map(function(l) { return [l.address, money(l.sold_price || l.price), l.adj.map(function(a) { return AG_CMA_ADJ_LABEL[a.k] + " " + agCmaPctText(a.pct); }).join(", "), agCmaPctText(l.adj_pct), money(l.adj_price)]; }) : [];
   const soldLinks = comps.map(function(l) { return l.url ? [0, l.url] : null; });
   const photos = inWin.filter(function(l) { return l.photo; }).slice(0, 4).map(function(l) { return { type: "image", url: l.photo, caption: l.address + (l.sold_price ? " · sold " + money(l.sold_price) : " · listed " + money(l.price)) + (l.sold_date ? " on " + l.sold_date : "") }; });
   const rangeText = ranged ? money(lo) + " – " + money(hi) : "not enough sales";
@@ -939,13 +1018,13 @@ function agCmaSpec(o) {
   const spec = { title: "Comparative Market Analysis", subtitle: address + (o.version > 1 ? " · version " + o.version : ""), client: o.client, date: facts.date, cover: true, sections: [
     { heading: "At a glance", blocks: [{ type: "kpis", items: glance },
       { type: "p", text: summary }].concat(ranged ? [] : [{ type: "note", text: fig.no_range === "spread" ? "The comparable sales are too far apart in price (the upper quarter sold " + Math.round((fig.spread - 1) * 100) + "% above the lower quarter) for a reliable suggested range; the sales below are for reference, and the agent's own pricing should weigh the home's size, condition and lot." /* CMA-QUALITY C */ : "Fewer than " + AG_CMA_RULES.MIN_FOR_RANGE + " comparable sales qualified in the last " + months + " months, so this analysis gives no price range; the sales below are for reference." }]) },
-    { heading: "Subject property", blocks: [{ type: "table", columns: ["Detail", "Value"], rows: [["Address", address + (subj.mls ? "\nMLS® " + subj.mls : "")]].concat(subj.district ? [["MLS® district", agCmaDistrictName(subj.district)]] : [], [["Type", subj.group_label]], subj.beds ? [["Bedrooms" + (af.beds != null ? tag : ""), String(subj.beds)]] : [], subj.baths ? [["Bathrooms" + (af.baths != null ? tag : ""), String(subj.baths)]] : [], subj.sqft ? [["Approx. size" + (af.sqft != null ? tag : ""), Number(subj.sqft).toLocaleString("en-CA") + " sq ft"]] : [], [["Located by", subj.located_by]]), links: [subj.url ? [1, subj.url] : null] }].concat(subjNotes ? [{ type: "h", text: "Agent's notes" }, { type: "p", text: subjNotes }] : []) },
-    { heading: "Sold comparables (last " + months + " months)", blocks: (o.version > 1 ? [{ type: "note", text: "Comparables as of " + (o.dataLabel || facts.date) + "." }] : []).concat([{ type: "table", columns: ["Address", "Sold", "List", "Beds", "Baths", "DOM", "Sold on", "Km"], rows: soldRows, links: soldLinks }]).concat([{ type: "bar", title: "Sold prices", rows: inWin.map(function(l) { return { label: l.address, value: l.sold_price || l.price }; }), money: true },
+    { heading: "Subject property", blocks: [{ type: "table", columns: ["Detail", "Value"], rows: [["Address", address + (subj.mls ? "\nMLS® " + subj.mls : "")]].concat(subj.district ? [["MLS® district", agCmaDistrictName(subj.district)]] : [], [["Type", subj.group_label]], subj.beds ? [["Bedrooms" + (af.beds != null ? tag : ""), String(subj.beds)]] : [], subj.baths ? [["Bathrooms" + (af.baths != null ? tag : ""), String(subj.baths)]] : [], subj.sqft ? [["Approx. size" + (af.sqft != null ? tag : ""), Number(subj.sqft).toLocaleString("en-CA") + " sq ft"]] : [], subj.storeys != null ? [["Storeys" + ((sel.facts || {}).storeys === "agent" ? tag : ""), String(subj.storeys)]] : [], subj.lot != null ? [["Lot" + ((sel.facts || {}).lot === "agent" ? tag : ""), Number(subj.lot).toLocaleString("en-CA") + " sq ft"]] : [], subj.cond != null ? [["Condition" + tag, AG_CMA_COND_LABEL[String(subj.cond)]]] : [] /* CMA-ADJUST */, [["Located by", subj.located_by]]), links: [subj.url ? [1, subj.url] : null] }].concat(subjNotes ? [{ type: "h", text: "Agent's notes" }, { type: "p", text: subjNotes }] : []) },
+    { heading: "Sold comparables (last " + months + " months)", blocks: (o.version > 1 ? [{ type: "note", text: "Comparables as of " + (o.dataLabel || facts.date) + "." }] : []).concat([{ type: "table", columns: ["Address", "Sold"].concat(adjOn ? ["Adjusted"] : [], ["List", "Beds", "Baths", "DOM", "Sold on", "Km"]) /* CMA-ADJUST */, rows: soldRows, links: soldLinks }]).concat(adjRows.length ? [{ type: "h", text: "Adjustments to each sale" }, { type: "table", columns: ["Address", "Sold", "Adjustments", "Total", "Adjusted"], rows: adjRows }, { type: "note", text: "Each sale is adjusted toward the home: a sale with fewer bathrooms, a lower condition or a smaller lot is adjusted up, and the reverse down." + agCmaAdjMethod() }] : []).concat([{ type: "bar", title: "Sold prices", rows: inWin.map(function(l) { return { label: l.address, value: l.sold_price || l.price }; }), money: true },
       { type: "p", text: nar && nar.comparables ? nar.comparables : "These are " + homes + " " + place + ", same-street sales first, then the closest in bedrooms and bathrooms and the newest. Condition, finishes and lot are not visible in the feed and should be weighed in person." }]).concat(photos) },
     { heading: "Active competition", blocks: actives.length ? [{ type: "table", columns: ["Address", "List price", "Beds", "Baths", "DOM", "Km"], rows: actives.map(function(l) { return [l.address + (l.city ? ", " + l.city : "") + (l.mls ? "\nMLS® " + l.mls : "") /* CMA-MLS-LINK */, money(l.price), l.beds != null ? String(l.beds) : "", l.baths != null ? String(l.baths) : "", l.dom != null ? String(l.dom) : "", l.km != null ? l.km.toFixed(1) : ""]; }), links: actives.map(function(l) { return l.url ? [0, l.url] : null; }) /* CMA-MLS-LINK */ }, { type: "note", text: "Buyers will compare the subject with these homes the week it lists." + (stats.active_median ? " Their median asking price is " + money(stats.active_median) + "." : "") }] : [{ type: "p", text: sel.actives_ok ? "No comparable homes are on the market " + place + " right now, which favours a well-prepared listing." : "The check of homes on the market right now didn't complete; look at current competition before setting the price." }] },
     { heading: "Pricing recommendation", blocks: (priceKpis.length ? [{ type: "kpis", items: priceKpis }] : []).concat([{ type: "p", text: nar && nar.pricing ? nar.pricing : ranged ? "A list price inside the suggested range positions the home against the strongest recent sales. Price toward the top when the home shows better than the comparables or the market is tight; toward the bottom when it needs work or competing listings are plentiful." : "There are too few recent comparable sales for a price range; walk the home and review the sales above together before setting a price." }]).concat(agentRange ? [{ type: "note", text: "The agent's opinion of price, " + agentRange + ", was entered by " + (user.name || "the agent") + "; it is not computed from the sales above." + (ranged ? " The suggested range, " + rangeText + ", is." : "") }] : []) },
     { heading: "Next steps", blocks: [{ type: "bullets", items: nar && Array.isArray(nar.next_steps) && nar.next_steps.length ? nar.next_steps.map(function(x) { return agClip(x, 200); }) : ["Walk the home together and note condition, upgrades and anything buyers will ask about.", "Agree on the list price and the launch date.", "Prepare photos, floor plan and a one-page feature sheet.", "Review offers against this analysis when they come in."] }] },
-    { heading: "Method and notes", blocks: [{ type: "note", text: methodNote + " Data from the agent's MLS® feed (" + o.feedLabel + ") as of " + (o.dataLabel || facts.date) + "; the home was located by " + subj.located_by + ". Sold on = the date the sale was reported (closing is often weeks later)." + (stats.exact_sold_prices ? "" : " Where the feed withholds the sold price, the list price is shown and used.") + (ranged ? " The suggested range is the middle half of the sold prices (or ±5% of the median when fewer than four sales qualify), rounded to $5,000." : "") }].concat(revNote ? [{ type: "note", text: revNote }] : [], [{ type: "note", text: "This comparative market analysis is an opinion of value prepared by " + (user.name || "a licensed real estate agent") + (user.brokerage ? ", " + user.brokerage : "") + ". It is not an appraisal and should not be relied on as one. Information is believed accurate but not guaranteed; buyers and sellers should verify independently. MLS® is a trademark of The Canadian Real Estate Association." }]) }
+    { heading: "Method and notes", blocks: [{ type: "note", text: methodNote + " Data from the agent's MLS® feed (" + o.feedLabel + ") as of " + (o.dataLabel || facts.date) + "; the home was located by " + subj.located_by + ". Sold on = the date the sale was reported (closing is often weeks later)." + (stats.exact_sold_prices ? "" : " Where the feed withholds the sold price, the list price is shown and used.") + (ranged ? (adjOn ? " The suggested range is the middle half of the adjusted sale prices (or ±5% of their median when fewer than four sales qualify), rounded to $5,000." + agCmaAdjMethod() : " The suggested range is the middle half of the sold prices (or ±5% of the median when fewer than four sales qualify), rounded to $5,000.") : "") /* CMA-ADJUST */ }].concat(revNote ? [{ type: "note", text: revNote }] : [], [{ type: "note", text: "This comparative market analysis is an opinion of value prepared by " + (user.name || "a licensed real estate agent") + (user.brokerage ? ", " + user.brokerage : "") + ". It is not an appraisal and should not be relied on as one. Information is believed accurate but not guaranteed; buyers and sellers should verify independently. MLS® is a trademark of The Canadian Real Estate Association." }]) }
   ] };
   if (o.footer) spec.footer_note = o.footer;
   return spec;
@@ -971,14 +1050,14 @@ async function agCmaCreate(env, tenant, user, input) {
   if (sel.error) return { error: sel.error };
   agCmaApplyLinks(sel, await agCmaSiteTemplate(env, tenant, feed));
   const comps = sel.comps, actives = sel.actives, subj = sel.subject, selection = sel.selection;
-  const fig = agCmaFigures(comps, actives, sel.enough_for_range), stats = fig.stats;
+  const fig = agCmaFigures(comps, actives, sel.enough_for_range, sel.subject /* CMA-ADJUST */), stats = fig.stats;
   const subject = { address: address, district: selection.district, type: subj.group_label, beds: subj.beds, baths: subj.baths, sqft: subj.sqft }; /* QA R1: the agent's notes are never a fact for model-written text */
   const nar = await agCmaNarrate(env, user, agCmaNarrativeInput(subject, sel, stats, user));
   const facts = agDocFacts(user, agBrand(tenant)), feedLabel = feed.meta && feed.meta.site_label ? feed.meta.site_label : "board data";
   const w = agCmaWords(sel), place = w.place, reach = w.reach;
   const spec = agCmaSpec({ address: address, client: client ? client.name : agClip(input.client_name, 120), sel: sel, fig: fig, nar: nar, user: user, facts: facts, feedLabel: feedLabel, notes: agentNotes });
   /* cma_revise (2026-11-29) rebuilds from this: the inputs, the comparable set and the narrative, never from the rendered text */
-  const state = { v: 1, version: 1, root: null, data_iso: new Date().toISOString().slice(0, 10), data_label: facts.date, input: { address: address, area: agClip(input.area, 80) || null, type: agClip(input.type, 40) || null, beds: Number(input.beds) || null, baths: Number(input.baths) || null, sqft: Number(input.sqft) || null, months: Number(input.months) || null, notes: agentNotes }, sel: sel, narrative: nar, feed_label: feedLabel, rev: agCmaRevEmpty(), history: [] };
+  const state = { v: 1, version: 1, root: null, data_iso: new Date().toISOString().slice(0, 10), data_label: facts.date, input: { address: address, area: agClip(input.area, 80) || null, type: agClip(input.type, 40) || null, beds: Number(input.beds) || null, baths: Number(input.baths) || null, sqft: Number(input.sqft) || null, storeys: sel.subject.storeys != null ? sel.subject.storeys : null, lot: sel.subject.lot != null ? sel.subject.lot : null, condition: sel.subject.cond != null ? sel.subject.cond : null /* CMA-ADJUST */, months: Number(input.months) || null, notes: agentNotes }, sel: sel, narrative: nar, feed_label: feedLabel, rev: agCmaRevEmpty(), history: [] };
   state.sig = agCmaSig(state); spec._cma = state;
   const bytes = await agDocBytes(env, tenant, user, spec, format);
   const doc = await agDocStore(env, tenant, user, { title: "CMA – " + address, kind: "cma", format: format, client_id: client ? client.id : null, spec: spec, bytes: bytes });
@@ -1211,7 +1290,7 @@ async function agCmaRevise(env, tenant, user, input) {
       const g = p.geo || {}, s = sel.subject, km = s.lat != null && g.lat ? agKm(s.lat, s.lng, Number(g.lat), Number(g.lng)) : null;
       if (km != null && km > AG_CMA_REVISE.ADD_MAX_KM) { refused.push("MLS® " + op.mls + " is " + agCmaKmText(km) + " km from the home; comparables must be within " + AG_CMA_REVISE.ADD_MAX_KM + " km."); continue; }
       if (km == null) { const code = agCmaDistrictCode(p), want = (/^(\d{4})\b/.exec(String(s.district || "")) || [])[1] || null; if (!want || code !== want) { refused.push("MLS® " + op.mls + " can't be checked for distance and isn't in the home's MLS® district."); continue; } }
-      const l = agListingSimple(p, feed.meta || {}); l.km = km == null ? null : Math.round(km * 100) / 100; l.same_street = agCmaRowSameStreet(p, street); l.in_window = true; l.ring = null; l.added = true;
+      const l = agListingSimple(p, feed.meta || {}); l.km = km == null ? null : Math.round(km * 100) / 100; l.same_street = agCmaRowSameStreet(p, street); l.in_window = true; l.ring = null; l.added = true; l.f = agCmaFacts(p); /* CMA-ADJUST */
       sel.comps.push(l); rev.added.push(l); rev.removed = rev.removed.filter(function(x) { return !agCmaCompIs(x, op) && !agCmaCompIs(l, x); });
       done.push("added MLS® " + l.mls + " (" + l.address + ")");
     }
@@ -1226,7 +1305,7 @@ async function agCmaRevise(env, tenant, user, input) {
   sel.selection.same_street = sel.same_street = sel.comps.filter(function(l) { return l.same_street; }).length;
   sel.enough_for_range = sel.comps.filter(function(l) { return l.in_window; }).length >= AG_CMA_RULES.MIN_FOR_RANGE;
   agCmaApplyLinks(sel, await agCmaSiteTemplate(env, tenant, feed));
-  const fig = agCmaFigures(sel.comps, sel.actives, sel.enough_for_range), stats = fig.stats;
+  const fig = agCmaFigures(sel.comps, sel.actives, sel.enough_for_range, sel.subject /* CMA-ADJUST */), stats = fig.stats;
   if (!fig.inWin.length) return { error: "That would leave no comparable sales in the figures, so nothing was changed. Add a comparable or widen the radius or window." };
   if (JSON.stringify(sel.comps.map(function(l) { return l.mls || l.address; })) !== before) regenerate = true;
   state.sel = sel;

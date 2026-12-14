@@ -1,4 +1,4 @@
-# NRG Agent CMA: size, lot and condition adjustments (plan, awaiting Roozbeh's approval)
+# NRG Agent CMA: size, lot and condition adjustments (plan approved and LIVE 2026-12-14)
 
 2026-12-14. Follows the CMA-QUALITY fix (live 2026-12-14). Engine change: nothing is built until Roozbeh approves.
 
@@ -70,3 +70,24 @@ When the home isn't in the feed, NRG Agent asks for them in chat. The report mar
 - **Brookbend:** with "2-storey, 2.5 baths, renovated" entered, the comparables would move toward the renovated 2-storey sales nearby. Expect roughly the $850k–$1m area. $1m–$1.15m would need size or lot facts that put it above those sales. The engine will follow the evidence, not a target.
 - **Biggest single gain:** SimplyRETS adding interior sq ft and year built to the feed (asked for in Sept 2026, still open). With those, the grid could use $/sq ft.
 - **Effort:** about one working session to build and backtest, then one deploy.
+
+## Result (built and LIVE 2026-12-14, Roozbeh "Yes, build it")
+
+- Patch `nrg-ai/scripts/patch_cma_adjust.py` (marker CMA-ADJUST). Harness `test_cma_revise_local.mjs` 143/143, mutants 43/43. Deployed via `deploy_worker.sh`, journey 51/51.
+- Backtest `nrg-ai/scripts/backtest_cma_adjust.mjs` on OIH's 12,292 stored Ottawa sales (each home priced only from sales before it). Coefficients chosen on one half and reported on the other half (800 held-out sales):
+
+| | Live engine | Adjusted engine |
+|---|---|---|
+| Median error (range midpoint vs sale price) | 10.1% | **9.1%** |
+| Within 10% | 49.8% | **55.3%** |
+| Sale price inside the range | 39.4% | **44.1%** |
+| Range width (median) | 14.1% | 14.9% |
+| Detached: median error / inside range | 12.3% / 40.4% | 11.4% / 43.2% |
+| Townhouse: median error / inside range | 6.9% / 38.2% | 5.6% / 45.3% |
+
+- Coefficients: bathroom 5%, bedroom 3%, storey −3% (a 2-storey vs a bungalow with the same beds and baths), condition 5% a step, lot 10% × ln(size ratio); 8% cap a line, 15% a sale; 12-month widening when fewer than 4 in-window sales share the storeys.
+- Changes from the plan:
+  - the amounts are calibrated city-wide by the backtest, not measured per CMA (too few local pairs);
+  - basement and garage are left out (on about 15% of sales, not requested from the feed);
+  - the range is never narrower than the raw sales' middle half. Without that, the narrower ranges caught fewer real sale prices (39.0% vs 39.4%).
+- Brookbend live preview (the deployed code applied to the live comparables): 3 bed, 2.5 bath, 2-storey, renovated gives about $695k–$825k (adjusted median about $760k–$780k). Its nearest sales are mostly renovated bungalows with more bedrooms and bathrooms, so the adjustments partly cancel.
