@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOCKUP · Client journeys — NRGTech Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;background:#0b0b0d;color:#f5f5f7;font-size:14px}
+.top{padding:10px 18px;background:#ffd60a;color:#13131a;font-weight:600;font-size:13px}
+.wrap{display:grid;grid-template-columns:200px 300px 1fr;min-height:calc(100vh - 38px)}
+.side{background:#111114;border-right:1px solid #222;padding:16px 10px}.side a{display:block;color:#a1a1a6;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:13.5px}.side a.on{background:#1f7d90;color:#fff}.side .grp{font-size:11px;color:#6e6e73;text-transform:uppercase;letter-spacing:.06em;margin:14px 10px 4px}
+.list{border-right:1px solid #222;padding:14px;overflow:auto}.list h2{font-size:16px;margin:2px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chip{font-size:12px;padding:4px 9px;border-radius:99px;border:1px solid #333;color:#c7c7cc}.chip.on{background:#f5f5f7;color:#13131a;border-color:#f5f5f7}
+.row{padding:10px;border-radius:10px;border:1px solid #222;margin-bottom:8px;background:#141417}.row.on{border-color:#4fa7b8;background:#132126}.row b{font-size:13.5px}.row .m{font-size:12px;color:#a1a1a6;margin-top:3px}
+.pill{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;font-weight:600}.p-red{background:#3a1416;color:#ff6b6b}.p-yel{background:#3a3110;color:#ffd60a}.p-grn{background:#0f2e1a;color:#30d158}.p-gry{background:#222;color:#a1a1a6}.p-teal{background:#123038;color:#7fd3e3}
+.main{padding:18px 22px;overflow:auto}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.head h1{margin:0;font-size:22px}.head .sub{color:#a1a1a6;font-size:13px;margin-top:4px}
+.btn{display:inline-block;background:#1c1c20;border:1px solid #333;color:#f5f5f7;border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer}.btn.pri{background:#1f7d90;border-color:#1f7d90}.btn.ai{background:#6b79d6;border-color:#6b79d6}
+.card{background:#141417;border:1px solid #232327;border-radius:14px;padding:14px 16px;margin-top:14px}.card h3{margin:0 0 10px;font-size:14px;color:#c7c7cc;font-weight:600}
+.flow{display:flex;gap:0;overflow-x:auto;padding-bottom:4px}.st{flex:1;min-width:108px;position:relative;padding:0 6px;text-align:center}.st:before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:2px;background:#2c2c30;z-index:0}.st:first-child:before{display:none}.st.done:before,.st.now:before{background:#30d158}
+.dot{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#222;color:#6e6e73;border:2px solid #2c2c30}.done .dot{background:#30d158;color:#06210f;border-color:#30d158}.now .dot{background:#0b0b0d;color:#ffd60a;border-color:#ffd60a}.late .dot{background:#0b0b0d;color:#ff6b6b;border-color:#ff6b6b}
+.st .l{font-size:12px;margin-top:6px;font-weight:600}.st .d{font-size:11px;color:#8e8e93;margin-top:2px}
+.act{border-left:3px solid #ff6b6b;background:#1a1214}.act .why{color:#c7c7cc;font-size:13px;margin:4px 0 10px}.act .btns{display:flex;gap:8px;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid #1f1f23}.ic{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.i-out{background:#123038;color:#7fd3e3}.i-in{background:#2a2350;color:#b3bbff}.i-auto{background:#222;color:#a1a1a6}.i-app{background:#0f2e1a;color:#30d158}.i-note{background:#3a3110;color:#ffd60a}
+.tl .t{font-size:13px}.tl .w{font-size:11.5px;color:#8e8e93;margin-top:2px}.tl .b{font-size:12.5px;color:#c7c7cc;margin-top:5px;background:#0f0f12;border-radius:8px;padding:8px 10px;line-height:1.5}
+.comp textarea{width:100%;min-height:150px;background:#0f0f12;border:1px solid #2c2c30;color:#f5f5f7;border-radius:10px;padding:10px;font:inherit;font-size:13px;line-height:1.5}
+.comp input,.comp select{width:100%;background:#0f0f12;border:1px solid #2c2c30;color:#f5f5f7;border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;margin-bottom:8px}
+.goal{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.note{font-size:11.5px;color:#8e8e93;margin-top:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px}.kv span:nth-child(odd){color:#8e8e93}
+</style></head><body>
+<div class="top">MOCKUP for review · sample client "Jordan Reyes" (made up) · nothing here is live · NRGTech admin, Client journeys</div>
+<div class="wrap">
+<nav class="side">
+  <a href="#">Dashboard</a><div class="grp">Clients</div>
+  <a href="#" class="on">Client journeys <span class="pill p-red" style="margin-left:4px">3</span></a>
+  <a href="#">Inquiries</a><a href="#">NRG Agent sign-ups</a><a href="#">Customers</a><a href="#">Subscribers</a>
+  <div class="grp">Content</div><a href="#">Blog</a>
+</nav>
+<section class="list">
+  <h2>Client journeys</h2>
+  <div class="chips"><span class="chip on">Needs you · 3</span><span class="chip">On trial · 4</span><span class="chip">Subscribed · 2</span><span class="chip">Trial ended · 1</span><span class="chip">Inquiries · 6</span><span class="chip">All</span></div>
+  <div class="row on"><b>Jordan Reyes</b> <span class="pill p-red">No sign-in · day 2</span><div class="m">Solo · trial ends 29 Dec · next: check-in email (due today)</div></div>
+  <div class="row"><b>Sam Patel</b> <span class="pill p-yel">4 days left</span><div class="m">Solo · active 6 of 10 days · next: personal note on founding price</div></div>
+  <div class="row"><b>Lee Morgan</b> <span class="pill p-yel">Replied</span><div class="m">Inquiry · asked about MLS® feed · next: answer reply</div></div>
+  <div class="row"><b>Alex Chen</b> <span class="pill p-grn">Set up · day 5</span><div class="m">Solo · calendar + 3 clients · next: how's it going (day 7)</div></div>
+  <div class="row"><b>Kim Tran</b> <span class="pill p-teal">Subscribed</span><div class="m">Assist · since 2 Dec · next: 30-day check-in (2 Jan)</div></div>
+</section>
+<main class="main">
+  <div class="head">
+    <div><h1>Jordan Reyes</h1><div class="sub">Solo agent · free trial day 2 of 14 (ends 29 Dec) · signed up from nrgtech.ca/nrg-agent · Google Ads / nrg-agent-search</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">+7 days</span><span class="btn">Add note</span><span class="btn">Open in sign-ups</span></div>
+  </div>
+
+  <div class="card"><h3>Trial journey</h3>
+    <div class="flow">
+      <div class="st done"><div class="dot">✓</div><div class="l">Signed up</div><div class="d">15 Dec · welcome sent</div></div>
+      <div class="st late"><div class="dot">2</div><div class="l">First sign-in</div><div class="d">not yet · 26 h</div></div>
+      <div class="st"><div class="dot">3</div><div class="l">Set up</div><div class="d">calendar · alerts · 1st client</div></div>
+      <div class="st"><div class="dot">4</div><div class="l">Using it</div><div class="d">3+ active days</div></div>
+      <div class="st"><div class="dot">5</div><div class="l">4 days left</div><div class="d">auto email 25 Dec</div></div>
+      <div class="st"><div class="dot">6</div><div class="l">Last day</div><div class="d">auto email 29 Dec</div></div>
+      <div class="st"><div class="dot">7</div><div class="l">Subscribed / Ended</div><div class="d">Stripe or trial end</div></div>
+    </div>
+  </div>
+
+  <div class="card act"><h3 style="color:#ff6b6b">What we do now</h3>
+    <div class="why"><b>No sign-in 26 hours after signing up.</b> The welcome email went out 15 Dec 01:07 and no sign-in code has been asked for. Rule: after 24 h send a short check-in; after 72 h a personal note offering a 15-minute setup call.</div>
+    <div class="btns"><span class="btn ai">Draft check-in with NRG AI</span><span class="btn">Snooze 1 day</span><span class="btn">Mark handled</span></div>
+  </div>
+
+  <div class="cols">
+    <div class="card"><h3>Everything with Jordan, newest first</h3>
+      <ul class="tl">
+        <li><div class="ic i-note">!</div><div><div class="t">Follow-up due: check-in (no sign-in after 24 h)</div><div class="w">16 Dec 01:07 · rule</div></div></li>
+        <li><div class="ic i-auto">@</div><div><div class="t">Automatic email: "Your NRG Agent trial has started"</div><div class="w">15 Dec 01:07 · to Jordan · from hello@send.nrgtech.ca · delivered</div></div></li>
+        <li><div class="ic i-app">▸</div><div><div class="t">Started the 14-day trial (Solo, no brokerage given)</div><div class="w">15 Dec 01:07 · nrgtech.ca/nrg-agent · consent recorded</div></div></li>
+        <li><div class="ic i-in">AI</div><div><div class="t">Chatted with NRG AI on nrgtech.ca (6 messages)</div><div class="w">14 Dec 21:40 · asked about Outlook and the MLS® feed</div><div class="b">"Does it work with Outlook? And can it pull listings from the Ottawa board?" <a href="#" style="color:#7fd3e3">open chat</a></div></div></li>
+        <li><div class="ic i-app">▸</div><div><div class="t">First visit: nrgtech.ca/nrg-agent from a Google ad</div><div class="w">14 Dec 21:31</div></div></li>
+      </ul>
+      <div class="note">Later rows on this list: app milestones (code asked for, signed in, calendar connected, notifications on, first client, chat days, usage cap hit), every email we send, Jordan's replies to info@, Stripe events, notes. We see milestones and counts, never Jordan's clients or chats inside the app.</div>
+    </div>
+
+    <div class="card comp"><h3>Write to Jordan</h3>
+      <div class="goal"><span class="chip on">Check-in: not signed in</span><span class="chip">Set-up help</span><span class="chip">How's it going</span><span class="chip">Founding price</span><span class="chip">Answer their reply</span><span class="chip">Free text</span></div>
+      <input value="To: Jordan Reyes &lt;jordan@…&gt;   From: info@nrgtech.ca (Roozbeh)">
+      <input value="Getting into NRG Agent">
+      <textarea>Hi Jordan,
+
+Thanks for starting your NRG Agent trial yesterday. I noticed you haven't signed in yet, so here's the quickest way in: open app.nrgtech.ca on your phone, type this email address, and we email you a 6-digit code.
+
+You asked NRG AI about Outlook: it connects in More → Connections, and your morning brief starts the next day.
+
+If a 15-minute call to set it up together would help, reply with a time that suits you.
+
+Roozbeh
+NRGTech</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><span class="btn ai">Redraft with NRG AI</span><span class="btn pri">Send from info@</span><span class="btn">Save draft</span></div>
+      <div class="note">NRG AI writes from this timeline and the goal you pick. Nothing is sent until you press Send. The reply lands back in this thread (once the info@ mailbox is connected).</div>
+    </div>
+  </div>
+
+  <div class="card"><h3>Facts</h3><div class="kv"><span>Plan</span><span>Free trial · Solo · founding price available ($49.99/mo locked)</span><span>App</span><span>No account yet (no sign-in)</span><span>Source</span><span>Google Ads · campaign nrg-agent-search · landed /nrg-agent</span><span>Consent</span><span>15 Dec 01:07 · trial, tips and founding-member pricing</span><span>Automatic emails</span><span>Welcome ✓ · 4 days left (25 Dec) · last day (29 Dec) · ended (29 Dec)</span></div></div>
+</main>
+</div></body></html>
