@@ -254,6 +254,38 @@ def portal_2027_mls_cover():
         q("DELETE FROM project_events WHERE proposal_id = ? AND id > ?", [PID, last_event])
 step("2027 proposal: MLS already paid on NRG Agent is not billed twice", portal_2027_mls_cover)
 step("admin Waitlist and Customers tabs render", lambda: expect_page(http("GET", "/admin/waitlist?tests=1", AD), must=["NRG Agent sign-ups", "founding solo seats", "on trial / trial ended"]) + " / " + expect_page(http("GET", "/admin/customers?view=test", AD), must=["Customers", "MLS® feed", "NRG Agent tenants", "Ottawa Ideal Homes", "/api/admin/agent/tenants/1/feed", "/api/admin/agent/tenants/1/fub", "/api/admin/agent/tenants/1/sms", "/api/admin/agent/tenants/1/website", "/api/admin/agent/tenants/1/mailchimp"]))
+def client_journeys():
+    # A6 Client journeys (2026-12-15): guarded, a 404 means the page isn't deployed yet. The journey-test row is a test entry:
+    # send logs "test_not_sent" and never reaches Resend. Every client_comms / client_journey_actions row it makes is removed.
+    import urllib.parse
+    r = http("GET", "/admin/journeys?tests=1&f=all", AD)
+    if r.status == 404: return "skipped (not deployed)"
+    expect_page(r, must=["Client journeys", "Needs you", "Journey Test"])
+    row = q("SELECT id FROM nrg_agent_waitlist WHERE email = ?", ["journey-test@nrgtech.ca"])
+    if not row: return "list OK; no journey-test sign-up row to open"
+    key = "w%d" % row[0]["id"]; em = "journey-test@nrgtech.ca"
+    try:
+        expect_page(http("GET", "/admin/journeys/" + key, AD), must=["Journey Test", "Write to Journey", "Everything with Journey", 'action="/api/admin/journeys/' + key + '/send"'])
+        form0 = lambda d: urllib.parse.urlencode(d).encode()
+        def post(path, d):
+            r = http("POST", path, AD, raw=form0(d), ctype="application/x-www-form-urlencoded")
+            loc = (r.headers.get("Location") or r.headers.get("location") or "")
+            if r.status != 303 or "/admin/journeys/" + key not in loc: raise AssertionError("want 303 back to the page, got HTTP %d %s" % (r.status, loc))
+            return http("GET", loc.replace(BASE, ""), AD)
+        n = post("/api/admin/journeys/" + key + "/note", {"body": "journey note"})
+        expect_page(n, must=["Note added.", "journey note"])
+        s = post("/api/admin/journeys/" + key + "/send", {"subject": "Journey subject", "body": "journey body", "action_key": "nosignin_24"})
+        expect_page(s, must=["Test entry: logged, not sent.", "Journey subject"])
+        got = q("SELECT status FROM client_comms WHERE email = ? AND direction = 'out'", [em])
+        if not got or any(g["status"] != "test_not_sent" for g in got): raise AssertionError("test send should be logged as test_not_sent, got %s" % got)
+        h = q("SELECT state FROM client_journey_actions WHERE email = ? AND action_key = 'nosignin_24'", [em])
+        if not h or h[0]["state"] != "handled": raise AssertionError("send should mark the follow-up handled, got %s" % h)
+        bad = post("/api/admin/journeys/" + key + "/action", {"action_key": "bogus", "do": "handled"})
+        expect_page(bad, must=["Unknown action."])
+        return "list + page, note, test send logged not sent, follow-up handled, bad action refused"
+    finally:
+        q("DELETE FROM client_comms WHERE email = ?", [em]); q("DELETE FROM client_journey_actions WHERE email = ?", [em])
+step("admin Client journeys: list, page, note, test send, follow-up", client_journeys)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
