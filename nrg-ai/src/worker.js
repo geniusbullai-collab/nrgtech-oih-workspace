@@ -22217,7 +22217,7 @@ function getAdminChrome(title, activeKey, session, bodyContent) {
     { key: "proposals", href: "/admin/proposals", label: "Inquiries" },
     { key: "nrgai", href: "/admin/nrg-ai", label: "NRG AI" },
     { key: "customers", href: "/admin/customers", label: "Customers" },
-    { key: "waitlist", href: "/admin/waitlist", label: "Waitlist" },
+    { key: "waitlist", href: "/admin/waitlist", label: "NRG Agent sign-ups" /* SIGNUPS-LABEL */ },
     { key: "subscribers", href: "/admin/subscribers", label: "Subscribers" },
     { key: "googleads", href: "/admin/google-ads", label: "Google Ads" },
     { key: "draw", href: "/admin/draw", label: "Draw" },

@@ -273,10 +273,11 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 
 | Worker | State |
 |---|---|
-| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | LOCKED by NRG Agent sign-ups label chat 2026-12-15 |
+| nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
 | oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
+- 2026-12-15 NRG Agent sign-ups label chat: nrgtech-site, `nrg-ai/scripts/patch_admin_signups_label.py` (SIGNUPS-LABEL, 1 hunk worker.js: admin sidebar "Waitlist" → "NRG Agent sign-ups") on a fetched live copy that matched the repo, deploy_worker.sh journey 51/51, DEPLOY OK; re-fetched live shows the hunk applied. Lock freed.
 - 2026-12-15 OIH blog moderation + MLS lookup chat: `_checks/patch_blog_moderation_mls_lookup.py` (BLOG-MODERATION + MLS-LOOKUP-ALL, 18 hunks) on 7a639e34 deployed by Roozbeh, live **a3de2a1dbf1d49fe** MATCH, 41 bindings, smoke 439/0 + `smoke_blog_moderation_mls.cjs` 15/0; verified live: pages 200, admin APIs 401 signed out (incl. new approve route), probate post shows its 5 WordPress likes, a test comment in the browser got the thank-you note and stays off the public page. Lock freed.
 - 2026-12-14 OIH featured brokerage listings chat (7th deploy): `_checks/patch_listings_show_more.py` (SHOW-MORE, on LISTINGS-NAV) on ca5a1f9e deployed by Roozbeh, live **7a639e34d028452f** MATCH, 41 bindings, smoke 439/0; verified live in the browser (Featured 6 of 12 + Show More (6), New 6 of 9 + (3), Price Decrease 6 of 8 + (2), Past listings 2 cards with no eyebrow and no pill, no "Recently leased", 0 overflow); /, /search, /faq, /admin, 251 Tofino 200; admin API 401. Lock freed.
 - 2026-12-14 CMA probe chat: nrgtech-site, `nrg-ai/scripts/patch_cma_probe.py` (CMA-PROBE, 1 hunk b0_agent_app.js) applied, B0 rebuilt, deploy_worker.sh journey 50/51 then 51/51 on its re-run (team sweep step), DEPLOY OK. Lock freed.
