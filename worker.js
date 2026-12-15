@@ -32476,7 +32476,8 @@ const MLS_LOOKUP_MESSAGES = {
   empty: "Type the MLS\u00ae number first.",
   oreb_old: "That looks like an older Ottawa (OREB) number \u2014 seven digits, from before the 2025 switch to X-numbers. The feed does not carry those, so add this one by hand below.",
   no_feed: "The MLS\u00ae feed is not connected on this site right now. Add the listing by hand below.",
-  not_in_feed: "No listing with that MLS\u00ae number in the feed (every property type and status was searched). Check the number; an older or out-of-area sale can still be added by hand below.",
+  not_in_feed: "No listing with that MLS\u00ae number in the feed (every property type and status was searched). Type the street address in the second box and look it up again: leases and commercial listings are often easier to find that way. Or add it by hand below.", // MLS-LOOKUP-ADDR
+  not_in_feed_addr: "Neither the MLS\u00ae number nor that address was found in the feed (every property type and status was searched). It may be outside the area the feed covers; add it by hand below.", // MLS-LOOKUP-ADDR
   feed_error: "The MLS\u00ae feed did not answer just now, so the number could not be checked. Try again in a minute; if it keeps failing, add the listing by hand below.", // MLS-LOOKUP-ALL
 };
 async function simplyRetsRaw(env, path, params) {
@@ -32492,7 +32493,7 @@ async function simplyRetsRaw(env, path, params) {
 // covers listingId directly (SimplyRETS spec: "listingId (MLS #)"), so ask it straight, for every
 // status and every property type. Statuses and types are REPEATED, never comma-joined: a comma list
 // is not a union to SimplyRETS (measured 2026-10-19).
-async function lookupClosedListingByMls(env, mls) {
+async function lookupClosedListingByMls(env, mls, address) { // MLS-LOOKUP-ADDR: address is optional
   const wanted = normaliseMlsNumber(mls);
   if (!wanted) return { found: null, reason: "empty" };
   if (/^\d{7}$/.test(wanted)) return { found: null, reason: "oreb_old" };
@@ -32504,28 +32505,66 @@ async function lookupClosedListingByMls(env, mls) {
     if (hit) return { found: { listing: hit, photos: hit.photo ? [hit.photo] : [], source: "feed-agent" } };
   } catch (err) { /* fall through */ }
   if (!env.SIMPLYRETS_API_KEY) return { found: null, reason: "no_feed" };
-  // MLS-LOOKUP-ALL:BEGIN search
-  // 2. The keyword search for every status the feed knows and NO type filter (2026-12-15: the old RES/CND/RNT list
-  //    hid sold multi-units, land, farms and every other class, and an empty answer never retried without it).
-  //    The number as typed, then its digits alone; each once more without include=compliance if the feed errors.
+  // MLS-LOOKUP-ADDR:BEGIN search
+  // 2. Keyword search, every status. A search with no type returns residential classes only (SimplyRETS, measured
+  //    2026-12-15), so every class is NAMED: codes first, then the names this feed uses for commercial (the
+  //    commercial hub asks type=Commercial / CommercialLease), then no type. Number as typed, then digits alone.
+  //    Every feed call is recorded in `probe` for the admin's "What the feed returned".
   const LOOKUP_STATUSES = ["Active", "ActiveUnderContract", "Pending", "Hold", "Withdrawn", "Closed", "Expired", "Delete", "Incomplete", "ComingSoon"];
+  const LOOKUP_TYPE_SETS = [["RES", "CND", "RNT", "MLF", "LND", "FRM", "CRE", "CLE"], ["RES", "CND", "RNT", "MultiFamily", "Land", "Farm", "Commercial", "CommercialLease"], []];
+  const probe = [];
+  let feedAnswered = false;
+  const askFeed = async (q, types, limit) => {
+    const base = [["q", q], ["limit", String(limit)]].concat(LOOKUP_STATUSES.map((s) => ["status", s]), types.map((t) => ["type", t]));
+    for (const params of [base.concat([["include", "compliance"]]), base]) {
+      try {
+        const r = await simplyRetsRaw(env, "/properties", params);
+        const rows = r.ok && Array.isArray(r.data) ? r.data : [];
+        probe.push({ q, types: types.length ? types.join(",") : "any", http: r.status, count: rows.length, ids: rows.slice(0, 6).map((p) => p.listingId || null) });
+        if (r.ok) { feedAnswered = true; return rows; }
+        if (r.status !== 400) return null;
+      } catch (err) {
+        probe.push({ q, types: types.length ? types.join(",") : "any", http: "network", count: 0, ids: [] });
+        return null;
+      }
+    }
+    return null;
+  };
   const digitsOnly = wanted.replace(/^[A-Z]+/, "");
   const terms = digitsOnly !== wanted && /^\d{6,}$/.test(digitsOnly) ? [wanted, digitsOnly] : [wanted];
-  let feedAnswered = false;
   for (const term of terms) {
-    const params = [["q", term], ["limit", "50"], ["include", "compliance"]].concat(LOOKUP_STATUSES.map((s) => ["status", s]));
-    for (const shapeParams of [params, params.filter((p) => p[0] !== "include")]) {
-      try {
-        const r = await simplyRetsRaw(env, "/properties", shapeParams);
-        if (!r.ok) continue;
-        feedAnswered = true;
-        const raw = (Array.isArray(r.data) ? r.data : []).find((p) => listingMatchesMls({ id: p.listingId }, wanted));
-        if (raw) return { found: shape(raw, "feed") };
-        break; // this term answered; try the next term
-      } catch (err) { /* try the next shape */ }
+    for (const types of LOOKUP_TYPE_SETS) {
+      const rows = await askFeed(term, types, 50);
+      const raw = (rows || []).find((p) => listingMatchesMls({ id: p.listingId }, wanted));
+      if (raw) return { found: shape(raw, "feed"), probe };
     }
   }
-  // MLS-LOOKUP-ALL:END search
+  // 2b. By address, when one is given: the street (unit dropped), with and without the house number.
+  const street = address ? haiSoldParseStreet(String(address).slice(0, 200)) : null;
+  if (street) {
+    const streetQ = street.name + (street.suffix ? " " + street.suffix : "");
+    const queries = street.number != null ? [street.number + " " + streetQ, streetQ] : [streetQ];
+    for (const q of queries) {
+      for (const types of LOOKUP_TYPE_SETS.slice(0, 2)) {
+        const rows = await askFeed(q, types, 500);
+        if (!rows || !rows.length) continue;
+        const exact = rows.find((p) => listingMatchesMls({ id: p.listingId }, wanted));
+        if (exact) return { found: shape(exact, "feed"), probe };
+        const here = rows.filter((p) => {
+          const a = haiSoldParseStreet(simplifyListing(p).address || "");
+          return a && a.key === street.key && (street.number == null || a.number === street.number);
+        });
+        if (here.length) {
+          const when = (p) => { const l = simplifyListing(p); return new Date(l.closeDate || l.listDate || 0).getTime() || 0; };
+          here.sort((x, y) => when(y) - when(x));
+          const pick = here[0];
+          const others = here.length - 1;
+          return { found: shape(pick, "feed-address"), probe, note: "Found by address. The feed holds this one as MLS\u00ae " + (pick.listingId || "(no number)") + (others ? " (" + others + " older record" + (others === 1 ? "" : "s") + " at the same address)" : "") + ". Check it is the right listing before adding it." };
+        }
+      }
+    }
+  }
+  // MLS-LOOKUP-ADDR:END search
   // 3. A long all-digit number may be SimplyRETS' own id (the one /search?mlsId= uses).
   if (/^\d{8,}$/.test(wanted)) {
     try {
@@ -32533,7 +32572,7 @@ async function lookupClosedListingByMls(env, mls) {
       if (r.ok && r.data && r.data.mlsId) return { found: shape(r.data, "feed") };
     } catch (err) { /* fall through */ }
   }
-  return { found: null, reason: feedAnswered ? "not_in_feed" : "feed_error" }; // MLS-LOOKUP-ALL
+  return { found: null, reason: feedAnswered ? (street ? "not_in_feed_addr" : "not_in_feed") : "feed_error", probe }; // MLS-LOOKUP-ALL + MLS-LOOKUP-ADDR
 }
 async function handleAdminSoldListings(request, env) {
   const admin = await getAdminSessionUser(request, env);
@@ -32542,11 +32581,11 @@ async function handleAdminSoldListings(request, env) {
   const url = new URL(request.url);
   await ensureAgentSoldTable(env);
   if (request.method === "GET" && url.pathname.endsWith("/lookup")) {
-    const result = await lookupClosedListingByMls(env, url.searchParams.get("mls"));
-    if (!result.found) return jsonResponse({ ok: false, reason: result.reason, detail: MLS_LOOKUP_MESSAGES[result.reason] || MLS_LOOKUP_MESSAGES.not_in_feed }, 404);
+    const result = await lookupClosedListingByMls(env, url.searchParams.get("mls"), url.searchParams.get("address")); // MLS-LOOKUP-ADDR
+    if (!result.found) return jsonResponse({ ok: false, reason: result.reason, detail: MLS_LOOKUP_MESSAGES[result.reason] || MLS_LOOKUP_MESSAGES.not_in_feed, probe: result.probe || [] }, 404);
     const l = result.found.listing;
     const facts = listingFacts(null, l);
-    return jsonResponse({ ok: true, source: result.found.source, active: !facts.isTerminal, status: l.statusText || l.status || null, listing: { mls: l.id, mlsId: l.mlsId, address: l.address, city: l.city, neighbourhood: l.neighbourhood || l.mlsArea || "", price: l.price, closePrice: l.closePrice, closeDate: l.closeDate, beds: l.beds, baths: l.baths, subTypeText: l.subTypeText, photo: l.photo || null, photos: result.found.photos, transaction: l.listingType === "RNT" ? "lease" : "sale" } });
+    return jsonResponse({ ok: true, source: result.found.source, note: result.note || null /* MLS-LOOKUP-ADDR */, active: !facts.isTerminal, status: l.statusText || l.status || null, listing: { mls: l.id, mlsId: l.mlsId, address: l.address, city: l.city, neighbourhood: l.neighbourhood || l.mlsArea || "", price: l.price, closePrice: l.closePrice, closeDate: l.closeDate, beds: l.beds, baths: l.baths, subTypeText: l.subTypeText, photo: l.photo || null, photos: result.found.photos, transaction: l.listingType === "RNT" || l.listingType === "CLE" /* MLS-LOOKUP-ADDR */ ? "lease" : "sale" } });
   }
   if (request.method === "GET") {
     let feed = [];
@@ -38021,10 +38060,29 @@ ${GC_ADMIN_JS}
       result.style.display = 'none';
       if (!mls) { status.textContent = 'Type the MLS number first.'; return; }
       status.textContent = 'Looking\u2026';
-      fetch('/api/admin/sold-listings/lookup?mls=' + encodeURIComponent(mls)).then(function (r) { return r.json(); }).then(function (d) {
-        if (!d || !d.ok) { status.textContent = (d && d.detail) || 'Not found.'; return; }
+      var addrEl = document.getElementById('sold-lookup-address'); // MLS-LOOKUP-ADDR
+      var addr = addrEl ? addrEl.value.trim() : '';
+      fetch('/api/admin/sold-listings/lookup?mls=' + encodeURIComponent(mls) + (addr ? '&address=' + encodeURIComponent(addr) : '')).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d || !d.ok) {
+          status.textContent = (d && d.detail) || 'Not found.';
+          if (d && d.probe && d.probe.length) {
+            var det = document.createElement('details');
+            det.style.cssText = 'margin-top:6px;font-size:12px;color:#6e6e73;';
+            var sum = document.createElement('summary');
+            sum.textContent = 'What the feed returned';
+            sum.style.cursor = 'pointer';
+            det.appendChild(sum);
+            d.probe.forEach(function (p) {
+              var line = document.createElement('div');
+              line.textContent = 'Search "' + p.q + '" (' + p.types + '): ' + (p.http === 200 ? p.count + ' found' + (p.ids && p.ids.length ? ': ' + p.ids.join(', ') : '') : 'feed answered ' + p.http);
+              det.appendChild(line);
+            });
+            status.appendChild(det);
+          }
+          return;
+        }
         var l = d.listing;
-        status.textContent = (d.source === 'feed-agent' ? 'Found in the feed, credited to you.' : 'Found in the feed.')
+        status.textContent = (d.note ? d.note + ' ' : '') /* MLS-LOOKUP-ADDR */ + (d.source === 'feed-agent' ? 'Found in the feed, credited to you.' : 'Found in the feed.')
           + (d.active ? ' It is still ' + (d.status ? String(d.status).toLowerCase() : 'active') + ' on the MLS; adding it now shows it as ' + (l.transaction === 'lease' ? 'leased' : 'sold') + '.' : '');
         result.style.display = '';
         result.innerHTML = '<div style="display:flex;gap:12px;align-items:center;">' + (l.photo ? '<img src="' + escHtmlAdmin(l.photo) + '" alt="" style="width:88px;height:64px;object-fit:cover;border-radius:8px;" />' : '')
@@ -42453,6 +42511,7 @@ ${withoutScrapedSiteIcons(chrome.headExtra)}
           <h4 style="font-size:12.5px;font-weight:600;color:#6e6e73;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 10px 0;">Add by MLS&reg; number</h4>
           <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <input type="text" id="sold-lookup-mls" placeholder="e.g. X13858066" style="flex:1;min-width:200px;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;" />
+            <input type="text" id="sold-lookup-address" placeholder="Street address (optional, helps for leases)" aria-label="Street address, optional" data-patch="MLS-LOOKUP-ADDR" style="flex:1.4;min-width:220px;border:1px solid #d2d2d7;border-radius:10px;padding:10px 12px;font-size:13.5px;font-family:inherit;" />
             <button type="button" id="sold-lookup-btn" class="primary" style="border:none;border-radius:980px;background:#1d1d1f;color:#fff;padding:10px 18px;font-size:13px;cursor:pointer;font-family:inherit;">Look it up</button>
           </div>
           <p class="panel-sub" id="sold-lookup-status" style="margin:8px 0 0 0;"></p>

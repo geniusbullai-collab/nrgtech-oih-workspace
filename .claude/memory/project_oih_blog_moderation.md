@@ -13,6 +13,10 @@ metadata:
 
 **Status:** LIVE a3de2a1dbf1d49fe 2026-12-15, verified signed out (see status_oih). Signed-in checks pending: the two MLS numbers in the admin, and the test comment "NRGTech test (please delete)" on post 224 to delete.
 
-**How to apply:** a new feed lookup never filters by property type unless the user asked for one; keep the smoke file when touching blog comments.
+**Follow-up 2026-12-15 (LIVE c58befe4, `_checks/patch_mls_lookup_address.py`, MLS-LOOKUP-ADDR):** X12395983 (248 Bank St Unit 1, commercial lease) and X12318059 (388 Clearpath Private, residential lease) still missed. SimplyRETS returns only residential classes when no type is given (demo account: CRE/LND/MLF/FRM records invisible without type), and this feed names commercial `Commercial`/`CommercialLease`; so the lookup names every class. Whether the real feed's `q` matches listingId was never proven, so an optional address box searches the street (HAI's `haiSoldParseStreet`) and a `probe` list shows what each feed call returned. No old blog comments exist anywhere; no other missing likes.
+
+**How to apply:** a new feed lookup NAMES every property class (a no-type search is residential only), and records what the feed returned so a miss can be explained; keep the smoke file when touching blog comments.
 
 Related: [[project_oih_sold_listings_fix]], [[project_oih_blog_pages]].
+
+**Probe result 2026-12-15 (Roozbeh's signed-in try on c58befe4):** feed answered 200 to every call; 0 records for X12395983 / 12395983 in every type set; "Clearpath Private" returned 5 records (X13737046, X13445322, X12568720, X12578852, X12585670), none at 388 and none X12318059. Conclusion: both leases are NOT in our SimplyRETS feed (likely internet-display opt-out, common for leases; unproven). Remedy = add by hand. Confirm number search works by looking up X13737046.

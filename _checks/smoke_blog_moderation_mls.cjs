@@ -8,18 +8,26 @@ const src = fs.readFileSync(WORKER, 'utf8');
 
 // --- fake upstreams -------------------------------------------------------------------------------------------------
 const FEED = [
-  { mlsId: 901, listingId: 'X12318059', type: 'MLF', mls: { status: 'Closed' }, address: { full: '1 Test Duplex St', city: 'Ottawa' }, listPrice: 700000, sales: { closePrice: 690000, closeDate: '2026-12-01' }, property: {}, photos: ['https://example.test/a.jpg'] },
-  { mlsId: 902, listingId: 'X12395983', type: 'LND', mls: { status: 'Closed' }, address: { full: '2 Test Lot Rd', city: 'Ottawa' }, listPrice: 300000, sales: { closePrice: 295000, closeDate: '2026-12-05' }, property: {}, photos: [] },
-  { mlsId: 903, listingId: 'X13000001', type: 'RES', mls: { status: 'Closed' }, address: { full: '3 Test House Ave', city: 'Ottawa' }, listPrice: 800000, sales: { closePrice: 810000 }, property: {}, photos: [] },
+  { mlsId: 901, listingId: 'X11100001', type: 'MLF', mls: { status: 'Closed' }, address: { full: '1 Test Duplex Street', city: 'Ottawa' }, listPrice: 700000, sales: { closePrice: 690000, closeDate: '2026-12-01' }, property: { type: 'MLF' }, photos: ['https://example.test/a.jpg'] },
+  { mlsId: 902, listingId: 'X11100002', type: 'LND', mls: { status: 'Closed' }, address: { full: '2 Test Lot Road', city: 'Ottawa' }, listPrice: 300000, sales: { closePrice: 295000, closeDate: '2026-12-05' }, property: { type: 'LND' }, photos: [] },
+  { mlsId: 903, listingId: 'X13000001', type: 'RES', mls: { status: 'Closed' }, address: { full: '3 Test House Avenue', city: 'Ottawa' }, listPrice: 800000, sales: { closePrice: 810000 }, property: { type: 'RES' }, photos: [] },
+  // A commercial lease: only returned when the type list names it (like the real feed, 2026-12-15).
+  { mlsId: 904, listingId: 'X12395983', type: 'CLE', mls: { status: 'Closed' }, address: { full: '248 Bank Street #1', city: 'Ottawa' }, listPrice: 30, sales: { closePrice: 30, closeDate: '2026-11-20' }, property: { type: 'CLE' }, photos: [] },
+  // A residential lease the keyword search cannot match by number (qBlind): found only by its address.
+  { mlsId: 905, listingId: 'X12318059', type: 'RNT', qBlind: true, mls: { status: 'Closed' }, address: { full: '388 Clearpath Private', city: 'Ottawa' }, listPrice: 2600, sales: { closePrice: 2600, closeDate: '2026-12-01' }, property: { type: 'RNT' }, photos: [] },
+  { mlsId: 906, listingId: 'X11000999', type: 'RNT', mls: { status: 'Closed' }, address: { full: '388 Clearpath Private', city: 'Ottawa' }, listPrice: 2400, sales: { closePrice: 2400, closeDate: '2025-05-01' }, property: { type: 'RNT' }, photos: [] },
 ];
+const TYPE_NAMES = { Commercial: 'CRE', CommercialLease: 'CLE', MultiFamily: 'MLF', Land: 'LND', Farm: 'FRM' };
 let feedDown = false, feedCalls = [];
 function fakeFeed(u) {
   feedCalls.push(u.search);
   if (feedDown) return new Response('err', { status: 503 });
-  const q = u.searchParams.get('q') || '';
-  const types = u.searchParams.getAll('type');
+  const q = (u.searchParams.get('q') || '').toLowerCase();
+  const asked = u.searchParams.getAll('type').map((t) => TYPE_NAMES[t] || t);
+  const types = asked.length ? asked : ['RES', 'CND', 'RNT']; // no type = residential classes only
   const statuses = u.searchParams.getAll('status');
-  const rows = FEED.filter((p) => p.listingId.includes(q) && (!types.length || types.includes(p.type)) && statuses.includes(p.mls.status));
+  const hit = (p) => p.address.full.toLowerCase().includes(q) || (!p.qBlind && p.listingId.toLowerCase().includes(q));
+  const rows = FEED.filter((p) => hit(p) && types.includes(p.type) && statuses.includes(p.mls.status));
   return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json' } });
 }
 const WP_LIKES = { posts: [{ ID: 228, like_count: 5 }, { ID: 224, like_count: 0 }] };
@@ -57,24 +65,42 @@ const post = (body) => new Request('https://ottawaidealhomes.ca/x', { method: 'P
 
   // --- MLS lookup ---
   await check('MLS: a sold multi-unit (type MLF) is found', async () => {
-    const r = await T.lookupClosedListingByMls(env, 'X12318059');
+    const r = await T.lookupClosedListingByMls(env, 'X11100001');
     assert(r.found, 'not found: ' + r.reason);
-    assert.equal(r.found.listing.id, 'X12318059');
+    assert.equal(r.found.listing.id, 'X11100001');
   });
   await check('MLS: sold land (type LND) is found, typed with spaces and "MLS#"', async () => {
-    const r = await T.lookupClosedListingByMls(env, 'MLS# x 12395983');
+    const r = await T.lookupClosedListingByMls(env, 'MLS# x 11100002');
     assert(r.found, 'not found: ' + r.reason);
   });
   await check('MLS: a plain house still found; digits without the board letter work', async () => {
     assert((await T.lookupClosedListingByMls(env, 'X13000001')).found);
     assert((await T.lookupClosedListingByMls(env, '13000001')).found);
   });
-  await check('MLS: no type filter and every status in the keyword search', async () => {
+  await check('MLS: every class is named (commercial included) and every status asked', async () => {
     feedCalls = [];
     await T.lookupClosedListingByMls(env, 'X99999999');
     const first = new URLSearchParams(feedCalls[0]);
-    assert(!first.getAll('type').length, 'type filter still sent: ' + first.getAll('type'));
-    for (const s of ['Active', 'Pending', 'Closed', 'Withdrawn', 'Expired']) assert(first.getAll('status').includes(s), 'status missing: ' + s);
+    for (const t of ['RES', 'CND', 'RNT', 'MLF', 'LND', 'CRE', 'CLE']) assert(first.getAll('type').includes(t), 'type missing: ' + t);
+    for (const st of ['Active', 'Pending', 'Closed', 'Withdrawn', 'Expired']) assert(first.getAll('status').includes(st), 'status missing: ' + st);
+  });
+  await check('MLS: a leased commercial unit (248 Bank Street, CLE) is found by number', async () => {
+    const r = await T.lookupClosedListingByMls(env, 'X12395983');
+    assert(r.found, 'not found: ' + r.reason);
+    assert.equal(r.found.listing.id, 'X12395983');
+  });
+  await check('MLS: a lease the number search cannot see is found by its address (unit dropped), right record, with a note', async () => {
+    const miss = await T.lookupClosedListingByMls(env, 'X12318059');
+    assert(!miss.found && miss.reason === 'not_in_feed', 'number alone: ' + miss.reason);
+    assert(Array.isArray(miss.probe) && miss.probe.length >= 3 && miss.probe.every((p) => 'q' in p && 'count' in p), 'no probe');
+    const r = await T.lookupClosedListingByMls(env, 'X12318059', '388 Clearpath Private, Ottawa');
+    assert(r.found, 'not found by address: ' + r.reason);
+    assert.equal(r.found.listing.id, 'X12318059', 'picked the wrong record');
+    const r2 = await T.lookupClosedListingByMls(env, 'X77777777', 'Unit 1 - 248 Bank St.');
+    assert(r2.found && r2.found.listing.id === 'X12395983' && /X12395983/.test(r2.note || ''), 'address fallback note: ' + JSON.stringify(r2.note));
+    const r3 = await T.lookupClosedListingByMls(env, 'X77777777', '999 Nowhere Crescent');
+    assert(!r3.found && r3.reason === 'not_in_feed_addr', r3.reason);
+    assert(T.MLS_LOOKUP_MESSAGES.not_in_feed_addr, 'message missing');
   });
   await check('MLS: a number that is not there says not_in_feed', async () => {
     const r = await T.lookupClosedListingByMls(env, 'X99999999');
