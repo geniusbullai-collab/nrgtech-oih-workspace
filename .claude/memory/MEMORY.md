@@ -54,7 +54,7 @@ One line per memory file in this folder. Projects share this repo: NRGTech (nrgt
 - [External sources](reference_external_sources.md) — pointers to the business plan doc, Canva brand kit, and WordPress site
 
 ## NRG Agent
-- [NRGTech Client journeys](project_nrgtech_client_journeys.md) — P1 LIVE 2026-12-15: /admin/journeys per-client journey bar, follow-up rules, timeline, Send via Resend; a6_journeys.js + patch_a6_journeys.py; P2 NRG AI drafts, P3 info@, P4 inquiries next
+- [NRGTech Client journeys](project_nrgtech_client_journeys.md) — P1+P2 LIVE 2026-12-15 (NRG AI drafts, saved drafts, sidebar count): /admin/journeys per-client journey bar, follow-up rules, timeline, Send via Resend; a6_journeys.js + patch_a6_journeys.py; P2 NRG AI drafts, P3 info@, P4 inquiries next
 - [NRG Agent trial lifecycle](project_nrg_agent_trial_lifecycle.md) — 2026-12-15: trial → welcome + info@ alert + set-up checklist + 4-day/last-day/ended emails + 30-day purge; admin tab renamed "NRG Agent sign-ups" (LIVE); gap = no nudge for a trial that never signs in; first real trial Ehsan
 - [NRG Agent CMA quality](project_nrg_agent_cma_quality.md) — 2026-12-14: Brookbend $390k–$705k = geocoding API off + unlocated/unknown-type fallback to newest Nepean sales; fixes A–E + CMA-ADJUST grid LIVE 2026-12-14; NRGTech Google billing + OIH key open
 - [CMA comparable links](project_cma_comp_links.md) — 2026-12-10: agent site first, REALTOR.ca for ACTIVE comps only; OIH live already, NRG Agent CMA-MLS-LINK LIVE 2026-12-10

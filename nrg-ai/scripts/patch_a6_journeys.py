@@ -18,11 +18,16 @@ HOOKS = [
      '    { key: "proposals", href: "/admin/proposals", label: "Inquiries" },\n',
      '    { key: "journeys", href: "/admin/journeys", label: "Client journeys" },\n    { key: "proposals", href: "/admin/proposals", label: "Inquiries" },\n',
      "sidebar link"),
+    # P2: red count next to "Client journeys" on every admin page (no backticks, ${ or backslashes: it sits inside a template literal)
+    ("/api/admin/journeys/count\",{credentials",
+     '    <div class="admin-nav">${navHtml}</div>\n',
+     '    <div class="admin-nav">${navHtml}</div>\n    <script>(function(){var a=document.querySelector(\'.admin-nav a[href="/admin/journeys"]\');if(!a)return;fetch("/api/admin/journeys/count",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.needs)return;var s=document.createElement("span");s.textContent=String(d.needs);s.setAttribute("aria-label",d.needs+" need you");s.style.cssText="margin-left:6px;background:#ff453a;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;";a.appendChild(s);}).catch(function(){});})();</script>\n',
+     "sidebar count badge"),
 ]
 mode = "--check" if "--check" in sys.argv else "--remove" if "--remove" in sys.argv else "apply"
 if mode == "--check":
     n = (START in src) + sum(1 for m, _, _, _ in HOOKS if m in src)
-    print("A6-JOURNEYS: %d/3 parts applied" % n); sys.exit(0 if n in (0, 3) else 1)
+    print("A6-JOURNEYS: %d/%d parts applied" % (n, 1 + len(HOOKS))); sys.exit(0 if n in (0, 1 + len(HOOKS)) else 1)
 if mode == "--remove":
     if START in src: src = src[:src.index(START)] + src[src.index(END) + len(END) + 1:]
     for m, old, new, _ in HOOKS:

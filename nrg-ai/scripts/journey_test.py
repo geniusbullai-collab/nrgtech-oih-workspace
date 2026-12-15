@@ -282,7 +282,18 @@ def client_journeys():
         if not h or h[0]["state"] != "handled": raise AssertionError("send should mark the follow-up handled, got %s" % h)
         bad = post("/api/admin/journeys/" + key + "/action", {"action_key": "bogus", "do": "handled"})
         expect_page(bad, must=["Unknown action."])
-        return "list + page, note, test send logged not sent, follow-up handled, bad action refused"
+        # P2 (2026-12-15), guarded: saving a draft (no AI call, so no usage) and the sidebar count
+        extra = ""
+        c = http("GET", "/api/admin/journeys/count", AD)
+        if c.status != 404:
+            d = expect_json(c, want_ok=True)
+            if not isinstance(d.get("needs"), int): raise AssertionError("count should be a number, got %s" % d)
+            sv = post("/api/admin/journeys/" + key + "/draft-save", {"subject": "Journey draft", "body": "journey draft body", "action_key": "day7"})
+            expect_page(sv, must=["Draft saved.", "journey draft body", "Draft with NRG AI"])
+            dr = q("SELECT direction, kind, status FROM client_comms WHERE email = ? AND direction = 'draft'", [em])
+            if not dr or dr[0]["status"] != "draft" or dr[0]["kind"] != "manual": raise AssertionError("draft row wrong: %s" % dr)
+            extra = ", draft saved, count %d" % d["needs"]
+        return "list + page, note, test send logged not sent, follow-up handled, bad action refused" + extra
     finally:
         q("DELETE FROM client_comms WHERE email = ?", [em]); q("DELETE FROM client_journey_actions WHERE email = ?", [em])
 step("admin Client journeys: list, page, note, test send, follow-up", client_journeys)
