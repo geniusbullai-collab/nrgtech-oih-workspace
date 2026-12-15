@@ -1054,7 +1054,8 @@ function formatPostDate(iso) {
 // — there's no visitor login system here, so a true per-person like is out of scope; this matches
 // how most lightweight like buttons work in practice (toggle-and-remember-locally).
 //
-// Comments are unmoderated (no admin review queue) — a submitted comment appears immediately. A
+// BLOG-MODERATION (2026-12-15): a new comment is stored "pending" and shows only after Narges approves it in
+// the admin (Blog > the post > Approve and publish); older comments with no status stay public. A
 // honeypot field and a short per-IP cooldown deter basic bots, but this is not spam-hardened the
 // way WordPress's own comment system (with Akismet) is.
 function commentItemHtml(c) {
@@ -1093,12 +1094,34 @@ async function addComment(env, postId, name, text, email) {
   // `email` is captured (2026-08-17) so Narges can reply privately from the admin panel — it is
   // NEVER rendered on the public blog page (see commentItemHtml(), which deliberately omits it)
   // and is only ever read back through the admin-authenticated /api/admin/blog-comments endpoint.
-  const comment = { id: crypto.randomUUID(), name, text, email: email || null, ts: Date.now() };
+  const comment = { id: crypto.randomUUID(), name, text, email: email || null, ts: Date.now(), status: "pending" /* BLOG-MODERATION */ };
   comments.push(comment);
   await env.BLOG_KV.put(key, JSON.stringify(comments.slice(-200)));
   return comment;
 }
 
+// BLOG-MODERATION:BEGIN helpers
+// What the public pages may show: approved comments, and comments saved before moderation existed (no status).
+function blogPublicComments(list) {
+  return (Array.isArray(list) ? list : []).filter((c) => c && c.status !== "pending");
+}
+// Likes the posts got on WordPress.com itself (Reader, newsletter emails), by post id. One public request for
+// all posts, cached 5 min at the edge; {} on any failure so the page still shows the website's own count.
+async function fetchWpLikeCounts() {
+  const out = {};
+  try {
+    for (let page = 1; page <= 5; page++) {
+      const res = await fetch(`https://public-api.wordpress.com/rest/v1.1/sites/${WP_SITE_ID}/posts/?number=100&page=${page}&fields=ID,like_count`, { cf: { cacheTtl: 300, cacheEverything: true } });
+      if (!res.ok) break;
+      const data = await res.json();
+      const posts = Array.isArray(data && data.posts) ? data.posts : [];
+      for (const p of posts) out[String(p.ID)] = Math.max(0, parseInt(p.like_count, 10) || 0);
+      if (posts.length < 100) break;
+    }
+  } catch (err) { /* website likes only */ }
+  return out;
+}
+// BLOG-MODERATION:END helpers
 async function isRateLimited(env, ip) {
   const key = `blog:ratelimit:${ip}`;
   const existing = await env.BLOG_KV.get(key);
@@ -14419,6 +14442,28 @@ async function handleAdminBlogCommentReply(request, env) {
   return jsonResponse({ ok: true });
 }
 
+// BLOG-MODERATION:BEGIN approve
+// Publishes a waiting comment: status "approved" on the stored comment, so the public page starts showing it.
+async function handleAdminBlogCommentApprove(request, env) {
+  const admin = await getAdminSessionUser(request, env);
+  if (!admin) return jsonResponse({ error: "unauthorized" }, 401);
+  let body;
+  try { body = await request.json(); } catch (err) { return jsonResponse({ error: "bad_request" }, 400); }
+  const commentId = String((body && body.commentId) || "").trim();
+  const postId = String((body && body.postId) || "").trim();
+  if (!commentId || !postId || !env.BLOG_KV) return jsonResponse({ error: "bad_request" }, 400);
+  const comments = await getComments(env, postId);
+  let hit = false;
+  const next = comments.map((c) => {
+    if (!c || c.id !== commentId) return c;
+    hit = true;
+    return Object.assign({}, c, { status: "approved", approvedAt: Date.now() });
+  });
+  if (!hit) return jsonResponse({ error: "not_found" }, 404);
+  await env.BLOG_KV.put(`blog:comments:${postId}`, JSON.stringify(next));
+  return jsonResponse({ ok: true });
+}
+// BLOG-MODERATION:END approve
 // Removes a comment from its post's BLOG_KV list (e.g. spam, or a test comment) — the public
 // blog page reads that same list directly, so this is a real, immediate delete, not a soft-hide.
 async function handleAdminBlogCommentDelete(request, env) {
@@ -17792,7 +17837,8 @@ async function handleLikeRequest(request, env) {
     const action = body.action === "unlike" ? "unlike" : "like";
     if (!postId || !env.BLOG_KV) return jsonResponse({ error: "invalid request" }, 400);
     const count = await incrementLikeCount(env, postId, action === "unlike" ? -1 : 1);
-    return jsonResponse({ count });
+    const wpLikes = (await fetchWpLikeCounts())[postId] || 0; // BLOG-MODERATION: same total the page shows
+    return jsonResponse({ count: count + wpLikes });
   } catch (err) {
     return jsonResponse({ error: "invalid request" }, 400);
   }
@@ -17816,7 +17862,8 @@ async function handleCommentRequest(request, env) {
     }
 
     const comment = await addComment(env, postId, name, text, email);
-    return jsonResponse({ comment: { id: comment.id, name: comment.name, text: comment.text, ts: comment.ts } });
+    // BLOG-MODERATION: nothing is shown until Narges approves it in the admin.
+    return jsonResponse({ pending: true, id: comment.id, message: "Thank you! Your comment was sent to Narges and will appear here once it is approved." });
   } catch (err) {
     return jsonResponse({ error: "Could not post comment." }, 400);
   }
@@ -17983,10 +18030,12 @@ async function blogFillContentImages(posts) {
 }
 
 async function blogAttachEngagement(env, posts) {
+  // BLOG-MODERATION: public pages show approved comments only, and likes from the website plus WordPress.com.
+  const wpLikes = await fetchWpLikeCounts();
   return Promise.all(
     posts.map(async (p) => {
-      const [likeCount, comments] = await Promise.all([getLikeCount(env, p.id).catch(() => 0), getComments(env, p.id).catch(() => [])]);
-      return Object.assign({}, p, { likeCount, comments });
+      const [siteLikes, comments] = await Promise.all([getLikeCount(env, p.id).catch(() => 0), getComments(env, p.id).catch(() => [])]);
+      return Object.assign({}, p, { likeCount: siteLikes + (wpLikes[String(p.id)] || 0), comments: blogPublicComments(comments) });
     })
   );
 }
@@ -18088,26 +18137,18 @@ const BLOG_ENGAGE_JS = `
             errorEl.style.display = 'block';
             return;
           }
-          var list = document.getElementById('comments-list-' + postId);
-          var noComments = list.querySelector('.no-comments');
-          if (noComments) noComments.remove();
-          var item = document.createElement('div');
-          item.className = 'comment-item';
-          var authorP = document.createElement('p');
-          authorP.className = 'comment-author';
-          authorP.textContent = result.data.comment.name;
-          var textP = document.createElement('p');
-          textP.className = 'comment-text';
-          textP.textContent = result.data.comment.text;
-          item.appendChild(authorP);
-          item.appendChild(textP);
-          list.appendChild(item);
-          var countLabel = document.querySelector('[data-scroll-comments="comments-wrap-' + postId + '"] .comment-count-label');
-          if (countLabel) {
-            var n = list.querySelectorAll('.comment-item').length;
-            countLabel.textContent = n + (n === 1 ? ' Comment' : ' Comments');
-          }
+          // BLOG-MODERATION: the comment waits for Narges's approval, so it is not added to the page.
           form.reset();
+          var note = form.querySelector('.comment-note');
+          if (!note) {
+            note = document.createElement('p');
+            note.className = 'comment-note';
+            note.setAttribute('role', 'status');
+            note.style.cssText = 'margin:4px 0 0;font-size:14px;line-height:1.5;color:#1d1d1f;background:#f5f5f7;border-radius:12px;padding:12px 14px;';
+            form.appendChild(note);
+          }
+          note.textContent = (result.data && result.data.message) || 'Thank you! Your comment will appear here once it is approved.';
+          note.style.display = 'block';
         })
         .catch(function () {
           errorEl.textContent = 'Could not post comment. Please try again.';
@@ -32435,7 +32476,8 @@ const MLS_LOOKUP_MESSAGES = {
   empty: "Type the MLS\u00ae number first.",
   oreb_old: "That looks like an older Ottawa (OREB) number \u2014 seven digits, from before the 2025 switch to X-numbers. The feed does not carry those, so add this one by hand below.",
   no_feed: "The MLS\u00ae feed is not connected on this site right now. Add the listing by hand below.",
-  not_in_feed: "No listing with that MLS\u00ae number in the feed. The feed covers the Ottawa-area boards from early 2025 on; an older or out-of-area sale can still be added by hand below.",
+  not_in_feed: "No listing with that MLS\u00ae number in the feed (every property type and status was searched). Check the number; an older or out-of-area sale can still be added by hand below.",
+  feed_error: "The MLS\u00ae feed did not answer just now, so the number could not be checked. Try again in a minute; if it keeps failing, add the listing by hand below.", // MLS-LOOKUP-ALL
 };
 async function simplyRetsRaw(env, path, params) {
   const qs = new URLSearchParams();
@@ -32462,18 +32504,28 @@ async function lookupClosedListingByMls(env, mls) {
     if (hit) return { found: { listing: hit, photos: hit.photo ? [hit.photo] : [], source: "feed-agent" } };
   } catch (err) { /* fall through */ }
   if (!env.SIMPLYRETS_API_KEY) return { found: null, reason: "no_feed" };
-  // 2. The keyword search, once with the three property types spelled out and once without, in case
-  //    the vendor rejects the type list.
-  const base = [["q", wanted], ["limit", "25"], ["include", "compliance"], ["status", "Active"], ["status", "ActiveUnderContract"], ["status", "Pending"], ["status", "Closed"]];
-  for (const params of [base.concat([["type", "RES"], ["type", "CND"], ["type", "RNT"]]), base]) {
-    try {
-      const r = await simplyRetsRaw(env, "/properties", params);
-      if (!r.ok) continue;
-      const raw = (Array.isArray(r.data) ? r.data : []).find((p) => listingMatchesMls({ id: p.listingId }, wanted));
-      if (raw) return { found: shape(raw, "feed") };
-      break; // the query worked and the number is simply not there
-    } catch (err) { /* try the next shape */ }
+  // MLS-LOOKUP-ALL:BEGIN search
+  // 2. The keyword search for every status the feed knows and NO type filter (2026-12-15: the old RES/CND/RNT list
+  //    hid sold multi-units, land, farms and every other class, and an empty answer never retried without it).
+  //    The number as typed, then its digits alone; each once more without include=compliance if the feed errors.
+  const LOOKUP_STATUSES = ["Active", "ActiveUnderContract", "Pending", "Hold", "Withdrawn", "Closed", "Expired", "Delete", "Incomplete", "ComingSoon"];
+  const digitsOnly = wanted.replace(/^[A-Z]+/, "");
+  const terms = digitsOnly !== wanted && /^\d{6,}$/.test(digitsOnly) ? [wanted, digitsOnly] : [wanted];
+  let feedAnswered = false;
+  for (const term of terms) {
+    const params = [["q", term], ["limit", "50"], ["include", "compliance"]].concat(LOOKUP_STATUSES.map((s) => ["status", s]));
+    for (const shapeParams of [params, params.filter((p) => p[0] !== "include")]) {
+      try {
+        const r = await simplyRetsRaw(env, "/properties", shapeParams);
+        if (!r.ok) continue;
+        feedAnswered = true;
+        const raw = (Array.isArray(r.data) ? r.data : []).find((p) => listingMatchesMls({ id: p.listingId }, wanted));
+        if (raw) return { found: shape(raw, "feed") };
+        break; // this term answered; try the next term
+      } catch (err) { /* try the next shape */ }
+    }
   }
+  // MLS-LOOKUP-ALL:END search
   // 3. A long all-digit number may be SimplyRETS' own id (the one /search?mlsId= uses).
   if (/^\d{8,}$/.test(wanted)) {
     try {
@@ -32481,7 +32533,7 @@ async function lookupClosedListingByMls(env, mls) {
       if (r.ok && r.data && r.data.mlsId) return { found: shape(r.data, "feed") };
     } catch (err) { /* fall through */ }
   }
-  return { found: null, reason: "not_in_feed" };
+  return { found: null, reason: feedAnswered ? "not_in_feed" : "feed_error" }; // MLS-LOOKUP-ALL
 }
 async function handleAdminSoldListings(request, env) {
   const admin = await getAdminSessionUser(request, env);
@@ -38175,12 +38227,16 @@ ${GC_ADMIN_JS}
       }
 
       if (!posts.length) { wrap.innerHTML = '<div class="empty-state">No blog posts yet.</div>'; return; }
-      posts.sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+      // BLOG-MODERATION: posts with comments waiting for approval first; menu badge = how many are waiting.
+      var blogPendingOf = function (x) { return x.comments.filter(function (c) { return c.status === 'pending'; }).length; };
+      setBlogPendingBadge(posts.reduce(function (n, x) { return n + blogPendingOf(x); }, 0));
+      posts.sort(function (a, b) { var d = (blogPendingOf(b) ? 1 : 0) - (blogPendingOf(a) ? 1 : 0); return d || (b.date || '').localeCompare(a.date || ''); });
       wrap.innerHTML = posts.map(function (p) {
         var unreplied = p.comments.filter(function (c) { return !c.replyText; }).length;
+        var pendingN = p.comments.filter(function (c) { return c.status === 'pending'; }).length; // BLOG-MODERATION
         var statusBadge = p.status ? '<span class="badge badge-status-' + (p.status === 'publish' ? 'replied' : 'new') + '">' + (STATUS_LABELS[p.status] || p.status) + '</span>' : '';
         return '<div class="blog-post-row" data-post-id="' + p.id + '"><div><p class="blog-post-title">' + escHtmlAdmin(p.title) + '</p>'
-          + '<p class="blog-post-meta">' + p.comments.length + ' comment' + (p.comments.length === 1 ? '' : 's') + (unreplied ? ' · ' + unreplied + ' awaiting reply' : '') + '</p></div>'
+          + (pendingN ? '<p class="blog-post-meta" style="color:#b25e00;font-weight:600;">' + pendingN + (pendingN === 1 ? ' comment' : ' comments') + ' awaiting your approval</p>' : '') /* BLOG-MODERATION */ + '<p class="blog-post-meta">' + p.comments.length + ' comment' + (p.comments.length === 1 ? '' : 's') + (unreplied ? ' · ' + unreplied + ' awaiting reply' : '') + '</p></div>'
           + statusBadge + '<span style="color:#8a8a8f;margin-left:10px;">&rarr;</span></div>';
       }).join('');
       Array.prototype.slice.call(wrap.querySelectorAll('.blog-post-row')).forEach(function (row) {
@@ -38225,6 +38281,7 @@ ${GC_ADMIN_JS}
       return '<div class="comment-card" data-comment-id="' + c.id + '">'
         + '<p class="author">' + escHtmlAdmin(c.name) + (c.email ? ' <span style="color:#8a8a8f;font-weight:400">(' + escHtmlAdmin(c.email) + ')</span>' : ' <span style="color:#8a8a8f;font-weight:400">(no email given)</span>') + '</p>'
         + '<p class="text">' + escHtmlAdmin(c.text) + '</p>'
+        + (c.status === 'pending' ? '<p style="margin:6px 0 4px;font-size:12.5px;color:#b25e00;font-weight:600;">Awaiting your approval: not on the website yet</p><button type="button" class="approve-comment-btn" style="margin:4px 8px 8px 0;border:0;background:#1d1d1f;color:#fff;border-radius:980px;padding:7px 14px;font-size:12.5px;cursor:pointer;">Approve and publish</button><br>' : '') /* BLOG-MODERATION */
         + (c.replyText ? '<div class="reply-box">Marked as replied: "' + escHtmlAdmin(c.replyText) + '"</div>' : (mailto ? '<a href="' + mailto + '" style="font-size:12.5px;">Reply by Email &rarr;</a><br><textarea placeholder="Optional: note what you replied, for your own records"></textarea><button type="button" class="mark-replied-btn" style="margin-top:8px;border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:7px 14px;font-size:12.5px;cursor:pointer;">Mark as Replied</button>' : '<p style="font-size:12.5px;color:#8a8a8f;">No email on file — can\\'t reply directly.</p>'))
         + '<button type="button" class="delete-comment-btn" style="margin-top:8px;margin-left:8px;border:1px solid #f0c4c4;background:#fff;color:#c0392b;border-radius:980px;padding:7px 14px;font-size:12.5px;cursor:pointer;">Delete Comment</button>'
         + '</div>';
@@ -38238,6 +38295,17 @@ ${GC_ADMIN_JS}
           .then(function () { loadedPanels.blog = false; loadBlogPosts(); document.getElementById('blog-list-view').style.display = ''; document.getElementById('comment-thread').classList.remove('active'); });
       });
     });
+    Array.prototype.slice.call(listEl.querySelectorAll('.approve-comment-btn')).forEach(function (btn) { // BLOG-MODERATION
+      btn.addEventListener('click', function () {
+        var commentId = btn.closest('.comment-card').getAttribute('data-comment-id');
+        btn.disabled = true;
+        btn.textContent = 'Publishing...';
+        fetch('/api/admin/blog-comments/approve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ commentId: commentId, postId: post.id }) })
+          .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); })
+          .then(function () { loadedPanels.blog = false; loadBlogPosts(); document.getElementById('blog-list-view').style.display = ''; document.getElementById('comment-thread').classList.remove('active'); })
+          .catch(function () { btn.disabled = false; btn.textContent = 'Approve and publish'; window.alert('Could not publish this comment. Please try again.'); });
+      });
+    });
     Array.prototype.slice.call(listEl.querySelectorAll('.delete-comment-btn')).forEach(function (btn) {
       btn.addEventListener('click', function () {
         var card = btn.closest('.comment-card');
@@ -38247,6 +38315,26 @@ ${GC_ADMIN_JS}
       });
     });
   }
+  // BLOG-MODERATION:BEGIN badge
+  // Count of blog comments waiting for approval, on every Blog item in the admin menu (sidebar, drawer, tabs).
+  function setBlogPendingBadge(n) {
+    Array.prototype.slice.call(document.querySelectorAll('[data-panel="blog"]')).forEach(function (el) {
+      var b = el.querySelector('.blog-pending-badge');
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) {
+        b = document.createElement('span');
+        b.className = 'blog-pending-badge';
+        b.style.cssText = 'display:inline-block;margin-left:6px;min-width:18px;padding:1px 6px;border-radius:980px;background:#b25e00;color:#fff;font-size:11px;font-weight:600;line-height:16px;text-align:center;';
+        el.appendChild(b);
+      }
+      b.textContent = String(n);
+      b.setAttribute('aria-label', n + ' blog comments awaiting approval');
+    });
+  }
+  fetch('/api/admin/blog-comments').then(function (r) { return r.ok ? r.json() : { comments: [] }; }).then(function (d) {
+    setBlogPendingBadge((d.comments || []).filter(function (c) { return c.status === 'pending'; }).length);
+  }).catch(function () {});
+  // BLOG-MODERATION:END badge
   document.getElementById('blog-back').addEventListener('click', function () {
     document.getElementById('blog-list-view').style.display = '';
     document.getElementById('comment-thread').classList.remove('active');
@@ -67739,6 +67827,9 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === "/api/admin/blog-comments/delete" && request.method === "POST") {
       return handleAdminBlogCommentDelete(request, env);
+    }
+    if (url.pathname === "/api/admin/blog-comments/approve" && request.method === "POST") { // BLOG-MODERATION
+      return handleAdminBlogCommentApprove(request, env);
     }
     if (url.pathname === "/api/admin/calendar" && request.method === "GET") {
       return handleAdminCalendar(request, env);

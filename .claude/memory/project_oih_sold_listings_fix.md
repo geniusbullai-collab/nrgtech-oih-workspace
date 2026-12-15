@@ -59,7 +59,7 @@ third deploy 2026-11-02 and verified live (31 unique thumbnails, no duplicate). 
 
 **Why:** the feature shipped with the lookup never able to match the only closed listing she has, and the form
 invited a page link it could not render.
-**How to apply:** any future feed lookup goes to SimplyRETS directly with repeated `status`/`type` params, never
+**How to apply:** any future feed lookup goes to SimplyRETS directly with repeated `status` params and NO type filter (2026-12-15: the RES/CND/RNT list hid sold multi-units and land, see [[project_oih_blog_moderation]]), never
 through the search helper's Buy/RES defaults. Related: [[project_narges_listings]], [[project_mls_number_display]].
 
 ---

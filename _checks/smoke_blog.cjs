@@ -212,6 +212,7 @@ module.exports = async function blogSmoke({ check, ctx, vm, assert, inlineScript
 
     await check('Blog: BLOG_ENGAGE_JS obeys the template-literal rule and runs against a fake DOM (like, share, comment)', async () => {
       const js = B.BLOG_ENGAGE_JS;
+      const moderated = js.includes('comment-note'); // BLOG-MODERATION (2026-12-15): comments wait for approval
       assert(!js.includes('\\') && !js.includes('`') && !js.includes('$' + '{'), 'template-literal rule');
       const mk = (attrs, kids) => { const handlers = {}; const cls = new Set(); const el = { attrs: Object.assign({}, attrs), handlers, disabled: false, textContent: '', style: {}, value: '', children: [],
         classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), has: (c) => cls.has(c) }, cls,
@@ -229,7 +230,7 @@ module.exports = async function blogSmoke({ check, ctx, vm, assert, inlineScript
       const document = { querySelectorAll: (s) => ({ '[data-like]': [like], '[data-share]': [share], '[data-scroll-comments]': [scroll], '.comment-form': [form] }[s] || []),
         getElementById: (id) => byId[id] || null, createElement: () => mk({}), querySelector: (s) => (s === '[data-scroll-comments="comments-wrap-129"] .comment-count-label' ? countLabel : null) };
       const store = {}; const localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } };
-      const sent = []; const fetch = (u, o) => { sent.push([u, JSON.parse(o.body)]); const data = u === '/blog/api/like' ? { count: 5 } : { comment: { name: 'Sam', text: 'Hello' } }; return Promise.resolve({ ok: true, json: () => Promise.resolve(data) }); };
+      const sent = []; const fetch = (u, o) => { sent.push([u, JSON.parse(o.body)]); const data = u === '/blog/api/like' ? { count: 5 } : moderated ? { pending: true, message: 'Thank you! awaiting approval' } : { comment: { name: 'Sam', text: 'Hello' } }; return Promise.resolve({ ok: true, json: () => Promise.resolve(data) }); };
       let shared = null; const navigator = { share: (d) => { shared = d; return Promise.resolve(); } };
       new Function('document', 'fetch', 'localStorage', 'navigator', 'location', 'setTimeout', js)(document, fetch, localStorage, navigator, { href: 'x' }, setTimeout);
       const tick = () => new Promise((r) => setImmediate(r));
@@ -239,7 +240,12 @@ module.exports = async function blogSmoke({ check, ctx, vm, assert, inlineScript
       scroll.handlers.click(); assert(wrap.scrolled);
       let prevented = false; form.handlers.submit({ preventDefault: () => { prevented = true; } }); for (let i = 0; i < 6; i++) await tick();
       assert(prevented); assert.deepEqual(sent[1], ['/blog/api/comment', { postId: '129', name: 'Sam', email: '', text: 'Hello', hp: '' }]);
-      assert(noComments.removed && list.children.length === 1 && countLabel.textContent === '1 Comment' && form.wasReset, 'comment not appended');
+      if (moderated) {
+        const note = form.children.find((c) => c.className === 'comment-note');
+        assert(note && /approval/.test(note.textContent) && form.wasReset && !list.children.length && !noComments.removed, 'pending comment: no thank-you note, or comment shown before approval');
+      } else {
+        assert(noComments.removed && list.children.length === 1 && countLabel.textContent === '1 Comment' && form.wasReset, 'comment not appended');
+      }
     });
   } finally {
     ctx.fetch = savedFetch;
