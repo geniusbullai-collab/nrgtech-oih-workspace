@@ -318,6 +318,53 @@ def client_journeys():
     finally:
         q("DELETE FROM client_comms WHERE email = ?", [em]); q("DELETE FROM client_journey_actions WHERE email = ?", [em])
 step("admin Client journeys: list, page, note, test send, follow-up", client_journeys)
+def prepare_customer():
+    """B1 Prepare a customer (ONBOARD-B1, 2026-12-16): guarded, skipped while Admin → Customers has no "Prepare a customer" card.
+    Prepares a 2-person team with journey-prep-* addresses (never emailed), checks the sign-in refusal, sends invitations, signs the
+    member in with a code written straight to D1 (no email), then removes every row it made."""
+    import hashlib, urllib.parse
+    OW, MB = "journey-prep-owner@nrgtech.ca", "journey-prep-member@nrgtech.ca"
+    def clean():
+        for em in (OW, MB):
+            for u in q("SELECT id FROM ag_users WHERE email = ?", [em]):
+                for t in ("ag_sessions", "ag_events", "ag_clients", "ag_tasks", "ag_messages"): q("DELETE FROM %s WHERE user_id = ?" % t, [u["id"]])
+                q("DELETE FROM ag_users WHERE id = ?", [u["id"]])
+            q("DELETE FROM nrg_agent_waitlist WHERE email = ?", [em]); q("DELETE FROM ag_login_codes WHERE email = ?", [em])
+        q("DELETE FROM ag_tenants WHERE name = 'Journey Prep Team'")
+    page = http("GET", "/admin/customers?view=test", AD)
+    if page.status == 200 and "Prepare a customer" not in page.body: return "skipped (not deployed yet)"
+    expect_page(page, must=["Prepare a customer", "/api/admin/agent/prepare"])
+    clean()
+    try:
+        form = urllib.parse.urlencode({"name": "Journey Prep Team", "segment": "team", "brokerage": "Journey Brokerage", "trial_start": (datetime.date.today() + datetime.timedelta(days=20)).isoformat(),
+                                       "owner_name": "Journey Owner", "owner_email": OW, "members": "Journey Member, " + MB}).encode()
+        r = http("POST", "/api/admin/agent/prepare", AD, raw=form, ctype="application/x-www-form-urlencoded")
+        loc = r.headers.get("Location") or r.headers.get("location") or ""
+        if r.status != 303 or "prep=ok" not in loc: raise AssertionError("prepare: HTTP %d %s" % (r.status, urllib.parse.unquote(loc)[:200]))
+        t = q("SELECT id, segment, owner_user_id FROM ag_tenants WHERE name = 'Journey Prep Team'")[0]
+        roles = {u["email"]: u for u in q("SELECT id, email, role, tenant_id FROM ag_users WHERE email IN (?, ?)", [OW, MB])}
+        if t["segment"] != "team" or roles[OW]["role"] != "owner" or roles[MB]["role"] != "member" or roles[MB]["tenant_id"] != t["id"] or roles[OW]["id"] != t["owner_user_id"]: raise AssertionError("rows wrong: %s %s" % (t, roles))
+        if q("SELECT id FROM nrg_agent_waitlist WHERE email = ?", [OW]): raise AssertionError("waitlist row made before invitations")
+        A = APP_HOST
+        def call(path, body):
+            req = urllib.request.Request(A + path, data=json.dumps(body).encode(), method="POST", headers={"User-Agent": UA, "Origin": A, "content-type": "application/json"})
+            try: x = OPENER.open(req, timeout=60); return Resp(x.status, x.read().decode("utf-8", "ignore"), dict(x.headers))
+            except urllib.error.HTTPError as e: return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+        s = call("/api/auth/start", {"email": MB})
+        if s.status != 403 or "being set up" not in s.body: raise AssertionError("sign-in before invitations should be refused: HTTP %d %s" % (s.status, s.body[:160]))
+        r = http("POST", "/api/admin/agent/tenants/%d/invite" % t["id"], AD, raw=b"", ctype="application/x-www-form-urlencoded")
+        loc = urllib.parse.unquote(r.headers.get("Location") or r.headers.get("location") or "")
+        if r.status != 303 or "prep=ok" not in loc or "2 test addresses not emailed" not in loc: raise AssertionError("invite: HTTP %d %s" % (r.status, loc[:200]))
+        w = q("SELECT status, segment, trial_ends FROM nrg_agent_waitlist WHERE email = ?", [OW])
+        if not w or w[0]["status"] != "trial" or w[0]["segment"] != "team" or not w[0]["trial_ends"]: raise AssertionError("owner waitlist row: %s" % w)
+        code = "135792"
+        q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [MB, hashlib.sha256((MB + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+        v = call("/api/auth/verify", {"email": MB, "code": code}); d = v.json() if v.status == 200 else {}
+        if v.status != 200 or d.get("user", {}).get("tenant", {}).get("id") != t["id"] or d["user"]["tenant"]["role"] != "member" or not d.get("access", {}).get("allowed"): raise AssertionError("member sign-in after invitations: HTTP %d %s" % (v.status, v.body[:200]))
+        return "prepared tenant %d, refused before, member in after (%s)" % (t["id"], d["access"].get("plan"))
+    finally:
+        clean()
+step("admin Prepare a customer: create, refuse sign-in, invite, member signs in", prepare_customer)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.

@@ -222,6 +222,32 @@
         "/Users/roozbeh/NRGTech Website-Code-Claude/NRGTech-Sales-Decks/brokerage-demo-video"
       ],
       "port": 8793
+    },
+    {
+      "name": "onboard-build-site",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/node",
+      "runtimeArgs": [
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_checks/build/onboard/nrg-ai/scripts/a2_local_server.mjs",
+        "8792",
+        "nrgtech.ca"
+      ],
+      "port": 8792,
+      "env": {
+        "AG_LOCAL_DB": "/private/tmp/claude-501/s/405352008526/scratchpad/onboard.sqlite"
+      }
+    },
+    {
+      "name": "onboard-build-app",
+      "runtimeExecutable": "/Users/roozbeh/.local/node/bin/node",
+      "runtimeArgs": [
+        "/Users/roozbeh/NRGTech Website-Code-Claude/_checks/build/onboard/nrg-ai/scripts/a2_local_server.mjs",
+        "8793",
+        "app.nrgtech.ca"
+      ],
+      "port": 8793,
+      "env": {
+        "AG_LOCAL_DB": "/private/tmp/claude-501/s/405352008526/scratchpad/onboard.sqlite"
+      }
     }
   ]
 }
