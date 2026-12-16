@@ -1,6 +1,6 @@
 ---
 name: project_nrgtech_client_journeys
-description: NRGTech admin Client journeys (/admin/journeys): per-client journey, follow-up rules, timeline and send; P1+P2 live 2026-12-15, P3 built + deployed dark 2026-12-16 (waits on Google client), P4 planned
+description: NRGTech admin Client journeys (/admin/journeys): per-client journey, follow-up rules, timeline and send; P1+P2 live 2026-12-15, P3 LIVE + connected 2026-12-16, P4 planned
 metadata:
   type: project
 ---
@@ -17,6 +17,6 @@ metadata:
 
 - **P3 DEPLOYED DARK 2026-12-16** (option A, journey 52/52): card "info@ mailbox" on /admin/journeys; Connect -> Google (Internal OAuth client in a nrgtech.ca Cloud project, secrets INFO_GOOGLE_CLIENT_ID/SECRET, scopes gmail.readonly + gmail.send, hd=nrgtech.ca enforced on the id_token) -> refresh token sealed with agSeal (aad admin_mailbox:info) in D1 admin_mailbox. Sync (`a6MailSync`) runs on page load + the sidebar count call, throttled 3 min, 8 s time box, Gmail search only from/to/cc the listed people, max 12 new messages per run, skips spam/trash/drafts, trims quoted history, dedupes by provider_id gmail:<id>. Inbound newer than our last send = action "They wrote back: reply" (goal reply; NRG AI reply drafts answer their latest email from FACTS). With info@ connected, Send goes through Gmail as send_as (info@ when it is a verified alias) in the thread (threadId + In-Reply-To); else Resend as before. Setup guide for Roozbeh: _team/reports/2026-12-16-info-mailbox-setup-guide.md; keys go in credentials.env, then `zsh nrg-ai/scripts/set_secret.sh INFO_GOOGLE_CLIENT_ID @INFO_GOOGLE_CLIENT_ID` (same for SECRET). Tested locally with a mocked Google (connect, bad state, sync, spam skip, reply rule, threaded send, no duplicates, disconnect) + one real AI reply draft; NOT yet tested against the real info@.
 
-2026-12-16: secrets set (Roozbeh's Google project done); Connect verified to reach Google sign-in with no client/redirect error. Open: Roozbeh's first real Connect + check of the first sync; P4 inquiry clients' steps.
+2026-12-16: secrets set (Roozbeh's Google project done); Connect verified to reach Google sign-in with no client/redirect error. Connected 2026-12-16 13:58Z as info@ (send_as info@), first sync clean (0 emails, matches Gmail). Not yet seen on real mail: an actual client reply syncing in, and a page send via Gmail in a thread; check those the first time they happen. Open: P4 inquiry clients' steps.
 
 **Why:** Roozbeh 2026-12-15 wants every client's communications and steps from the trial onward, follow-up flow per client, drafting with NRG AI. **How to apply:** extend a6_journeys.js and re-run the patch on a fetched live copy in the deploy window; keep Send human-pressed. Related: [[project_nrg_agent_trial_lifecycle]], [[project_client_reminders]].
