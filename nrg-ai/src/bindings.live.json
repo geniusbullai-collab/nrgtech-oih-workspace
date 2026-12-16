@@ -59,6 +59,14 @@
   "type": "secret_text"
  },
  {
+  "name": "INFO_GOOGLE_CLIENT_ID",
+  "type": "secret_text"
+ },
+ {
+  "name": "INFO_GOOGLE_CLIENT_SECRET",
+  "type": "secret_text"
+ },
+ {
   "name": "MS_CLIENT_ID",
   "type": "secret_text"
  },
