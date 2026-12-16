@@ -303,6 +303,17 @@ def client_journeys():
             bl = (bad.headers.get("Location") or bad.headers.get("location") or "")
             if "err=" not in bl: raise AssertionError("a callback with a wrong state must be refused, got %s" % bl[:80])
             extra += ", info@ card + connect " + ("to Google" if loc.startswith("https://accounts.google.com/") else "not configured") + ", bad callback refused"
+        # P4 (2026-12-16), guarded: website inquiries are on the page; the fixture inquiry (same test email) joins the test person's
+        # page instead of a page of its own, and a test send never writes onto the inquiry
+        if "Inquiries · " in lst.body:
+            iq = http("GET", "/admin/journeys/q%d" % PID, AD)
+            il = (iq.headers.get("Location") or iq.headers.get("location") or "")
+            if iq.status in (301, 302, 303) and il: iq = http("GET", il.replace(BASE, ""), AD)
+            expect_page(iq, must=["Journey Test", "Open inquiry #%d" % PID])
+            if 'href="/admin/journeys/q%d' % PID in http("GET", "/admin/journeys?tests=1&f=all", AD).body: raise AssertionError("the fixture inquiry should join the test person, not get its own row")
+            leak = q("SELECT COUNT(*) AS c FROM proposal_communications WHERE proposal_id = ? AND body LIKE ?", [PID, "%[sent from Client journeys]"])[0]["c"]
+            if leak: raise AssertionError("a test send must not be written onto the inquiry")
+            extra += ", inquiries listed, fixture inquiry joined"
         return "list + page, note, test send logged not sent, follow-up handled, bad action refused" + extra
     finally:
         q("DELETE FROM client_comms WHERE email = ?", [em]); q("DELETE FROM client_journey_actions WHERE email = ?", [em])
