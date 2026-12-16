@@ -274,7 +274,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH email signature chat 2026-12-16 |
 
 ## Log
 - 2026-12-15 NRGTech client journeys P1 chat: nrgtech-site, `nrg-ai/scripts/patch_a6_journeys.py` (A6-JOURNEYS: block from src/a6_journeys.js + admin router hook + sidebar link) on a fetched live copy that matched the repo (SIGNUPS-LABEL already in), deploy_worker.sh journey 52/52 incl. the new guarded step "admin Client journeys" (its rows removed), DEPLOY OK; signed out /admin/journeys 302 to login, API 401. Lock freed.
