@@ -1,5 +1,7 @@
 # Reply to Eduardo (Dec 5 email): confirm Dec 22, welcome Chris
 
+> **SUPERSEDED 2026-12-16:** meeting on hold (they are travelling). Use the hold reply in `../onboarding/00-GUIDEBOOK-for-Roozbeh.md` step 0.1.
+
 _Draft 2026-12-16. Reply-all in the thread "Re: Customized Proposal for Andrade Home Team" from info@nrgtech.ca (To Eduardo; Cc Elisabeth, Narges, Chris, marketing@). Not sent until Roozbeh says yes._
 
 ---
