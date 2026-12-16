@@ -1,4 +1,4 @@
---57b7d9bc5c639ce5ed4a52c536bc28cc4b129daad96e3fe05917d025f4a2
+--9d898ce479507fb2dcda523435c2dbfbcd75b7f34c45dff22b823959d2be
 Content-Disposition: form-data; name="worker.js"; filename="worker.js"
 Content-Type: application/javascript+module
 
@@ -6172,6 +6172,7 @@ function a6Timeline(f, j) {
   f.inquiries.forEach(function(q) { add(q.created_at, "in", "Inquiry #" + q.id + (q.business_name ? " · " + q.business_name : ""), "NRG AI assessment", ""); });
   f.inqComms.forEach(function(m) { add(m.created_at, m.direction === "inbound" ? "in" : "out", (m.type === "meeting" ? "Meeting invite: " : "Email on inquiry #" + m.proposal_id + ": ") + (m.subject || ""), m.direction || ""); });
   f.comms.forEach(function(m) {
+    if (m.direction === "draft") return;
     if (m.direction === "note") add(m.created_at, "note", "Note" + (m.created_by ? " by " + m.created_by : ""), "", m.body);
     else add(m.created_at, m.direction === "in" ? "in" : "out", (m.direction === "in" ? "Their email: " : "Our email: ") + (m.subject || ""), (m.status === "sent" ? "sent" : m.status === "test_not_sent" ? "test row, not sent" : "NOT sent: " + (m.status || "")) + (m.created_by ? " · by " + m.created_by : "") + (m.action_key && A6_GOALS[m.action_key] ? " · " + A6_GOALS[m.action_key].label : ""), m.body);
   });
@@ -6200,6 +6201,93 @@ function a6Draft(goal, f, j) {
   };
   const d = T[goal] || T.free;
   return { subject: d[0], body: d[1] + (goal === "free" ? "" : sign) };
+}
+
+/* ---------- P2 (2026-12-15): NRG AI drafts the email from the journey, the timeline and the goal. Staff-only; the draft lands in the
+   writer for a person to edit and Send. Only features in A6_FACTS may be mentioned (from the live-vs-planned fact sheet, conservative). */
+const A6_AI_MODEL = "claude-opus-5-5";
+function a6Facts2027() {
+  const t = OFFER_2027.terms || {}, m = function(x) { return typeof offerMoney === "function" ? offerMoney(x) : "$" + x; };
+  const tier = function(id) { return (OFFER_2027.agentTiers || []).filter(function(x) { return x.id === id; })[0]; };
+  const as = tier("solo-assist"), pro = tier("solo-pro"), mls = OFFER_2027.mlsData && OFFER_2027.mlsData.monthly ? OFFER_2027.mlsData.monthly.solo : null;
+  return [
+    "Free trial: " + (t.trialDays || 14) + " days, no card. Solo plans (CAD, month to month): " + (as ? as.name + " " + m(as.monthly) + "/month" : "") + (pro ? "; " + pro.name + " " + m(pro.monthly) + "/month plus the agent's own MLS® data feed" + (mls ? " at " + m(mls) + "/month" : "") : "") + ". Team and Brokerage plans start with a demo. Pricing page: nrgtech.ca/pricing.",
+    t.foundingMembers ? "Founding members: the first " + t.foundingMembers.seats + " solo agents lock " + (typeof offerMoney === "function" ? offerMoney(t.foundingMembers.lockedPrice) : "$" + t.foundingMembers.lockedPrice) + "/month for as long as they stay subscribed." : ""
+  ].filter(Boolean).join("\n");
+}
+const A6_FACTS = [
+  "Sign-in: open app.nrgtech.ca on the phone, enter the email address, a 6-digit code arrives by email. On iPhone: Share, then Add to Home Screen.",
+  "Notifications: turned on from the More tab; reminders and the morning brief reach the phone.",
+  "Calendar: connect Outlook or Google calendar in More (Connections). The morning brief (default 7:30, adjustable) starts the next day and lists the day's appointments and follow-ups.",
+  "Clients and notes: tell it about a client in plain words and it saves the client, notes and to-dos; reminders like 'call the Hendersons Friday at 10'.",
+  "Drafts: every message to a client stays a draft until the agent taps Send.",
+  "Pro plan adds the agent's MLS® data feed: listing search, sold comparables and CMA reports.",
+  "Documents: it can create PDF, Word and PowerPoint documents.",
+  "Help: replying to the email reaches a person at NRGTech; there is also a Help card in the More tab."
+].join("\n");
+const A6_AI_SYSTEM = "You draft short follow-up emails from Roozbeh, owner of NRGTech in Ottawa, to a Canadian real estate agent who signed up for NRG Agent (an AI assistant for realtors, used on the phone at app.nrgtech.ca).\n\n" +
+  "Rules:\n- Plain text only: no markdown, no bullet symbols other than '1.' lists, no emoji, no HTML.\n- Short: 60 to 140 words in the body. Warm, direct, Canadian English, one clear ask.\n- Mention only product facts from the FACTS list. Never invent features, numbers, testimonials, deadlines or discounts. If a fact is not in the list, leave it out.\n- Use what the timeline shows about this person (what they did or did not do, what they asked NRG AI), but never say we watch their activity in detail: no exact counts of messages or clients, no 'I saw you logged in at'. Saying they haven't signed in yet, or that their trial ends on a date, is fine.\n- Never mention their clients, notes or anything inside their account.\n- Sign off exactly: Roozbeh, then NRGTech · nrgtech.ca on the next line.\n- Output format, nothing else: first line 'SUBJECT: <subject>', then a line with three dashes, then the email body starting with 'Hi <first name>,'.";
+function a6AiContext(f, j, goal, ask) {
+  const p = f.p, w = p.w, lines = [];
+  lines.push("Person: " + p.name + " (first name " + (String(p.name || "").split(/\s+/)[0] || "there") + "), " + (w ? (OFFER_2027.segments[w.segment] ? OFFER_2027.segments[w.segment].label : w.segment) : "subscriber") + (w && w.company ? ", " + w.company : "") + ".");
+  lines.push("Status: " + (j.kind === "trial" ? "free trial day " + Math.max(1, Math.ceil((Date.now() - j.start) / A6_D)) + ", ends " + a6Day(j.ends) : j.kind === "ended" ? "trial ended " + a6Day(j.ends) + ", not subscribed" : j.kind === "paid" ? "subscribed (" + (j.paid.tier || "plan") + ")" : "other") + ". Signed in: " + (f.user ? "yes" : "no") + ". Set-up: calendar " + (j.cal ? "connected" : "not connected") + ", notifications " + (j.push ? "on" : "off") + ", has added clients: " + (j.cli ? "yes" : "no") + ". Active days: " + j.days + ".");
+  lines.push("Goal of this email: " + (A6_GOALS[goal] ? A6_GOALS[goal].label : "free") + (j.action && j.action.goal === goal ? " (" + j.action.why + ")" : ""));
+  if (ask) lines.push("Roozbeh's instruction for this draft: " + ask);
+  lines.push("\nTimeline, newest first:");
+  a6Timeline(f, j).slice(0, 40).forEach(function(e) { if (e.ic === "due") return; lines.push("- " + a6When(e.at) + " | " + e.title + (e.meta ? " | " + e.meta : "") + (e.body ? " | " + String(e.body).slice(0, 600).replace(/\s+/g, " ") : "")); });
+  lines.push("\nFACTS:\n" + A6_FACTS + "\n" + a6Facts2027());
+  return lines.join("\n");
+}
+async function a6AiDraft(env, f, j, goal, ask) {
+  if (!env.ANTHROPIC_API_KEY) return { error: "NRG AI isn't configured on this site (no API key)." };
+  let resp, data;
+  try {
+    resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "anthropic-beta": "server-side-fallback-2026-07-01" },
+      body: JSON.stringify({ model: A6_AI_MODEL, max_tokens: 8000, output_config: { effort: "low" }, fallbacks: "default", system: A6_AI_SYSTEM, messages: [{ role: "user", content: a6AiContext(f, j, goal, ask) }] })
+    });
+    data = await resp.json().catch(function() { return null; });
+  } catch (e) { return { error: "NRG AI couldn't be reached: " + String(e && e.message || e).slice(0, 120) }; }
+  if (!resp.ok || !data) return { error: "NRG AI error " + resp.status + (data && data.error && data.error.message ? ": " + String(data.error.message).slice(0, 160) : "") };
+  if (data.stop_reason === "refusal") return { error: "NRG AI declined to draft this one. Change the instruction or write it yourself." };
+  if (data.stop_reason === "max_tokens") return { error: "NRG AI ran out of room before finishing. Try again." };
+  const text = (Array.isArray(data.content) ? data.content : []).filter(function(b) { return b && b.type === "text" && typeof b.text === "string"; }).map(function(b) { return b.text; }).join("\n").trim();
+  const m = /^\s*SUBJECT:\s*(.+)\n+\s*-{3,}\s*\n([\s\S]+)$/i.exec(text);
+  if (!m) return text ? { subject: "", body: text, usage: data.usage || null } : { error: "NRG AI returned an empty draft. Try again." };
+  return { subject: m[1].trim().slice(0, 200), body: m[2].trim().slice(0, 8000), usage: data.usage || null, model: data.model || A6_AI_MODEL };
+}
+async function a6SaveDraft(env, email, subject, body, goal, kind, by) {
+  const r = await env.DB.prepare("INSERT INTO client_comms (email, direction, kind, subject, body, status, action_key, created_by, created_at) VALUES (?, 'draft', ?, ?, ?, 'draft', ?, ?, ?)").bind(email, kind, subject, body, goal, by, new Date().toISOString()).run();
+  return r && r.meta ? r.meta.last_row_id : null;
+}
+async function handleA6Draft(request, env, session, key, manual) {
+  await a6Ensure(env);
+  const p = await a6Person(env, key); if (!p) return a5Redirect("/admin/journeys");
+  const fd = await a6Form(request), by = session && session.username ? String(session.username) : "admin";
+  const goal = A6_GOALS[String(fd.get("action_key") || fd.get("goal") || "")] ? String(fd.get("action_key") || fd.get("goal")) : "free";
+  if (manual) {
+    const subject = String(fd.get("subject") || "").replace(/[\r\n]+/g, " ").trim().slice(0, 200), body = String(fd.get("body") || "").trim().slice(0, 8000);
+    if (!subject && !body) return a6Back(key, "err=" + encodeURIComponent("Nothing to save."));
+    const id = await a6SaveDraft(env, p.email, subject, body, goal, "manual", by);
+    return a5Redirect("/admin/journeys/" + key + "?draft=" + id + "&goal=" + goal + "&ok=" + encodeURIComponent("Draft saved.") + "#write");
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const n = await a6First(env, "SELECT COUNT(*) AS n FROM client_comms WHERE direction = 'draft' AND kind = 'ai' AND substr(created_at, 1, 10) = ?", [today]);
+  if (n && n.n >= 100) return a6Back(key, "err=" + encodeURIComponent("100 NRG AI drafts today already; write this one yourself or try tomorrow."));
+  const ask = String(fd.get("ask") || "").trim().slice(0, 600);
+  const all = await a6People(env, true), bulk = await a6Bulk(env), f = a6Facts(all.filter(function(x) { return x.email === p.email; })[0] || p, bulk);
+  await a6Detailed(env, f);
+  const d = await a6AiDraft(env, f, a6Journey(f, Date.now()), goal, ask);
+  if (d.error) return a5Redirect("/admin/journeys/" + key + "?goal=" + goal + "&err=" + encodeURIComponent(d.error) + "#write");
+  const id = await a6SaveDraft(env, p.email, d.subject, d.body, goal, "ai", by);
+  return a5Redirect("/admin/journeys/" + key + "?draft=" + id + "&goal=" + goal + "&ok=" + encodeURIComponent("NRG AI drafted this. Read it, edit, then Send.") + "#write");
+}
+/* sidebar count: one small JSON for the admin chrome's badge */
+async function handleA6Count(env) {
+  let needs = 0;
+  try { await a6Ensure(env); const people = await a6People(env, false), bulk = await a6Bulk(env), now = Date.now(); people.forEach(function(p) { if (a6Journey(a6Facts(p, bulk), now).action) needs++; }); } catch (e) { needs = 0; }
+  return new Response(JSON.stringify({ ok: true, needs: needs }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 
 /* ---------- pages ---------- */
@@ -6251,7 +6339,14 @@ function a6Detail(r, url) {
     const ic = { out: "OUT", in: "IN", auto: "@", app: "▸", note: "!", due: "!" }[e.ic] || "·";
     return `<li><div class="ic i-${e.ic}">${ic}</div><div><div class="t">${a6E(e.title)}</div><div class="w">${a6E(a6When(e.at))}${e.meta ? " · " + a6E(e.meta) : ""}</div>${e.body ? `<div class="b">${a6E(e.body)}</div>` : ""}</div></li>`;
   }).join("");
-  const d = a6Draft(goal, f, j);
+  /* the writer shows, in order: the draft named in ?draft=, else the newest unsent draft (newer than our last email), else the template */
+  const lastOut = f.comms.filter(function(m) { return m.direction === "out"; })[0];
+  const wantId = Number(url.searchParams.get("draft") || 0);
+  let saved = wantId ? f.comms.filter(function(m) { return m.direction === "draft" && Number(m.id) === wantId; })[0] : null;
+  if (!saved && !url.searchParams.get("goal")) { const nd = f.comms.filter(function(m) { return m.direction === "draft"; })[0]; if (nd && (!lastOut || String(nd.created_at) > String(lastOut.created_at))) saved = nd; }
+  const d = saved ? { subject: saved.subject || "", body: saved.body || "" } : a6Draft(goal, f, j);
+  const sendGoal = saved && A6_GOALS[saved.action_key] ? saved.action_key : goal;
+  const draftNote = saved ? (saved.kind === "ai" ? "NRG AI draft" : "Saved draft") + " from " + a6When(saved.created_at) + (saved.created_by ? " by " + saved.created_by : "") + ". Read it and edit before sending." : "Starting template for the goal you picked. Use Draft with NRG AI for a version written from this person's timeline.";
   const chips = Object.keys(A6_GOALS).map(function(g) { return `<a class="chip ${g === goal ? "on" : ""}" href="/admin/journeys/${a6E(p.key)}?goal=${g}#write">${a6E(A6_GOALS[g].label)}</a>`; }).join("");
   const extend = w && (w.status === "trial") ? `<form method="POST" action="${base}/extend" style="margin:0"><button class="admin-btn">+7 days</button></form>` : "";
   const facts = [
@@ -6272,14 +6367,20 @@ function a6Detail(r, url) {
         <form method="POST" action="${base}/note" style="margin-top:12px;"><textarea name="body" placeholder="Add a note (call notes, what they said on the phone...)" style="min-height:70px"></textarea><button class="admin-btn">Add note</button></form></div>
       <div class="admin-card" id="write"><h3 style="margin:0 0 8px;font-size:14px;color:#c7c7cc;">Write to ${a6E(String(p.name).split(/\s+/)[0])}</h3>
         <div class="chips">${chips}</div>
-        <form method="POST" action="${base}/send">
+        <form method="POST" action="${base}/draft" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-bottom:10px;">
           <input type="hidden" name="action_key" value="${a6E(goal)}">
+          <input type="text" name="ask" maxlength="600" placeholder="Anything to include? (optional, e.g. offer Thursday 2 pm for a call)" style="flex:1;min-width:200px;margin:0;">
+          <button class="admin-btn" style="background:#6b79d6;border-color:#6b79d6;color:#fff;">Draft with NRG AI</button>
+        </form>
+        <div style="font-size:12px;color:#c7c7cc;background:#0f0f12;border-radius:8px;padding:7px 10px;margin-bottom:8px;">${a6E(draftNote)}</div>
+        <form method="POST" action="${base}/send">
+          <input type="hidden" name="action_key" value="${a6E(sendGoal)}">
           <div style="font-size:12px;color:#8e8e93;margin-bottom:6px;">To ${a6E(p.email)} · from NRGTech &lt;hello@send.nrgtech.ca&gt; · replies go to info@nrgtech.ca</div>
           <input type="text" name="subject" value="${a6E(d.subject)}" placeholder="Subject" maxlength="200" required>
           <textarea name="body" maxlength="8000" required>${a6E(d.body)}</textarea>
-          <button class="admin-btn" style="background:#1f7d90;border-color:#1f7d90;color:#fff;">Send</button>
+          <div class="btns"><button class="admin-btn" style="background:#1f7d90;border-color:#1f7d90;color:#fff;">Send</button><button class="admin-btn" formaction="${base}/draft-save" formnovalidate>Save draft</button></div>
         </form>
-        <div class="note">A starting draft for the goal you pick; edit freely. Sending marks that follow-up handled and adds the email to the timeline. NRG AI drafting comes in phase 2.</div></div>
+        <div class="note">NRG AI writes from this timeline and the goal you pick, and mentions only live features and real prices. Nothing is sent until you press Send; sending marks that follow-up handled and adds the email to the timeline.</div></div>
     </div>
     <div class="admin-card"><h3 style="margin:0 0 8px;font-size:14px;color:#c7c7cc;">Facts</h3><div class="kv">${facts}</div></div>`;
 }
@@ -6338,10 +6439,13 @@ async function routeA6Journeys(request, env, session, path) {
   if (path === "/admin/journeys" && request.method === "GET") return handleA6Page(request, env, session, null);
   const pg = path.match(/^\/admin\/journeys\/([wc]\d{1,9})$/);
   if (pg && request.method === "GET") return handleA6Page(request, env, session, pg[1]);
-  const ap = path.match(/^\/api\/admin\/journeys\/([wc]\d{1,9})\/(send|note|action|extend)$/);
+  if (path === "/api/admin/journeys/count" && request.method === "GET") return env.DB ? handleA6Count(env) : new Response(JSON.stringify({ ok: true, needs: 0 }), { headers: { "content-type": "application/json" } });
+  const ap = path.match(/^\/api\/admin\/journeys\/([wc]\d{1,9})\/(send|note|action|extend|draft|draft-save)$/);
   if (ap && request.method === "POST") {
     if (!env.DB) return a5Redirect("/admin/journeys");
     if (ap[2] === "send") return handleA6Send(request, env, session, ap[1]);
+    if (ap[2] === "draft") return handleA6Draft(request, env, session, ap[1], false);
+    if (ap[2] === "draft-save") return handleA6Draft(request, env, session, ap[1], true);
     if (ap[2] === "note") return handleA6Note(request, env, session, ap[1]);
     if (ap[2] === "action") return handleA6Action(request, env, session, ap[1]);
     return handleA6Extend(env, ap[1]);
@@ -22630,6 +22734,7 @@ function getAdminChrome(title, activeKey, session, bodyContent) {
       <span>Admin</span>
     </div>
     <div class="admin-nav">${navHtml}</div>
+    <script>(function(){var a=document.querySelector('.admin-nav a[href="/admin/journeys"]');if(!a)return;fetch("/api/admin/journeys/count",{credentials:"same-origin"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.needs)return;var s=document.createElement("span");s.textContent=String(d.needs);s.setAttribute("aria-label",d.needs+" need you");s.style.cssText="margin-left:6px;background:#ff453a;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;";a.appendChild(s);}).catch(function(){});})();</script>
     <div class="admin-user-row">
       <span>${session && session.username ? escapeHtml(session.username) : ""}</span>
       <form method="POST" action="/admin/logout"><button type="submit">Log out</button></form>
@@ -30897,4 +31002,4 @@ export default {
     }
   }
 };
---57b7d9bc5c639ce5ed4a52c536bc28cc4b129daad96e3fe05917d025f4a2--
+--9d898ce479507fb2dcda523435c2dbfbcd75b7f34c45dff22b823959d2be--

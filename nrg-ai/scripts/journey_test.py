@@ -293,6 +293,16 @@ def client_journeys():
             dr = q("SELECT direction, kind, status FROM client_comms WHERE email = ? AND direction = 'draft'", [em])
             if not dr or dr[0]["status"] != "draft" or dr[0]["kind"] != "manual": raise AssertionError("draft row wrong: %s" % dr)
             extra = ", draft saved, count %d" % d["needs"]
+        # P3 (2026-12-16), guarded: the info@ card renders and Connect answers safely in every state (no Gmail is read here)
+        lst = http("GET", "/admin/journeys", AD)
+        if "info@ mailbox:" in lst.body:
+            c = http("GET", "/admin/journeys/mailbox/connect", AD)
+            loc = (c.headers.get("Location") or c.headers.get("location") or "")
+            if c.status not in (302, 303) or not (loc.startswith("https://accounts.google.com/") or "/admin/journeys?err=" in loc): raise AssertionError("Connect info@ should go to Google or explain why not, got HTTP %d %s" % (c.status, loc[:80]))
+            bad = http("GET", "/admin/journeys/mailbox/callback?code=x&state=journeytest", AD)
+            bl = (bad.headers.get("Location") or bad.headers.get("location") or "")
+            if "err=" not in bl: raise AssertionError("a callback with a wrong state must be refused, got %s" % bl[:80])
+            extra += ", info@ card + connect " + ("to Google" if loc.startswith("https://accounts.google.com/") else "not configured") + ", bad callback refused"
         return "list + page, note, test send logged not sent, follow-up handled, bad action refused" + extra
     finally:
         q("DELETE FROM client_comms WHERE email = ?", [em]); q("DELETE FROM client_journey_actions WHERE email = ?", [em])
