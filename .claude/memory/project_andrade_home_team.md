@@ -1,6 +1,6 @@
 ---
 name: project_andrade_home_team
-description: Andrade Home Team (Eduardo + Elisabeth Andrade, Royal LePage) — NRG Agent client, proposal $250/mo accepted 2026-12-03, January start; reply + setup-meeting plan drafted; what we need from them and from us before kickoff
+description: Andrade Home Team (Eduardo + Elisabeth Andrade, Royal LePage) — NRG Agent tenant 2, $250/mo accepted 2026-12-03; setup meeting Dec 22 11:00 video; onboarding plan 2026-12-16; Chris van Popta = web/DNS
 metadata:
   type: project
 ---
@@ -26,6 +26,8 @@ Known constraints to carry into the proposal: NexOne has no public API and OREA 
 **2026-11-25 PRICE SET by Roozbeh: $250/month** (2 agents, all features + French). Rome flagged: expected cost CA$226/mo → ~10% margin; high band CA$528 could lose money (texting/newsletter volume). Proposal package started (client-success leads, QA reviews), output `NRGTech-Client-Projects/Andrade-Home-Team/proposal/`.
 
 **2026-12-03 PROPOSAL ACCEPTED.** Eduardo emailed Narges: excited and ready, on vacation until Dec 17, holidays after, suggests starting in January and meeting at the end of the year or early January for the setup. Reply drafted for Narges (`NRGTech-Client-Projects/Andrade-Home-Team/proposal/02_reply_to_eduardo_2026-12-03.md`): agree to a January build; one-hour setup meeting Fri Dec 19 / Mon Dec 22 / Tue Dec 23 (his office on Carling or video); trial held until January; before the meeting we need the website + DNS contact (Vercel site, GoDaddy DNS), which mailbox they work from, brand files, RealtyNinja + Supabase renewal dates; at the meeting: eight kickoff questions, service agreement, PropTx IDX/VOW paperwork (board 1–3 weeks, so file in December), BoldTrail Lead Dropbox/Zapier + contact export, phones. Facts that shape onboarding: both andradehometeam.ca and royallepage.ca are Google Workspace (Royal LePage admins royallepage.ca); NRG Agent connects M365 today, Google app in Testing → research recommends Resend sending from andradehometeam.ca + Gmail forward inbound (Roozbeh to decide before the meeting). Our side before kickoff: settle the seven "To confirm" terms in the agreement, create the admin customer record + tenant 2 (two users), prepare the PropTx paperwork. Proposal valid until Dec 24; extend in writing if signing slips to January.
+
+**2026-12-16 ONBOARDING PLAN.** Eduardo replied Dec 5 (answers inline in the proposal email thread): meeting **Mon Dec 22 11:00 video**; website/DNS contact **Chris van Popta**; Eduardo works from **royallepage.ca, also his personal mailbox** (so: no inbox reading; automated mail via Resend on andradehometeam.ca with Reply-To royallepage.ca; 1:1 sends via Connect Google if Royal LePage allows); brand PNG + headshots attached (no vector); Supabase renews Dec 22, RealtyNinja Jan 3 (both renew once more; cancel dates given after replacements run). Plan `NRGTech-Client-Projects/Andrade-Home-Team/03-onboarding-deployment-plan.md`; reply draft `proposal/03_reply_confirm_meeting_2026-12-16.md`. No service agreement exists yet. Trial target Jan 5, Phase 1 live ~Jan 23.
 
 ---
 _Moved from Claude-HQ (`~/.claude/projects/-Users-roozbeh-NRGTech-Website-Code-Claude/memory/`) into this repo on 2026-12-03; paths that pointed into HQ now read `.claude/memory/`. Project: NRGTech._
