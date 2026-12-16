@@ -274,9 +274,10 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH email signature chat 2026-12-16 |
+| oih-ai-search (ottawaidealhomes.ca) | free |
 
 ## Log
+- 2026-12-16 OIH email signature chat: `_checks/patch_email_signature_image.py` (SIG-IMAGE, 3 hunks) on c58befe4 deployed by Roozbeh, live **1fd6697942ad2d07** MATCH, 41 bindings, smoke 439/0; image seeded (2nd try, 1st PUT 404 seconds after deploy), /media 200 104341 bytes, pages 200, / 14 inline scripts 0 broken, admin API 401 signed out. Lock freed.
 - 2026-12-15 NRGTech client journeys P1 chat: nrgtech-site, `nrg-ai/scripts/patch_a6_journeys.py` (A6-JOURNEYS: block from src/a6_journeys.js + admin router hook + sidebar link) on a fetched live copy that matched the repo (SIGNUPS-LABEL already in), deploy_worker.sh journey 52/52 incl. the new guarded step "admin Client journeys" (its rows removed), DEPLOY OK; signed out /admin/journeys 302 to login, API 401. Lock freed.
 - 2026-12-15 NRGTech client journeys P2 chat: nrgtech-site, A6-JOURNEYS P2 (NRG AI drafts, saved drafts, sidebar count hook; patch now 4/4 parts) + SIGNUPS-LABEL kept; fetch matched repo; deploy_worker.sh exit 0, journey 52/52, DEPLOY OK; test rows 0; lock freed.
 - 2026-12-16 NRGTech client journeys P3 chat: nrgtech-site, A6-JOURNEYS P3 (info@ Gmail connect/sync/threaded send, admin_mailbox table, client_comms thread_id/msg_id); fetch matched repo; deploy_worker.sh exit 0, journey 52/52, DEPLOY OK; dark until INFO_GOOGLE_CLIENT_ID/SECRET are set; lock freed.

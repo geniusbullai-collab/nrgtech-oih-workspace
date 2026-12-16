@@ -2797,24 +2797,21 @@ const EMAIL_HEADER_IMAGE_URL = "https://info7dc9d1b16a5-ruvta.wordpress.com/wp-c
 // fallback, the H mark as a hosted raster (the same transparent 128px PNG the checklists use —
 // email clients do not reliably render SVG). Table-based + inline styles only, for Outlook.
 const EMAIL_SIGNATURE_LOGO_URL = "https://info7dc9d1b16a5-ruvta.wordpress.com/wp-content/uploads/2026/08/oih-logo-header-v3.png";
-function emailSignatureHtml({ topMargin = 24 } = {}) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:${topMargin}px 0 0 0;border-collapse:collapse;">
+// SIG-IMAGE:BEGIN signature (2026-12-16): Narges's designed signature image replaces the text block above
+// everywhere; served from KV at /media/ (seeded via /api/seed-asset), 1200x400 shown at 600x200.
+const EMAIL_SIGNATURE_IMAGE_URL = `${SITE_URL}/media/narges-email-signature-1200.jpg`;
+const EMAIL_SIGNATURE_ALT = "Narges Shahsavarani, Real Estate Agent, Royal LePage Team Realty, Brokerage. 613-263-4943 | narges@ottawaidealhomes.ca | ottawaidealhomes.ca | 1723 Carling Ave, Ottawa";
+function emailSignatureHtml({ topMargin = 24, width = 600 } = {}) {
+  const h = Math.round(width / 3);
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:${topMargin}px 0 0 0;border-collapse:collapse;width:100%;max-width:${width}px;">
   <tr>
-    <td valign="top" style="padding:2px 16px 0 0;border-right:2px solid #1d1d1f;">
-      <img src="${EMAIL_SIGNATURE_LOGO_URL}" width="42" height="42" alt="Ottawa Ideal Homes" style="display:block;width:42px;height:42px;border:0;" />
-    </td>
-    <td valign="top" style="padding:0 0 0 16px;font-family:Inter,Arial,Helvetica,sans-serif;">
-      <p style="margin:0;font-size:15px;font-weight:700;color:#1d1d1f;letter-spacing:-0.01em;line-height:1.3;">Narges Shahsavarani</p>
-      <p style="margin:2px 0 0 0;font-size:12.5px;color:#6e6e73;line-height:1.5;">REALTOR&reg; &middot; Ottawa Ideal Homes</p>
-      <p style="margin:0 0 8px 0;font-size:12.5px;color:#6e6e73;line-height:1.5;">Royal LePage Team Realty, Brokerage</p>
-      <p style="margin:0;font-size:12.5px;line-height:1.7;color:#3a3a3c;">
-        <a href="${PHONE_TEL}" style="color:#1d1d1f;text-decoration:none;">${escapeHtml(PHONE_DISPLAY)}</a><span style="color:#d2d2d7;">&nbsp;&middot;&nbsp;</span><a href="mailto:${CONTACT_EMAIL}" style="color:#1d1d1f;text-decoration:none;">${CONTACT_EMAIL}</a><br />
-        <a href="${SITE_URL}" style="color:#1d1d1f;text-decoration:none;">${SITE_URL.replace("https://", "")}</a><span style="color:#d2d2d7;">&nbsp;&middot;&nbsp;</span>${escapeHtml(CONTACT_ADDRESS_LINE1)}, Ottawa
-      </p>
+    <td style="padding:0;line-height:0;font-size:0;">
+      <a href="${SITE_URL}" style="text-decoration:none;border:0;"><img src="${EMAIL_SIGNATURE_IMAGE_URL}" width="${width}" height="${h}" alt="${EMAIL_SIGNATURE_ALT}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;outline:none;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#1d1d1f;" /></a>
     </td>
   </tr>
 </table>`;
 }
+// SIG-IMAGE:END signature
 
 // Table-based, inline-styled shell for every branded transactional email — deliberately plain
 // HTML/CSS (no flexbox/grid, no external stylesheet, no webfonts) since email clients (Outlook
@@ -2866,7 +2863,7 @@ ${cta}
 
 <!-- Footer: contact block + service-area line + fine print -->
 <tr><td style="padding:24px 40px 32px 40px;">
-  ${emailSignatureHtml({ topMargin: 0 })}
+  ${emailSignatureHtml({ topMargin: 0, width: 480 }) /* SIG-IMAGE shell */}
   <p style="margin:20px 0 0 0;font-family:Inter,Arial,Helvetica,sans-serif;font-size:11.5px;color:#a3a3a8;line-height:1.7;">
     <!-- VOW-TERMS-PRIVACY:BEGIN email-footer -->
     Serving Ottawa, including Kanata, Nepean, Barrhaven and Orl&eacute;ans.<br />
@@ -33158,6 +33155,7 @@ ${chrome.footer}
 // body's SHA-256 matches a file registered below, so nothing but these exact public files can
 // ever be stored, and every upload is integrity-checked for free. PUT /api/seed-asset/<file>.
 const LISTING_MEDIA_SEED_HASHES = {
+  "narges-email-signature-1200.jpg": "a5d50ef2ac920171a886ad7ceea4f6f0ca2a10d000f4a9c4caf8b303307c99f8", // SIG-IMAGE seed
   "l-251-tofino-private-01-t.jpg": "87f58f8ecbd6e5fb1c396dd808edc7cad7e31a26c717d72f7ba7715bfbe6591f",
   "l-251-tofino-private-01.jpg": "9ddc4644698051ec9136dfa544cdc2f468e28e879deabc05eba96d4bcd1ae206",
   "l-251-tofino-private-02-t.jpg": "54426bc2f444d11704636ea4380572ff0deca81bd729d86b2ed441d54b996a2f",
