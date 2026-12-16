@@ -229,6 +229,7 @@ async function agAuthStart(request, env) {
   if (!access.allowed) {
     const msg = access.reason === "trial_ended" ? "Your free trial has ended. Pick a plan at nrgtech.ca/nrg-agent and you're back in within minutes; everything you added is still here."
       : access.reason === "subscription_ended" ? "Your NRG Agent subscription has ended. Restart it at nrgtech.ca/nrg-agent and sign in again."
+      : access.reason === "no_account" && await agOnboardWaiting(env, email) ? "Your NRG Agent account is being set up by NRGTech. You'll get an email when it's ready; then sign in here with this address." /* ONBOARD-B1 */
       : "We don't have an NRG Agent account for this email. Start the free " + OFFER_2027.terms.trialDays + "-day trial at nrgtech.ca/nrg-agent, no card needed.";
     return agJson({ ok: false, waitlist: true, reason: access.reason, error: msg }, 403);
   }
@@ -2666,6 +2667,7 @@ async function agJobPurge(env) {
     if (AG_ALWAYS_ALLOWED.indexOf(u.email) >= 0) continue;
     let a; try { a = await agAccess(env, u.email); } catch (e) { continue; }
     if (a.allowed) continue;
+    if (await agOnboardWaiting(env, u.email)) continue; /* ONBOARD-B1: a prepared customer waits for its invitations, however long */
     const ended = a.reason === "trial_ended" || a.reason === "subscription_ended" ? a.until : (a.reason === "no_account" ? (u.last_seen_at || u.created_at) : null);
     if (!ended || ended > cutoff) continue;
     const tenant = await agTenantFor(env, u);

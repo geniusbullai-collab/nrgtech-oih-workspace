@@ -150,6 +150,8 @@ async function handleA5CustomersPage(request, env, session) {
   if (env.DB) { try { usageRows = await agAdminUsageRows(env); } catch (e) { usageRows = []; } }
   let tenantsHtml = "";
   if (env.DB) { try { const fq = url.searchParams.get("feed"); tenantsHtml = agAdminTenantsHtml(await agAdminTenantRows(env), fq ? { ok: fq === "ok", text: url.searchParams.get("msg") || "" } : null); } catch (e) { tenantsHtml = ""; } }
+  let onboardHtml = ""; /* ONBOARD-B1: Prepare a customer */
+  if (env.DB) { try { onboardHtml = await agOnboardCardHtml(env, url); } catch (e) { onboardHtml = ""; } }
   const usageTotal = usageRows.reduce(function(t, r) { return { turns: t.turns + r.turns, cad: t.cad + r.cad }; }, { turns: 0, cad: 0 });
   const usageHtml = `
     <div class="admin-card" style="margin-top:18px;">
@@ -207,6 +209,7 @@ async function handleA5CustomersPage(request, env, session) {
       <tbody>${body}</tbody>
     </table></div></div>
     ${usageHtml}
+    ${onboardHtml}
     ${tenantsHtml}`;
   return new Response(getAdminChrome("Customers — NRGTech Admin", "customers", session, html), { headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store" } });
 }
@@ -457,6 +460,9 @@ async function routeA5Admin(request, env, session, path) {
   if (sg && request.method === "POST") return agAdminSetSegment(request, env, parseInt(sg[1], 10), session);
   const wbk = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/writeback$/); /* CRM write-back switch, staff only (2026-11-24) */
   if (wbk && request.method === "POST") return agAdminSetWriteback(request, env, parseInt(wbk[1], 10), session);
+  if (path === "/api/admin/agent/prepare" && request.method === "POST") return agAdminPrepareCustomer(request, env, session); /* ONBOARD-B1 */
+  const obi = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/(invite|unprepare)$/); /* ONBOARD-B1: Send invitations / Remove a prepared customer */
+  if (obi && request.method === "POST") return obi[2] === "invite" ? agAdminInviteCustomer(request, env, parseInt(obi[1], 10), session) : agAdminUnprepareCustomer(request, env, parseInt(obi[1], 10), session);
   const fb = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/fub$/);
   if (fb && request.method === "POST") return agAdminSetFub(request, env, parseInt(fb[1], 10));
   const fbt = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/fub\/test$/);
