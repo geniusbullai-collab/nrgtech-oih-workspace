@@ -1236,6 +1236,7 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
     }
   }
   try { await env.DB.prepare("UPDATE ag_clients SET lead_json = ? WHERE id = ?").bind(JSON.stringify(leadRec), client.id).run(); } catch (e) { await agLog(env, ownerId, "lead_json_error", String(e && e.message || e)); }
+  if (typeof agLeadCopyQueue === "function") { try { await agLeadCopyQueue(env, tenant, { id: client.id, name: contact.name || client.name, email: email || client.email, phone: phone || client.phone }, lead, { request: reqType, property: listingLine, url: leadRec.url }); } catch (e) { await agLog(env, ownerId, "lead_copy_error", String(e && e.message || e)); } } /* ONBOARD-B2: copy to the team's CRM (off unless staff switched it on) */
   /* the inquiry lands in the chat as well, with the listing, so it is in the history and the agent can scroll back to it */
   try {
     const chatText = "New website lead: " + client.name + (reqType ? " asked to " + reqType.toLowerCase().replace(/^schedule a /, "schedule a ").replace(/^request /, "request ") : " sent an inquiry") + (listing && listing.address ? " about " + listing.address + (listing.city ? ", " + listing.city : "") : "") + " via " + lead.source + "." + (lead.message ? "\n\"" + agClip(lead.message, 400) + "\"" : "") + (autoSent ? "\nThe first reply went out on autopilot." : approvalId ? "\nA first reply is drafted on Today: open it to read, change or send it." : "\nSay the word and I'll draft a reply.");
@@ -2512,6 +2513,7 @@ async function agRunJobs(env, opts) {
       const tn = await agTenantFor(env, u);
       if (tn.owner_user_id === u.id) { const p = await agFubPushPending(env, tn, {}); if (p.pushed || p.matched) out.fub_pushed = (out.fub_pushed || 0) + p.pushed + p.matched; const m = await agMcPushPending(env, tn); if (m.added || m.existing) out.mc_pushed = (out.mc_pushed || 0) + m.added + m.existing; }
     } catch (e) { out.errors.push("crm push u" + u.id + ": " + String(e && e.message || e)); }
+    if (typeof agLeadCopyPending === "function") { try { const tn = await agTenantFor(env, u); if (tn.owner_user_id === u.id) { const lc = await agLeadCopyPending(env, tn); if (lc.sent) out.lead_copies = (out.lead_copies || 0) + lc.sent; } } catch (e) { out.errors.push("lead copy u" + u.id + ": " + String(e && e.message || e)); } } /* ONBOARD-B2 retries */
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
     if (typeof agJobTeamBrief === "function") { try { const r = await agJobTeamBrief(env, u, local, !!opts.team_brief); if (r.sent) { out.team_briefs = (out.team_briefs || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("team brief u" + u.id + ": " + String(e && e.message || e)); } } /* P4 Monday team brief */
     try { const r = await agJobWrap(env, u, local, !!opts.force); if (r.sent) { out.wraps = (out.wraps || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("wrap u" + u.id + ": " + String(e && e.message || e)); }

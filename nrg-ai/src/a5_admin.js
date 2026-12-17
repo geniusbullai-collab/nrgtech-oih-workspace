@@ -150,6 +150,7 @@ async function handleA5CustomersPage(request, env, session) {
   if (env.DB) { try { usageRows = await agAdminUsageRows(env); } catch (e) { usageRows = []; } }
   let tenantsHtml = "";
   if (env.DB) { try { const fq = url.searchParams.get("feed"); tenantsHtml = agAdminTenantsHtml(await agAdminTenantRows(env), fq ? { ok: fq === "ok", text: url.searchParams.get("msg") || "" } : null); } catch (e) { tenantsHtml = ""; } }
+  if (env.DB) { try { tenantsHtml += await agLeadCopyCardHtml(env, url); } catch (e) { /* ONBOARD-B2: the lead copy card only */ } }
   let onboardHtml = ""; /* ONBOARD-B1: Prepare a customer */
   if (env.DB) { try { onboardHtml = await agOnboardCardHtml(env, url); } catch (e) { onboardHtml = ""; } }
   const usageTotal = usageRows.reduce(function(t, r) { return { turns: t.turns + r.turns, cad: t.cad + r.cad }; }, { turns: 0, cad: 0 });
@@ -460,6 +461,10 @@ async function routeA5Admin(request, env, session, path) {
   if (sg && request.method === "POST") return agAdminSetSegment(request, env, parseInt(sg[1], 10), session);
   const wbk = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/writeback$/); /* CRM write-back switch, staff only (2026-11-24) */
   if (wbk && request.method === "POST") return agAdminSetWriteback(request, env, parseInt(wbk[1], 10), session);
+  const lcp = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/leadcopy(\/test)?$/); /* ONBOARD-B2: lead copy setting + test */
+  if (lcp && request.method === "POST") return lcp[2] ? agAdminLeadCopyTest(request, env, parseInt(lcp[1], 10), session) : agAdminLeadCopySet(request, env, parseInt(lcp[1], 10), session);
+  const lcr = path.match(/^\/api\/admin\/agent\/leadcopy\/(\d+)\/retry$/); /* ONBOARD-B2 */
+  if (lcr && request.method === "POST") return agAdminLeadCopyRetry(request, env, parseInt(lcr[1], 10), session);
   if (path === "/api/admin/agent/prepare" && request.method === "POST") return agAdminPrepareCustomer(request, env, session); /* ONBOARD-B1 */
   const obi = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/(invite|unprepare)$/); /* ONBOARD-B1: Send invitations / Remove a prepared customer */
   if (obi && request.method === "POST") return obi[2] === "invite" ? agAdminInviteCustomer(request, env, parseInt(obi[1], 10), session) : agAdminUnprepareCustomer(request, env, parseInt(obi[1], 10), session);
