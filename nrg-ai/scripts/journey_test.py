@@ -365,6 +365,44 @@ def prepare_customer():
     finally:
         clean()
 step("admin Prepare a customer: create, refuse sign-in, invite, member signs in", prepare_customer)
+def lead_copy():
+    """B2 Lead copy (ONBOARD-B2, 2026-12-17): guarded, skipped while Admin → Customers has no "Lead copy" card. On a throw-away tenant:
+    bad target refused, a journey-* target saved OFF, Send test logged as sent (journey addresses are never emailed), turned on, shown
+    on the card, removed; then every row it made is deleted. The lead hook itself is covered by the local harness (test_leadcopy_local.mjs)."""
+    import urllib.parse
+    NAME, DROP = "Journey Lead Copy", "journey-leadcopy@nrgtech.ca"
+    def clean():
+        for t in q("SELECT id FROM ag_tenants WHERE name = ?", [NAME]):
+            try: q("DELETE FROM ag_lead_copies WHERE tenant_id = ?", [t["id"]])
+            except Exception: pass
+            q("DELETE FROM ag_tenants WHERE id = ?", [t["id"]])
+    page = http("GET", "/admin/customers?view=test", AD)
+    if page.status == 200 and "Lead copy to the team" not in page.body: return "skipped (not deployed yet)"
+    clean()
+    now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    q("INSERT INTO ag_tenants (slug, name, segment, owner_user_id, settings_json, created_at, updated_at) VALUES (NULL, ?, 'team', NULL, '{}', ?, ?)", [NAME, now, now])
+    tid = q("SELECT id FROM ag_tenants WHERE name = ?", [NAME])[0]["id"]
+    def post(path, form):
+        r = http("POST", path, AD, raw=urllib.parse.urlencode(form).encode(), ctype="application/x-www-form-urlencoded")
+        return r.status, urllib.parse.unquote(r.headers.get("Location") or r.headers.get("location") or "")
+    try:
+        st, loc = post("/api/admin/agent/tenants/%d/leadcopy" % tid, {"target": "ftp://example.com/x"})
+        if st != 303 or "lc=error" not in loc: raise AssertionError("a bad target should be refused: HTTP %d %s" % (st, loc[:160]))
+        st, loc = post("/api/admin/agent/tenants/%d/leadcopy" % tid, {"target": DROP})
+        if st != 303 or "lc=ok" not in loc or "OFF" not in loc: raise AssertionError("save: HTTP %d %s" % (st, loc[:160]))
+        st, loc = post("/api/admin/agent/tenants/%d/leadcopy/test" % tid, {})
+        if st != 303 or "lc=ok" not in loc: raise AssertionError("test send: HTTP %d %s" % (st, loc[:200]))
+        c = q("SELECT status, test FROM ag_lead_copies WHERE tenant_id = ?", [tid])
+        if len(c) != 1 or c[0]["status"] != "sent" or c[0]["test"] != 1: raise AssertionError("test copy row: %s" % c)
+        st, loc = post("/api/admin/agent/tenants/%d/leadcopy" % tid, {"on": "1"})
+        if "is ON" not in loc: raise AssertionError("turn on: %s" % loc[:160])
+        expect_page(http("GET", "/admin/customers?view=test", AD), must=['data-leadcopy-tenant="%d"' % tid, DROP, "Turn off"])
+        st, loc = post("/api/admin/agent/tenants/%d/leadcopy" % tid, {"remove": "1"})
+        if "removed" not in loc: raise AssertionError("remove: %s" % loc[:160])
+        return "tenant %d: refused bad target, saved OFF, test logged not emailed, on, removed" % tid
+    finally:
+        clean()
+step("admin Lead copy: save, test, on, remove", lead_copy)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
