@@ -567,6 +567,27 @@ def forms_b6():
         q("DELETE FROM ag_tasks WHERE client_id = ?", [cid]); q("DELETE FROM ag_documents WHERE client_id = ?", [cid]); q("DELETE FROM ag_approvals WHERE client_id = ?", [cid])
         q("DELETE FROM ag_form_links WHERE client_id = ?", [cid]); q("DELETE FROM ag_clients WHERE id = ?", [cid])
 step("NRG Agent Checklists and forms: link, client page, sent back, PDF + to-do (probe removed, nothing sent)", forms_b6)
+def calendly_b3():
+    """B3 Calendly bookings (ONBOARD-B3, 2026-12-17): guarded, skipped while app.nrgtech.ca/api/calendly/<id> is not routed (not deployed).
+    No Calendly account is touched and nothing is written: the journey team has no Calendly connection, so its webhook URL must answer
+    404 "isn't connected" (signed or not), and the staff route must refuse a signed-out POST."""
+    import urllib.parse
+    tid = q("SELECT tenant_id FROM ag_users WHERE email = ?", ["journey-test@nrgtech.ca"])[0]["tenant_id"]
+    if q("SELECT id FROM ag_connections WHERE tenant_id = ? AND kind = 'calendly'", [tid]): raise AssertionError("journey tenant unexpectedly has a Calendly connection")
+    def post(base, path, body, ctype, extra=None):
+        hdrs = {"User-Agent": UA, "content-type": ctype}; hdrs.update(extra or {})
+        req = urllib.request.Request(base + path, data=body.encode(), method="POST", headers=hdrs)
+        try: x = OPENER.open(req, timeout=60); return Resp(x.status, x.read().decode("utf-8", "ignore"), dict(x.headers))
+        except urllib.error.HTTPError as e: return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    r = post(APP_HOST, "/api/calendly/%d" % tid, json.dumps({"event": "invitee.created", "payload": {}}), "application/json", {"Calendly-Webhook-Signature": "t=1,v1=" + "0" * 64})
+    if r.status == 401 and "sign in" in r.body.lower(): return "skipped (not deployed yet)"
+    if r.status != 404 or "isn't connected" not in r.body: raise AssertionError("webhook for a team without Calendly: HTTP %d %s" % (r.status, r.body[:120]))
+    site = "http://127.0.0.1:8792" if LOCAL else BASE  # the onboard build copy's site server when local
+    a = post(site, "/api/admin/agent/tenants/%d/calendly" % tid, urllib.parse.urlencode({"action": "on"}), "application/x-www-form-urlencoded", {"Origin": site})
+    if a.status == 303 and "cal=ok" in (a.headers.get("Location") or a.headers.get("location") or ""): raise AssertionError("staff route accepted a signed-out POST")
+    if q("SELECT id FROM ag_connections WHERE tenant_id = ? AND kind = 'calendly'", [tid]): raise AssertionError("a Calendly connection appeared")
+    return "webhook URL routed (404 for a team without Calendly), staff route refuses signed out (HTTP %d), nothing written" % a.status
+step("NRG Agent Calendly bookings: webhook routed, staff route guarded (no Calendly call, nothing written)", calendly_b3)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
