@@ -28,7 +28,8 @@ const AG_CONNECTION_KINDS = [
   { kind: "mailchimp", label: "Mailchimp", scope: "tenant", stage: "launch" },
   { kind: "twilio", label: "Text messages (SMS)", scope: "tenant", stage: "beta" },
   { kind: "whatsapp", label: "WhatsApp Business", scope: "tenant", stage: "beta" },
-  { kind: "library", label: "Website document library", scope: "tenant", stage: "beta" }
+  { kind: "library", label: "Website document library", scope: "tenant", stage: "beta" },
+  { kind: "calendly", label: "Calendly bookings", scope: "tenant", stage: "beta" } /* ONBOARD-B3: connected by staff in Admin → Customers */
 ];
 const AG_SEED_TENANTS = [
   { id: 1, slug: "ottawa-ideal-homes", name: "Ottawa Ideal Homes", segment: "solo", owner_email: "narges@ottawaidealhomes.ca" }
@@ -1199,6 +1200,7 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   /* P3 lead routing (b0_today.js): a brand-new lead goes where the owner's rules say; a known client stays with whoever holds them */
   let route = null; const leadLang = typeof agRouteDetectLang === "function" ? agRouteDetectLang((lead.message || "") + " " + (lead.details || "")) : null;
   if (!client && typeof agRoutePick === "function") { try { route = await agRoutePick(env, tenant, lead, leadLang, {}); } catch (e) { await agLog(env, ownerId, "route_error", String(e && e.message || e)); route = null; } if (route && route.user && route.user.id !== ownerId) { user = route.user; ownerId = route.user.id; } }
+  if (!client && lead.host_user && lead.host_user.tenant_id === tenant.id) { user = lead.host_user; ownerId = lead.host_user.id; } /* ONBOARD-B3: a booking goes to the event's host */
   let feedMeta = null; try { const fd = await agFeedConn(env, tenant); feedMeta = fd ? (fd.meta || null) : null; } catch (e) { feedMeta = null; }
   const listing = agLeadListing(lead, feedMeta), reqType = agLeadRequest(lead), listingLine = agLeadLine(listing);
   const about = (reqType ? reqType + (listingLine ? " · " : "") : "") + listingLine; /* "Schedule a Showing · 6120 Mcvagh Road, Orleans · $2,800 · 4 bd 3 ba · MLS® X14222062" */
@@ -1240,7 +1242,7 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   if (typeof agCadenceEnroll === "function") { try { await agCadenceEnroll(env, tenant, client, lead, { property: listingLine }); } catch (e) { await agLog(env, ownerId, "followups_error", String(e && e.message || e)); } } /* ONBOARD-B4: follow-up run (off unless the owner switched it on) */
   /* the inquiry lands in the chat as well, with the listing, so it is in the history and the agent can scroll back to it */
   try {
-    const chatText = "New website lead: " + client.name + (reqType ? " asked to " + reqType.toLowerCase().replace(/^schedule a /, "schedule a ").replace(/^request /, "request ") : " sent an inquiry") + (listing && listing.address ? " about " + listing.address + (listing.city ? ", " + listing.city : "") : "") + " via " + lead.source + "." + (lead.message ? "\n\"" + agClip(lead.message, 400) + "\"" : "") + (autoSent ? "\nThe first reply went out on autopilot." : approvalId ? "\nA first reply is drafted on Today: open it to read, change or send it." : "\nSay the word and I'll draft a reply.");
+    const chatText = lead.origin === "calendly" ? "New booking: " + client.name + " booked " + (lead.booking_line || "a meeting") + " via Calendly." + (autoSent ? "\nThe first reply went out on autopilot." : approvalId ? "\nA first reply is drafted on Today: open it to read, change or send it." : "") + "\nThe to-do is on Today at the booking time." : "New website lead: " + client.name + (reqType ? " asked to " + reqType.toLowerCase().replace(/^schedule a /, "schedule a ").replace(/^request /, "request ") : " sent an inquiry") + (listing && listing.address ? " about " + listing.address + (listing.city ? ", " + listing.city : "") : "") + " via " + lead.source + "." + (lead.message ? "\n\"" + agClip(lead.message, 400) + "\"" : "") + (autoSent ? "\nThe first reply went out on autopilot." : approvalId ? "\nA first reply is drafted on Today: open it to read, change or send it." : "\nSay the word and I'll draft a reply.");
     await env.DB.prepare("INSERT INTO ag_messages (user_id, role, text, cards_json, created_at) VALUES (?,?,?,?,?)").bind(ownerId, "assistant", chatText, JSON.stringify([agLeadCard(client, leadRec, autoSent ? "sent" : approvalId ? "waiting" : null)]), now).run();
   } catch (e) { await agLog(env, ownerId, "lead_chat_error", String(e && e.message || e)); }
   await agPushUser(env, ownerId, { title: "New lead: " + client.name + (listing && listing.address ? " · " + listing.address : ""), body: autoSent ? "First reply sent on autopilot. " + agClip(lead.message, 80) : (approvalId ? "Reply drafted, tap to send. " : "") + agClip((about ? about + " — " : "") + (lead.message || lead.category.replace(/_/g, " ")), 120), url: "/?tab=today", tag: "lead-" + client.id, urgency: "high", ttl: 6 * 3600 });
@@ -3525,6 +3527,8 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/api/sms/twilio" && request.method === "POST") return agSmsInbound(request, env, url);
   if (path === "/api/whatsapp/twilio" && request.method === "POST" && typeof agWaInbound === "function") return agWaInbound(request, env, url, null, {}); /* part 7: signed by Twilio, tenant by To */
   if (path === "/api/whatsapp/status" && request.method === "POST" && typeof agWaStatus === "function") return agWaStatus(request, env, url);
+  const calm = path.match(/^\/api\/calendly\/(\d+)$/); /* ONBOARD-B3: Calendly webhook, signed per tenant */
+  if (calm && request.method === "POST" && typeof agCalendlyInbound === "function") return agCalendlyInbound(request, env, parseInt(calm[1], 10));
   if (path === "/api/leads/in" && request.method === "POST") return agLeadInbound(request, env);
   if (path === "/api/leads/replied" && request.method === "POST") return agLeadReplied(request, env); /* 2026-12-07: the site's admin answered the inquiry */
   if (path === "/api/leads/documents" || path.indexOf("/api/leads/documents/") === 0) return agDocsBridge(request, env, url, path); /* B5 (2026-11-24): the tenant's documents for its website admin, lead-key auth */

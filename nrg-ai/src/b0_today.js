@@ -62,6 +62,7 @@ async function agTodayV2(env, user, local, d) {
   /* schedule: calendar events + today's ShowingTime showings, sorted by time */
   const schedule = (d.events || []).map(function(e) { return { start: e.all_day ? "" : e.start, all_day: !!e.all_day, title: e.subject, sub: (e.end ? "until " + e.end : "") + (e.end && e.location ? " · " : "") + (e.location || ""), kind: "event", link: e.link || null }; });
   ((d.showings && d.showings.showings) || []).forEach(function(s) { if (agTodayLocalDate(s.start_at) !== local.date || s.status === "cancelled") return; schedule.push({ start: agTodayLocalTime(s.start_at), all_day: false, title: "Showing · " + (s.address || "your listing"), sub: (s.agent ? s.agent + (s.brokerage ? ", " + s.brokerage : "") : "Showing agent") + " · ShowingTime", kind: "showing", id: s.id }); });
+  if (typeof agClyToday === "function") await agClyToday(env, user.id, local.date, schedule); /* ONBOARD-B3: Calendly bookings */
   schedule.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
   const nextUp = schedule.filter(function(s) { return !s.all_day && s.start >= local.time; })[0] || schedule[0] || null;
   /* pipeline: clients by stage, deals by status */
@@ -201,6 +202,7 @@ async function agTeamToday(env, user, tenant, local, period, opts) {
     try { if (await agConnectionGet(env, tenant, m, "microsoft")) (await agCalendarDay(env, tenant, m, local.date)).forEach(function(e) { schedule.push({ start: e.all_day ? "" : e.start, all_day: !!e.all_day, title: e.subject, sub: (e.location || "") , who: who, kind: "event" }); }); } catch (e) { /* that member's calendar is unreachable right now */ }
     try { if (typeof agGoogleCalendarDay === "function" && await agConnectionGet(env, tenant, m, "google")) (await agGoogleCalendarDay(env, tenant, m, local.date)).forEach(function(e) { schedule.push({ start: e.all_day ? "" : e.start, all_day: !!e.all_day, title: e.subject, sub: (e.location || ""), who: who, kind: "event" }); }); } catch (e) { /* same */ }
     try { if (typeof agShowTodayData === "function") ((await agShowTodayData(env, m, local)).showings || []).forEach(function(s) { if (agTodayLocalDate(s.start_at) !== local.date || s.status === "cancelled") return; schedule.push({ start: agTodayLocalTime(s.start_at), all_day: false, title: "Showing · " + (s.address || "listing"), sub: (s.agent || "Showing agent") + " · ShowingTime", who: who, kind: "showing" }); }); } catch (e) { /* no showings */ }
+    if (typeof agClyToday === "function") await agClyToday(env, m.id, local.date, schedule, who); /* ONBOARD-B3: Calendly bookings */
   }
   schedule.sort(function(a, b) { return (a.all_day ? "" : a.start).localeCompare(b.all_day ? "" : b.start); });
   let libCount = 0; try { libCount = ((await env.DB.prepare("SELECT COUNT(*) AS c FROM ag_library WHERE tenant_id = ?").bind(tenant.id).first()) || {}).c || 0; } catch (e) { libCount = 0; }
