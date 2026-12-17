@@ -430,6 +430,52 @@ def send_domain():
     finally:
         clean()
 step("admin Sending domain: card and refusals (no Resend call)", send_domain)
+def followups():
+    """B4 Follow-ups (ONBOARD-B4, 2026-12-17): guarded, skipped while app.nrgtech.ca/follow-ups still redirects (not deployed). The journey owner
+    opens the page (suggested steps, no inline script), a bad day is refused, a save OFF is stored, the journey member gets the owner-only page,
+    /app.js has the More button; the journey tenant's settings_json is put back exactly as it was. Nothing is drafted or sent."""
+    import hashlib, urllib.parse
+    A = APP_HOST
+    def call(method, path, form=None, cookie=""):
+        data = urllib.parse.urlencode(form).encode() if form is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "Cookie": cookie}
+        if data is not None: hdrs["content-type"] = "application/x-www-form-urlencoded"
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try: x = OPENER.open(req, timeout=60); return Resp(x.status, x.read().decode("utf-8", "ignore"), dict(x.headers))
+        except urllib.error.HTTPError as e: return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    def signin(em, code):
+        q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + code).encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+        req = urllib.request.Request(A + "/api/auth/verify", data=json.dumps({"email": em, "code": code}).encode(), method="POST", headers={"User-Agent": UA, "Origin": A, "content-type": "application/json"})
+        try: x = OPENER.open(req, timeout=60); hd = dict(x.headers)
+        except urllib.error.HTTPError as e: raise AssertionError("sign-in %s: HTTP %d" % (em, e.code))
+        ck = re.search(r"ag_session=([a-f0-9]{64})", hd.get("Set-Cookie") or hd.get("set-cookie") or "")
+        if not ck: raise AssertionError("sign-in %s: no session" % em)
+        return "ag_session=" + ck.group(1)
+    em, mem = "journey-test@nrgtech.ca", "journey-member@nrgtech.ca"
+    owner = signin(em, "864209")
+    pg = call("GET", "/follow-ups", cookie=owner)
+    if pg.status in (301, 302, 303): return "skipped (not deployed yet)"
+    tid = q("SELECT tenant_id FROM ag_users WHERE email = ?", [em])[0]["tenant_id"]
+    if tid == 1: raise AssertionError("journey account must never sit on tenant 1")
+    before = q("SELECT settings_json FROM ag_tenants WHERE id = ?", [tid])[0]["settings_json"]
+    try:
+        if pg.status != 200 or "Follow up on new leads" not in pg.body or "{first_name}" not in pg.body or "<script" in pg.body: raise AssertionError("owner page: HTTP %d" % pg.status)
+        bad = call("POST", "/follow-ups", {"action": "save", "on": "1", "s_buyer_0_day": "0", "s_buyer_0_channel": "email", "s_buyer_0_body": "x"}, cookie=owner)
+        if "needs a day from 1 to 60" not in bad.body: raise AssertionError("day 0 should be refused")
+        sv = call("POST", "/follow-ups", {"action": "save", "s_lead_0_day": "2", "s_lead_0_channel": "email", "s_lead_0_subject": "Following up", "s_lead_0_body": "Hi {first_name}, journey test."}, cookie=owner)
+        st = json.loads(q("SELECT settings_json FROM ag_tenants WHERE id = ?", [tid])[0]["settings_json"] or "{}").get("cadences") or {}
+        if "Follow-ups are OFF" not in sv.body or st.get("on") is not False or len((st.get("seqs") or {}).get("lead") or []) != 1: raise AssertionError("save OFF not stored: %s" % json.dumps(st)[:200])
+        extra = ""
+        if q("SELECT id FROM ag_users WHERE email = ? AND tenant_id = ?", [mem, tid]):
+            mp = call("GET", "/follow-ups", cookie=signin(mem, "864210"))
+            if mp.status != 403 or "Only the account owner" not in mp.body: raise AssertionError("member page: HTTP %d" % mp.status)
+            extra = ", member refused"
+        js = call("GET", "/app.js")
+        if 'location.href = "/follow-ups"' not in js.body: raise AssertionError("/app.js has no Follow-ups button")
+        return "owner page, bad day refused, save OFF stored" + extra + ", More button; settings restored"
+    finally:
+        q("UPDATE ag_tenants SET settings_json = ? WHERE id = ?", [before, tid])
+step("NRG Agent Follow-ups: owner page, save OFF, member refused (nothing sent)", followups)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
