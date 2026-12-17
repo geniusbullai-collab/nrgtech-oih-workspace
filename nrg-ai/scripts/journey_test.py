@@ -403,6 +403,33 @@ def lead_copy():
     finally:
         clean()
 step("admin Lead copy: save, test, on, remove", lead_copy)
+def send_domain():
+    """B7 Sending domain (ONBOARD-B7, 2026-12-17): guarded, skipped while Admin → Customers has no "Sending domain" card. On a throw-away
+    tenant it checks only what makes no Resend call (adding a real domain would create it in NRGTech's Resend account): the card lists the
+    tenant, bad and nrgtech.ca domains are refused, check / on / test without a domain are refused; then the tenant is deleted."""
+    import urllib.parse
+    NAME = "Journey Send Domain"
+    def clean():
+        for t in q("SELECT id FROM ag_tenants WHERE name = ?", [NAME]): q("DELETE FROM ag_tenants WHERE id = ?", [t["id"]])
+    page = http("GET", "/admin/customers?view=test", AD)
+    if page.status == 200 and 'id="senddomain"' not in page.body: return "skipped (not deployed yet)"
+    clean()
+    now = datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    q("INSERT INTO ag_tenants (slug, name, segment, owner_user_id, settings_json, created_at, updated_at) VALUES (NULL, ?, 'team', NULL, '{}', ?, ?)", [NAME, now, now])
+    tid = q("SELECT id FROM ag_tenants WHERE name = ?", [NAME])[0]["id"]
+    def post(form):
+        r = http("POST", "/api/admin/agent/tenants/%d/senddomain" % tid, AD, raw=urllib.parse.urlencode(form).encode(), ctype="application/x-www-form-urlencoded")
+        return r.status, urllib.parse.unquote(r.headers.get("Location") or r.headers.get("location") or "")
+    try:
+        expect_page(http("GET", "/admin/customers?view=test", AD), must=['data-senddomain-tenant="%d"' % tid, "Add in Resend"])
+        for form, why in (({"action": "add", "domain": "not a domain"}, "bad domain"), ({"action": "add", "domain": "mail.nrgtech.ca"}, "nrgtech.ca domain"), ({"action": "check"}, "check without a domain"), ({"action": "on"}, "on without a domain"), ({"action": "test", "test_to": "journey-sd@nrgtech.ca"}, "test without a domain")):
+            st, loc = post(form)
+            if st != 303 or "sd=error" not in loc: raise AssertionError("%s should be refused: HTTP %d %s" % (why, st, loc[:160]))
+        if "send_domain" in (q("SELECT settings_json FROM ag_tenants WHERE id = ?", [tid])[0]["settings_json"] or ""): raise AssertionError("a refused add saved something")
+        return "tenant %d: card row, 5 refusals, nothing saved, no Resend call" % tid
+    finally:
+        clean()
+step("admin Sending domain: card and refusals (no Resend call)", send_domain)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.

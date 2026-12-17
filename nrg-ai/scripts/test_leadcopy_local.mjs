@@ -10,7 +10,8 @@ const one = (q, p) => sql(q, p)[0];
 const j = async (p, body, cookie, headers) => { const r = await fetch(APP + p, { method: body !== undefined ? "POST" : "GET", headers: Object.assign({ "content-type": "application/json", origin: APP }, cookie ? { cookie } : {}, headers || {}), body: body !== undefined ? JSON.stringify(body) : undefined, redirect: "manual" }); let d = null; try { d = await r.clone().json(); } catch (e) { d = null; } return { status: r.status, d }; };
 const signin = async (em, code) => { execFileSync(process.execPath, [path.join(S, "local_db.mjs"), "code", em, code]); const r = await fetch(APP + "/api/auth/verify", { method: "POST", headers: { "content-type": "application/json", origin: APP }, body: JSON.stringify({ email: em, code }) }); return (r.headers.get("set-cookie") || "").split(";")[0]; };
 const log = async (base) => (await (await fetch(base + "/__local/sent")).json());
-const allSent = async () => (await log(SITE)).concat(await log(APP));
+const mark = async () => [(await log(SITE)).length, (await log(APP)).length];
+const since = async (n) => (await log(SITE)).slice(n[0]).concat((await log(APP)).slice(n[1]));
 const adm = async (p, form) => { const r = await fetch(SITE + p, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", origin: SITE, cookie: "nrg_admin_session=lc-harness-tok" }, body: new URLSearchParams(form || {}).toString(), redirect: "manual" }); const loc = r.headers.get("location") || ""; return { status: r.status, loc, msg: decodeURIComponent((/msg=([^&#]*)/.exec(loc) || [])[1] || "") }; };
 const JT = "journey-test@nrgtech.ca", DROP = "onboard-lc-dropbox@nrgtech.ca";
 const leadEmail = (n) => "onboard-lc-lead" + n + "@nrgtech.ca";
@@ -53,18 +54,18 @@ r = await lead(2);
 ok(copies().length === 0, "OFF: a lead is not copied");
 
 // ---------- test send ----------
-let n0 = (await allSent()).length;
+let n0 = await mark();
 a = await adm("/api/admin/agent/tenants/" + tid + "/leadcopy/test");
-let s = (await allSent()).slice(n0).filter((m) => m.kind === "resend" && m.to[0] === DROP);
+let s = (await since(n0)).filter((m) => m.kind === "resend" && m.to[0] === DROP);
 ok(/lc=ok/.test(a.loc) && s.length === 1 && /^\[TEST\] New lead: Test Lead NRG Agent/.test(s[0].subject) && /First Name: Test\nLast Name: Lead NRG Agent\nEmail: lead-copy-test@nrgtech\.ca/.test(s[0].text), "Send test: [TEST] email in Field: value lines", { msg: a.msg, s: s.map((m) => m.subject) });
 ok(copies().length === 1 && copies()[0].test === 1 && copies()[0].status === "sent", "test copy logged as test, sent");
 
 // ---------- ON: every lead copied ----------
 a = await adm("/api/admin/agent/tenants/" + tid + "/leadcopy", { on: "1" });
 ok(/lc=ok/.test(a.loc) && /is ON/.test(a.msg), "turned on", a.msg);
-n0 = (await allSent()).length;
+n0 = await mark();
 r = await lead(3);
-s = (await allSent()).slice(n0).filter((m) => m.kind === "resend" && m.to[0] === DROP);
+s = (await since(n0)).filter((m) => m.kind === "resend" && m.to[0] === DROP);
 ok(r.d.ok && s.length === 1, "lead 3 copied by email at once", s.map((m) => m.subject));
 const m3 = s[0] || { text: "" };
 ok(m3.subject === "New lead: Lena Lead3 (harness site)" && m3.reply_to === leadEmail(3), "subject + Reply-To the lead", { subject: m3.subject, reply_to: m3.reply_to });
@@ -80,9 +81,9 @@ a = await adm("/api/admin/agent/tenants/" + tid + "/leadcopy", { target: "https:
 cfg = JSON.parse(one("SELECT settings_json FROM ag_tenants WHERE id = ?", [tid]).settings_json).lead_copy;
 ok(cfg.kind === "webhook" && cfg.on === false, "a new target goes back OFF", cfg);
 await adm("/api/admin/agent/tenants/" + tid + "/leadcopy", { on: "1" });
-n0 = (await allSent()).length;
+n0 = await mark();
 r = await lead(4);
-s = (await allSent()).slice(n0).filter((m) => m.kind === "webhook");
+s = (await since(n0)).filter((m) => m.kind === "webhook");
 ok(s.length === 1 && s[0].body.event === "lead.created" && s[0].body.email === leadEmail(4) && s[0].body.first_name === "Lena" && s[0].body.last_name === "Lead4" && /^NRG-\d+$/.test(s[0].body.id) && s[0].body.test === false, "webhook got JSON with the lead", s[0] && s[0].body);
 
 // ---------- failures: retries with backoff, then failed + alert, Retry ----------
@@ -110,9 +111,9 @@ ok(/lc=error/.test(a.loc), "a sent/test copy cannot be retried", a.msg);
 
 // ---------- journey address: logged as sent, never emailed ----------
 await adm("/api/admin/agent/tenants/" + tid + "/leadcopy", { target: "journey-leadcopy@nrgtech.ca" });
-n0 = (await allSent()).length;
+n0 = await mark();
 a = await adm("/api/admin/agent/tenants/" + tid + "/leadcopy/test");
-ok(/lc=ok/.test(a.loc) && (await allSent()).slice(n0).filter((m) => m.kind === "resend").length === 0 && copies().pop().status === "sent", "journey target: test logged sent, nothing emailed", a.msg);
+ok(/lc=ok/.test(a.loc) && (await since(n0)).filter((m) => m.kind === "resend").length === 0 && copies().pop().status === "sent", "journey target: test logged sent, nothing emailed", a.msg);
 
 // ---------- turn off / remove ----------
 await adm("/api/admin/agent/tenants/" + tid + "/leadcopy", { target: DROP });
