@@ -518,6 +518,55 @@ def import_dates():
     finally:
         q("DELETE FROM ag_clients WHERE email = ?", [probe])
 step("NRG Agent Import birthdays: preview, import, stored dates (probe removed, nothing sent)", import_dates)
+def forms_b6():
+    """B6 Checklists and forms (ONBOARD-B6, 2026-12-17): guarded, skipped while app.nrgtech.ca/forms still redirects (not deployed). The journey
+    account makes a buyer-checklist link for a journey-forms probe client (Just the link: no draft, nothing sent), opens it signed out, ticks
+    one item and sends it back, then checks the link is done, the PDF row, the to-do and the client's details. Probe client, link, to-do and
+    document row are deleted afterwards."""
+    import hashlib, urllib.parse
+    A = APP_HOST
+    def call(method, path, form=None, cookie=""):
+        data = urllib.parse.urlencode(form).encode() if form is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "Cookie": cookie}
+        if data is not None: hdrs["content-type"] = "application/x-www-form-urlencoded"
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try: x = OPENER.open(req, timeout=60); return Resp(x.status, x.read().decode("utf-8", "ignore"), dict(x.headers))
+        except urllib.error.HTTPError as e: return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em, probe = "journey-test@nrgtech.ca", "journey-forms@nrgtech.ca"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + "864312").encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    req = urllib.request.Request(A + "/api/auth/verify", data=json.dumps({"email": em, "code": "864312"}).encode(), method="POST", headers={"User-Agent": UA, "Origin": A, "content-type": "application/json"})
+    try: x = OPENER.open(req, timeout=60); hd = dict(x.headers)
+    except urllib.error.HTTPError as e: raise AssertionError("sign-in: HTTP %d" % e.code)
+    ck = re.search(r"ag_session=([a-f0-9]{64})", hd.get("Set-Cookie") or hd.get("set-cookie") or "")
+    if not ck: raise AssertionError("sign-in: no session")
+    cookie = "ag_session=" + ck.group(1)
+    pg = call("GET", "/forms", cookie=cookie)
+    if pg.status in (301, 302, 303): return "skipped (not deployed yet)"
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    q("INSERT INTO ag_clients (user_id, name, email, kind, stage, created_at, updated_at) VALUES (?, 'Journey Forms Probe', ?, 'buyer', 'active', ?, ?)", [uid, probe, started, started])
+    cid = q("SELECT id FROM ag_clients WHERE user_id = ? AND email = ?", [uid, probe])[0]["id"]
+    try:
+        if pg.status != 200 or "Checklists and forms" not in pg.body: raise AssertionError("agent page: HTTP %d, %d bytes" % (pg.status, len(pg.body)))
+        mk = call("POST", "/forms", {"action": "create_link", "client": str(cid), "form": "buyer_checklist"}, cookie=cookie)
+        ln = q("SELECT * FROM ag_form_links WHERE client_id = ?", [cid])
+        if mk.status != 200 or len(ln) != 1 or ("/f/" + ln[0]["token"]) not in mk.body: raise AssertionError("create link: HTTP %d, %d links" % (mk.status, len(ln)))
+        if q("SELECT id FROM ag_approvals WHERE client_id = ?", [cid]): raise AssertionError("Just the link made a draft")
+        tok = ln[0]["token"]
+        op = call("GET", "/f/" + tok)
+        if op.status != 200 or "Buyer checklist" not in op.body or "Journey Forms Probe" not in op.body: raise AssertionError("client page: HTTP %d" % op.status)
+        sb = call("POST", "/f/" + tok, {"action": "submit", "q_pre": "1"})
+        l2 = q("SELECT status, done_count, doc_id FROM ag_form_links WHERE id = ?", [ln[0]["id"]])[0]
+        if sb.status != 200 or l2["status"] != "done" or l2["done_count"] != 1: raise AssertionError("submit: HTTP %d, %s" % (sb.status, json.dumps(l2)))
+        dr = q("SELECT kind, format, size FROM ag_documents WHERE id = ? AND client_id = ?", [l2["doc_id"] or 0, cid])
+        if not dr or dr[0]["kind"] != "checklist" or dr[0]["format"] != "pdf" or dr[0]["size"] < 1000: raise AssertionError("pdf row: %s" % dr)
+        tk = q("SELECT title FROM ag_tasks WHERE client_id = ? AND source = 'form'", [cid])
+        if len(tk) != 1 or "buyer checklist" not in tk[0]["title"]: raise AssertionError("to-do: %s" % tk)
+        if "Buyer checklist sent back" not in (q("SELECT details FROM ag_clients WHERE id = ?", [cid])[0]["details"] or ""): raise AssertionError("client details not updated")
+        return "agent page, Just the link (no draft), client page signed out, sent back: done, PDF row, to-do, details; probe removed"
+    finally:
+        q("DELETE FROM ag_tasks WHERE client_id = ?", [cid]); q("DELETE FROM ag_documents WHERE client_id = ?", [cid]); q("DELETE FROM ag_approvals WHERE client_id = ?", [cid])
+        q("DELETE FROM ag_form_links WHERE client_id = ?", [cid]); q("DELETE FROM ag_clients WHERE id = ?", [cid])
+step("NRG Agent Checklists and forms: link, client page, sent back, PDF + to-do (probe removed, nothing sent)", forms_b6)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
