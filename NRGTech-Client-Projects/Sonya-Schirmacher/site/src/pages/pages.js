@@ -36,7 +36,7 @@ export const communityCard = (c) => {
 
 const propertySearchBand = () => RLP ? `<section><div class="wrap"><div class="band navy">
   <div><div class="eyebrow" style="color:#FF8A97">Property search</div><h2>Search every home for sale in Ottawa</h2>
-  <p>Browse all current MLS® listings, with maps, photos and saved searches, on ${esc(A.firstName)}'s free Royal LePage property search. Found one you like? ${esc(A.firstName)} can book the showing.</p></div>
+  <p>Browse all current MLS® listings, with maps, photos and saved searches, on ${esc(A.firstName)}'s free property search. Found one you like? ${esc(A.firstName)} can book the showing.</p></div>
   <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn" href="${esc(RLP)}" target="_blank" rel="noopener">Start your search ↗</a><a class="btn btn-ghost" href="/contact">Ask ${esc(A.firstName)}</a></div>
 </div></div></section>` : "";
 
@@ -322,7 +322,7 @@ export function privacyPage() {
   <h2>How we use it</h2><p>To respond to your request and provide the real estate services you ask for. If you tick the marketing box, we'll also send you market updates and listings. You can unsubscribe at any time, and we keep a record of your consent as required by Canada's Anti-Spam Legislation (CASL).</p>
   <h2>Sharing</h2><p>We don't sell your information. It's stored with service providers that help us run this website and deliver email, and shared with ${esc(SITE.brokerage.name)} where required for brokerage records.</p>
   <h2>Your choices</h2><p>To access, correct or delete your information, or to withdraw consent, email <a href="mailto:${esc(A.email)}">${esc(A.email)}</a>.</p>
-  <h2>Visit statistics</h2><p>We count visits to our pages ourselves, to see which content is useful. This uses no cookies, and we don't store your IP address or anything that identifies you. Google reviews shown on this site are loaded from Google. The Property search link takes you to a Royal LePage website, which has its own privacy policy.</p>
+  <h2>Visit statistics</h2><p>We count visits to our pages ourselves, to see which content is useful. This uses no cookies, and we don't store your IP address or anything that identifies you. Google reviews shown on this site are loaded from Google.${RLP ? " The Property search link takes you to another website, which has its own privacy policy." : ""}</p>
   </div></section>`;
   return page({ title: "Privacy Policy", description: "How this website collects and uses personal information.", path: "/privacy", body });
 }

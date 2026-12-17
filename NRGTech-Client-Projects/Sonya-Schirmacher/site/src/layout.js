@@ -45,10 +45,10 @@ export const socialIcons = (cls = "socials") => {
 // Brokerage logo (Ottawa Property Shop Realty Inc. since 2026-12-17, was Royal LePage Team Realty), shown the same way as on ottawaidealhomes.ca: fixed bottom-left,
 // transparent, appearing only while the footer is in view, with a white version over dark areas.
 // The script has no regular expressions or backslashes because it sits inside a template string.
-const rlpBadge = () => `<div id="rlp-badge" role="img" aria-label="Ottawa Property Shop Realty Inc., Brokerage">
+const rlpBadge = () => `<a id="rlp-badge" href="${esc(SITE.brokerage.profileUrl)}" target="_blank" rel="noopener" aria-label="${esc(SITE.brokerage.name)}, Brokerage. Visit the brokerage website">
   <img class="rlp-on-light" src="/media/brokerage-ops.png" alt="" width="201" height="44">
   <img class="rlp-on-dark" src="/media/brokerage-ops-white.png" alt="" width="201" height="44">
-</div>
+</a>
 <script>
 (function () {
   var badge = document.getElementById("rlp-badge");
@@ -102,7 +102,7 @@ const TABS = [
   ["/sellers", "Sell", "sell"],
   ["/communities", "Communities", "areas"],
   ["/listings", "Listings", "listings"],
-  [SITE.externalListingsUrl, "Property search", "search", true],   // her Royal LePage search, new tab
+  [SITE.externalListingsUrl, "Property search", "search", true],   // external property search, new tab (off while null)
   ["/second-homes-abroad", "Abroad", "abroad"],
 ];
 const MENU = [
@@ -206,7 +206,7 @@ function footer() {
       ${logoMark("color", "f-mark")}
       <div class="f-name">${esc(a.registeredName || a.name)}</div>
       <div class="f-title">${confirm(a.title, "Title")} · ${esc(b.name)}, Brokerage</div>
-      <div class="f-addr">${esc(b.address)}${b.phone ? ` · Office ${esc(b.phone)}` : ""}</div>
+      <div class="f-addr">${esc(b.address)}${b.phone && b.phone !== a.phone ? ` · Office ${esc(b.phone)}` : ""}</div>
       ${socialIcons("socials f-socials")}
     </div>
     <div>
@@ -233,7 +233,7 @@ function footer() {
     </div>
   </div>
   <div class="wrap legal">
-    <p>${esc(b.name)}, Brokerage. ${esc(b.franchiseLine)} Not intended to solicit buyers or sellers currently under contract with a brokerage.</p>
+    <p>${esc(b.name)}, Brokerage. ${b.franchiseLine ? esc(b.franchiseLine) + " " : ""}Not intended to solicit buyers or sellers currently under contract with a brokerage.</p>
     <p>The trademarks MLS®, Multiple Listing Service® and the associated logos are owned by The Canadian Real Estate Association (CREA) and identify the quality of services provided by real estate professionals who are members of CREA. The trademarks REALTOR®, REALTORS® and the REALTOR® logo are controlled by CREA and identify real estate professionals who are members of CREA.</p>
     <div class="legal-row"><span>© ${year} ${esc(a.registeredName || a.name)} · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
     <span class="powered">Powered by <a href="https://nrgtech.ca" target="_blank" rel="noopener"><img src="/media/nrgtech-logo.png" alt="NRGTECH" width="81" height="15"></a></span></div>

@@ -351,7 +351,7 @@ function listingForm(l) {
   <label>Bathrooms<input name="baths" inputmode="decimal" value="${v("baths")}"></label>
   <label>Living area (sq ft)<input name="sqft" inputmode="numeric" value="${v("sqft")}"></label>
   <label>MLS® number<input name="mls_number" maxlength="30" value="${v("mls_number")}" placeholder="X13840248"></label>
-  <label class="full">Link to the full listing (your Royal LePage page or REALTOR.ca)<input name="external_url" type="url" maxlength="500" value="${v("external_url")}" placeholder="https://"></label>
+  <label class="full">Link to the full listing (your brokerage page or REALTOR.ca)<input name="external_url" type="url" maxlength="500" value="${v("external_url")}" placeholder="https://"></label>
   <label class="full">Description<textarea name="description" maxlength="6000" style="min-height:160px">${v("description")}</textarea></label>
   <div class="full"><strong style="font-size:.9rem">Photos</strong> <span class="a-meta">The first photo is the cover. Photos are resized automatically.</span>
     <div class="thumbs" id="thumbs"></div>

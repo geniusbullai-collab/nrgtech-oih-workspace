@@ -9,10 +9,11 @@ export const SITE = {
   redirectDomains: [],                     // other domains to 301 here, if ever attached to this Worker
 
   // Decided 2026-10-20 (Roozbeh): no MLS integration and no on-site property search. She shows her
-  // own listings, and a "Property search" tab + home-page section send visitors to her free Royal
-  // LePage search (opens in a new tab).
+  // own listings. Until 2026-12-17 a "Property search" tab + home-page section sent visitors to her
+  // free Royal LePage search; she moved to Ottawa Property Shop and has no search page there yet, so
+  // it is off (null hides the tab, hero button, home band and community buttons). Set a URL to restore.
   features: { mls: false },
-  externalListingsUrl: "https://sonyaschirmacher.royallepage.ca",
+  externalListingsUrl: null,
 
   agent: {
     name: "Sonya Schirmacher",
@@ -36,18 +37,19 @@ export const SITE = {
     googlePlaceId: "ChIJo7guiqOAh40R-56QgsogrIk",
     // Shown only until the Google key is added in admin Settings (then the live figures are used).
     googleRating: { rating: "5.0", count: 6 },
-    googlePlaceQuery: "Sonya Schirmacher Royal LePage Team Realty, 1723 Carling Ave, Ottawa",
+    googlePlaceQuery: "Sonya Schirmacher, Ottawa Property Shop Realty, Ottawa",
     languages: ["English", "German"],
     hours: "Monday to Sunday, 9 am to 7 pm",
   },
 
   brokerage: {
-    name: "Royal LePage Team Realty",
-    address: "1723 Carling Ave, Ottawa, ON K2A 1C8",
-    phone: "613-725-1171",                     // confirmed on her Royal LePage profile
-    franchiseLine: "Independently owned and operated.",
-    profileUrl: "https://sonyaschirmacher.royallepage.ca",
-    testimonialsUrl: "https://sonyaschirmacher.royallepage.ca/testimonials.php",
+    // 2026-12-17 (Roozbeh): Sonya moved from Royal LePage Team Realty to Ottawa Property Shop.
+    name: "Ottawa Property Shop Realty Inc.",
+    address: "24 Bayswater Ave, Ottawa, ON K1Y 2E4",
+    phone: "613-327-4512",                     // as given by Roozbeh 2026-12-17 (same as her own number)
+    franchiseLine: "",                         // independent brokerage, not a franchise
+    profileUrl: "https://www.ottawapropertyshoprealty.com",   // no agent profile there yet
+    testimonialsUrl: null,
   },
 
   // Brand kit: Airbnb as the benchmark (Roozbeh, 2026-10-20), her colours navy/white/red

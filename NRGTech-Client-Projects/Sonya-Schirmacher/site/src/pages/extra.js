@@ -48,7 +48,7 @@ export function testimonialsPage(g, site, state = {}) {
 </div></section>
 
 ${site.length ? `<section class="section-soft"><div class="wrap">
-  <div class="section-head"><h2>From ${esc(A.firstName)}'s clients</h2>${SITE.brokerage.testimonialsUrl ? `<a class="btn btn-ghost btn-sm" href="${esc(SITE.brokerage.testimonialsUrl)}" target="_blank" rel="noopener">More on Royal LePage ↗</a>` : ""}</div>
+  <div class="section-head"><h2>From ${esc(A.firstName)}'s clients</h2>${SITE.brokerage.testimonialsUrl ? `<a class="btn btn-ghost btn-sm" href="${esc(SITE.brokerage.testimonialsUrl)}" target="_blank" rel="noopener">More reviews ↗</a>` : ""}</div>
   <div class="three">${site.map(siteCard).join("")}</div>
 </div></section>` : ""}
 
@@ -118,7 +118,7 @@ export function ownListingsPage(listings) {
 <section style="padding-top:8px"><div class="wrap">
   ${active.length ? `<div class="grid">${active.map(ownListingCard).join("")}</div>`
     : `<div class="callout"><strong>No active listings right now.</strong> New listings appear here as soon as they come to market. Looking for something specific? <a href="/contact">Tell ${esc(A.firstName)} what you need</a> and she'll send you matching properties.</div>`}
-  ${SITE.externalListingsUrl ? `<p style="margin-top:28px"><a class="btn btn-ghost" href="${esc(SITE.externalListingsUrl)}" target="_blank" rel="noopener">Search all Ottawa listings on ${esc(A.firstName)}'s Royal LePage page</a></p>` : ""}
+  ${SITE.externalListingsUrl ? `<p style="margin-top:28px"><a class="btn btn-ghost" href="${esc(SITE.externalListingsUrl)}" target="_blank" rel="noopener">Search all Ottawa listings on ${esc(A.firstName)}'s property search</a></p>` : ""}
 </div></section>
 ${past.length ? `<section class="section-soft"><div class="wrap"><div class="section-head"><h2>Recently sold &amp; leased</h2></div><div class="grid">${past.map(ownListingCard).join("")}</div></div></section>` : ""}
 ${ctaBand("Thinking of selling?", `Find out how ${A.firstName} would price and market your property.`)}`;
