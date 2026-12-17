@@ -2792,12 +2792,12 @@ const AG_TOOLS = [
     name: { type: "string" }, email: { type: "string" }, phone: { type: "string" }, kind: { type: "string", description: "buyer, seller, buyer and seller, landlord, tenant, past client, lead, other" },
     stage: { type: "string", description: "new, active, under contract, closed, nurture" }, areas: { type: "string" }, budget: { type: "string" }, details: { type: "string", description: "facts worth remembering about this person" },
     consent_type: { type: "string", description: "express, implied or none" }, consent_note: { type: "string", description: "how and when consent was given" },
-    legal_name: { type: "string", description: "full legal name as it goes on a form, when it differs from the everyday name" }, address: { type: "string", description: "mailing address" }, dob: { type: "string", description: "date of birth YYYY-MM-DD, only when the agent gives it" }, lawyer_name: { type: "string" }, lawyer_firm: { type: "string" }, lawyer_email: { type: "string" }, co_client_name: { type: "string", description: "spouse or co-buyer/co-seller who is also a saved client" } }, required: ["name"], additionalProperties: false } },
+    legal_name: { type: "string", description: "full legal name as it goes on a form, when it differs from the everyday name" }, address: { type: "string", description: "mailing address" }, dob: { type: "string", description: "date of birth YYYY-MM-DD, only when the agent gives it" }, birthday: { type: "string", description: "birthday for greetings: YYYY-MM-DD, or --MM-DD when the year isn't known (March 4 = --03-04)" }, home_anniversary: { type: "string", description: "the day they got the keys to their home (closing or possession), YYYY-MM-DD" }, lawyer_name: { type: "string" }, lawyer_firm: { type: "string" }, lawyer_email: { type: "string" }, co_client_name: { type: "string", description: "spouse or co-buyer/co-seller who is also a saved client" } }, required: ["name"], additionalProperties: false } },
   { name: "find_clients", description: "Search the agent's clients by name, email, tag, area, kind or stage. Empty query lists the most recent clients (newsletter subscribers left out). With a query, newsletter subscribers that match come after the clients, marked subscriber: true = newsletter-only, not a client yet; say so if you name them. Archived clients are left out unless include_archived is true. For the account owner, team_clients lists teammates' matching clients (read-only, with the holder's name).", input_schema: { type: "object", properties: { query: { type: "string" }, include_archived: { type: "boolean", description: "true to also search archived clients (e.g. to restore one)" } }, additionalProperties: false } },
   { name: "archive_client", description: AG_DESC_ARCHIVE, input_schema: { type: "object", properties: {
     name: { type: "string", description: "the client's name or email as the agent said it" }, action: { type: "string", description: "archive (default), restore, or delete (only when the agent explicitly asks to delete permanently)" } }, required: ["name"], additionalProperties: false } },
   { name: "recent_leads", description: "The inquiries that came in from the agent's website or the portals (the lead's name, when, what they asked, the listing it was about with its MLS® number and link, the message, and whether the drafted first reply is still waiting, was sent, or was answered elsewhere). ALWAYS call this when the agent asks about an inquiry, a lead, a showing request, a website request, 'what did X ask', or to bring an inquiry back; pass the person's name when they give one. Never say an inquiry is gone before calling it.", input_schema: { type: "object", properties: { name: { type: "string", description: "the lead's name or email, when the agent names one" }, days: { type: "integer", description: "how far back to look (default 60, max 400)" } }, additionalProperties: false } },
-  { name: "upcoming_occasions", description: "Birthdays and closing (home) anniversaries coming up across ALL the agent's clients, from the dates their CRM holds (Follow Up Boss custom fields). Use for any question like who has a birthday this week / this month, whose anniversary is coming, who to send a card to. Returns name, kind, date, how many years, and the CRM link.", input_schema: { type: "object", properties: { days: { type: "integer", description: "how many days ahead to look (default 7, max 366)" } }, additionalProperties: false } },
+  { name: "upcoming_occasions", description: "Birthdays and closing (home) anniversaries coming up across ALL the agent's clients, from the dates on file (the client's birthday and home anniversary in NRG Agent, or Follow Up Boss custom fields). Use for any question like who has a birthday this week / this month, whose anniversary is coming, who to send a card to. Returns name, kind, date, how many years, and the CRM link.", input_schema: { type: "object", properties: { days: { type: "integer", description: "how many days ahead to look (default 7, max 366)" } }, additionalProperties: false } },
   { name: "add_note", description: "Save a note, optionally about a client (meeting notes, showing feedback, call notes). Also marks the client as contacted today when it records a conversation.", input_schema: { type: "object", properties: {
     text: { type: "string" }, client_name: { type: "string" }, was_contact: { type: "boolean", description: "true when the note records a conversation with the client" } }, required: ["text"], additionalProperties: false } },
   { name: "remember", description: "Remember a lasting preference or fact about the agent's business (writing style, brokerage, areas they cover, people they work with).", input_schema: { type: "object", properties: { text: { type: "string" } }, required: ["text"], additionalProperties: false } },
@@ -2847,6 +2847,7 @@ function agTaskCard(t, clientName) { return { id: t.id, title: t.title, due_date
 /* Brief A (2026-11-09): birthdays and closing anniversaries across all clients, from fub_json.custom (ISO dates; the year is the birth/closing year).
    Month/day match in the next N days from the agent's local date; 29 Feb counts as 28 Feb in non-leap years. */
 function agNextOccurrence(iso, fromDate) {
+  const yl = /^--(\d{2})-(\d{2})$/.exec(String(iso || "").trim()); if (yl) { const r0 = agNextOccurrence("2000-" + yl[1] + "-" + yl[2], fromDate); return r0 ? Object.assign(r0, { years: null }) : null; } /* ONBOARD-B5: a date without its year */
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "").trim());
   if (!m) return null;
   const y0 = parseInt(m[1], 10), mo = parseInt(m[2], 10), d0 = parseInt(m[3], 10);
@@ -2868,11 +2869,13 @@ function agOccasionKind(key) {
   return null;
 }
 async function agOccasions(env, user, days, local) {
-  const rows = ((await env.DB.prepare("SELECT id, name, fub_id, fub_json FROM ag_clients WHERE user_id = ? AND archived_at IS NULL AND fub_json LIKE '%\"custom\"%'").bind(user.id).all()).results) || [];
+  if (typeof agOccEnsure === "function") await agOccEnsure(env); /* ONBOARD-B5: the client's own birthday / home anniversary */
+  const rows = ((await env.DB.prepare("SELECT id, name, fub_id, fub_json, birthday, dob, home_anniversary FROM ag_clients WHERE user_id = ? AND archived_at IS NULL AND (fub_json LIKE '%\"custom\"%' OR birthday IS NOT NULL OR dob IS NOT NULL OR home_anniversary IS NOT NULL)").bind(user.id).all()).results) || [];
   let domain = null; try { const fc = await agFubConn(env, await agTenantFor(env, user)); domain = fc && fc.meta ? fc.meta.domain : null; } catch (e) { domain = null; }
   const to = agAddDays(local.date, days), items = []; let scanned = 0;
   rows.forEach(function(c) {
     let custom = null; try { custom = (JSON.parse(c.fub_json || "{}") || {}).custom || null; } catch (e) { custom = null; }
+    if (typeof agOccMerge === "function") custom = agOccMerge(custom, c); /* ONBOARD-B5 */
     if (!custom) return;
     let any = false;
     Object.keys(custom).forEach(function(k) {
@@ -2891,7 +2894,7 @@ function agOccasionsLine(items) {
   const groups = {};
   items.forEach(function(o) { (groups[o.kind] = groups[o.kind] || []).push(o); });
   const wd = function(date) { return new Date(date + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", timeZone: "UTC" }); };
-  return "This week: " + Object.keys(groups).map(function(k) { const g = groups[k]; return g.length + " " + (g.length === 1 ? k : (k === "birthday" ? "birthdays" : k.replace(/y$/, "ies"))) + " (" + g.map(function(o) { return o.name + " " + wd(o.date) + (o.kind === "birthday" ? "" : ", " + o.years + " yr" + (o.years === 1 ? "" : "s")); }).join(", ") + ")"; }).join(", ") + ".";
+  return "This week: " + Object.keys(groups).map(function(k) { const g = groups[k]; return g.length + " " + (g.length === 1 ? k : (k === "birthday" ? "birthdays" : k.replace(/y$/, "ies"))) + " (" + g.map(function(o) { return o.name + " " + wd(o.date) + (o.kind === "birthday" || o.years == null ? "" : ", " + o.years + " yr" + (o.years === 1 ? "" : "s")); }).join(", ") + ")"; }).join(", ") + ".";
 }
 async function agRunTool(env, user, name, input, cards) {
   const uid = user.id, now = agNow();
@@ -2960,6 +2963,7 @@ async function agRunTool(env, user, name, input, cards) {
         .bind(uid, f.name, f.email || null, f.phone || null, f.kind || "lead", f.stage || "new", f.areas || null, f.budget || null, agClip(input.details, 3000) || null, f.consent_type || null, f.consent_note || null, f.consent_at || null, now, now, f.legal_name || null, f.address || null, f.dob || null, f.lawyer_name || null, f.lawyer_firm || null, f.lawyer_email || null, f.co_client_id || null).run();
       id = r.meta.last_row_id;
     }
+    if (typeof agOccSaveFields === "function") { try { await agOccSaveFields(env, id, input); } catch (e) { /* the rest of the save stands */ } } /* ONBOARD-B5 birthday / home anniversary */
     try { if (!existing) await agCrmQueue(env, id); else if (f.consent_type === "express") await agMcQueue(env, id); } catch (e) { /* CRM write-back never blocks a save */ }
     const c = await env.DB.prepare("SELECT * FROM ag_clients WHERE id = ?").bind(id).first();
     cards.push({ type: "client", client: { id: c.id, name: c.name, kind: c.kind, stage: c.stage, areas: c.areas, budget: c.budget, consent: c.consent_type || "unknown" } });
@@ -2968,7 +2972,7 @@ async function agRunTool(env, user, name, input, cards) {
   if (name === "upcoming_occasions") {
     const days = Math.min(366, Math.max(1, parseInt(input.days, 10) || 7));
     const r = await agOccasions(env, user, days, agLocalParts());
-    return { days: days, from: r.from, to: r.to, count: r.items.length, occasions: r.items, clients_with_dates: r.scanned, note: r.items.length ? "Dates come from the agent's CRM; years = age for birthdays, years since closing for anniversaries." : (r.scanned ? "No birthday or anniversary falls in the next " + days + " days among the " + r.scanned + " clients whose CRM record has dates." : "No client record carries a birthday or anniversary date yet (they come from Follow Up Boss custom fields).") };
+    return { days: days, from: r.from, to: r.to, count: r.items.length, occasions: r.items, clients_with_dates: r.scanned, note: r.items.length ? "Dates come from the client records (NRG Agent fields or Follow Up Boss); years = age for birthdays, years since closing for anniversaries; years is null when the year isn't on file, so don't state an age then." : (r.scanned ? "No birthday or anniversary falls in the next " + days + " days among the " + r.scanned + " clients whose CRM record has dates." : "No client record carries a birthday or home anniversary yet. The agent can tell you one (save_client birthday / home_anniversary) or import a CSV under More, Import birthdays.") };
   }
   if (name === "find_clients") {
     const q = agClip(input.query, 80), arch = input.include_archived === true ? "" : " AND archived_at IS NULL"; /* archived clients only on request (2026-11-29) */
@@ -3500,6 +3504,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/apple-touch-icon.png" || path === "/icon-180.png") return agPng(AG_ICON_180_B64);
   if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
   if (path === "/" || path === "/index.html") return html(AG_APP_HTML);
+  if (path === "/import-dates" && typeof agOccImportPage === "function") return agOccImportPage(request, env, url); /* ONBOARD-B5 import page */
   if (path === "/follow-ups" && typeof agCadencePage === "function") return agCadencePage(request, env, url); /* ONBOARD-B4 owner page */
   if (path.indexOf("/api/") !== 0) return Response.redirect(url.origin + "/", 302);
   if (!env.DB) return agJson({ ok: false, error: "Not available right now." }, 503);
