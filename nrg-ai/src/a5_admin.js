@@ -151,6 +151,7 @@ async function handleA5CustomersPage(request, env, session) {
   let tenantsHtml = "";
   if (env.DB) { try { const fq = url.searchParams.get("feed"); tenantsHtml = agAdminTenantsHtml(await agAdminTenantRows(env), fq ? { ok: fq === "ok", text: url.searchParams.get("msg") || "" } : null); } catch (e) { tenantsHtml = ""; } }
   if (env.DB) { try { tenantsHtml += await agLeadCopyCardHtml(env, url); } catch (e) { /* ONBOARD-B2: the lead copy card only */ } }
+  if (env.DB) { try { tenantsHtml += await agSendDomainCardHtml(env, url); } catch (e) { /* ONBOARD-B7: the sending domain card only */ } }
   let onboardHtml = ""; /* ONBOARD-B1: Prepare a customer */
   if (env.DB) { try { onboardHtml = await agOnboardCardHtml(env, url); } catch (e) { onboardHtml = ""; } }
   const usageTotal = usageRows.reduce(function(t, r) { return { turns: t.turns + r.turns, cad: t.cad + r.cad }; }, { turns: 0, cad: 0 });
@@ -461,6 +462,8 @@ async function routeA5Admin(request, env, session, path) {
   if (sg && request.method === "POST") return agAdminSetSegment(request, env, parseInt(sg[1], 10), session);
   const wbk = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/writeback$/); /* CRM write-back switch, staff only (2026-11-24) */
   if (wbk && request.method === "POST") return agAdminSetWriteback(request, env, parseInt(wbk[1], 10), session);
+  const sdm = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/senddomain$/); /* ONBOARD-B7 */
+  if (sdm && request.method === "POST") return agAdminSendDomain(request, env, parseInt(sdm[1], 10), session);
   const lcp = path.match(/^\/api\/admin\/agent\/tenants\/(\d+)\/leadcopy(\/test)?$/); /* ONBOARD-B2: lead copy setting + test */
   if (lcp && request.method === "POST") return lcp[2] ? agAdminLeadCopyTest(request, env, parseInt(lcp[1], 10), session) : agAdminLeadCopySet(request, env, parseInt(lcp[1], 10), session);
   const lcr = path.match(/^\/api\/admin\/agent\/leadcopy\/(\d+)\/retry$/); /* ONBOARD-B2 */
