@@ -1469,8 +1469,9 @@ function agentAppClient() {
     view.appendChild(h("div", { class: "card" }, [
       h("div", { class: "body" }, "Does on its own: to-dos, notes, client records and drafts.\nAsks first: anything a client would see.\nAlways asks: posts, ads and bulk messages.\nNever: signing, offers or money."),
       h("label", { for: "apAfter", style: "display:flex;gap:10px;align-items:center;margin-top:6px" }, [ap, h("span", {}, "Send the first reply to a new web lead by itself after 9 pm")]),
-      h("div", { class: "sub" }, "The only automatic client message. It goes out only to leads who wrote in through your site, never to anyone whose consent is none, and it is logged."), apNote
+      h("div", { class: "sub" }, "It goes out only to leads who wrote in through your site, never to anyone whose consent is none, and it is logged. Follow-up steps your account owner sets to send by themselves are the only other automatic client messages."), apNote
     ]));
+    if (u.tenant && u.tenant.role === "owner") view.appendChild(h("button", { class: "item", style: "margin-top:8px;border:1px solid var(--line);border-radius:14px", onclick: function() { location.href = "/follow-ups"; } }, [h("div", { class: "grow" }, [h("div", { class: "t" }, "Follow-ups"), h("div", { class: "sub" }, "Steps after the first reply to a new lead: drafts on Today or sent by themselves, stopped by any reply")]), h("span", { class: "due" }, "Open")])); /* ONBOARD-B4 */
     view.appendChild(h("h2", { class: "sec" }, "Help"));
     var helpTa = h("textarea", { rows: "3", placeholder: "What happened, or what do you need? A person answers by email.", style: "width:100%;font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;resize:vertical" });
     var helpNote = h("div", { class: "note", role: "status" }), helpBtn = h("button", { class: "btn pri" }, "Send to NRGTech");

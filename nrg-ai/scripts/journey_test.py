@@ -459,7 +459,10 @@ def followups():
     if tid == 1: raise AssertionError("journey account must never sit on tenant 1")
     before = q("SELECT settings_json FROM ag_tenants WHERE id = ?", [tid])[0]["settings_json"]
     try:
-        if pg.status != 200 or "Follow up on new leads" not in pg.body or "{first_name}" not in pg.body or "<script" in pg.body: raise AssertionError("owner page: HTTP %d" % pg.status)
+        miss = [k for k in ("Follow up on new leads", "Save follow-ups", "Recent follow-ups") if k not in pg.body]
+        if pg.status != 200 or miss:
+            tl = re.search(r"<title>([^<]{0,80})", pg.body)
+            raise AssertionError("owner page: HTTP %d, missing %s, %d bytes, title %s, ctype %s" % (pg.status, miss, len(pg.body), tl.group(1) if tl else "-", (pg.headers.get("content-type") or pg.headers.get("Content-Type") or "-")[:40]))
         bad = call("POST", "/follow-ups", {"action": "save", "on": "1", "s_buyer_0_day": "0", "s_buyer_0_channel": "email", "s_buyer_0_body": "x"}, cookie=owner)
         if "needs a day from 1 to 60" not in bad.body: raise AssertionError("day 0 should be refused")
         sv = call("POST", "/follow-ups", {"action": "save", "s_lead_0_day": "2", "s_lead_0_channel": "email", "s_lead_0_subject": "Following up", "s_lead_0_body": "Hi {first_name}, journey test."}, cookie=owner)

@@ -1237,6 +1237,7 @@ async function agLeadProcess(env, tenant, user, lead, contact) {
   }
   try { await env.DB.prepare("UPDATE ag_clients SET lead_json = ? WHERE id = ?").bind(JSON.stringify(leadRec), client.id).run(); } catch (e) { await agLog(env, ownerId, "lead_json_error", String(e && e.message || e)); }
   if (typeof agLeadCopyQueue === "function") { try { await agLeadCopyQueue(env, tenant, { id: client.id, name: contact.name || client.name, email: email || client.email, phone: phone || client.phone }, lead, { request: reqType, property: listingLine, url: leadRec.url }); } catch (e) { await agLog(env, ownerId, "lead_copy_error", String(e && e.message || e)); } } /* ONBOARD-B2: copy to the team's CRM (off unless staff switched it on) */
+  if (typeof agCadenceEnroll === "function") { try { await agCadenceEnroll(env, tenant, client, lead, { property: listingLine }); } catch (e) { await agLog(env, ownerId, "followups_error", String(e && e.message || e)); } } /* ONBOARD-B4: follow-up run (off unless the owner switched it on) */
   /* the inquiry lands in the chat as well, with the listing, so it is in the history and the agent can scroll back to it */
   try {
     const chatText = "New website lead: " + client.name + (reqType ? " asked to " + reqType.toLowerCase().replace(/^schedule a /, "schedule a ").replace(/^request /, "request ") : " sent an inquiry") + (listing && listing.address ? " about " + listing.address + (listing.city ? ", " + listing.city : "") : "") + " via " + lead.source + "." + (lead.message ? "\n\"" + agClip(lead.message, 400) + "\"" : "") + (autoSent ? "\nThe first reply went out on autopilot." : approvalId ? "\nA first reply is drafted on Today: open it to read, change or send it." : "\nSay the word and I'll draft a reply.");
@@ -2516,6 +2517,7 @@ async function agRunJobs(env, opts) {
     } catch (e) { out.errors.push("crm push u" + u.id + ": " + String(e && e.message || e)); }
     if (typeof agLeadCopyPending === "function") { try { const tn = await agTenantFor(env, u); if (tn.owner_user_id === u.id) { const lc = await agLeadCopyPending(env, tn); if (lc.sent) out.lead_copies = (out.lead_copies || 0) + lc.sent; } } catch (e) { out.errors.push("lead copy u" + u.id + ": " + String(e && e.message || e)); } } /* ONBOARD-B2 retries */
     if (typeof agSendDomainJob === "function") { try { const tn = await agTenantFor(env, u); if (tn.owner_user_id === u.id) await agSendDomainJob(env, tn); } catch (e) { out.errors.push("send domain u" + u.id + ": " + String(e && e.message || e)); } } /* ONBOARD-B7 re-check */
+    if (typeof agCadenceJob === "function") { try { const r = await agCadenceJob(env, await agTenantFor(env, u), u); if (r.drafted || r.sent) out.followups = (out.followups || 0) + r.drafted + r.sent; } catch (e) { out.errors.push("followups u" + u.id + ": " + String(e && e.message || e)); } } /* ONBOARD-B4 due steps */
     try { const r = await agJobBrief(env, u, local, !!opts.force); if (r.sent) { out.briefs++; out.pushes += r.pushed; } } catch (e) { out.errors.push("brief u" + u.id + ": " + String(e && e.message || e)); }
     if (typeof agJobTeamBrief === "function") { try { const r = await agJobTeamBrief(env, u, local, !!opts.team_brief); if (r.sent) { out.team_briefs = (out.team_briefs || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("team brief u" + u.id + ": " + String(e && e.message || e)); } } /* P4 Monday team brief */
     try { const r = await agJobWrap(env, u, local, !!opts.force); if (r.sent) { out.wraps = (out.wraps || 0) + 1; out.pushes += r.pushed; } } catch (e) { out.errors.push("wrap u" + u.id + ": " + String(e && e.message || e)); }
@@ -3498,6 +3500,7 @@ async function routeNrgAgentApp(request, env, ctx, url) {
   if (path === "/apple-touch-icon.png" || path === "/icon-180.png") return agPng(AG_ICON_180_B64);
   if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
   if (path === "/" || path === "/index.html") return html(AG_APP_HTML);
+  if (path === "/follow-ups" && typeof agCadencePage === "function") return agCadencePage(request, env, url); /* ONBOARD-B4 owner page */
   if (path.indexOf("/api/") !== 0) return Response.redirect(url.origin + "/", 302);
   if (!env.DB) return agJson({ ok: false, error: "Not available right now." }, 503);
   await agEnsureTables(env);
