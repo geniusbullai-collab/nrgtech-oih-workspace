@@ -19,7 +19,7 @@ _Copied word for word from the Claude-HQ board `_team/STATUS.md` (plus `_team/SA
 | NRGTech | Google Ads campaign (account 281-565-6244): Roozbeh at step 7.2; remaining YouTube uploads V3–V9, custom segments, campaign check, search terms | marketing + Roozbeh | waiting on Roozbeh's clicks |
 | NRGTech | Pitch deck: Video Studio demo slide requested 2026-10-21 NOT done (patch script survives); needs an OG image | design / tech | backlog |
 | NRGTech | Mailchimp intro email to ~4,000 Ottawa agents built, unsent; Mailchimp domain authentication (DKIM) needed first | marketing | waiting on Roozbeh |
-| Clients | Shamil Jessa proposal ($158.98/mo) awaiting reply; Mike Assad NDA + intake open; Pouya open items (Search Console verify, email test, 93 Beaver Ridge, Google key); Sonya preview for review | client-success | follow-ups due |
+| Clients | Shamil Jessa proposal ($158.98/mo) awaiting reply; Mike Assad NDA + intake open; Pouya open items (Search Console verify, email test, 93 Beaver Ridge, Google key); Sonya: 2026-12-17 brokerage logo → Ottawa Property Shop live + review bar removed (still noindex); RLP text/links await new brokerage details | client-success | follow-ups due |
 
 ## Waiting on Roozbeh (older list)
 - NRGTech: old OIH Calendly demo event to deactivate; Twilio number purchase (reminder fired 2026-11-04); show follow-up list (Google Doc) beyond Jason + Ian; Video Studio slide decision.

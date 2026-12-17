@@ -42,13 +42,13 @@ export const socialIcons = (cls = "socials") => {
   return list.length ? `<div class="${cls}">${list.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener me" aria-label="${esc(SITE.agent.name)} on ${esc(s.label)}" title="${esc(s.label)}">${SOCIAL_ICON[s.network] || SOCIAL_ICON.link}</a>`).join("")}</div>` : "";
 };
 
-// Royal LePage Team Realty logo, shown the same way as on ottawaidealhomes.ca: fixed bottom-left,
+// Brokerage logo (Ottawa Property Shop Realty Inc. since 2026-12-17, was Royal LePage Team Realty), shown the same way as on ottawaidealhomes.ca: fixed bottom-left,
 // transparent, appearing only while the footer is in view, with a white version over dark areas.
 // The script has no regular expressions or backslashes because it sits inside a template string.
-const rlpBadge = () => `<a id="rlp-badge" href="${esc(SITE.brokerage.profileUrl)}" target="_blank" rel="noopener" aria-label="${esc(SITE.brokerage.name)}, Independently Owned and Operated, Brokerage. View ${esc(SITE.agent.name)}'s Royal LePage profile">
-  <img class="rlp-on-light" src="/media/rlp-team-realty.png" alt="" width="143" height="88">
-  <img class="rlp-on-dark" src="/media/rlp-team-realty-white.png" alt="" width="143" height="88">
-</a>
+const rlpBadge = () => `<div id="rlp-badge" role="img" aria-label="Ottawa Property Shop Realty Inc., Brokerage">
+  <img class="rlp-on-light" src="/media/brokerage-ops.png" alt="" width="201" height="44">
+  <img class="rlp-on-dark" src="/media/brokerage-ops-white.png" alt="" width="201" height="44">
+</div>
 <script>
 (function () {
   var badge = document.getElementById("rlp-badge");
@@ -163,7 +163,7 @@ ${head}
 ${ld}
 </head>
 <body>
-${SITE.draft ? `<div class="draft-bar">Draft preview for ${esc(SITE.agent.firstName)}. Highlighted items are waiting on your details.${SITE.features.mls ? " Listings shown are sample data." : ""}</div>` : ""}${SITE.review ? `<div class="draft-bar">Preview for your review. This site is not yet visible to search engines.</div>` : ""}
+${SITE.draft ? `<div class="draft-bar">Draft preview for ${esc(SITE.agent.firstName)}. Highlighted items are waiting on your details.${SITE.features.mls ? " Listings shown are sample data." : ""}</div>` : ""}
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-row">
