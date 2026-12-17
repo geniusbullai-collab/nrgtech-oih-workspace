@@ -479,6 +479,45 @@ def followups():
     finally:
         q("UPDATE ag_tenants SET settings_json = ? WHERE id = ?", [before, tid])
 step("NRG Agent Follow-ups: owner page, save OFF, member refused (nothing sent)", followups)
+def import_dates():
+    """B5 Import birthdays (ONBOARD-B5, 2026-12-17): guarded, skipped while app.nrgtech.ca/import-dates still redirects (not deployed). The journey
+    account previews a one-row CSV (a journey-dates address), imports it as a new client, checks the stored birthday, then deletes that client.
+    Nothing is sent to anyone."""
+    import hashlib, urllib.parse
+    A = APP_HOST
+    def call(method, path, form=None, cookie=""):
+        data = urllib.parse.urlencode(form).encode() if form is not None else None
+        hdrs = {"User-Agent": UA, "Origin": A, "Cookie": cookie}
+        if data is not None: hdrs["content-type"] = "application/x-www-form-urlencoded"
+        req = urllib.request.Request(A + path, data=data, method=method, headers=hdrs)
+        try: x = OPENER.open(req, timeout=60); return Resp(x.status, x.read().decode("utf-8", "ignore"), dict(x.headers))
+        except urllib.error.HTTPError as e: return Resp(e.code, e.read().decode("utf-8", "ignore"), dict(e.headers))
+    em, probe = "journey-test@nrgtech.ca", "journey-dates@nrgtech.ca"
+    q("INSERT INTO ag_login_codes (email, code_hash, expires_at, created_at) VALUES (?,?,?,?)", [em, hashlib.sha256((em + ":" + "864311").encode()).hexdigest(), (datetime.datetime.utcnow() + datetime.timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), started])
+    req = urllib.request.Request(A + "/api/auth/verify", data=json.dumps({"email": em, "code": "864311"}).encode(), method="POST", headers={"User-Agent": UA, "Origin": A, "content-type": "application/json"})
+    try: x = OPENER.open(req, timeout=60); hd = dict(x.headers)
+    except urllib.error.HTTPError as e: raise AssertionError("sign-in: HTTP %d" % e.code)
+    ck = re.search(r"ag_session=([a-f0-9]{64})", hd.get("Set-Cookie") or hd.get("set-cookie") or "")
+    if not ck: raise AssertionError("sign-in: no session")
+    cookie = "ag_session=" + ck.group(1)
+    pg = call("GET", "/import-dates", cookie=cookie)
+    if pg.status in (301, 302, 303): return "skipped (not deployed yet)"
+    uid = q("SELECT id FROM ag_users WHERE email = ?", [em])[0]["id"]
+    csv = "Name,Email,Birthday,Closing Date\r\nJourney Dates Probe," + probe + ",03/04/1980,2021-06-30"
+    try:
+        if pg.status != 200 or "Birthdays and home anniversaries" not in pg.body: raise AssertionError("upload page: HTTP %d, %d bytes" % (pg.status, len(pg.body)))
+        pv = call("POST", "/import-dates", {"action": "preview", "csv": csv}, cookie=cookie)
+        if pv.status != 200 or "Check the import" not in pv.body or "match no client" not in pv.body: raise AssertionError("preview: HTTP %d, %s" % (pv.status, "Check the import" in pv.body))
+        if q("SELECT id FROM ag_clients WHERE email = ?", [probe]): raise AssertionError("the preview created a client")
+        im = call("POST", "/import-dates", {"action": "import", "csv": csv, "order": "mdy", "create": "1", "kind": "other"}, cookie=cookie)
+        rows = q("SELECT user_id, birthday, home_anniversary, source, consent_type FROM ag_clients WHERE email = ?", [probe])
+        if im.status != 200 or "1 new client added" not in im.body or len(rows) != 1: raise AssertionError("import: HTTP %d, %d rows" % (im.status, len(rows)))
+        r = rows[0]
+        if r["user_id"] != uid or r["birthday"] != "1980-03-04" or r["home_anniversary"] != "2021-06-30" or r["source"] != "csv" or r["consent_type"]: raise AssertionError("stored: %s" % json.dumps(r))
+        return "upload page, preview (nothing written), import as a new client with 1980-03-04 + 2021-06-30, no consent; probe client removed"
+    finally:
+        q("DELETE FROM ag_clients WHERE email = ?", [probe])
+step("NRG Agent Import birthdays: preview, import, stored dates (probe removed, nothing sent)", import_dates)
 def google_ads():
     # Read-only Google Ads panel (2026-11-11): the page must render whether or not the GOOGLE_ADS_* secrets exist, and the
     # report route must answer JSON in every state: not_configured (missing secrets listed by name), ok (report), or upstream_error.
