@@ -74,7 +74,7 @@ async function agWaClientFor(env, tenant, peer) {
   const al = typeof agAliasClient === "function" ? await agAliasClient(env, tenant.id, tenant.owner_user_id || 0, "phone", d) : null;
   return al ? { client: al } : {};
 }
-const AG_WA_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|opt-out|cancel|end|quit|arret|arrêt)\s*[.!]*\s*$/i;
+const AG_WA_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|opt-out|cancel|end|quit|arret|arrêt|arr[eêé]te|d[eé]sabonner|d[eé]sabonnement|d[eé]sinscrire)\s*[.!]*\s*$/i; /* ONBOARD-B8 French words */
 const AG_WA_START_RE = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 function agWaTwiml() { return new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>", { headers: { "content-type": "text/xml" } }); }
 /* POST /api/whatsapp/twilio (pre-auth). opts.verified: the SMS route already checked the signature against its own URL (b0_privacy guard). */

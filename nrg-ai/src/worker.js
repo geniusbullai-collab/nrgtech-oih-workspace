@@ -6779,7 +6779,7 @@ async function routeA6Journeys(request, env, session, path) {
 }
 /* A6_JOURNEYS_END */
 /* B0_AGENT_START */
-const AG_BUILD = "2026-12-17T18:59:59Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
+const AG_BUILD = "2026-12-21T14:39:00Z"; /* set by scripts/patch_b0_agent.py at build time; /api/health reports it so the journey can wait for the new version to be live */
 /* ---------- Deals and forms, Phase 1 (2026-11-20): the deal record behind transaction forms ----------
    A deal (ag_deals) is the transaction the agent dictates from the phone: property, parties (ag_deal_parties), price, deposit,
    irrevocable and completion dates, conditions, chattels and exclusions, status. Facts (AG_DEAL_FACTS) are the canonical list the
@@ -11262,10 +11262,11 @@ async function agSmsInbound(request, env, url) {
   }
   await env.DB.prepare("INSERT OR IGNORE INTO ag_sms (id, user_id, client_id, direction, from_number, to_number, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(sid, userId, client.id, "in", from, to, body, "new", now, now).run();
   await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE id = ?").bind(now, now, client.id).run();
-  if (typeof agCaslSmsKeyword === "function") { try { await agCaslSmsKeyword(env, conn.tenant_id, userId, from, body); } catch (e) { await agLog(env, userId, "casl_error", agClip(String(e && e.message || e), 200)); } } /* part 1: STOP -> consent none */
+  let frStop = null; /* ONBOARD-B8: French opt-out confirmation */
+  if (typeof agCaslSmsKeyword === "function") { try { const kw = await agCaslSmsKeyword(env, conn.tenant_id, userId, from, body); if (kw === "stop_fr" && typeof agCaslFrStopTwiml === "function") frStop = await agCaslFrStopTwiml(env, conn.tenant_id, client.id); } catch (e) { await agLog(env, userId, "casl_error", agClip(String(e && e.message || e), 200)); } } /* part 1: STOP -> consent none */
   await agPushUser(env, userId, { title: "Text from " + client.name, body: agClip(body, 120), url: "/?tab=today", tag: "sms-" + sid.slice(-10), urgency: "high", ttl: 3600 });
   await agLog(env, userId, "sms_in", client.name);
-  return twiml;
+  return frStop || twiml; /* ONBOARD-B8 */
 }
 async function agSmsList(env, user, status) {
   const rows = ((await env.DB.prepare("SELECT s.*, c.name AS client_name FROM ag_sms s LEFT JOIN ag_clients c ON c.id = s.client_id WHERE s.user_id = ? AND s.direction = 'in' AND s.status = ? ORDER BY s.created_at DESC LIMIT 30").bind(user.id, status || "new").all()).results) || [];
@@ -16357,6 +16358,7 @@ const AG_CASL_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|o
 const AG_CASL_SMSONLY_RE = /^\s*(cancel|end|quit|arret|arrêt)\s*[.!]*\s*$/i; /* QA 8: one-word CANCEL/END stop texts only (Twilio's keywords), never email */
 const AG_CASL_START_RE = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 async function agCaslSmsKeyword(env, tenantId, userId, from, body) {
+  if (typeof agCaslFrStop === "function" && agCaslFrStop(body)) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "stop_fr"); return "stop_fr"; } /* ONBOARD-B8: French opt-out words count like STOP */
   if (AG_CASL_STOP_RE.test(String(body || ""))) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "stop"); return "stop"; }
   if (AG_CASL_SMSONLY_RE.test(String(body || ""))) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "sms_keyword", { smsOnly: true }); return "sms_only"; }
   if (AG_CASL_START_RE.test(String(body || ""))) {
@@ -16550,7 +16552,7 @@ async function agWaClientFor(env, tenant, peer) {
   const al = typeof agAliasClient === "function" ? await agAliasClient(env, tenant.id, tenant.owner_user_id || 0, "phone", d) : null;
   return al ? { client: al } : {};
 }
-const AG_WA_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|opt-out|cancel|end|quit|arret|arrêt)\s*[.!]*\s*$/i;
+const AG_WA_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|opt-out|cancel|end|quit|arret|arrêt|arr[eêé]te|d[eé]sabonner|d[eé]sabonnement|d[eé]sinscrire)\s*[.!]*\s*$/i; /* ONBOARD-B8 French words */
 const AG_WA_START_RE = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 function agWaTwiml() { return new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response></Response>", { headers: { "content-type": "text/xml" } }); }
 /* POST /api/whatsapp/twilio (pre-auth). opts.verified: the SMS route already checked the signature against its own URL (b0_privacy guard). */
@@ -19039,6 +19041,29 @@ async function agClyToday(env, userId, date, schedule, who) {
   } catch (e) { /* the schedule never fails for this */ }
 }
 /* ONBOARD-B3 END */
+
+/* ONBOARD-B8 START */
+/* ---------- B8 French opt-out words for texts (ONBOARD-B8, 2026-12-21; Andrade Phase 1 plan; generic, every tenant) ----------
+   Twilio's built-in opt-out list is English only: STOP is blocked and confirmed by Twilio itself, ARRÊT is not. So a text that is only one
+   of the French words below (any case, with or without accents, trailing . or !) now counts like STOP: CASL opt-out on the tenant's list,
+   consent 'none' on every matching client, a to-do and a push for the agent (agCaslRecordOptOut, via 'stop_fr'). Before B8, ARRÊT/ARRET
+   only stopped texts (like CANCEL/END); DÉSABONNER was not understood at all.
+   Because Twilio sends nothing back for these words, NRG Agent replies once, in French, naming the team (CASL: the sender is identified):
+     "<team>: c'est noté, vous ne recevrez plus de textos de notre part. Pour en recevoir de nouveau, répondez START."
+   START afterwards works as for STOP: the agent gets a "texted START" to-do; nobody is texted again until the agent records consent.
+   The client is marked as French-speaking (ag_clients.language = 'fr') when that column exists and is empty.
+   WhatsApp: the same French words stop WhatsApp messages too (AG_WA_STOP_RE). */
+const AG_CASL_STOP_FR_RE = /^\s*(arr[eêé]t|arr[eêé]te|arr[eêé]ter|d[eé]sabonner|d[eé]sabonnement|d[eé]sinscrire|d[eé]sinscription)\s*[.!]*\s*$/i;
+function agCaslFrStop(body) { return AG_CASL_STOP_FR_RE.test(String(body || "").normalize("NFC")); }
+function agCaslFrConfirmText(teamName) { return agClip(String(teamName || "").trim() || "NRG Agent", 60) + " : c'est noté, vous ne recevrez plus de textos de notre part. Pour en recevoir de nouveau, répondez START."; }
+/* the TwiML reply for agSmsInbound (escaped for XML) */
+async function agCaslFrStopTwiml(env, tenantId, clientId) {
+  const t = await env.DB.prepare("SELECT name FROM ag_tenants WHERE id = ?").bind(tenantId).first();
+  if (clientId) { try { await env.DB.prepare("UPDATE ag_clients SET language = 'fr' WHERE id = ? AND (language IS NULL OR language = '')").bind(clientId).run(); } catch (e) { /* no language column yet (P3 adds it) */ } }
+  const msg = agCaslFrConfirmText(t && t.name).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Message>" + msg + "</Message></Response>", { headers: { "content-type": "text/xml" } });
+}
+/* ONBOARD-B8 END */
 
 /* NRG Agent app shell (HTML + CSS) and browser code. The browser code is served from /app.js via agentAppClient.toString(),
    so it never sits inside a template literal. No backslashes anywhere in AG_APP_CSS / AG_APP_HTML. */

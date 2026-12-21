@@ -191,6 +191,7 @@ const AG_CASL_STOP_RE = /^\s*(stop|stopall|stop all|unsubscribe|optout|opt out|o
 const AG_CASL_SMSONLY_RE = /^\s*(cancel|end|quit|arret|arrêt)\s*[.!]*\s*$/i; /* QA 8: one-word CANCEL/END stop texts only (Twilio's keywords), never email */
 const AG_CASL_START_RE = /^\s*(start|unstop)\s*[.!]*\s*$/i;
 async function agCaslSmsKeyword(env, tenantId, userId, from, body) {
+  if (typeof agCaslFrStop === "function" && agCaslFrStop(body)) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "stop_fr"); return "stop_fr"; } /* ONBOARD-B8: French opt-out words count like STOP */
   if (AG_CASL_STOP_RE.test(String(body || ""))) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "stop"); return "stop"; }
   if (AG_CASL_SMSONLY_RE.test(String(body || ""))) { await agCaslRecordOptOut(env, tenantId, userId, "sms", agCaslAddr("sms", from), "sms_keyword", { smsOnly: true }); return "sms_only"; }
   if (AG_CASL_START_RE.test(String(body || ""))) {

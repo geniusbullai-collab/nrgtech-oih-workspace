@@ -1462,10 +1462,11 @@ async function agSmsInbound(request, env, url) {
   }
   await env.DB.prepare("INSERT OR IGNORE INTO ag_sms (id, user_id, client_id, direction, from_number, to_number, body, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").bind(sid, userId, client.id, "in", from, to, body, "new", now, now).run();
   await env.DB.prepare("UPDATE ag_clients SET last_contact_at = ?, updated_at = ? WHERE id = ?").bind(now, now, client.id).run();
-  if (typeof agCaslSmsKeyword === "function") { try { await agCaslSmsKeyword(env, conn.tenant_id, userId, from, body); } catch (e) { await agLog(env, userId, "casl_error", agClip(String(e && e.message || e), 200)); } } /* part 1: STOP -> consent none */
+  let frStop = null; /* ONBOARD-B8: French opt-out confirmation */
+  if (typeof agCaslSmsKeyword === "function") { try { const kw = await agCaslSmsKeyword(env, conn.tenant_id, userId, from, body); if (kw === "stop_fr" && typeof agCaslFrStopTwiml === "function") frStop = await agCaslFrStopTwiml(env, conn.tenant_id, client.id); } catch (e) { await agLog(env, userId, "casl_error", agClip(String(e && e.message || e), 200)); } } /* part 1: STOP -> consent none */
   await agPushUser(env, userId, { title: "Text from " + client.name, body: agClip(body, 120), url: "/?tab=today", tag: "sms-" + sid.slice(-10), urgency: "high", ttl: 3600 });
   await agLog(env, userId, "sms_in", client.name);
-  return twiml;
+  return frStop || twiml; /* ONBOARD-B8 */
 }
 async function agSmsList(env, user, status) {
   const rows = ((await env.DB.prepare("SELECT s.*, c.name AS client_name FROM ag_sms s LEFT JOIN ag_clients c ON c.id = s.client_id WHERE s.user_id = ? AND s.direction = 'in' AND s.status = ? ORDER BY s.created_at DESC LIMIT 30").bind(user.id, status || "new").all()).results) || [];
