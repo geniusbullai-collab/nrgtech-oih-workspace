@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>B8 preview: French opt-out words for texts</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#13131a;font:15px/1.5 Inter,-apple-system,Segoe UI,Arial,sans-serif}
+.wrap{max-width:880px;margin:32px auto;padding:0 20px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#5b5b66;margin:0 0 24px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:#fff;border:1px solid #e3e5ea;border-radius:14px;padding:18px}
+.card h2{font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#1f7d90;margin:0 0 14px}
+.phone{background:#f2f2f7;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.b{max-width:78%;padding:8px 12px;border-radius:16px;font-size:14px}
+.out{align-self:flex-end;background:#4fa7b8;color:#fff}.in{align-self:flex-start;background:#e5e5ea}
+.meta{font-size:12px;color:#6e6e73;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td,th{border-top:1px solid #eceef2;padding:7px 4px;text-align:left;vertical-align:top}
+th{font-weight:600;color:#5b5b66}.ok{color:#1f7d90;font-weight:600}.no{color:#a33}
+.todo{border:1px solid #e3e5ea;border-radius:10px;padding:10px 12px;margin-top:8px}
+.todo b{display:block}.todo span{color:#6e6e73;font-size:13px}
+</style></head><body><div class="wrap">
+<h1>B8: French opt-out words for texts</h1>
+<p class="sub">Mock-up with the exact wording from the local test (team name "Sample Home Team" as an example; nothing was sent). Every NRG Agent team gets it.</p>
+<div class="grid">
+<div class="card"><h2>What the client sees</h2>
+<div class="phone">
+<div class="b out">Bonjour Marie, une nouvelle maison correspond à votre recherche à Orléans. Voulez-vous les détails?<br><br>Alex Agent, Sample Home Team. Reply STOP to opt out.</div>
+<div class="b in">ARRÊT</div>
+<div class="b out">Sample Home Team : c'est noté, vous ne recevrez plus de textos de notre part. Pour en recevoir de nouveau, répondez START.</div>
+<div class="meta">The reply comes from NRG Agent, because Twilio only answers the English words itself.</div>
+</div></div>
+<div class="card"><h2>What the agent sees</h2>
+<div class="todo"><b>Marie Tremblay opted out of your texts</b><span>NRG Agent recorded it (CASL) and won't send them marketing. Today · push notification too</span></div>
+<div class="todo"><b>Client record</b><span>Consent: none · "Replied STOP to a text on 2026-12-21" · language: French</span></div>
+<div class="todo"><b>If they later text START</b><span>To-do "(613) 555-0101 texted START": still opted out until the agent records their consent.</span></div>
+</div>
+</div>
+<div class="card" style="margin-top:20px"><h2>Which replies count</h2>
+<table><tr><th>Text received</th><th>Before B8</th><th>With B8</th></tr>
+<tr><td>ARRÊT · ARRET · arrête · Arret.</td><td>texts only stopped, no confirmation</td><td class="ok">full opt-out like STOP + French confirmation</td></tr>
+<tr><td>DÉSABONNER · desabonner · désabonnement · désinscrire</td><td class="no">not understood</td><td class="ok">full opt-out like STOP + French confirmation</td></tr>
+<tr><td>STOP · UNSUBSCRIBE</td><td>full opt-out (Twilio confirms)</td><td>unchanged</td></tr>
+<tr><td>CANCEL · END · QUIT</td><td>texts only</td><td>unchanged</td></tr>
+<tr><td>"On peut se voir à l'arrêt d'autobus?"</td><td>normal text</td><td>unchanged (only a one-word reply counts)</td></tr>
+<tr><td>WhatsApp: DÉSABONNER</td><td class="no">not understood</td><td class="ok">stops WhatsApp messages</td></tr>
+</table></div>
+</div></body></html>
