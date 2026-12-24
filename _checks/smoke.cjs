@@ -1554,6 +1554,7 @@ function inlineScriptsParse(html, label) {
   if (fs.existsSync(path.join(__dirname, 'smoke_haipa_agenda_drafts.cjs'))) await require('./smoke_haipa_agenda_drafts.cjs')({ check, vm, assert, src, inlineScriptsParse });
   // --- OIH 2026-12-10: Glebe / Riverside South / Stittsville community pages (only when _checks/patch_community_three_pages.py is applied) ---
   if (fs.existsSync(path.join(__dirname, 'smoke_community_three_pages.cjs'))) await require('./smoke_community_three_pages.cjs')({ check, vm, assert, src, inlineScriptsParse });
+  if (fs.existsSync(path.join(__dirname, 'smoke_referral_directory.cjs'))) await require('./smoke_referral_directory.cjs')({ check, vm, assert, src, inlineScriptsParse });
 
   // --- B6: own report PDFs attached to admin emails (only when _checks/patch_b6_cma_attach.py has been applied) ---
   if (typeof T.attachOwnReportPdfs !== 'function') {
