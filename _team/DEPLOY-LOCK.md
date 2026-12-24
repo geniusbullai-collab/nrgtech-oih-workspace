@@ -15,7 +15,7 @@ Several task chats edit the same two Workers at once. Before a `deploy_worker.sh
 | Worker | State |
 |---|---|
 | nrgtech-site (nrgtech.ca + app.nrgtech.ca) | free |
-| oih-ai-search (ottawaidealhomes.ca) | free |
+| oih-ai-search (ottawaidealhomes.ca) | LOCKED by OIH Referral Directory chat 2026-12-24 |
 
 ## Log
 - 2026-11-23 created by Rome.

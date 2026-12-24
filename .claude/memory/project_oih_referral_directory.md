@@ -1,6 +1,6 @@
 ---
 name: project_oih_referral_directory
-description: OIH 2026-12-24: Ottawa Referral Directory hub page (/resources/referral-directory) from Roozbeh's supplied HTML; built and tested on a copy, preview waiting for his approval
+description: OIH 2026-12-24: Ottawa Referral Directory hub page (/resources/referral-directory) from Roozbeh's supplied HTML; approved, on root, waiting for his deploy
 metadata:
   type: project
 ---
@@ -16,6 +16,6 @@ metadata:
 
 **Content findings, not changed (Roozbeh/Narges to decide):** Jeffrey Meyer's linked page says its portfolio is "coming soon" and describes commercial photography, not interiors; the ESA link's #find-or-verify section was not found in ESA's page HTML, so it opens the top of their contact page. FSRA and Law Society links answer 403 to automated checks (bot wall), not opened.
 
-**State:** smoke 441/441 on `_checks/build/worker.referral.js`, 439/439 on root (not applied there). Preview `_checks/preview/hub-referral-ref1224.html`, checked in the browser at 1280 and 375. NOT live: on approval apply to root, smoke, Roozbeh runs deploy.sh, verify live.
+**State:** smoke 441/441 on `_checks/build/worker.referral.js`, 439/439 on root (not applied there). Preview `_checks/preview/hub-referral-ref1224.html`, checked in the browser at 1280 and 375. Approved 2026-12-24 and applied to root (e0f723163f47f46f, smoke 441/441); waiting for Roozbeh's deploy.sh, then verify live.
 
 Related: [[project_resource_hub_detail_pages]], [[project_oih_ottawa_guide]], [[feedback_build_on_copy_not_root]].
